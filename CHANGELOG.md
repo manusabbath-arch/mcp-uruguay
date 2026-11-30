@@ -1,5 +1,24 @@
 # Cambios
 
+## Sin publicar
+
+- **`--remoto` endurecido con lo que faltaba de la serie 0.15.0 (M8)**: el limitador por IP ya no crece
+  sin tope (a lo sumo 10.000 cubetas; al llegar al tope se podan primero las vencidas y después las
+  menos usadas), el encabezado `Host` se valida contra `localhost`, `MCP_URUGUAY_HTTP_HOST` y
+  `MCP_URUGUAY_HTTP_HOSTS_EXTRA` (el resto responde **421** sin gastar el límite de nadie; la misma
+  lista se le pasa al SDK para su protección contra DNS rebinding en `/mcp`), un valor inválido en
+  `MCP_URUGUAY_HTTP_PORT`, `MCP_URUGUAY_RATE_LIMIT_POR_MIN` o `MCP_URUGUAY_RATE_LIMIT_RAFAGA` falla al
+  arrancar nombrando la variable, su valor y su por defecto, y `uvicorn` corre con
+  `proxy_headers=False` (la IP de la que se lee `X-Forwarded-For` la decide el limitador, y solo si el
+  proxy es local: dejándolo activo cualquiera inventaría su IP por encabezado). `/health` responde sin
+  gastar el límite, con duraciones de los pedidos MCP en el log.
+- **En modo remoto `diagnostico` oculta la carpeta de la caché** (`diagnostico(remoto=True)`): en stdio
+  la ruta ayuda a depurar; por HTTP expondría el usuario del servidor sin ganancia para quien pregunta.
+- **Tests offline dedicados para `monedas`, `combustibles`, `sinred` y `comun`** (71 nuevos: 22 + 49,
+  con fixtures sembradas en la forma real de cada fuente) y **probes de robustez S1/S3** que fijan el
+  temporal único por bajada (R1) y el `Host` permitido: se habían probado online una vez por semana
+  (`-m red`); ahora sus caminos, mensajes y casos límite quedan fijados en cada corrida de CI.
+
 ## 0.18.1 — 2026-11-28
 
 - **`cotizacion` cita la regla fiscal en vez de solo desentenderse.** En dólares, pesos argentinos y

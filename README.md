@@ -220,6 +220,48 @@ Dos cosas ayudan:
   progreso. Sirve si el cliente lo muestra o reinicia su plazo con él; no todos lo hacen, y para esos
   `--precalentar` sigue siendo la salida.
 
+## Servidor remoto (HTTP)
+
+Para servir a varios clientes desde una máquina, en vez de que cada uno corra su copia por stdio:
+
+```sh
+uvx --from 'mcp-uruguay[remoto]' mcp-uruguay --remoto
+```
+
+Corre el transporte `streamable-http` del SDK de MCP en `http://127.0.0.1:8420/mcp`. Sin autenticación:
+los datos son públicos y de solo lectura. Todos los clientes comparten la misma caché, así que el segundo
+que pide un dato lo recibe de la copia que bajó el primero.
+
+| Variable | Por defecto | Qué hace |
+| --- | --- | --- |
+| `MCP_URUGUAY_HTTP_HOST` | `127.0.0.1` | Dirección donde escucha. |
+| `MCP_URUGUAY_HTTP_HOSTS_EXTRA` | *(vacío)* | Dominios propios además del `Host`: separados por coma, para cuando el proxy público redirige al proceso. |
+| `MCP_URUGUAY_HTTP_PORT` | `8420` | Puerto. |
+| `MCP_URUGUAY_RATE_LIMIT_POR_MIN` | `30` | Pedidos HTTP por minuto y por IP. |
+| `MCP_URUGUAY_RATE_LIMIT_RAFAGA` | `5` | Pedidos seguidos permitidos antes de empezar a limitar. |
+
+Pasado el límite responde **HTTP 429** con `Retry-After` en segundos. El límite cuenta pedidos HTTP, no
+llamadas a herramientas: abrir la sesión MCP y listar herramientas también consume. Vive en la memoria de
+un solo proceso; con más de un worker o réplica cada uno llevaría su cuenta. Las cubetas por IP se podan
+solas (primero las vencidas, después las menos usadas) al llegar a 10.000, y un valor inválido en
+cualquiera de estas variables falla al arrancar nombrando la variable y su valor.
+
+**Ponelo detrás de un reverse proxy** (nginx, Caddy, cloudflared) que termine TLS; por eso escucha en
+`127.0.0.1`. `X-Forwarded-For` solo se tiene en cuenta cuando el pedido llega desde la propia máquina
+(el proxy), y se lee de derecha a izquierda salteando los saltos locales: sirve igual si el proxy
+reemplaza el encabezado o le agrega (`$proxy_add_x_forwarded_for`), y lo que mande el cliente queda a
+la izquierda sin usarse. Un pedido que llega directo de afuera se limita por su IP real.
+
+El encabezado `Host` también se valida: se aceptan `localhost`, `127.0.0.1`, `[::1]`, el
+`MCP_URUGUAY_HTTP_HOST` configurado y los dominios de `MCP_URUGUAY_HTTP_HOSTS_EXTRA`; cualquier otro
+responde **HTTP 421** sin gastar el límite de nadie (protección contra DNS rebinding, la misma lista
+que se le pasa al SDK para su control en `/mcp`).
+
+En modo remoto, `diagnostico` oculta la carpeta de la caché: mostraría el usuario del sistema.
+
+El diseño (caché compartida, límite de pedidos, `diagnostico`) está en
+[`docs/2026-11-18-plan-http.md`](docs/2026-11-18-plan-http.md).
+
 ## Desarrollo
 
 Para trabajar con varias sesiones: [coordinación e integración segura](docs/sesiones-paralelas.md).

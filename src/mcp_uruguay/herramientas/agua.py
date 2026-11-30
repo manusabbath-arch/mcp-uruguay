@@ -131,7 +131,10 @@ def _localidades_ose(rutas: list[Path]) -> dict[str, str]:
     """{localidad: departamento} de los dos CSV, leyendo solo esas dos columnas.
 
     No es un lector: los CSV ya pasaron `ose.leer` completos al entrar a la caché. Esto solo arma la
-    lista para elegir, y se guarda junto a la caché con la fecha de los archivos."""
+    lista para elegir, y se guarda junto a la caché con la fecha de los archivos. El índice se
+    reemplaza atómicamente con un temporal propio: dos clientes concurrentes nunca leen una
+    escritura a medias (R1).
+    """
     import csv
     import json
 
@@ -151,7 +154,13 @@ def _localidades_ose(rutas: list[Path]) -> dict[str, str]:
                 if len(campos) > max(i_loc, i_dep):
                     localidades.setdefault(campos[i_loc].strip(), campos[i_dep].strip())
     localidades.pop("", None)
-    indice.write_text(json.dumps({"sellos": sellos, "localidades": localidades}, ensure_ascii=False), encoding="utf-8")
+    texto = json.dumps({"sellos": sellos, "localidades": localidades}, ensure_ascii=False)
+    nueva = cache._temporal(indice)
+    try:
+        nueva.write_text(texto, encoding="utf-8")
+        nueva.replace(indice)
+    finally:
+        nueva.unlink(missing_ok=True)
     return localidades
 
 
