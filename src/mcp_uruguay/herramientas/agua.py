@@ -133,10 +133,12 @@ def _localidades_ose(rutas: list[Path]) -> dict[str, str]:
     No es un lector: los CSV ya pasaron `ose.leer` completos al entrar a la caché. Esto solo arma la
     lista para elegir, y se guarda junto a la caché con la fecha de los archivos. El índice se
     reemplaza atómicamente con un temporal propio: dos clientes concurrentes nunca leen una
-    escritura a medias (R1).
+    escritura a medias (R1). Va por `os.replace` explícito, no por `Path.replace`: el accessor
+    interno del Path no lo intercepta igual en todas las versiones de Python (3.10).
     """
     import csv
     import json
+    import os
 
     indice = cache.directorio() / "ose" / "localidades.json"
     sellos = [r.stat().st_mtime for r in rutas]
@@ -158,7 +160,7 @@ def _localidades_ose(rutas: list[Path]) -> dict[str, str]:
     nueva = cache._temporal(indice)
     try:
         nueva.write_text(texto, encoding="utf-8")
-        nueva.replace(indice)
+        os.replace(nueva, indice)
     finally:
         nueva.unlink(missing_ok=True)
     return localidades
