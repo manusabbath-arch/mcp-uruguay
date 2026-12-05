@@ -28,7 +28,7 @@ class Validacion(TypedDict):
     """La respuesta de `validar_documento()`."""
 
     tipo: str
-    normalizado: str
+    normalizado: Optional[str]
     estado: str
     valido: bool
     nota: str
