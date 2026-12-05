@@ -294,6 +294,7 @@ async def test_un_mes_en_curso_vacio_no_reemplaza_cotizaciones_validas(monkeypat
         assert recuperada.bajadas == ["2026-10"]
         assert ruta.stat().st_mtime_ns > mtime
 
+
 async def test_una_respuesta_normal_no_trae_aviso(monkeypatch):
     from conftest import BcuFalso
     from uydatos import bcu
