@@ -65,6 +65,11 @@ fuente. Este lee el archivo primario, declara sus trampas medidas y devuelve cad
 
 **Todas son de solo lectura**, y así lo declaran al cliente.
 
+En `validar_documento`, un documento inválido devuelve una respuesta estructurada con
+`valido: false` y su `estado`. `normalizado` es texto si hay dígitos normalizados (aunque el
+dígito verificador sea incorrecto), o `null` si no los hay. Un rechazo de este tipo no es
+un error de ejecución del servidor.
+
 > **Estado al 27/11/2026.** Desde la 0.16.0 responden otra vez `proyectos_parlamento` y
 > `asistencia_parlamentaria`: el 403 de `parlamento.gub.uy` era la forma del `User-Agent`, no una
 > caída ([diagnóstico](docs/2026-11-27-parlamento-403-es-el-user-agent.md)). `leyes` es

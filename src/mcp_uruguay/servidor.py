@@ -474,8 +474,8 @@ def proyectos_parlamento(
 
 @herramienta("Validar RUT o cédula uruguaya", LOCAL)
 def validar_documento(numero: str, tipo: Literal["rut", "ci"]) -> h.Validacion:
-    """Valida el dígito verificador de un RUT (12 dígitos) o una cédula de identidad (8 dígitos) de
-    Uruguay. Acepta puntos, guiones y comas. No consulta a DGI: es validez aritmética."""
+    """Valida el DV de RUT o CI. Admite puntos, guiones y comas internos; rechaza signo negativo inicial.
+    `normalizado`: texto o `null` si no hay dígitos. No consulta DGI."""
     return h.validar_documento(numero, tipo)
 
 
