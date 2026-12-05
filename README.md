@@ -198,6 +198,15 @@ Lo que se baja queda en `~/.cache/mcp-uruguay`, o en la carpeta que indique la v
   día; el clima a la semana.
 - **Una descarga ilegible nunca reemplaza a una copia buena.**
 
+En BCU, una respuesta sin publicaciones del mes en curso se guarda aparte como `*.sin-datos.xml`.
+La copia canónica legible tiene prioridad aun si está vencida: se conserva su sello, se avisa
+`copia_vencida` y se vuelve a consultar en el siguiente pedido si las respuestas siguen vacías.
+Si la canónica es ilegible o se borra, un auxiliar aún vigente puede respaldar una respuesta
+sin publicaciones. Para forzar un refresco completo del mes en curso, considerá los dos archivos
+y detené los clientes que compartan esa caché antes de borrarlos. Los meses cerrados ignoran
+el auxiliar. Para evitar que un vacío pise la canónica, todos los escritores deben usar la
+versión que separa ambos estados.
+
 ### La primera llamada es lenta
 
 Con la caché vacía, la primera consulta de `clima` (la serie completa de INIA, unos 57 archivos), de

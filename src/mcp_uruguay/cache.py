@@ -314,14 +314,27 @@ def _vigente(ruta: Path, mes: date, hoy: date, ttl_en_curso: float) -> bool:
     return cerrado_en_disco(ruta, mes)
 
 
-def _refrescar_mes_bcu(moneda: int, mes: date, ruta: Path, *, tolera_sin_datos: bool) -> None:
+def _copia_mes_bcu(ruta: Path, moneda: int) -> Path:
+    """El vacío del mes en curso nunca tiene prioridad sobre cotizaciones legibles."""
+    vacia = ruta.with_suffix(".sin-datos.xml")
+    if vacia.exists():
+        try:
+            _reintentando(lambda: bcu.leer_crudo(ruta, moneda))
+        except (FileNotFoundError, bcu.BcuInvalido):
+            return vacia
+    return ruta
+
+
+def _refrescar_mes_bcu(moneda: int, mes: date, ruta: Path, *, tolera_sin_datos: bool) -> bool:
     """Baja el mes **aparte** y lo pone en `ruta` solo si se lee: nunca se borra la copia buena antes.
 
     Si la descarga falla o viene ilegible, queda la copia anterior (y la respuesta avisa que está
     vencida); sin copia anterior, el error sube. Cada bajada usa su propia carpeta temporal, así que
-    dos procesos que comparten la caché no se pisan el archivo.
+    dos procesos que comparten la caché no se pisan el archivo. Devuelve True si la fuente no
+    trajo datos; el llamador decide si sirvió efectivamente una copia vencida.
     """
     aparte = Path(tempfile.mkdtemp(prefix=".nuevo-", dir=ruta.parent))
+    destino = ruta
     try:
         try:
             bcu.descargar(moneda, f"{mes:%Y-%m}", f"{mes:%Y-%m}", aparte)
@@ -331,12 +344,33 @@ def _refrescar_mes_bcu(moneda: int, mes: date, ruta: Path, *, tolera_sin_datos: 
             except bcu.BcuInvalido as e:
                 if not (tolera_sin_datos and "sin datos" in str(e)):
                     raise
+                # Otro proceso puede publicar datos después de esta lectura. Un vacío
+                # se guarda en otra ruta, nunca encima de las cotizaciones.
+                try:
+                    _reintentando(lambda: bcu.leer_crudo(ruta, moneda))
+                except (FileNotFoundError, bcu.BcuInvalido):
+                    destino = ruta.with_suffix(".sin-datos.xml")
+                else:
+                    return True
         except Exception:
-            if ruta.exists():
-                _servida_vencida(ruta)
-                return
+            copia = _copia_mes_bcu(ruta, moneda) if tolera_sin_datos else ruta
+            if copia.exists():
+                _servida_vencida(copia)
+                return False
             raise
-        _poner_en_su_lugar(nueva, ruta)
+        try:
+            _poner_en_su_lugar(nueva, destino)
+        except PermissionError:
+            if destino != ruta:
+                # Otro escritor pudo publicar cotizaciones mientras fallaba el auxiliar.
+                try:
+                    _reintentando(lambda: bcu.leer_crudo(ruta, moneda))
+                except (FileNotFoundError, bcu.BcuInvalido):
+                    pass
+                else:
+                    return True
+            raise
+        return destino != ruta
     finally:
         shutil.rmtree(aparte, ignore_errors=True)
 
@@ -359,18 +393,24 @@ def bcu_serie(moneda: int, desde: date, hasta: date, hoy: date | None = None) ->
     for mes in _meses(desde, hasta):
         ruta = carpeta / f"{moneda}_{mes:%Y-%m}.xml"
         en_curso = (mes.year, mes.month) == (hoy.year, hoy.month)
-        if not _vigente(ruta, mes, hoy, 3 * HORA):
-            _refrescar_mes_bcu(moneda, mes, ruta, tolera_sin_datos=en_curso)
+        copia = _copia_mes_bcu(ruta, moneda) if en_curso else ruta
+        sin_datos = False
+        if not _vigente(copia, mes, hoy, 3 * HORA):
+            sin_datos = _refrescar_mes_bcu(moneda, mes, ruta, tolera_sin_datos=en_curso)
+            if en_curso:
+                copia = _copia_mes_bcu(ruta, moneda)
         try:
-            serie.update(_reintentando(lambda: bcu.leer_crudo(ruta, moneda)))
+            serie.update(_reintentando(lambda: bcu.leer_crudo(copia, moneda)))
         except bcu.BcuInvalido as e:
             if en_curso and "sin datos" in str(e):
-                sellos.append(sello(ruta))
+                sellos.append(sello(copia))
                 continue
-            ruta.unlink(missing_ok=True)  # una respuesta mala no se queda en la caché
+            copia.unlink(missing_ok=True)  # una respuesta mala no se queda en la caché
             raise
-        sellos.append(sello(ruta))
-        anotar_lectura(ruta)
+        if sin_datos and vencido(copia, 3 * HORA):
+            _servida_vencida(copia)
+        sellos.append(sello(copia))
+        anotar_lectura(copia)
     return dict(sorted(serie.items())), min(sellos) if sellos else ""
 
 

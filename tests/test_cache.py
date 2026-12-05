@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 import pytest
-from conftest import BcuFalso
+from conftest import BcuFalso, xml_bcu
 from uydatos import bcu, salto_grande
 
 from mcp_uruguay import cache
@@ -77,11 +77,43 @@ class TestBcuSerie:
         cache.bcu_serie(2225, date(2026, 10, 1), hoy, hoy=hoy)
         assert falso.bajadas == ["2026-10", "2026-10"]
 
-    def test_mes_en_curso_sin_publicaciones_no_es_error(self, monkeypatch):
+    @pytest.mark.parametrize("copia_invalida", [False, True], ids=["sin-copia", "copia-invalida"])
+    def test_mes_en_curso_sin_publicaciones_no_es_error(self, monkeypatch, cache_temporal, copia_invalida):
         """El 1.º de enero todavía no hay cotización del mes: cero días, no una excepción."""
-        monkeypatch.setattr(bcu, "descargar", BcuFalso(hasta=date(2026, 12, 31)))
-        serie, _ = cache.bcu_serie(2225, date(2027, 1, 1), date(2027, 1, 1), hoy=date(2027, 1, 1))
-        assert serie == {}
+        hoy = date(2027, 1, 1)
+        ruta = cache_temporal / "bcu" / "2225_2027-01.xml"
+        if copia_invalida:
+            ruta.parent.mkdir(parents=True)
+            ruta.write_text(xml_bcu([], status=0, codigo=104), encoding="utf-8")
+            _envejecer(ruta, 4 * cache.HORA)
+        falso = BcuFalso(hasta=date(2026, 12, 31))
+        monkeypatch.setattr(bcu, "descargar", falso)
+        with cache.vigilar_copias() as vencidas:
+            assert cache.bcu_serie(2225, hoy, hoy, hoy=hoy)[0] == {}
+            assert cache.bcu_serie(2225, hoy, hoy, hoy=hoy)[0] == {}
+        assert vencidas == []
+        assert falso.bajadas == ["2027-01"]
+
+    @pytest.mark.parametrize("copia", ["vacia", "invalida"])
+    def test_una_descarga_valida_reemplaza_una_copia_vencida_sin_datos(self, monkeypatch, cache_temporal, copia):
+        hoy = date(2026, 10, 1)
+        ruta = cache_temporal / "bcu" / "2225_2026-10.xml"
+        ruta.parent.mkdir(parents=True)
+        ruta.write_text(xml_bcu([]) if copia == "vacia" else xml_bcu([], status=0, codigo=104), encoding="utf-8")
+        _envejecer(ruta, 4 * cache.HORA)
+        falso = BcuFalso(hasta=hoy)
+        monkeypatch.setattr(bcu, "descargar", falso)
+        with cache.vigilar_copias() as vencidas:
+            assert cache.bcu_serie(2225, hoy, hoy, hoy=hoy)[0] == {hoy: 40.0}
+        assert vencidas == []
+        assert bcu.leer_crudo(ruta, 2225) == {hoy: 40.0}
+        assert falso.bajadas == ["2026-10"]
+
+    def test_mes_cerrado_sin_publicaciones_se_rechaza(self, monkeypatch, cache_temporal):
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(hasta=date(2026, 7, 31)))
+        with pytest.raises(bcu.BcuInvalido, match="sin datos"):
+            cache.bcu_serie(2225, date(2026, 8, 1), date(2026, 8, 31), hoy=date(2026, 10, 9))
+        assert not (cache_temporal / "bcu" / "2225_2026-08.xml").exists()
 
     def test_una_respuesta_mala_no_se_queda_en_la_cache(self, monkeypatch, cache_temporal):
         monkeypatch.setattr(bcu, "descargar", BcuFalso(respuesta_mala=True))

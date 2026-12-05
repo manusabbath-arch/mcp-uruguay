@@ -245,6 +245,56 @@ async def test_una_copia_vencida_servida_lo_dice_en_la_respuesta(monkeypatch, ca
     assert datos["valor_en_pesos"] == 40.0  # el dato sigue llegando
 
 
+async def test_un_mes_en_curso_vacio_no_reemplaza_cotizaciones_validas(monkeypatch, cache_temporal):
+    import os
+    import time
+    from datetime import date, datetime
+
+    from conftest import BcuFalso
+    from uydatos import bcu
+
+    from mcp_uruguay import cache
+
+    hoy = date(2026, 10, 9)
+    inicio = hoy.replace(day=1)
+    monkeypatch.setattr(cache, "ahora", lambda: datetime(2026, 10, 9, 12, tzinfo=cache._zona()))
+    monkeypatch.setattr(bcu, "descargar", BcuFalso(hasta=hoy))
+    esperada, _ = cache.bcu_serie(2225, inicio, hoy, hoy=hoy)
+    assert len(esperada) == 7 and esperada[hoy] == 40.0
+    ruta = cache_temporal / "bcu" / "2225_2026-10.xml"
+    t = time.time() - 4 * cache.HORA
+    os.utime(ruta, (t, t))
+    anteriores = ruta.read_bytes()
+    mtime = ruta.stat().st_mtime_ns
+    sello = cache.sello(ruta)
+    vacio = BcuFalso(hasta=date(2026, 9, 30))
+    monkeypatch.setattr(bcu, "descargar", vacio)
+    pedido = {"moneda": "USD", "fecha": hoy.isoformat()}
+    async with Client(servidor) as c:
+        r = await c.call_tool("cotizacion", pedido)
+        assert not r.is_error
+        datos = r.structured_content
+        assert datos["valor_en_pesos"] == 40.0
+        assert datos["fecha_cotizacion"] == hoy.isoformat()
+        assert datos["copia_vencida"] is True
+        assert sello in datos["aviso"]
+        assert datos["bajado"] == sello
+        assert ruta.read_bytes() == anteriores
+        assert ruta.stat().st_mtime_ns == mtime
+        assert bcu.leer_crudo(ruta, 2225) == esperada
+        assert vacio.bajadas == ["2026-10"]
+        assert not list(ruta.parent.glob(".nuevo-*"))
+
+        recuperada = BcuFalso(valor=lambda _: 41.0, hasta=hoy)
+        monkeypatch.setattr(bcu, "descargar", recuperada)
+        r = await c.call_tool("cotizacion", pedido)
+        assert not r.is_error
+        assert r.structured_content["valor_en_pesos"] == 41.0
+        assert "copia_vencida" not in r.structured_content
+        assert recuperada.bajadas == ["2026-10"]
+        assert ruta.stat().st_mtime_ns > mtime
+
+
 async def test_una_respuesta_normal_no_trae_aviso(monkeypatch):
     from conftest import BcuFalso
     from uydatos import bcu
