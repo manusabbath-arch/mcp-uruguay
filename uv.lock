@@ -419,7 +419,7 @@ requires-dist = [
     { name = "truststore", specifier = ">=0.10" },
     { name = "typing-extensions", specifier = ">=4.7" },
     { name = "uvicorn", marker = "extra == 'remoto'", specifier = ">=0.54" },
-    { name = "uydatos", extras = ["hojas"], specifier = ">=0.21.0,<0.22" },
+    { name = "uydatos", extras = ["hojas"], specifier = ">=0.21.1,<0.22" },
 ]
 provides-extras = ["remoto", "test"]
 

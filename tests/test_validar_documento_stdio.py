@@ -13,11 +13,11 @@ from mcp.client.stdio import StdioServerParameters
 pytestmark = pytest.mark.anyio
 
 
-def _cliente(cache_temporal):
+def _cliente(cache_temporal, args=None):
     env = {"MCP_URUGUAY_CACHE": str(cache_temporal)}
     if "PYTHONPATH" in os.environ:
         env["PYTHONPATH"] = os.environ["PYTHONPATH"]
-    return Client(StdioServerParameters(command=sys.executable, args=["-m", "mcp_uruguay.servidor"], env=env))
+    return Client(StdioServerParameters(command=sys.executable, args=args or ["-m", "mcp_uruguay.servidor"], env=env))
 
 
 async def test_el_esquema_de_documento_anuncia_normalizado_texto_o_nulo(cache_temporal):
@@ -64,7 +64,33 @@ async def test_validar_documento_devuelve_resultados_de_dominio_por_stdio(cache_
             assert datos is not None
             assert datos["tipo"] == tipo and datos["valido"] is valido
             assert datos["estado"] == estado and datos["normalizado"] == normalizado
-        # Un pedido que no se puede ejecutar sigue siendo un error del protocolo.
-        error = await cliente.call_tool("semana", {"fecha": "09/10/2026"})
-        assert error.is_error
-        assert "AAAA-MM-DD" in error.content[0].text
+
+
+async def test_validar_documento_distingue_argumento_invalido_de_fallo_interno(cache_temporal):
+    # Inyecta el fallo solo en el proceso hijo del test, después de aceptar argumentos válidos.
+    marca = cache_temporal.parent / "llamada_interna"
+    guion = """
+import sys
+from pathlib import Path
+
+from mcp_uruguay import herramientas
+from mcp_uruguay.servidor import main
+
+def fallar(numero, tipo):
+    assert (numero, tipo) == ("210000000019", "rut")
+    Path(sys.argv[1]).write_text("alcanzado", encoding="utf-8")
+    raise RuntimeError("fallo interno inyectado en validar_documento")
+
+herramientas.validar_documento = fallar
+main()
+"""
+    async with _cliente(cache_temporal, ["-c", guion, str(marca)]) as cliente:
+        argumento = await cliente.call_tool("validar_documento", {"tipo": "otro", "numero": "210000000019"})
+        assert argumento.is_error and argumento.structured_content is None
+        mensaje = argumento.content[0].text
+        assert "tipo" in mensaje and "rut" in mensaje and "ci" in mensaje
+        assert not marca.exists()
+        fallo = await cliente.call_tool("validar_documento", {"tipo": "rut", "numero": "210000000019"})
+    assert fallo.is_error and fallo.structured_content is None
+    assert fallo.content[0].text == "Error executing tool validar_documento"
+    assert marca.read_text(encoding="utf-8") == "alcanzado"

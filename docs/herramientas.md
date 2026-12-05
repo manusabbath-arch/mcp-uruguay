@@ -393,8 +393,8 @@ para pasar de una dirección a su departamento.
 
 ## `validar_documento` — Validar RUT o cédula uruguaya
 
-Valida el dígito verificador de un RUT (12 dígitos) o una cédula de identidad (8 dígitos) de
-Uruguay. Acepta puntos, guiones y comas. No consulta a DGI: es validez aritmética.
+Valida el DV de RUT o CI. Admite puntos, guiones y comas internos; rechaza signo negativo inicial.
+`normalizado`: texto o `null` si no hay dígitos. No consulta DGI.
 
 | parametro | tipo | obligatorio |
 |---|---|---|
