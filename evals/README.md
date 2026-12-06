@@ -122,6 +122,29 @@ el script activa:
 La caché debería bajarlo, porque las herramientas se repiten idénticas. Lo que vale es medirlo: correr
 una pregunta con `--id` y mirar los tokens del detalle.
 
+## Comparar servidores con Ollama
+
+`evals/comparar.py` acepta `--motor {anthropic,ollama}` (por defecto `anthropic`)
+y `--modelo`. El adaptador Ollama usa solo la biblioteca estándar, no importa `anthropic`
+ni necesita `ANTHROPIC_API_KEY`. Se conecta a `OLLAMA_HOST` (por defecto
+`http://localhost:11434`) mediante `/api/chat`; los modelos `:cloud` pasan por ese
+mismo endpoint local y su autenticación la administra Ollama.
+
+```sh
+ollama list  # copiar el nombre exacto del modelo instalado
+/tmp/cmp-venv/bin/python -I evals/comparar.py --motor ollama --modelo deepseek-v4-flash:cloud --listar --brazo mcp-uruguay
+/tmp/cmp-venv/bin/python -I evals/comparar.py --motor ollama --modelo deepseek-v4-flash:cloud --brazo sin --brazo mcp-uruguay --id ipca-brasil-2024 --conjunto todos
+```
+
+Resultados con otro modelo: sirven para comparar brazos entre sí, no son comparables con los de Claude.
+El JSON guarda `motor` y `modelo` y la tabla los muestra en su encabezado.
+Con Ollama, `costo_usd` es 0 por convención del comparador y `--tope-usd` no corta
+la corrida: esto no afirma que el servicio cloud no tenga costo o límites.
+`--esfuerzo` es propio de Anthropic y no se traduce a Ollama; `max_tokens` limita
+la generación mediante `num_predict`. Las llamadas con argumentos que no sean un
+objeto JSON y los nombres de herramienta inexistentes vuelven al modelo como
+errores de herramienta y se cuentan, sin abortar el ciclo.
+
 ## Agregar una pregunta
 
 1. Debe ser una pregunta que alguien haría de verdad, no una instrucción de qué herramienta usar.

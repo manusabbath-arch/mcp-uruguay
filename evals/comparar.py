@@ -101,6 +101,8 @@ class Registrador:
         return await self._sesion.read_resource(uri)
 
     async def call_tool(self, nombre, argumentos):
+        if not isinstance(argumentos, dict):
+            raise ValueError("argumentos de herramienta inválidos: se requiere un objeto JSON")
         resultado = await self._sesion.call_tool(nombre, argumentos)
         self.textos.append(evaluar._texto_de(resultado))
         return resultado
@@ -152,11 +154,11 @@ def motivo_de(e: BaseException) -> str:
 
 
 async def _intentos(
-    cliente, brazo, p, sesion, herramientas, *, repeticiones, modelo, esfuerzo, instrucciones, gasto, tope
+    cliente, brazo, p, sesion, herramientas, *, repeticiones, motor, modelo, esfuerzo, instrucciones, gasto, tope
 ):
     filas = []
     for n in range(repeticiones):
-        if tope is not None and gasto["usd"] >= tope:
+        if motor != "ollama" and tope is not None and gasto["usd"] >= tope:
             gasto["cortado"] = True
             break
         registro = Registrador(sesion) if sesion is not None else None
@@ -174,10 +176,13 @@ async def _intentos(
             if m["motivo_fin"] != "refusal"
             else {"correcta": False, "motivo": "el modelo declinó (refusal)", "valor": None}
         )
-        gasto["usd"] += costo_estimado(m)
+        costo = 0.0 if motor == "ollama" else costo_estimado(m)
+        gasto["usd"] += costo
         filas.append(
             {
                 "brazo": brazo["id"],
+                "motor": motor,
+                "modelo": modelo,
                 "id": p["id"],
                 "conjunto": p["conjunto"],
                 "tipo": p["tipo"],
@@ -186,7 +191,7 @@ async def _intentos(
                 **v,
                 **m,
                 "trazabilidad": trazabilidad(registro.textos if registro else []),
-                "costo_usd": round(costo_estimado(m), 4),
+                "costo_usd": round(costo, 4),
                 "respuesta": texto,
             }
         )
@@ -201,6 +206,7 @@ async def correr_brazo(
     *,
     destino_de: Callable[[dict], Any] = destino,
     repeticiones: int = 1,
+    motor: str = "anthropic",
     modelo: str = evaluar.MODELO,
     esfuerzo: str = "medium",
     con_instrucciones: bool = False,
@@ -212,7 +218,7 @@ async def correr_brazo(
     Si el servidor no conecta, el estado lo dice y la comparación sigue con los demás brazos: un servidor caído
     es un resultado, no un motivo para perder lo que ya se corrió."""
     gasto = gasto if gasto is not None else {"usd": 0.0, "cortado": False}
-    pedido = dict(repeticiones=repeticiones, modelo=modelo, esfuerzo=esfuerzo, gasto=gasto, tope=tope)
+    pedido = dict(repeticiones=repeticiones, motor=motor, modelo=modelo, esfuerzo=esfuerzo, gasto=gasto, tope=tope)
     if brazo["tipo"] == "sin":
         filas = []
         for p in preguntas:
@@ -279,9 +285,12 @@ def _p(valores: list[float], q: float) -> float:
     return ordenados[min(len(ordenados) - 1, max(0, -(-int(q * len(ordenados)) // 100) - 1))] if ordenados else 0.0
 
 
-def resumen(filas: list[dict], estados: Optional[dict] = None) -> str:
+def resumen(
+    filas: list[dict], estados: Optional[dict] = None, *, motor: str = "anthropic", modelo: str = evaluar.MODELO
+) -> str:
     """La tabla para publicar: una fila por brazo. La columna que importa es «incorrectas»."""
     cab = [
+        f"motor: {motor} | modelo: {modelo}\n",
         "| brazo | herramientas | correctas | abstenciones | **incorrectas** | trampas detectadas "
         "| llamadas | errores | con fuente | con hash | s mediana | costo est. |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
@@ -325,16 +334,26 @@ def main(argv: Optional[list[str]] = None) -> int:
     ap.add_argument("--brazos-archivo", type=Path, help="otra definición de brazos")
     ap.add_argument("--conjunto", default="desarrollo", choices=["desarrollo", "reservado", "todos"])
     ap.add_argument("--id", action="append", help="solo esta pregunta (se puede repetir)")
-    ap.add_argument("--modelo", default=evaluar.MODELO)
+    ap.add_argument(
+        "--motor", default="anthropic", choices=["anthropic", "ollama"], help="API de Claude o endpoint local de Ollama"
+    )
+    ap.add_argument("--modelo", default=evaluar.MODELO, help="nombre exacto del modelo; con Ollama, usar ollama list")
     ap.add_argument("--esfuerzo", default="medium", choices=["low", "medium", "high", "xhigh", "max"])
     ap.add_argument("--repeticiones", type=int, default=1)
     ap.add_argument(
         "--instrucciones", action="store_true", help="darle al agente las instrucciones que declara cada servidor"
     )
-    ap.add_argument("--tope-usd", type=float, help="corta cuando el costo estimado llega a este valor")
+    ap.add_argument(
+        "--tope-usd", type=float, help="corta cuando el costo estimado llega a este valor; ignorado con Ollama"
+    )
     ap.add_argument("--listar", action="store_true", help="solo conectar y contar herramientas (gratis)")
     ap.add_argument("--salida", type=Path, default=AQUI / "resultados")
     args = ap.parse_args(argv)
+    if args.motor == "ollama":
+        print(
+            "Resultados con otro modelo: sirven para comparar brazos entre sí, no son comparables con los de Claude.",
+            file=sys.stderr,
+        )
 
     try:
         brazos = cargar_brazos(args.panel, args.brazo, args.brazos_archivo)
@@ -353,16 +372,23 @@ def main(argv: Optional[list[str]] = None) -> int:
     if panel.get("sistema"):
         evaluar.SISTEMA = panel["sistema"]  # el prompt de sistema del panel (otro país, otro idioma)
 
-    import anthropic  # solo para correr de verdad: los tests usan un cliente falso
-
     try:
+        if args.motor == "ollama":
+            from motor_ollama import ClienteOllama
+
+            cliente = ClienteOllama()
+        else:
+            import anthropic  # solo para este motor: Ollama no necesita el SDK ni una clave
+
+            cliente = anthropic.AsyncAnthropic()
         filas, estados, gasto = anyio.run(
             lambda: correr(
-                anthropic.AsyncAnthropic(),
+                cliente,
                 brazos,
                 preguntas,
                 tope=args.tope_usd,
                 repeticiones=args.repeticiones,
+                motor=args.motor,
                 modelo=args.modelo,
                 esfuerzo=args.esfuerzo,
                 con_instrucciones=args.instrucciones,
@@ -377,6 +403,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     destino_json.write_text(
         json.dumps(
             {
+                "motor": args.motor,
                 "modelo": args.modelo,
                 "esfuerzo": args.esfuerzo,
                 "panel": args.panel,
@@ -392,7 +419,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         ),
         encoding="utf-8",
     )
-    print(resumen(filas, estados))
+    print(resumen(filas, estados, motor=args.motor, modelo=args.modelo))
     if gasto["cortado"]:
         print(f"CORTADO por el tope de US$ {args.tope_usd}: la tabla es parcial.", file=sys.stderr)
     print(f"detalle: {destino_json}", file=sys.stderr)
