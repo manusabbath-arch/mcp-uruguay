@@ -58,7 +58,7 @@ PRECIO_SALIDA = 20 / 1_000_000
 def cargar_brazos(
     panel: str = "uruguay", ids: Optional[list[str]] = None, archivo: Optional[Path] = None
 ) -> list[dict]:
-    """Los brazos que corresponden a un panel, en el orden del archivo. `ids` filtra por nombre."""
+    """Brazos activos del panel, en orden. `ids` permite pedir también los inactivos."""
     brazos = json.loads((archivo or BRAZOS).read_text(encoding="utf-8"))["brazos"]
     brazos = [b for b in brazos if panel in b.get("paneles", ["uruguay"])]
     if ids:
@@ -66,6 +66,8 @@ def cargar_brazos(
         if faltan:
             raise ValueError(f"brazos desconocidos para el panel {panel!r}: {sorted(faltan)}")
         brazos = [b for b in brazos if b["id"] in ids]
+    else:
+        brazos = [b for b in brazos if b.get("activo", True)]
     return brazos
 
 
@@ -329,7 +331,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--panel", default="uruguay", choices=sorted(PANELES), help="el banco de preguntas y sus brazos")
     ap.add_argument(
-        "--brazo", action="append", help="solo este brazo (se puede repetir); por defecto, todos los del panel"
+        "--brazo",
+        action="append",
+        help="solo este brazo, incluso inactivo (se puede repetir); por defecto, los activos del panel",
     )
     ap.add_argument("--brazos-archivo", type=Path, help="otra definición de brazos")
     ap.add_argument("--conjunto", default="desarrollo", choices=["desarrollo", "reservado", "todos"])

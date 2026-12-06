@@ -145,6 +145,19 @@ la generación mediante `num_predict`. Las llamadas con argumentos que no sean u
 objeto JSON y los nombres de herramienta inexistentes vuelven al modelo como
 errores de herramienta y se cuentan, sin abortar el ciclo.
 
+### Estado de los brazos
+
+Por defecto se ejecutan los brazos activos del panel. `okfn-uruguay` tiene
+`activo: false`: probadas / y /mcp el 2026-12-06: no conectan; endpoint real sin ubicar.
+Se puede forzar explícitamente con `--brazo okfn-uruguay`, también con `--listar`.
+No se proponen otras rutas y la URL conservada no está validada.
+
+`uruguay-mcp` se ejecuta tal como lo publica su autor, sin adaptaciones ni ayuda
+adicional. `--listar` confirmó el 2026-12-06 que ofrece 5 herramientas de entrada:
+`call_tool`, `discover_tools`, `execute_batch`, `list_modules` y `plan_query`.
+Es un despachador: ese conteo no es el de las capacidades internas. Su resultado
+depende de que el modelo use `discover_tools`; un modelo pequeño puede penalizarlo.
+
 ## Agregar una pregunta
 
 1. Debe ser una pregunta que alguien haría de verdad, no una instrucción de qué herramienta usar.

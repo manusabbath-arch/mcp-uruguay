@@ -215,6 +215,35 @@ def test_un_brazo_mal_escrito_avisa_en_vez_de_correr_otra_cosa():
     assert salida.value.code == 2
 
 
+def test_el_brazo_inactivo_se_omite_salvo_pedido_explicito(monkeypatch, capsys):
+    assert "okfn-uruguay" not in {b["id"] for b in comparar.cargar_brazos("uruguay")}
+    (inactivo,) = comparar.cargar_brazos("uruguay", ["okfn-uruguay"])
+    assert inactivo["activo"] is False
+    assert inactivo["nota"] == "probadas / y /mcp el 2026-12-06: no conectan; endpoint real sin ubicar"
+    vistos = []
+
+    async def listar_falso(brazos):
+        vistos.extend(b["id"] for b in brazos)
+        return {}
+
+    monkeypatch.setattr(comparar, "listar", listar_falso)
+    assert comparar.main(["--listar"]) == 0
+    assert "okfn-uruguay" not in vistos
+    vistos.clear()
+    assert comparar.main(["--listar", "--brazo", "okfn-uruguay"]) == 0
+    assert vistos == ["okfn-uruguay"]
+    assert json.loads(capsys.readouterr().out.splitlines()[0]) == {}
+
+
+def test_uruguay_mcp_se_describe_como_despachador_sin_ayudarlo():
+    (despachador,) = comparar.cargar_brazos("uruguay", ["uruguay-mcp"])
+    assert despachador["args"] == ["uruguay-mcp"]
+    assert "84" not in despachador["descripcion"] + despachador["nota"]
+    for nombre in ["call_tool", "discover_tools", "execute_batch", "list_modules", "plan_query"]:
+        assert nombre in despachador["nota"]
+    assert "5 herramientas" in despachador["nota"]
+
+
 def test_el_destino_de_cada_tipo():
     http = comparar.destino({"id": "x", "tipo": "http", "url": "https://ejemplo.org/mcp"})
     assert http == "https://ejemplo.org/mcp"
