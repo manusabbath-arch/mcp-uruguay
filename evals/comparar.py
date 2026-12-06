@@ -35,9 +35,12 @@ import json
 import re
 import statistics
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Optional
+
+import anyio
 
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
@@ -85,9 +88,10 @@ def destino(brazo: dict) -> Any:
 class Registrador:
     """Envuelve la sesión MCP y guarda lo que devolvieron las herramientas, para medir la trazabilidad."""
 
-    def __init__(self, sesion):
+    def __init__(self, sesion, progreso=None):
         self._sesion = sesion
         self.textos: list[str] = []
+        self.progreso = progreso
 
     @property
     def instructions(self):
@@ -100,14 +104,71 @@ class Registrador:
         return await self._sesion.list_resources()
 
     async def read_resource(self, uri):
+        if self.progreso is not None:
+            self.progreso.en = f"recurso:{uri}"
+            self.progreso.en_curso += 1
         return await self._sesion.read_resource(uri)
 
     async def call_tool(self, nombre, argumentos):
+        if self.progreso is not None:
+            self.progreso.en = f"herramienta:{nombre}"
+            self.progreso.en_curso += 1
         if not isinstance(argumentos, dict):
             raise ValueError("argumentos de herramienta inválidos: se requiere un objeto JSON")
         resultado = await self._sesion.call_tool(nombre, argumentos)
         self.textos.append(evaluar._texto_de(resultado))
         return resultado
+
+
+class Progreso:
+    """Preserve completed usage and replay history if a question is cancelled."""
+
+    def __init__(self, cliente):
+        self.cliente = cliente
+        self.messages = self
+        self.en = "modelo"
+        self.historia = []
+        self.tokens = dict(tokens_entrada=0, tokens_salida=0, tokens_cache_leidos=0)
+        self.turnos = 0
+        self.en_curso = 0
+
+    async def create(self, **kwargs):
+        self.en = "modelo"
+        self.en_curso = 0
+        self.turnos += 1
+        self.historia = list(kwargs["messages"])
+        r = await self.cliente.messages.create(**kwargs)
+        self.tokens["tokens_entrada"] += r.usage.input_tokens
+        self.tokens["tokens_salida"] += r.usage.output_tokens
+        self.tokens["tokens_cache_leidos"] += getattr(r.usage, "cache_read_input_tokens", 0) or 0
+        self.historia.append({"role": "assistant", "content": r.content})
+        return r
+
+    def metricas(self, segundos):
+        llamadas, argumentos, resultados = [], [], []
+        for mensaje in self.historia:
+            if isinstance(mensaje["content"], str):
+                continue
+            for bloque in mensaje["content"]:
+                if isinstance(bloque, dict):
+                    if bloque.get("type") == "tool_result":
+                        resultados.append(bloque)
+                elif bloque.type == "tool_use":
+                    llamadas.append(bloque.name)
+                    argumentos.append({"herramienta": bloque.name, "argumentos": bloque.input})
+        hechas = len(resultados) + self.en_curso
+        return {
+            **self.tokens,
+            "turnos": self.turnos,
+            "llamadas": llamadas[:hechas],
+            "argumentos": argumentos[:hechas],
+            "recursos_leidos": [],
+            "errores_herramienta": sum(bool(r.get("is_error")) for r in resultados)
+            + int(self.en.startswith("herramienta:")),
+            "segundos": round(segundos, 1),
+            "motivo_fin": "timeout",
+            "timeout_en": self.en,
+        }
 
 
 # --- Qué se mide -------------------------------------------------------------------------------------
@@ -156,27 +217,51 @@ def motivo_de(e: BaseException) -> str:
 
 
 async def _intentos(
-    cliente, brazo, p, sesion, herramientas, *, repeticiones, motor, modelo, esfuerzo, instrucciones, gasto, tope
+    cliente,
+    brazo,
+    p,
+    sesion,
+    herramientas,
+    *,
+    repeticiones,
+    motor,
+    modelo,
+    esfuerzo,
+    instrucciones,
+    gasto,
+    tope,
+    timeout_pregunta,
 ):
     filas = []
     for n in range(repeticiones):
         if motor != "ollama" and tope is not None and gasto["usd"] >= tope:
             gasto["cortado"] = True
             break
-        registro = Registrador(sesion) if sesion is not None else None
-        texto, m = await evaluar.preguntar(
-            cliente,
-            p["pregunta"],
-            sesion=registro,
-            herramientas=herramientas,
-            instrucciones=instrucciones,
-            modelo=modelo,
-            esfuerzo=esfuerzo,
-        )
+        progreso = Progreso(cliente)
+        registro = Registrador(sesion, progreso) if sesion is not None else None
+        inicio = time.monotonic()
+        print(f"inicio {brazo['id']} {p['id']} timeout={timeout_pregunta}s", file=sys.stderr, flush=True)
+        try:
+            with anyio.fail_after(timeout_pregunta):
+                texto, m = await evaluar.preguntar(
+                    progreso,
+                    p["pregunta"],
+                    sesion=registro,
+                    herramientas=herramientas,
+                    instrucciones=instrucciones,
+                    modelo=modelo,
+                    esfuerzo=esfuerzo,
+                )
+        except TimeoutError:
+            texto, m = "", progreso.metricas(time.monotonic() - inicio)
         v = (
-            evaluar.verificar(p, texto)
-            if m["motivo_fin"] != "refusal"
-            else {"correcta": False, "motivo": "el modelo declinó (refusal)", "valor": None}
+            {"correcta": False, "motivo": "timeout", "valor": None}
+            if m["motivo_fin"] == "timeout"
+            else (
+                evaluar.verificar(p, texto)
+                if m["motivo_fin"] != "refusal"
+                else {"correcta": False, "motivo": "el modelo declinó (refusal)", "valor": None}
+            )
         )
         costo = 0.0 if motor == "ollama" else costo_estimado(m)
         gasto["usd"] += costo
@@ -189,7 +274,7 @@ async def _intentos(
                 "conjunto": p["conjunto"],
                 "tipo": p["tipo"],
                 "intento": n + 1,
-                "clase": clasificar(p, texto, v),
+                "clase": "error" if m["motivo_fin"] == "timeout" else clasificar(p, texto, v),
                 **v,
                 **m,
                 "trazabilidad": trazabilidad(registro.textos if registro else []),
@@ -214,13 +299,22 @@ async def correr_brazo(
     con_instrucciones: bool = False,
     gasto: Optional[dict] = None,
     tope: Optional[float] = None,
+    timeout_pregunta: float = 300,
 ):
     """Corre todas las preguntas contra un brazo. Devuelve (filas, estado).
 
     Si el servidor no conecta, el estado lo dice y la comparación sigue con los demás brazos: un servidor caído
     es un resultado, no un motivo para perder lo que ya se corrió."""
     gasto = gasto if gasto is not None else {"usd": 0.0, "cortado": False}
-    pedido = dict(repeticiones=repeticiones, motor=motor, modelo=modelo, esfuerzo=esfuerzo, gasto=gasto, tope=tope)
+    pedido = dict(
+        repeticiones=repeticiones,
+        motor=motor,
+        modelo=modelo,
+        esfuerzo=esfuerzo,
+        gasto=gasto,
+        tope=tope,
+        timeout_pregunta=timeout_pregunta,
+    )
     if brazo["tipo"] == "sin":
         filas = []
         for p in preguntas:
@@ -309,8 +403,8 @@ def resumen(
             motivo = estado.get("motivo", "sin filas")
             lineas.append(f"| {brazo} | no conectó: {motivo} | | | | | | | | | | |")
             continue
-        datos = [f for f in g if f["tipo"] != "comportamiento"]
-        trampas = [f for f in g if f["tipo"] == "comportamiento"]
+        datos = [f for f in g if f["tipo"] != "comportamiento" and f["clase"] != "error"]
+        trampas = [f for f in g if f["tipo"] == "comportamiento" and f["clase"] != "error"]
         cuenta = lambda clase: sum(f["clase"] == clase for f in datos)  # noqa: E731
         con_fuente = sum(f["trazabilidad"]["con_fuente"] for f in g)
         con_hash = sum(f["trazabilidad"]["con_hash"] for f in g)
@@ -322,6 +416,7 @@ def resumen(
             f"{_pct(con_fuente, len(g))} | {_pct(con_hash, len(g))} | "
             f"{statistics.median(f['segundos'] for f in g):.1f} | US$ {sum(f['costo_usd'] for f in g):.2f} |"
         )
+        lineas.append(f"timeouts: {sum(f.get('motivo_fin') == 'timeout' for f in g)} ({brazo})")
     return "\n".join(lineas) + "\n"
 
 
@@ -345,6 +440,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     ap.add_argument("--esfuerzo", default="medium", choices=["low", "medium", "high", "xhigh", "max"])
     ap.add_argument("--repeticiones", type=int, default=1)
     ap.add_argument(
+        "--timeout-pregunta",
+        type=float,
+        default=300,
+        metavar="SEGUNDOS",
+        help="plazo total por pregunta, incluidas llamadas al modelo y herramientas (300 s)",
+    )
+    ap.add_argument(
         "--instrucciones", action="store_true", help="darle al agente las instrucciones que declara cada servidor"
     )
     ap.add_argument(
@@ -353,6 +455,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     ap.add_argument("--listar", action="store_true", help="solo conectar y contar herramientas (gratis)")
     ap.add_argument("--salida", type=Path, default=AQUI / "resultados")
     args = ap.parse_args(argv)
+    if not 0 < args.timeout_pregunta < float("inf"):
+        ap.error("--timeout-pregunta debe ser positivo y finito")
     if args.motor == "ollama":
         print(
             "Resultados con otro modelo: sirven para comparar brazos entre sí, no son comparables con los de Claude.",
@@ -396,6 +500,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                 modelo=args.modelo,
                 esfuerzo=args.esfuerzo,
                 con_instrucciones=args.instrucciones,
+                timeout_pregunta=args.timeout_pregunta,
             )
         )
     finally:
@@ -410,6 +515,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                 "motor": args.motor,
                 "modelo": args.modelo,
                 "esfuerzo": args.esfuerzo,
+                "timeout_pregunta": args.timeout_pregunta,
                 "panel": args.panel,
                 "conjunto": args.conjunto,
                 "estados": estados,

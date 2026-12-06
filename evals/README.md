@@ -145,6 +145,17 @@ la generación mediante `num_predict`. Las llamadas con argumentos que no sean u
 objeto JSON y los nombres de herramienta inexistentes vuelven al modelo como
 errores de herramienta y se cuentan, sin abortar el ciclo.
 
+`--timeout-pregunta SEGUNDOS` (300 por defecto, positivo y finito) limita el ciclo
+completo de cada pregunta: modelo, herramientas MCP y lectura de recursos. El
+timeout cancela esa pregunta y sigue con la siguiente en la misma sesión. Se guarda
+como `clase: error`, `motivo: timeout`, `motivo_fin: timeout`, con la etapa en
+`timeout_en`, tiempo y uso ya observado; no se cuenta como abstención ni se cambia
+el verificador. El resumen informa los timeouts por separado y los excluye del
+denominador de aciertos. Tokens de respuestas que no llegaron no son observables.
+El adaptador Ollama ya limita cada operación HTTP a 180 segundos; el nuevo plazo
+total también cubre las herramientas, que antes no tenían un límite del comparador.
+La cancelación local no garantiza que el servidor remoto interrumpa su trabajo.
+
 ### Estado de los brazos
 
 Por defecto se ejecutan los brazos activos del panel. `okfn-uruguay` tiene

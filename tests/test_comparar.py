@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace as NS
 
+import anyio
 import pytest
 from mcp.server.mcpserver import MCPServer
 
@@ -346,3 +347,35 @@ def test_el_motivo_de_una_falla_se_saca_del_grupo_de_excepciones():
 
     assert comparar.motivo_de(Grupo(Grupo(ConnectionError("rechazada")))) == "ConnectionError: rechazada"
     assert comparar.motivo_de(ValueError("x")) == "ValueError: x"
+
+
+@pytest.mark.parametrize("bloqueo", ["modelo", "herramienta"])
+async def test_timeout_corta_solo_la_pregunta_y_conserva_metricas(bloqueo):
+    class Cliente(ClienteFalso):
+        async def create(self, **kwargs):
+            if bloqueo == "modelo" and not self.pedidos:
+                self.pedidos.append(kwargs)
+                await anyio.sleep_forever()
+            return await super().create(**kwargs)
+
+    s = MCPServer(name="lento")
+
+    @s.tool()
+    async def ipca() -> dict:
+        await anyio.sleep_forever()
+
+    respuestas = [_llamada(), _final("4.83")] if bloqueo == "herramienta" else [_final("4.83")]
+    with anyio.fail_after(3):
+        filas, estado = await comparar.correr_brazo(
+            Cliente(respuestas), brazo(), [IPCA, IPCA], destino_de=lambda b: s, timeout_pregunta=0.05
+        )
+    primera, segunda = filas
+    assert estado["conectado"] and segunda["clase"] == "correcta"
+    assert primera["clase"] == "error" and primera["motivo"] == primera["motivo_fin"] == "timeout"
+    assert primera["correcta"] is False and primera["segundos"] < 1
+    assert primera["timeout_en"] == ("modelo" if bloqueo == "modelo" else "herramienta:ipca")
+    assert primera["llamadas"] == ([] if bloqueo == "modelo" else ["ipca"])
+    assert primera["tokens_entrada"] == (0 if bloqueo == "modelo" else 100)
+    assert primera["tokens_salida"] == (0 if bloqueo == "modelo" else 20)
+    assert primera["errores_herramienta"] == (0 if bloqueo == "modelo" else 1)
+    assert "timeouts: 1" in comparar.resumen(filas)
