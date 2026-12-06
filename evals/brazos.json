@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "nota": "Los brazos de la comparación. `sin` es solo el modelo. Los servidores de terceros se corren tal como los publica su autor, sin ajustarlos. Antes de publicar un resultado, confirmar a mano cada `nota`: el estado de estos proyectos cambia.",
+  "brazos": [
+    {
+      "id": "sin",
+      "tipo": "sin",
+      "paneles": ["uruguay", "francia"],
+      "descripcion": "Solo el modelo, sin herramientas."
+    },
+    {
+      "id": "mcp-uruguay",
+      "tipo": "stdio",
+      "comando": "uvx",
+      "args": ["mcp-uruguay"],
+      "paneles": ["uruguay"],
+      "descripcion": "Este proyecto, publicado en PyPI (no el árbol de trabajo)."
+    },
+    {
+      "id": "uruguay-mcp",
+      "tipo": "stdio",
+      "comando": "uvx",
+      "args": ["uruguay-mcp"],
+      "paneles": ["uruguay"],
+      "descripcion": "uruguay-mcp en PyPI (84 herramientas, 17 módulos según su README).",
+      "nota": "Confirmar que el paquete de PyPI es el del repositorio Ellweb3/uruguay-mcp. Algunas superficies piden credenciales (transporte de Montevideo): sin ellas, esas herramientas no funcionan y cuenta como cobertura."
+    },
+    {
+      "id": "okfn-uruguay",
+      "tipo": "http",
+      "url": "https://mcp-uruguay.okfn.org/mcp",
+      "paneles": ["uruguay"],
+      "descripcion": "Servidor alojado de OKFN para datos de Uruguay (presentado en una charla de CEPAL, junio de 2026).",
+      "nota": "La ruta /mcp NO está confirmada: la presentación solo da https://mcp-uruguay.okfn.org/. Confirmarla en https://github.com/okfn/mcp-datos-uruguay antes de correr. Usar `--listar` para comprobarla gratis."
+    },
+    {
+      "id": "datagouv-francia",
+      "tipo": "http",
+      "url": "https://mcp.data.gouv.fr/mcp",
+      "paneles": ["francia"],
+      "descripcion": "MCP oficial de data.gouv.fr (lanzado el 2026-02-25, experimental)."
+    }
+  ]
+}

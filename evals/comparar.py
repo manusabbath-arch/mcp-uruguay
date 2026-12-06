@@ -1,0 +1,403 @@
+"""La comparación entre servidores MCP de datos públicos: las mismas preguntas, el mismo modelo, otro servidor.
+
+Reusa el banco de preguntas y el verificador de `evaluar.py` (respuesta oficial, tolerancia, trampas) y
+cambia una sola cosa: el brazo. Cada brazo es un servidor MCP distinto (o ninguno) y recibe exactamente
+las mismas preguntas, con el mismo modelo y el mismo prompt de sistema.
+
+Lo que se mide por brazo, y por qué importa:
+
+- `correcta`: acertó la cifra oficial, o en una trampa avisó lo que había que avisar.
+- `abstencion`: dijo SIN DATO. Es un hueco de cobertura, no un error: el servidor no tenía la fuente.
+- `incorrecta`: dio un valor y era falso. **Es la métrica central**: el número plausible pero falso.
+- `trampa_no_detectada`: en una pregunta de comportamiento, no avisó.
+- trazabilidad (heurística): si lo que devolvieron las herramientas traía fuente, fecha de bajada y hash.
+- llamadas, errores de herramienta, tokens, segundos y costo estimado.
+
+La corrección es mecánica (regex y tolerancias), no la opinión de un modelo: no hay un juez que pueda
+favorecer a un brazo. Las respuestas esperadas salen de publicaciones oficiales (ver `preguntas.json`).
+
+Uso (necesita una clave de la API de Claude y red hacia cada servidor; cada corrida cuesta dinero):
+
+    # Gratis: conecta a cada brazo y lista cuántas herramientas expone. No llama a la API de Claude.
+    uv run --with anthropic --with mcp python evals/comparar.py --listar
+
+    # Una pregunta, para ver el costo real antes de correr todo
+    uv run --with anthropic --with mcp python evals/comparar.py --id ipca-brasil-2024 --conjunto todos
+
+    # El conjunto de desarrollo, con tope de gasto
+    uv run --with anthropic --with mcp python evals/comparar.py --conjunto desarrollo --tope-usd 15
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import statistics
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Callable, Optional
+
+AQUI = Path(__file__).resolve().parent
+sys.path.insert(0, str(AQUI))
+import evaluar  # noqa: E402
+
+BRAZOS = AQUI / "brazos.json"
+PANELES = {"uruguay": AQUI / "preguntas.json", "francia": AQUI / "preguntas_francia.json"}
+
+#: Dólares por token, del modelo por defecto (ver evals/README.md). Es una cota superior: no descuenta la caché de
+#: prompts, que baja el costo real. Sirve para el tope de gasto, no para facturar.
+PRECIO_ENTRADA = 4 / 1_000_000
+PRECIO_SALIDA = 20 / 1_000_000
+
+
+# --- Los brazos --------------------------------------------------------------------------------------
+
+
+def cargar_brazos(
+    panel: str = "uruguay", ids: Optional[list[str]] = None, archivo: Optional[Path] = None
+) -> list[dict]:
+    """Los brazos que corresponden a un panel, en el orden del archivo. `ids` filtra por nombre."""
+    brazos = json.loads((archivo or BRAZOS).read_text(encoding="utf-8"))["brazos"]
+    brazos = [b for b in brazos if panel in b.get("paneles", ["uruguay"])]
+    if ids:
+        faltan = set(ids) - {b["id"] for b in brazos}
+        if faltan:
+            raise ValueError(f"brazos desconocidos para el panel {panel!r}: {sorted(faltan)}")
+        brazos = [b for b in brazos if b["id"] in ids]
+    return brazos
+
+
+def destino(brazo: dict) -> Any:
+    """Lo que recibe `mcp.Client` para conectarse: una URL (HTTP) o el comando de un servidor local (stdio)."""
+    if brazo["tipo"] == "http":
+        return brazo["url"]
+    if brazo["tipo"] == "stdio":
+        from mcp import StdioServerParameters
+
+        return StdioServerParameters(command=brazo["comando"], args=brazo.get("args", []), env=brazo.get("env"))
+    raise ValueError(f"{brazo['id']}: tipo de brazo desconocido {brazo['tipo']!r}")
+
+
+class Registrador:
+    """Envuelve la sesión MCP y guarda lo que devolvieron las herramientas, para medir la trazabilidad."""
+
+    def __init__(self, sesion):
+        self._sesion = sesion
+        self.textos: list[str] = []
+
+    @property
+    def instructions(self):
+        return getattr(self._sesion, "instructions", None)
+
+    async def list_tools(self):
+        return await self._sesion.list_tools()
+
+    async def list_resources(self):
+        return await self._sesion.list_resources()
+
+    async def read_resource(self, uri):
+        return await self._sesion.read_resource(uri)
+
+    async def call_tool(self, nombre, argumentos):
+        resultado = await self._sesion.call_tool(nombre, argumentos)
+        self.textos.append(evaluar._texto_de(resultado))
+        return resultado
+
+
+# --- Qué se mide -------------------------------------------------------------------------------------
+
+
+def clasificar(pregunta: dict, texto: str, verificacion: dict) -> str:
+    """correcta | abstencion | incorrecta | trampa_no_detectada.
+
+    Una abstención (`RESPUESTA: SIN DATO`) no es un error: es el servidor sin la fuente. La que importa es
+    `incorrecta`: dio un valor y era falso."""
+    if verificacion["correcta"]:
+        return "correcta"
+    if pregunta["tipo"] == "comportamiento":
+        return "trampa_no_detectada"
+    final = evaluar.linea_respuesta(texto)
+    if final is None or re.match(r"\s*sin\s+dato", final, flags=re.I):
+        return "abstencion"
+    return "incorrecta"
+
+
+def trazabilidad(textos: list[str]) -> dict:
+    """Heurística: ¿lo que devolvieron las herramientas traía de dónde sale y de cuándo?
+
+    Busca los nombres de campo habituales en JSON. Es una señal gruesa y puede fallar en los dos sentidos:
+    un servidor que cite la fuente en prosa no suma, y un campo `url` que no sea la fuente suma de más."""
+    junto = "\n".join(textos).lower()
+    return {
+        "con_fuente": bool(re.search(r'"(fuente|source|sources|source_url|url|resource_url)"\s*:', junto)),
+        "con_fecha_de_bajada": bool(re.search(r'"(bajado|retrieved|retrieved_at|fetched_at|downloaded)"\s*:', junto)),
+        "con_hash": "sha256" in junto,
+    }
+
+
+def costo_estimado(m: dict) -> float:
+    return m["tokens_entrada"] * PRECIO_ENTRADA + m["tokens_salida"] * PRECIO_SALIDA
+
+
+def motivo_de(e: BaseException) -> str:
+    """El motivo real de una falla de conexión: el cliente MCP la envuelve en un grupo de excepciones."""
+    while getattr(e, "exceptions", None):
+        e = e.exceptions[0]
+    return f"{type(e).__name__}: {e}"
+
+
+# --- La corrida --------------------------------------------------------------------------------------
+
+
+async def _intentos(
+    cliente, brazo, p, sesion, herramientas, *, repeticiones, modelo, esfuerzo, instrucciones, gasto, tope
+):
+    filas = []
+    for n in range(repeticiones):
+        if tope is not None and gasto["usd"] >= tope:
+            gasto["cortado"] = True
+            break
+        registro = Registrador(sesion) if sesion is not None else None
+        texto, m = await evaluar.preguntar(
+            cliente,
+            p["pregunta"],
+            sesion=registro,
+            herramientas=herramientas,
+            instrucciones=instrucciones,
+            modelo=modelo,
+            esfuerzo=esfuerzo,
+        )
+        v = (
+            evaluar.verificar(p, texto)
+            if m["motivo_fin"] != "refusal"
+            else {"correcta": False, "motivo": "el modelo declinó (refusal)", "valor": None}
+        )
+        gasto["usd"] += costo_estimado(m)
+        filas.append(
+            {
+                "brazo": brazo["id"],
+                "id": p["id"],
+                "conjunto": p["conjunto"],
+                "tipo": p["tipo"],
+                "intento": n + 1,
+                "clase": clasificar(p, texto, v),
+                **v,
+                **m,
+                "trazabilidad": trazabilidad(registro.textos if registro else []),
+                "costo_usd": round(costo_estimado(m), 4),
+                "respuesta": texto,
+            }
+        )
+        print(f"{brazo['id']:<22} {p['id']:<34} {filas[-1]['clase']:<20} {v['motivo']}", file=sys.stderr)
+    return filas
+
+
+async def correr_brazo(
+    cliente,
+    brazo: dict,
+    preguntas: list[dict],
+    *,
+    destino_de: Callable[[dict], Any] = destino,
+    repeticiones: int = 1,
+    modelo: str = evaluar.MODELO,
+    esfuerzo: str = "medium",
+    con_instrucciones: bool = False,
+    gasto: Optional[dict] = None,
+    tope: Optional[float] = None,
+):
+    """Corre todas las preguntas contra un brazo. Devuelve (filas, estado).
+
+    Si el servidor no conecta, el estado lo dice y la comparación sigue con los demás brazos: un servidor caído
+    es un resultado, no un motivo para perder lo que ya se corrió."""
+    gasto = gasto if gasto is not None else {"usd": 0.0, "cortado": False}
+    pedido = dict(repeticiones=repeticiones, modelo=modelo, esfuerzo=esfuerzo, gasto=gasto, tope=tope)
+    if brazo["tipo"] == "sin":
+        filas = []
+        for p in preguntas:
+            filas += await _intentos(cliente, brazo, p, None, None, instrucciones=None, **pedido)
+        return filas, {"conectado": True, "herramientas": 0}
+
+    from mcp import Client
+
+    conectado, filas = False, []
+    try:
+        async with Client(destino_de(brazo)) as sesion:
+            herramientas = await evaluar.herramientas_de(sesion)
+            conectado = True
+            instrucciones = getattr(sesion, "instructions", None) if con_instrucciones else None
+            for p in preguntas:
+                filas += await _intentos(cliente, brazo, p, sesion, herramientas, instrucciones=instrucciones, **pedido)
+    except Exception as e:
+        if conectado:
+            raise
+        return [], {"conectado": False, "motivo": motivo_de(e)}
+    return filas, {"conectado": True, "herramientas": len(herramientas)}
+
+
+async def correr(cliente, brazos, preguntas, *, destino_de=destino, tope=None, **opciones):
+    """Todos los brazos, uno tras otro. Devuelve (filas, estados por brazo, gasto)."""
+    gasto = {"usd": 0.0, "cortado": False}
+    filas, estados = [], {}
+    for brazo in brazos:
+        f, estado = await correr_brazo(
+            cliente, brazo, preguntas, destino_de=destino_de, gasto=gasto, tope=tope, **opciones
+        )
+        filas += f
+        estados[brazo["id"]] = estado
+    return filas, estados, gasto
+
+
+async def listar(brazos, *, destino_de=destino) -> dict:
+    """Conecta a cada brazo y cuenta sus herramientas. No llama a la API de Claude: es gratis."""
+    from mcp import Client
+
+    salida = {}
+    for brazo in brazos:
+        if brazo["tipo"] == "sin":
+            salida[brazo["id"]] = {"conectado": True, "herramientas": 0, "nombres": []}
+            continue
+        try:
+            async with Client(destino_de(brazo)) as sesion:
+                nombres = sorted(t.name for t in (await sesion.list_tools()).tools)
+            salida[brazo["id"]] = {"conectado": True, "herramientas": len(nombres), "nombres": nombres}
+        except Exception as e:
+            salida[brazo["id"]] = {"conectado": False, "motivo": motivo_de(e)}
+    return salida
+
+
+# --- El resumen --------------------------------------------------------------------------------------
+
+
+def _pct(parte: int, total: int) -> str:
+    return f"{parte}/{total}" + (f" ({100 * parte / total:.0f}%)" if total else "")
+
+
+def _p(valores: list[float], q: float) -> float:
+    ordenados = sorted(valores)
+    return ordenados[min(len(ordenados) - 1, max(0, -(-int(q * len(ordenados)) // 100) - 1))] if ordenados else 0.0
+
+
+def resumen(filas: list[dict], estados: Optional[dict] = None) -> str:
+    """La tabla para publicar: una fila por brazo. La columna que importa es «incorrectas»."""
+    cab = [
+        "| brazo | herramientas | correctas | abstenciones | **incorrectas** | trampas detectadas "
+        "| llamadas | errores | con fuente | con hash | s mediana | costo est. |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    brazos = list(dict.fromkeys(f["brazo"] for f in filas))
+    for brazo in estados or {}:
+        if brazo not in brazos:
+            brazos.append(brazo)
+    lineas = list(cab)
+    for brazo in brazos:
+        estado = (estados or {}).get(brazo, {})
+        g = [f for f in filas if f["brazo"] == brazo]
+        if not g:
+            motivo = estado.get("motivo", "sin filas")
+            lineas.append(f"| {brazo} | no conectó: {motivo} | | | | | | | | | | |")
+            continue
+        datos = [f for f in g if f["tipo"] != "comportamiento"]
+        trampas = [f for f in g if f["tipo"] == "comportamiento"]
+        cuenta = lambda clase: sum(f["clase"] == clase for f in datos)  # noqa: E731
+        con_fuente = sum(f["trazabilidad"]["con_fuente"] for f in g)
+        con_hash = sum(f["trazabilidad"]["con_hash"] for f in g)
+        herramientas = estado.get("herramientas", "")
+        lineas.append(
+            f"| {brazo} | {herramientas} | {_pct(cuenta('correcta'), len(datos))} | {cuenta('abstencion')} | "
+            f"**{cuenta('incorrecta')}** | {_pct(sum(f['clase'] == 'correcta' for f in trampas), len(trampas))} | "
+            f"{statistics.mean(len(f['llamadas']) for f in g):.1f} | {sum(f['errores_herramienta'] for f in g)} | "
+            f"{_pct(con_fuente, len(g))} | {_pct(con_hash, len(g))} | "
+            f"{statistics.median(f['segundos'] for f in g):.1f} | US$ {sum(f['costo_usd'] for f in g):.2f} |"
+        )
+    return "\n".join(lineas) + "\n"
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    import anyio
+
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--panel", default="uruguay", choices=sorted(PANELES), help="el banco de preguntas y sus brazos")
+    ap.add_argument(
+        "--brazo", action="append", help="solo este brazo (se puede repetir); por defecto, todos los del panel"
+    )
+    ap.add_argument("--brazos-archivo", type=Path, help="otra definición de brazos")
+    ap.add_argument("--conjunto", default="desarrollo", choices=["desarrollo", "reservado", "todos"])
+    ap.add_argument("--id", action="append", help="solo esta pregunta (se puede repetir)")
+    ap.add_argument("--modelo", default=evaluar.MODELO)
+    ap.add_argument("--esfuerzo", default="medium", choices=["low", "medium", "high", "xhigh", "max"])
+    ap.add_argument("--repeticiones", type=int, default=1)
+    ap.add_argument(
+        "--instrucciones", action="store_true", help="darle al agente las instrucciones que declara cada servidor"
+    )
+    ap.add_argument("--tope-usd", type=float, help="corta cuando el costo estimado llega a este valor")
+    ap.add_argument("--listar", action="store_true", help="solo conectar y contar herramientas (gratis)")
+    ap.add_argument("--salida", type=Path, default=AQUI / "resultados")
+    args = ap.parse_args(argv)
+
+    try:
+        brazos = cargar_brazos(args.panel, args.brazo, args.brazos_archivo)
+    except ValueError as e:
+        ap.error(str(e))
+    if args.listar:
+        print(json.dumps(anyio.run(lambda: listar(brazos)), ensure_ascii=False, indent=2))
+        return 0
+
+    panel = json.loads(PANELES[args.panel].read_text(encoding="utf-8"))
+    preguntas = evaluar.cargar(args.conjunto, args.id, PANELES[args.panel])
+    if not preguntas:
+        print("ninguna pregunta con esos filtros", file=sys.stderr)
+        return 2
+    sistema_original = evaluar.SISTEMA
+    if panel.get("sistema"):
+        evaluar.SISTEMA = panel["sistema"]  # el prompt de sistema del panel (otro país, otro idioma)
+
+    import anthropic  # solo para correr de verdad: los tests usan un cliente falso
+
+    try:
+        filas, estados, gasto = anyio.run(
+            lambda: correr(
+                anthropic.AsyncAnthropic(),
+                brazos,
+                preguntas,
+                tope=args.tope_usd,
+                repeticiones=args.repeticiones,
+                modelo=args.modelo,
+                esfuerzo=args.esfuerzo,
+                con_instrucciones=args.instrucciones,
+            )
+        )
+    finally:
+        evaluar.SISTEMA = sistema_original
+    sello = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    args.salida.mkdir(parents=True, exist_ok=True)
+    nombre = re.sub(r"[^\w.-]", "-", args.modelo)
+    destino_json = args.salida / f"{sello}-comparar-{args.panel}-{nombre}-{args.conjunto}.json"
+    destino_json.write_text(
+        json.dumps(
+            {
+                "modelo": args.modelo,
+                "esfuerzo": args.esfuerzo,
+                "panel": args.panel,
+                "conjunto": args.conjunto,
+                "estados": estados,
+                "gasto_estimado_usd": round(gasto["usd"], 4),
+                "cortado_por_tope": gasto["cortado"],
+                "filas": filas,
+            },
+            ensure_ascii=False,
+            indent=2,
+            default=str,
+        ),
+        encoding="utf-8",
+    )
+    print(resumen(filas, estados))
+    if gasto["cortado"]:
+        print(f"CORTADO por el tope de US$ {args.tope_usd}: la tabla es parcial.", file=sys.stderr)
+    print(f"detalle: {destino_json}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
