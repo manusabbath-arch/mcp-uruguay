@@ -9,7 +9,11 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import sys
+import time
+from email.utils import parsedate_to_datetime
 from types import SimpleNamespace as NS
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 
@@ -64,6 +68,41 @@ class ClienteOllama:
         self.messages = self
         self._counter = 0
         self._ids: set[str] = set()
+        self.reintentos_429 = 0
+
+    async def _request(self, payload):
+        delays = (5, 15, 45, 90)
+        for attempt in range(5):
+            try:
+                return await asyncio.to_thread(self._post, payload)
+            except (HTTPError, URLError, ConnectionError) as error:
+                delay = delays[min(attempt, 3)]
+                retryable = isinstance(error, ConnectionError) or (
+                    isinstance(error, URLError) and isinstance(error.reason, ConnectionError)
+                )
+                detail = str(error)
+                if isinstance(error, HTTPError):
+                    retryable = error.code == 429 or 500 <= error.code < 600
+                    detail += ": " + error.read().decode("utf-8", errors="replace")
+                    header = error.headers.get("Retry-After") if error.headers else None
+                    if header:
+                        try:
+                            wait = float(header)
+                        except ValueError:
+                            try:
+                                wait = parsedate_to_datetime(header).timestamp() - time.time()
+                            except (ValueError, TypeError, OverflowError):
+                                wait = 0
+                        if 0 <= wait < float("inf"):
+                            delay = max(delay, wait)
+                    error.close()
+                if not retryable or attempt == 4:
+                    raise RuntimeError(f"Ollama failed after {attempt + 1} attempts: {detail}") from error
+                if isinstance(error, HTTPError) and error.code == 429:
+                    self.reintentos_429 += 1
+                print(f"Ollama retry {attempt + 1}/4 in {delay}s: {detail}", file=sys.stderr, flush=True)
+                # Async backoff remains cancellable by the whole-question deadline.
+                await asyncio.sleep(delay)
 
     def _post(self, payload: dict) -> dict:
         request = Request(
@@ -97,7 +136,7 @@ class ClienteOllama:
                 }
                 for tool in tools
             ]
-        result = await asyncio.to_thread(self._post, payload)
+        result = await self._request(payload)
         message = result["message"]
         content = [NS(type="text", text=message["content"])] if message.get("content") else []
         calls = message.get("tool_calls") or []

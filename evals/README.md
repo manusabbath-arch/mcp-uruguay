@@ -156,6 +156,22 @@ El adaptador Ollama ya limita cada operación HTTP a 180 segundos; el nuevo plaz
 total también cubre las herramientas, que antes no tenían un límite del comparador.
 La cancelación local no garantiza que el servidor remoto interrumpa su trabajo.
 
+Ollama reintenta HTTP 429, HTTP 5xx y conexiones reiniciadas hasta cinco intentos
+por petición, con esperas de 5, 15, 45 y 90 segundos. Respeta `Retry-After` (segundos
+o fecha HTTP) cuando exige una espera mayor. El plazo de la pregunta también
+incluye estas esperas. Si se agotan los intentos, guarda una fila `error_motor`
+con el motivo y sigue con la siguiente pregunta; el resumen cuenta estos errores
+aparte y los excluye del denominador de aciertos. `reintentos_429` registra las
+esperas iniciadas por 429 y `textos_herramientas` conserva las respuestas del servidor.
+
+Cada intento terminado se agrega y sincroniza a disco en un `.jsonl` junto al
+JSON final, que conserva su estructura. Para continuar una corrida interrumpida,
+repetir sus filtros, modelo y repeticiones agregando `--reanudar RUTA.jsonl`:
+omite las combinaciones brazo/pregunta/intento ya guardadas, incluso errores, y
+genera el JSON completo junto al parcial. No duplica filas. Rechaza parciales
+ilegibles, incompatibles o con intentos duplicados; no descarta líneas dañadas.
+La reanudación conserva el gasto estimado de las filas anteriores para el tope.
+
 ### Estado de los brazos
 
 Por defecto se ejecutan los brazos activos del panel. `okfn-uruguay` tiene

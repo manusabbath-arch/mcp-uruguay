@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import statistics
 import sys
@@ -231,15 +232,24 @@ async def _intentos(
     gasto,
     tope,
     timeout_pregunta,
+    guardar_fila,
+    completadas,
 ):
     filas = []
     for n in range(repeticiones):
+        clave = (brazo["id"], p["id"], n + 1)
+        if clave in completadas:
+            filas.append(completadas[clave])
+            gasto["usd"] += completadas[clave]["costo_usd"]
+            continue
         if motor != "ollama" and tope is not None and gasto["usd"] >= tope:
             gasto["cortado"] = True
             break
         progreso = Progreso(cliente)
         registro = Registrador(sesion, progreso) if sesion is not None else None
         inicio = time.monotonic()
+        reintentos = getattr(cliente, "reintentos_429", 0)
+        error_motor = None
         print(f"inicio {brazo['id']} {p['id']} timeout={timeout_pregunta}s", file=sys.stderr, flush=True)
         try:
             with anyio.fail_after(timeout_pregunta):
@@ -254,9 +264,13 @@ async def _intentos(
                 )
         except TimeoutError:
             texto, m = "", progreso.metricas(time.monotonic() - inicio)
+        except Exception as e:
+            texto, m = "", progreso.metricas(time.monotonic() - inicio)
+            error_motor = motivo_de(e)
+            m["motivo_fin"] = "error_motor"
         v = (
-            {"correcta": False, "motivo": "timeout", "valor": None}
-            if m["motivo_fin"] == "timeout"
+            {"correcta": False, "motivo": error_motor or "timeout", "valor": None}
+            if m["motivo_fin"] in ("timeout", "error_motor")
             else (
                 evaluar.verificar(p, texto)
                 if m["motivo_fin"] != "refusal"
@@ -274,14 +288,20 @@ async def _intentos(
                 "conjunto": p["conjunto"],
                 "tipo": p["tipo"],
                 "intento": n + 1,
-                "clase": "error" if m["motivo_fin"] == "timeout" else clasificar(p, texto, v),
+                "clase": "error_motor"
+                if error_motor
+                else ("error" if m["motivo_fin"] == "timeout" else clasificar(p, texto, v)),
                 **v,
                 **m,
                 "trazabilidad": trazabilidad(registro.textos if registro else []),
                 "costo_usd": round(costo, 4),
                 "respuesta": texto,
+                "reintentos_429": getattr(cliente, "reintentos_429", 0) - reintentos,
+                "textos_herramientas": registro.textos if registro else [],
             }
         )
+        if guardar_fila is not None:
+            guardar_fila(filas[-1])
         print(f"{brazo['id']:<22} {p['id']:<34} {filas[-1]['clase']:<20} {v['motivo']}", file=sys.stderr)
     return filas
 
@@ -300,6 +320,8 @@ async def correr_brazo(
     gasto: Optional[dict] = None,
     tope: Optional[float] = None,
     timeout_pregunta: float = 300,
+    guardar_fila=None,
+    completadas=None,
 ):
     """Corre todas las preguntas contra un brazo. Devuelve (filas, estado).
 
@@ -314,6 +336,8 @@ async def correr_brazo(
         gasto=gasto,
         tope=tope,
         timeout_pregunta=timeout_pregunta,
+        guardar_fila=guardar_fila,
+        completadas=completadas or {},
     )
     if brazo["tipo"] == "sin":
         filas = []
@@ -403,8 +427,8 @@ def resumen(
             motivo = estado.get("motivo", "sin filas")
             lineas.append(f"| {brazo} | no conectó: {motivo} | | | | | | | | | | |")
             continue
-        datos = [f for f in g if f["tipo"] != "comportamiento" and f["clase"] != "error"]
-        trampas = [f for f in g if f["tipo"] == "comportamiento" and f["clase"] != "error"]
+        datos = [f for f in g if f["tipo"] != "comportamiento" and f["clase"] not in ("error", "error_motor")]
+        trampas = [f for f in g if f["tipo"] == "comportamiento" and f["clase"] not in ("error", "error_motor")]
         cuenta = lambda clase: sum(f["clase"] == clase for f in datos)  # noqa: E731
         con_fuente = sum(f["trazabilidad"]["con_fuente"] for f in g)
         con_hash = sum(f["trazabilidad"]["con_hash"] for f in g)
@@ -417,6 +441,7 @@ def resumen(
             f"{statistics.median(f['segundos'] for f in g):.1f} | US$ {sum(f['costo_usd'] for f in g):.2f} |"
         )
         lineas.append(f"timeouts: {sum(f.get('motivo_fin') == 'timeout' for f in g)} ({brazo})")
+        lineas.append(f"error_motor: {sum(f['clase'] == 'error_motor' for f in g)} ({brazo})")
     return "\n".join(lineas) + "\n"
 
 
@@ -454,6 +479,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     )
     ap.add_argument("--listar", action="store_true", help="solo conectar y contar herramientas (gratis)")
     ap.add_argument("--salida", type=Path, default=AQUI / "resultados")
+    ap.add_argument(
+        "--reanudar", type=Path, metavar="PARCIAL.jsonl", help="reanudar omitiendo los intentos ya guardados"
+    )
     args = ap.parse_args(argv)
     if not 0 < args.timeout_pregunta < float("inf"):
         ap.error("--timeout-pregunta debe ser positivo y finito")
@@ -476,6 +504,44 @@ def main(argv: Optional[list[str]] = None) -> int:
     if not preguntas:
         print("ninguna pregunta con esos filtros", file=sys.stderr)
         return 2
+    sello = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    nombre = re.sub(r"[^\w.-]", "-", args.modelo)
+    destino_json = args.salida / f"{sello}-comparar-{args.panel}-{nombre}-{args.conjunto}.json"
+    parcial = args.reanudar or destino_json.with_suffix(".jsonl")
+    completadas = {}
+    if args.reanudar:
+        if parcial.suffix != ".jsonl":
+            ap.error("--reanudar requiere un archivo .jsonl")
+        try:
+            for linea in parcial.read_text(encoding="utf-8").splitlines():
+                fila = json.loads(linea)
+                if (fila["motor"], fila["modelo"]) != (args.motor, args.modelo):
+                    raise ValueError("motor/modelo incompatible con el parcial")
+                if fila["brazo"] not in {b["id"] for b in brazos} or fila["id"] not in {p["id"] for p in preguntas}:
+                    raise ValueError("brazo/pregunta incompatible con los filtros")
+                pregunta = next(p for p in preguntas if p["id"] == fila["id"])
+                if (fila["conjunto"], fila["tipo"]) != (pregunta["conjunto"], pregunta["tipo"]):
+                    raise ValueError("conjunto/tipo incompatible con el parcial")
+                for campo in ("clase", "motivo", "costo_usd", "trazabilidad", "llamadas", "segundos"):
+                    if campo not in fila:
+                        raise ValueError(f"falta {campo} en el parcial")
+                if not 1 <= fila["intento"] <= args.repeticiones:
+                    raise ValueError("intento incompatible con --repeticiones")
+                clave = (fila["brazo"], fila["id"], fila["intento"])
+                if clave in completadas:
+                    raise ValueError("intento duplicado en el parcial")
+                completadas[clave] = fila
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            ap.error(f"parcial inválido: {e}")
+        destino_json = parcial.with_suffix(".json")
+    parcial.parent.mkdir(parents=True, exist_ok=True)
+
+    def guardar_fila(fila):
+        with parcial.open("a", encoding="utf-8") as archivo:
+            archivo.write(json.dumps(fila, ensure_ascii=False, default=str) + "\n")
+            archivo.flush()
+            os.fsync(archivo.fileno())
+
     sistema_original = evaluar.SISTEMA
     if panel.get("sistema"):
         evaluar.SISTEMA = panel["sistema"]  # el prompt de sistema del panel (otro país, otro idioma)
@@ -501,14 +567,13 @@ def main(argv: Optional[list[str]] = None) -> int:
                 esfuerzo=args.esfuerzo,
                 con_instrucciones=args.instrucciones,
                 timeout_pregunta=args.timeout_pregunta,
+                guardar_fila=guardar_fila,
+                completadas=completadas,
             )
         )
     finally:
         evaluar.SISTEMA = sistema_original
-    sello = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    args.salida.mkdir(parents=True, exist_ok=True)
-    nombre = re.sub(r"[^\w.-]", "-", args.modelo)
-    destino_json = args.salida / f"{sello}-comparar-{args.panel}-{nombre}-{args.conjunto}.json"
+
     destino_json.write_text(
         json.dumps(
             {
