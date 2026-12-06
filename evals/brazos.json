@@ -23,7 +23,7 @@
       "args": ["uruguay-mcp"],
       "paneles": ["uruguay"],
       "descripcion": "uruguay-mcp en PyPI (84 herramientas, 17 módulos según su README).",
-      "nota": "Confirmar que el paquete de PyPI es el del repositorio Ellweb3/uruguay-mcp. Algunas superficies piden credenciales (transporte de Montevideo): sin ellas, esas herramientas no funcionan y cuenta como cobertura."
+      "nota": "El paquete de PyPI corresponde a github.com/Ellweb3/uruguay-mcp: confirmed by the owner on 2026-12-06. Algunas superficies piden credenciales (transporte de Montevideo): sin ellas, esas herramientas no funcionan y cuenta como cobertura."
     },
     {
       "id": "okfn-uruguay",
@@ -31,7 +31,7 @@
       "url": "https://mcp-uruguay.okfn.org/mcp",
       "paneles": ["uruguay"],
       "descripcion": "Servidor alojado de OKFN para datos de Uruguay (presentado en una charla de CEPAL, junio de 2026).",
-      "nota": "La ruta /mcp NO está confirmada: la presentación solo da https://mcp-uruguay.okfn.org/. Confirmarla en https://github.com/okfn/mcp-datos-uruguay antes de correr. Usar `--listar` para comprobarla gratis."
+      "nota": "El README de https://github.com/okfn/mcp-server documenta Streamable HTTP en la raíz, sin /mcp. La prueba con `--listar` en https://mcp-uruguay.okfn.org/ el 2026-12-06 falló: MCPError: Server returned an error response. Se conserva la URL anterior /mcp por indicación del dueño; no está validada."
     },
     {
       "id": "datagouv-francia",
