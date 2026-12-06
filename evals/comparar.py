@@ -242,7 +242,7 @@ async def _intentos(
             filas.append(completadas[clave])
             gasto["usd"] += completadas[clave]["costo_usd"]
             continue
-        if motor != "ollama" and tope is not None and gasto["usd"] >= tope:
+        if motor not in ("ollama", "codex") and tope is not None and gasto["usd"] >= tope:
             gasto["cortado"] = True
             break
         progreso = Progreso(cliente)
@@ -252,16 +252,27 @@ async def _intentos(
         error_motor = None
         print(f"inicio {brazo['id']} {p['id']} timeout={timeout_pregunta}s", file=sys.stderr, flush=True)
         try:
-            with anyio.fail_after(timeout_pregunta):
-                texto, m = await evaluar.preguntar(
-                    progreso,
+            if motor == "codex":
+                texto, m = await cliente.preguntar(
                     p["pregunta"],
-                    sesion=registro,
-                    herramientas=herramientas,
-                    instrucciones=instrucciones,
+                    sistema=evaluar.SISTEMA,
+                    brazo=brazo,
                     modelo=modelo,
                     esfuerzo=esfuerzo,
+                    timeout=timeout_pregunta,
                 )
+                error_motor = m.pop("error_motor", None)
+            else:
+                with anyio.fail_after(timeout_pregunta):
+                    texto, m = await evaluar.preguntar(
+                        progreso,
+                        p["pregunta"],
+                        sesion=registro,
+                        herramientas=herramientas,
+                        instrucciones=instrucciones,
+                        modelo=modelo,
+                        esfuerzo=esfuerzo,
+                    )
         except TimeoutError:
             texto, m = "", progreso.metricas(time.monotonic() - inicio)
         except Exception as e:
@@ -277,7 +288,8 @@ async def _intentos(
                 else {"correcta": False, "motivo": "el modelo declinó (refusal)", "valor": None}
             )
         )
-        costo = 0.0 if motor == "ollama" else costo_estimado(m)
+        textos = m.pop("textos_herramientas", registro.textos if registro else [])
+        costo = 0.0 if motor in ("ollama", "codex") else costo_estimado(m)
         gasto["usd"] += costo
         filas.append(
             {
@@ -293,11 +305,11 @@ async def _intentos(
                 else ("error" if m["motivo_fin"] == "timeout" else clasificar(p, texto, v)),
                 **v,
                 **m,
-                "trazabilidad": trazabilidad(registro.textos if registro else []),
+                "trazabilidad": trazabilidad(textos),
                 "costo_usd": round(costo, 4),
                 "respuesta": texto,
                 "reintentos_429": getattr(cliente, "reintentos_429", 0) - reintentos,
-                "textos_herramientas": registro.textos if registro else [],
+                "textos_herramientas": textos,
             }
         )
         if guardar_fila is not None:
@@ -339,11 +351,16 @@ async def correr_brazo(
         guardar_fila=guardar_fila,
         completadas=completadas or {},
     )
-    if brazo["tipo"] == "sin":
+    if motor == "codex" and brazo["tipo"] not in ("sin", "stdio"):
+        raise ValueError("Codex admite solamente brazos stdio o sin")
+    if motor == "codex" or brazo["tipo"] == "sin":
         filas = []
         for p in preguntas:
             filas += await _intentos(cliente, brazo, p, None, None, instrucciones=None, **pedido)
-        return filas, {"conectado": True, "herramientas": 0}
+        return filas, {
+            "conectado": motor != "codex" or not any(f["clase"] == "error_motor" for f in filas),
+            "herramientas": 0 if brazo["tipo"] == "sin" else None,
+        }
 
     from mcp import Client
 
@@ -459,7 +476,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     ap.add_argument("--conjunto", default="desarrollo", choices=["desarrollo", "reservado", "todos"])
     ap.add_argument("--id", action="append", help="solo esta pregunta (se puede repetir)")
     ap.add_argument(
-        "--motor", default="anthropic", choices=["anthropic", "ollama"], help="API de Claude o endpoint local de Ollama"
+        "--motor",
+        default="anthropic",
+        choices=["anthropic", "ollama", "codex"],
+        help="API de Claude, endpoint de Ollama o Codex CLI con suscripción ChatGPT (solo stdio)",
     )
     ap.add_argument("--modelo", default=evaluar.MODELO, help="nombre exacto del modelo; con Ollama, usar ollama list")
     ap.add_argument("--esfuerzo", default="medium", choices=["low", "medium", "high", "xhigh", "max"])
@@ -475,7 +495,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         "--instrucciones", action="store_true", help="darle al agente las instrucciones que declara cada servidor"
     )
     ap.add_argument(
-        "--tope-usd", type=float, help="corta cuando el costo estimado llega a este valor; ignorado con Ollama"
+        "--tope-usd", type=float, help="corta cuando el costo estimado llega a este valor; ignorado con Ollama/Codex"
     )
     ap.add_argument("--listar", action="store_true", help="solo conectar y contar herramientas (gratis)")
     ap.add_argument("--salida", type=Path, default=AQUI / "resultados")
@@ -491,6 +511,16 @@ def main(argv: Optional[list[str]] = None) -> int:
             file=sys.stderr,
         )
 
+    if args.motor == "codex":
+        print(
+            "Resultados con otro modelo y otro harness de agente: no son comparables con los de Claude. "
+            "costo_usd=0 es contabilidad de suscripción, no servicio gratuito.",
+            file=sys.stderr,
+        )
+        if args.modelo == evaluar.MODELO:
+            ap.error("Codex requiere --modelo con un modelo admitido por tu cuenta ChatGPT")
+        if args.instrucciones:
+            ap.error("Codex aún no admite --instrucciones")
     try:
         brazos = cargar_brazos(args.panel, args.brazo, args.brazos_archivo)
     except ValueError as e:
@@ -500,6 +530,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 0
 
     panel = json.loads(PANELES[args.panel].read_text(encoding="utf-8"))
+    if args.motor == "codex" and any(b["tipo"] not in ("sin", "stdio") for b in brazos):
+        ap.error("Codex admite solamente brazos stdio o sin")
     preguntas = evaluar.cargar(args.conjunto, args.id, PANELES[args.panel])
     if not preguntas:
         print("ninguna pregunta con esos filtros", file=sys.stderr)
@@ -547,7 +579,11 @@ def main(argv: Optional[list[str]] = None) -> int:
         evaluar.SISTEMA = panel["sistema"]  # el prompt de sistema del panel (otro país, otro idioma)
 
     try:
-        if args.motor == "ollama":
+        if args.motor == "codex":
+            from motor_codex import ClienteCodex
+
+            cliente = ClienteCodex(args.salida / "codex-eventos")
+        elif args.motor == "ollama":
             from motor_ollama import ClienteOllama
 
             cliente = ClienteOllama()

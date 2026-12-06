@@ -172,6 +172,48 @@ genera el JSON completo junto al parcial. No duplica filas. Rechaza parciales
 ilegibles, incompatibles o con intentos duplicados; no descarta líneas dañadas.
 La reanudación conserva el gasto estimado de las filas anteriores para el tope.
 
+### Motor Codex (prototipo con suscripción ChatGPT)
+
+Usa el inicio de sesión propio de `codex exec`, sin extraer credenciales ni exigir
+una clave API. Requiere una versión que admita `--ignore-user-config`, `--ignore-rules`
+y `--ephemeral` (probado con 0.173.0), y un `--modelo` aceptado por la cuenta:
+
+```sh
+/tmp/cmp-venv/bin/python evals/comparar.py --motor codex --modelo gpt-5.6-luna \
+  --brazo sin --brazo mcp-uruguay --id ipca-brasil-2024 --conjunto todos
+```
+
+Solo admite brazos `sin` y `stdio`; inyecta `mcp_servers.brazo.command/args/env`
+mediante `-c`, sin modificar la configuración del usuario. No admite `--instrucciones`.
+Cada pregunta inicia un proceso efímero en un directorio temporal vacío con el
+prompt de sistema del panel como `model_instructions_file` y la pregunta intacta en stdin.
+Se solicitan por configuración las desactivaciones de shell/unified exec, búsqueda web,
+navegador, imágenes, aplicaciones, subagentes, hooks y plugins; el sandbox es `read-only`,
+con aprobaciones `never`. No todos esos interruptores garantizan que el catálogo del
+modelo retire la herramienta: por eso se auditan los eventos del humo. El host de
+code-mode permanece activo porque algunos modelos lo requieren también para usar MCP.
+El sandbox no es una garantía de aislamiento del proceso MCP: ese servidor necesita
+red para obtener datos. Tampoco reemplaza una frontera de seguridad del sistema.
+`--ignore-user-config` no garantiza omitir instrucciones globales de Codex ni políticas
+administradas. No se modifica el directorio de autenticación para esquivarlas. El prompt
+propio se entrega intacto, pero no se afirma equivalencia del contexto total con Claude.
+Codex también puede ofrecer descubrimiento y lectura de recursos MCP; esa superficie
+es distinta de la del bucle de Anthropic y debe informarse como diferencia del harness.
+
+Los eventos originales quedan en `SALIDA/codex-eventos/*.jsonl`, enlazados por
+`eventos_archivo`. `herramientas_nativas` registra tipos de herramientas ajenas a
+MCP, incluidos tipos desconocidos: si `sin` usó shell, web o archivos, la línea base
+está contaminada. Revisar los eventos antes de interpretar resultados.
+Se conserva el texto completo para verificar la última línea `RESPUESTA:` con el
+verificador existente. Los tokens de entrada excluyen los cacheados, que se guardan
+por separado; solo se registra uso efectivamente emitido por Codex. Un timeout mata
+el grupo de procesos y conserva los eventos parciales. No se reintentan fallos de login.
+El conteo de herramientas ofrecidas por stdio no está disponible en estos eventos
+y se registra como `null`, no como cero. `costo_usd=0` es una convención contable
+de suscripción, no una afirmación de servicio gratuito; se ignora `--tope-usd`.
+El JSON final y el JSONL incremental/reanudable conservan su estructura.
+Otro modelo y otro harness de agente no producen puntuaciones comparables con Claude.
+
 ### Estado de los brazos
 
 Por defecto se ejecutan los brazos activos del panel. `okfn-uruguay` tiene
