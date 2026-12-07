@@ -361,6 +361,8 @@ async def _intentos(
             }
         )
         filas[-1]["detalle_comportamiento"] = detalle_comportamiento(p, texto, filas[-1]["clase"])
+        filas[-1]["diagnostico_herramientas"] = validez.diagnostico_herramientas(filas[-1])
+        filas[-1]["contaminado"] = bool(brazo["tipo"] == "sin" and filas[-1].get("herramientas_builtin_usadas"))
         if m.get("limite_uso"):
             gasto["limite_uso"] = True
             gasto["limite_detalle"] = {
@@ -394,10 +396,10 @@ async def correr_brazo(
 ):
     """Corre todas las preguntas contra un brazo. Devuelve (filas, estado).
 
-    Si el servidor no conecta, o no pasa su `list_tools` dentro del plazo (`--timeout-conexion`),
+    Si el servidor no conecta, o no pasa su `lista_tools` dentro del plazo (`--timeout-conexion`),
     el estado lo dice y la comparación sigue con los demás brazos: un servidor caído es un resultado,
-    no un motivo para perder lo que ya se corrió. El proceso del servidor corre con entorno aislado
-    (R1): HOME y TMPDIR temporales y solo las variables mínimas.
+    no un motivo para perder lo que ya se corrió. El proceso del servidor stdio corre con entorno
+    aislado (R1): HOME y TMPDIR temporales y solo las variables mínimas.
     """
     gasto = gasto if gasto is not None else {"usd": 0.0, "cortado": False}
     pedido = dict(
@@ -422,7 +424,7 @@ async def correr_brazo(
                 env = aislamiento.entorno_codex(brazo, temp)
                 for p in preguntas:
                     if gasto.get("limite_uso"):
-                        break  # el motor quedó detenido: no se le sigue preguntando (S1)
+                        break
                     filas += await _intentos(cliente, brazo, p, None, None, instrucciones=None, env=env, **pedido)
         else:
             for p in preguntas:
@@ -437,7 +439,7 @@ async def correr_brazo(
     from mcp import Client
 
     filas, herramientas = [], []
-    # Entorno temporal por brazo: todo el ciclo de terceros corre dentro de esta frontera (R1).
+    # Entorno temporal por brazo: todo el ciclo del terceros corre dentro de esta frontera (R1).
     with aislamiento.EntornoTemporal() as temp:
         etapa = "conectar"
         try:
@@ -465,16 +467,42 @@ async def correr_brazo(
         return filas, {"conectado": True, "herramientas": len(herramientas), "servidor": servidor}
 
 
-async def correr(cliente, brazos, preguntas, *, destino_de=destino, tope=None, **opciones):
-    """Todos los brazos, uno tras otro. Devuelve (filas, estados por brazo, gasto)."""
+async def correr(cliente, brazos, preguntas, *, destino_de=destino, tope=None, preflightear=None, **opciones):
+    """Todos los brazos, uno tras otro. Devuelve (filas, estados por brazo, gasto).
+
+    Con `preflightear`, cada brazo se valida ANTES de aceptarse en la corrida (L1): el resultado
+    del preflight queda en su estado; un brazo rechazado no corre preguntas y la comparación sigue
+    con los demás. Sin `preflightear` (uso directo de la API, p.ej. tests), no hay preflight.
+    """
     gasto = {"usd": 0.0, "cortado": False}
     filas, estados = [], {}
+    preflight = await preflightear(brazos) if preflightear is not None else {}
     for brazo in brazos:
         if gasto.get("limite_uso"):
             break
+        pf = preflight.get(brazo["id"])
+        if pf is not None and not pf.get("aceptado"):
+            if pf.get("quota"):
+                # El preflight chocó con la cuota agotada: corta la corrida con la señal estándar (S1).
+                gasto["limite_uso"] = True
+                gasto["limite_detalle"] = {
+                    "motivo": f"preflight({brazo['id']}): {pf['detalle']}",
+                    "reinicio": pf.get("reinicio"),
+                }
+                break
+            estados[brazo["id"]] = {
+                "conectado": False,
+                "motivo": f"preflight: {pf['detalle']}",
+                "preflight": pf,
+            }
+            continue
         f, estado = await correr_brazo(
             cliente, brazo, preguntas, destino_de=destino_de, gasto=gasto, tope=tope, **opciones
         )
+        if pf is not None:
+            estado["preflight"] = pf
+            if estado.get("herramientas") is None and pf.get("herramientas") is not None:
+                estado["herramientas"] = pf["herramientas"]
         filas += f
         estados[brazo["id"]] = estado
     return filas, estados, gasto
@@ -484,7 +512,7 @@ async def listar(brazos, *, destino_de=destino, timeout_conexion: float = 30) ->
     """Conecta a cada brazo y cuenta sus herramientas. No llama a la API de Claude: es gratis.
 
     Con plazo propio (S3): una conexión o un list_tools bloqueado no cuelga el listado, sino que da
-    `conectado: false` con el motivo y la etapa."""
+    `conectado: false` con la etapa en el motivo."""
     from mcp import Client
 
     salida = {}
@@ -568,8 +596,17 @@ def resumen(
             motivo = estado.get("motivo", "sin filas")
             lineas.append(f"| {brazo} | no conectó: {motivo} | | | | | | | | | | |")
             continue
-        datos = [f for f in g if f["tipo"] != "comportamiento" and f["clase"] not in ("error", "error_motor")]
-        trampas = [f for f in g if f["tipo"] == "comportamiento" and f["clase"] not in ("error", "error_motor")]
+        # Una línea base contaminada (L2) no entra en los denominadores; se reporta aparte.
+        datos = [
+            f
+            for f in g
+            if f["tipo"] != "comportamiento" and f["clase"] not in ("error", "error_motor") and not f.get("contaminado")
+        ]
+        trampas = [
+            f
+            for f in g
+            if f["tipo"] == "comportamiento" and f["clase"] not in ("error", "error_motor") and not f.get("contaminado")
+        ]
         cuenta = lambda clase: sum(f["clase"] == clase for f in datos)  # noqa: E731
         con_fuente = sum(f["trazabilidad"]["con_fuente"] for f in g)
         con_hash = sum(f["trazabilidad"]["con_hash"] for f in g)
@@ -583,6 +620,18 @@ def resumen(
         )
         lineas.append(f"timeouts: {sum(f.get('motivo_fin') == 'timeout' for f in g)} ({brazo})")
         lineas.append(f"error_motor: {sum(f['clase'] == 'error_motor' for f in g)} ({brazo})")
+        diagnosticos: dict[str, int] = {}
+        for f in g:
+            d = f.get("diagnostico_herramientas")
+            if d:
+                diagnosticos[d] = diagnosticos.get(d, 0) + 1
+        if diagnosticos or any(f.get("contaminado") for f in g):
+            lineas.append(
+                f"validez ({brazo}): contaminadas={sum(bool(f.get('contaminado')) for f in g)}"
+                f"; permisos_cliente={diagnosticos.get('permisos_cliente', 0)}"
+                f"; sin_llamada={diagnosticos.get('sin_llamada', 0)}"
+                f"; cobertura_servidor={diagnosticos.get('cobertura_servidor', 0)}"
+            )
         detalles = [f.get("detalle_comportamiento") for f in trampas]
         lineas.append(
             f"comportamiento ({brazo}): se abstuvo (SIN DATO)={detalles.count('se_abstuvo')}; "
@@ -795,6 +844,34 @@ def main(argv: Optional[list[str]] = None) -> int:
 
             cliente = anthropic.AsyncAnthropic()
 
+        async def preflightear(todos):
+            """L1: cada brazo demuestra una llamada MCP real con la configuración efectiva."""
+            salida = {}
+            for brazo in todos:
+                if brazo["tipo"] == "sin":
+                    salida[brazo["id"]] = {
+                        "aceptado": True,
+                        "etapa": "sin_servidor",
+                        "detalle": "sin servidor MCP: nada que preflightear",
+                    }
+                    continue
+                if args.motor == "codex":
+                    pf = await validez.preflight_codex(
+                        cliente,
+                        brazo,
+                        sistema=evaluar.SISTEMA,
+                        modelo=args.modelo,
+                        esfuerzo=args.esfuerzo,
+                        timeout=args.timeout_pregunta,
+                    )
+                else:
+                    pf = await validez.preflight_mcp(brazo, destino_de=destino, timeout_conexion=args.timeout_conexion)
+                if not pf.get("aceptado") and validez.es_agotamiento(pf.get("detalle", "")):
+                    pf["quota"] = True
+                    pf["reinicio"] = validez.reinicio_de(pf.get("detalle", ""))
+                salida[brazo["id"]] = pf
+            return salida
+
         filas, estados, gasto = anyio.run(
             lambda: correr(
                 cliente,
@@ -811,13 +888,15 @@ def main(argv: Optional[list[str]] = None) -> int:
                 guardar_fila=guardar_fila,
                 completadas=completadas,
                 identidad=identidades,
+                preflightear=preflightear,
             )
         )
     finally:
         evaluar.SISTEMA = sistema_original
 
-    # El manifiesto guarda lo observado: el servidor que respondió en cada brazo.
+    # El manifiesto guarda lo observado: servidores que respondieron y preflights ejecutados.
     manifiesto_actual["servidores"] = {bid: est["servidor"] for bid, est in estados.items() if est.get("servidor")}
+    manifiesto_actual["preflight"] = {bid: est["preflight"] for bid, est in estados.items() if est.get("preflight")}
     ruta_mani.write_text(json.dumps(manifiesto_actual, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
     destino_json.write_text(
         json.dumps(

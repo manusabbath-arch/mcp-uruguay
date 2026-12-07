@@ -1,10 +1,13 @@
-"""Validez de la comparación: identidad efectiva del brazo, manifiesto de experimento y clasificación
-de límites de cuota.
+"""Validez de la comparación: identidad efectiva, manifiesto de experimento, preflight y diagnóstico
+de filas (revisión R3, S1, L1, L2, L5).
 
-Lo que hace auditables los resultados: qué paquete, en qué versión, con qué CLI y con qué
-configuración corrió cada brazo (R3); el manifiesto de la corrida con hashes del prompt, del banco
-de preguntas y de las definiciones de brazos, para no mezclar experimentos al reanudar; y la
-distinción entre cuota agotada (que no se reintenta, S1) y throttling pasajero (que sí).
+Todo lo que decide si un resultado se puede creer:
+- identidad del brazo: qué paquete, en qué versión, qué servidor respondió y con qué CLI corrió;
+- manifiesto del experimento: hash del prompt, del banco de preguntas y de las definiciones de
+  brazos, para que `--reanudar` no mezcle corridas con condiciones distintas;
+- preflight: una llamada MCP real y exitosa con la configuración efectiva antes de aceptar un brazo;
+- diagnóstico derivado de cada fila: si una herramienta se rechazó por permisos del cliente, o si la
+  abstención viene de cobertura del servidor, más la marca de lineas base contaminadas.
 """
 
 from __future__ import annotations
@@ -28,6 +31,16 @@ PATRONES_AGOTADO = (
 )
 _PATRONES_AGOTADO = tuple(re.compile(p, re.I) for p in PATRONES_AGOTADO)
 
+PATRONES_PERMISO = (
+    r"requires approval",
+    r"approval policy",
+    r"permission",
+    r"not approved",
+    r"unauthorized",
+    r"access denied",
+)
+_PATRONES_PERMISO = tuple(re.compile(p, re.I) for p in PATRONES_PERMISO)
+
 _PATRON_REINICIO = re.compile(r"(?:try again (?:at|in) |resets? (?:at|on) |limit resets )([^,.;|]+)", re.I)
 
 
@@ -36,10 +49,39 @@ def es_agotamiento(texto: str) -> bool:
     return any(p.search(texto) for p in _PATRONES_AGOTADO)
 
 
+def es_permiso(texto: str) -> bool:
+    """¿El error de herramienta es un rechazo de permisos del cliente (p.ej. approval policy never)?"""
+    return any(p.search(texto or "") for p in _PATRONES_PERMISO)
+
+
 def reinicio_de(texto: str) -> str | None:
     """La hora o plazo de reinicio que el proveedor menciona (`try again at 22:16`), o None."""
     m = _PATRON_REINICIO.search(texto or "")
     return m.group(1).strip() if m else None
+
+
+def diagnostico_herramientas(fila: dict) -> str | None:
+    """Campo derivado: separa rechazo por permisos del cliente de lo que no cubrió el servidor.
+
+    Nunca cambia `clase`: es una lectura que solo añade evidencia. Valores:
+    `permisos_cliente` (un error de herramienta fue un rechazo de permisos), `sin_llamada` (se abstuvo
+    sin llamar ninguna herramienta, no prueba cobertura del servidor), `cobertura_servidor` (se
+    abstuvo con llamadas: el hueco es del servidor), None en los demás casos. El brazo `sin` no tiene
+    herramientas por definición: su abstención no es evidencia de nada y queda en None.
+    """
+    if fila.get("clase") in ("error", "error_motor"):
+        return None
+    detalles = [d.get("texto", "") for d in fila.get("errores_herramienta_detalle", []) if isinstance(d, dict)]
+    if es_permiso(" ".join(detalles)) or es_permiso(fila.get("motivo", "")):
+        return "permisos_cliente"
+    if fila.get("clase") == "abstencion":
+        if (fila.get("identidad") or {}).get("tipo") == "sin":
+            return None
+        return "sin_llamada" if not fila.get("llamadas") else "cobertura_servidor"
+    return None
+
+
+# --- Identidad efectiva (R3) ------------------------------------------------------------------------
 
 
 def pin_de(brazo: dict) -> dict | None:
@@ -79,7 +121,7 @@ def identidad_brazos(brazos: list[dict], codex_cli: str | None = None) -> dict:
     return salida
 
 
-# --- Manifiesto de experimento ----------------------------------------------------------------------
+# --- Manifiesto de experimento (L5) -----------------------------------------------------------------
 
 
 def _hash_canonico(objeto: Any) -> str:
@@ -141,3 +183,89 @@ def _pares(guardado: dict, actual: dict, seccion: str, campo: str):
     if g != n:
         return [(g, n)]
     return []
+
+
+# --- Preflight (L1) ---------------------------------------------------------------------------------
+
+
+def pregunta_preflight(sonda: dict) -> str:
+    """La instrucción de preflight para un motor de agente: exige una llamada real a la sonda."""
+    nombre = sonda["herramienta"]
+    argumentos = json.dumps(sonda.get("argumentos", {}), ensure_ascii=False)
+    return (
+        f"Preflight de permisos: llamá exactamente a la herramienta `brazo.{nombre}` del servidor `brazo` "
+        f"con los argumentos {argumentos} y terminá con una última línea `RESPUESTA: PREFLIGHT`."
+    )
+
+
+async def preflight_mcp(brazo: dict, *, destino_de, timeout_conexion: float) -> dict:
+    """Preflight de un brazo stdio/http: conectar, listar y ejecutar la sonda real.
+
+    La sonda es `brazo["sonda"] = {"herramienta": ..., "argumentos": ...}`: una llamada barata y de
+    solo lectura. Devuelve el dict de preflight; `aceptado` es False si no hubo una llamada exitosa.
+    """
+    sonda = brazo.get("sonda") or {}
+    if not sonda.get("herramienta"):
+        return {"aceptado": False, "etapa": "llamada", "sonda": None, "detalle": "brazo sin sonda declarada"}
+    import anyio
+    import evaluar
+    from mcp import Client
+
+    detalle_base = {"brazo": brazo["id"], "etapa": "conectar", "sonda": sonda["herramienta"]}
+    try:
+        with anyio.fail_after(timeout_conexion):
+            async with Client(destino_de(brazo)) as sesion:
+                with anyio.fail_after(timeout_conexion):
+                    herramientas = await evaluar.herramientas_de(sesion)
+                    info = getattr(sesion, "server_info", None)
+                    servidor = {"nombre": getattr(info, "name", None), "version": getattr(info, "version", None)}
+                    resultado = await sesion.call_tool(sonda["herramienta"], sonda.get("argumentos", {}))
+    except Exception as e:
+        motivo = str(getattr(e, "message", "") or e)
+        return {**detalle_base, "aceptado": False, "detalle": f"{type(e).__name__}: {motivo}"}
+    es_error = bool(getattr(resultado, "is_error", False))
+    texto = evaluar._texto_de(resultado).strip()
+    if es_error or not texto:
+        return {
+            **detalle_base,
+            "etapa": "llamada",
+            "aceptado": False,
+            "detalle": "la llamada sonda devolvió error" if es_error else "la llamada sonda devolvió vacío",
+        }
+    return {
+        **detalle_base,
+        "etapa": "llamada",
+        "aceptado": True,
+        "herramientas": len(herramientas),
+        "servidor": servidor,
+        "detalle": f"sonda {sonda['herramienta']} ejecutó ok",
+    }
+
+
+async def preflight_codex(cliente, brazo: dict, *, sistema: str, modelo: str, esfuerzo: str, timeout: float) -> dict:
+    """Preflight de un brazo stdio por Codex: la llamada real atraviesa `codex exec` con la config efectiva.
+
+    No basta conectar ni listar: los permisos de aprobación solo se comprueban ejecutando la sonda a
+    través de Codex. Sin una llamada exitosa del servidor brazo, el brazo queda rechazado.
+    """
+    detalle_base = {"brazo": brazo["id"], "etapa": "codex", "sonda": (brazo.get("sonda") or {}).get("herramienta")}
+    texto, m = await cliente.preguntar(
+        pregunta_preflight(brazo.get("sonda") or {}),
+        sistema=sistema,
+        brazo=brazo,
+        modelo=modelo,
+        esfuerzo=esfuerzo,
+        timeout=timeout,
+    )
+    # El dict de Codex no mapea error por llamada: cuenta las del servidor brazo y resta las fallas.
+    error_motor = m.get("error_motor")
+    llamadas = [n for n in m.get("llamadas", []) if isinstance(n, str) and n.startswith("brazo.")]
+    fallas = [d["herramienta"] for d in m.get("errores_herramienta_detalle", []) if isinstance(d, dict)]
+    exitosas = [n for n in llamadas if n not in fallas]
+    if exitosas:
+        return {**detalle_base, "aceptado": True, "herramientas": None, "detalle": f"sonda ejecutó: {exitosas[0]}"}
+    detalle = "; ".join(d.get("texto", "") for d in m.get("errores_herramienta_detalle", []) if isinstance(d, dict))
+    detalle = (
+        detalle or error_motor or (f"sin llamadas al servidor brazo {llamadas}" if llamadas else "no llamó al servidor")
+    )
+    return {**detalle_base, "aceptado": False, "detalle": detalle}

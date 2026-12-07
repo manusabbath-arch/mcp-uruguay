@@ -14,6 +14,7 @@ from typing import Any
 from uuid import uuid4
 
 import aislamiento
+import validez
 
 
 class ClienteCodex:
@@ -239,9 +240,12 @@ class ClienteCodex:
                 m["error_motor"] = "; ".join(errores) or diagnostico[-2000:] or "Codex returned no final answer"
         m["segundos"] = round(time.monotonic() - inicio, 1)
         m["herramientas_builtin_usadas"] = list(m["herramientas_nativas"])
-        error = (m.get("error_motor", "") + " " + texto).lower()
+        limitado = (m.get("error_motor", "") + " " + texto).lower()
         m["limite_uso"] = bool(
-            re.search(r"usage limit|usage credits|usage_limit|quota exceeded|insufficient_quota", error)
-            or ("limit" in error and "resets" in error)
+            re.search(r"usage limit|usage credits|usage_limit|quota exceeded|insufficient_quota", limitado)
+            or ("limit" in limitado and "resets" in limitado)
+            or validez.es_agotamiento(limitado)
         )
+        if m["limite_uso"]:
+            m["limite_reinicio"] = validez.reinicio_de(limitado)
         return texto, m
