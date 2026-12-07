@@ -371,3 +371,102 @@ def test_cli_quota_corta_con_codigo_distinto_y_luego_reanuda(monkeypatch, tmp_pa
     reanudado = json.loads(result_path.read_text())
     assert [r["clase"] for r in reanudado["filas"]] == ["error_motor", "correcta", "correcta"]
     assert len(parcial.read_text().splitlines()) == 3
+
+
+# --- S4: prefijo válido y cola dañada -----------------------------------------------------------------
+
+
+def test_cli_resume_recovers_valid_prefix_with_damaged_tail(monkeypatch, tmp_path, capsys):
+    banco_comun(monkeypatch, tmp_path)
+    cliente_ok(monkeypatch)
+    args = [*ARGS, str(tmp_path)]
+    assert comparar.main(args) == 0
+    result_path = resultado_de(tmp_path)
+    parcial = result_path.with_suffix(".jsonl")
+    lineas = parcial.read_text().splitlines()
+    truncada = lineas[2][:60]
+    parcial.write_text("\n".join([*lineas[:2], truncada]) + "\n")
+    cliente = cliente_ok(monkeypatch)
+    assert comparar.main([*args, "--reanudar", str(parcial)]) == 0
+    aviso = capsys.readouterr().err
+    assert "truncada" in aviso and "2 filas válidas" in aviso
+    corpus = json.loads(result_path.read_text())
+    assert corpus["cola_danada"]["lineas"] == truncada
+    cola = Path(corpus["cola_danada"]["archivo"])
+    assert cola.is_file() and cola.read_text(encoding="utf-8") == truncada
+    assert cliente.seen == ["three"]  # solo la fila dañada se volvió a correr
+    assert len(parcial.read_text().splitlines()) == 3
+
+
+def test_cli_resume_rejects_interior_corruption(monkeypatch, tmp_path, capsys):
+    banco_comun(monkeypatch, tmp_path)
+    cliente_ok(monkeypatch)
+    args = [*ARGS, str(tmp_path)]
+    assert comparar.main(args) == 0
+    parcial = resultado_de(tmp_path).with_suffix(".jsonl")
+    lineas = parcial.read_text().splitlines()
+    parcial.write_text("\n".join([lineas[0], lineas[1][:30], lineas[2]]) + "\n")
+    with pytest.raises(SystemExit) as error:
+        comparar.main([*args, "--reanudar", str(parcial)])
+    assert error.value.code == 2
+    assert "línea 2" in capsys.readouterr().err
+
+
+def test_cli_resume_rejects_incompatible_rows(monkeypatch, tmp_path):
+    banco_comun(monkeypatch, tmp_path)
+    cliente_ok(monkeypatch)
+    args = [*ARGS, str(tmp_path)]
+    assert comparar.main(args) == 0
+    parcial = resultado_de(tmp_path).with_suffix(".jsonl")
+    filas = [json.loads(line) for line in parcial.read_text().splitlines()]
+    filas[0]["modelo"] = "otro"
+    parcial.write_text("\n".join(json.dumps(f) for f in filas) + "\n")
+    with pytest.raises(SystemExit) as error:
+        comparar.main([*args, "--reanudar", str(parcial)])
+    assert error.value.code == 2
+
+
+# --- L5: el manifiesto separa experimentos -----------------------------------------------------------
+
+
+def test_cli_resume_refuses_changed_experiment(monkeypatch, tmp_path, capsys):
+    banco_comun(monkeypatch, tmp_path)
+    cliente_ok(monkeypatch)
+    args = [*ARGS, str(tmp_path)]
+    assert comparar.main(args) == 0
+    parcial = resultado_de(tmp_path).with_suffix(".jsonl")
+    with pytest.raises(SystemExit) as error:
+        comparar.main([*args, "--reanudar", str(parcial), "--esfuerzo", "high"])
+    assert error.value.code == 2
+    salida = capsys.readouterr().err
+    assert "experimento incompatible" in salida and "corrida nueva" in salida
+
+
+def test_cli_resume_refuses_missing_manifest(monkeypatch, tmp_path, capsys):
+    banco_comun(monkeypatch, tmp_path)
+    cliente_ok(monkeypatch)
+    args = [*ARGS, str(tmp_path)]
+    assert comparar.main(args) == 0
+    parcial = resultado_de(tmp_path).with_suffix(".jsonl")
+    for mani in tmp_path.glob("*-manifiesto.json"):
+        mani.unlink()
+    with pytest.raises(SystemExit) as error:
+        comparar.main([*args, "--reanudar", str(parcial)])
+    assert error.value.code == 2
+    assert "no tiene manifiesto" in capsys.readouterr().err
+
+
+def test_cli_resume_refuses_changed_arm_definition(monkeypatch, tmp_path, capsys):
+    banco_comun(monkeypatch, tmp_path)
+    cliente_ok(monkeypatch)
+    args = [*ARGS, str(tmp_path)]
+    assert comparar.main(args) == 0
+    parcial = resultado_de(tmp_path).with_suffix(".jsonl")
+    brazos_cambiados = tmp_path / "brazos-cambiados.json"
+    brazos_cambiados.write_text(
+        json.dumps({"brazos": [{"id": "sin", "tipo": "sin", "paneles": ["uruguay"], "marca": "otra"}]})
+    )
+    with pytest.raises(SystemExit) as error:
+        comparar.main([*args, "--brazos-archivo", str(brazos_cambiados), "--reanudar", str(parcial)])
+    assert error.value.code == 2
+    assert "hashes.brazos" in capsys.readouterr().err

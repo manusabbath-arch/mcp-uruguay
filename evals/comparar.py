@@ -514,6 +514,28 @@ def _pct(parte: int, total: int) -> str:
     return f"{parte}/{total}" + (f" ({100 * parte / total:.0f}%)" if total else "")
 
 
+def leer_parcial(ruta: Path) -> tuple[list[dict], Optional[str]]:
+    """Las filas del prefijo válido de un parcial JSONL (S4).
+
+    La última línea, si quedó cortada por una caída antes del flush, no bloquea la reanudación:
+    se devuelve aparte como cola dañada (texto crudo) para conservarla y reportarla. Corrupción
+    interior: ValueError con el número de línea. Las líneas en blanco se ignoran.
+    """
+    filas, cola = [], None
+    lineas = ruta.read_text(encoding="utf-8").splitlines()
+    for i, linea in enumerate(lineas):
+        if not linea.strip():
+            continue
+        try:
+            filas.append(json.loads(linea))
+        except ValueError as e:
+            if i == len(lineas) - 1:
+                cola = linea
+                break
+            raise ValueError(f"línea {i + 1} de {ruta.name} corrupta: {e}") from e
+    return filas, cola
+
+
 def ruta_manifiesto(destino_json: Path) -> Path:
     """El manifiesto de experimento vive junto al JSON final, con el mismo nombre base."""
     return destino_json.with_name(destino_json.stem + "-manifiesto.json")
@@ -685,15 +707,32 @@ def main(argv: Optional[list[str]] = None) -> int:
     parcial = args.reanudar or destino_json.with_suffix(".jsonl")
     ruta_mani = ruta_manifiesto(destino_json)
     completadas = {}
+    cola_reportada = None
     if args.reanudar:
         if parcial.suffix != ".jsonl":
             ap.error("--reanudar requiere un archivo .jsonl")
+        destino_json = parcial.with_suffix(".json")
+        ruta_mani = ruta_manifiesto(destino_json)
         try:
-            for linea in parcial.read_text(encoding="utf-8").splitlines():
-                fila = json.loads(linea)
+            filas_previas, cola = leer_parcial(parcial)
+        except (OSError, ValueError) as e:
+            ap.error(f"parcial inválido: {e}")
+        if not ruta_mani.exists():
+            ap.error(
+                f"el parcial no tiene manifiesto ({ruta_mani.name}): no se puede validar el experimento; "
+                "corré una corrida nueva sin --reanudar"
+            )
+        try:
+            guardado = json.loads(ruta_mani.read_text(encoding="utf-8"))
+            validez.validar_manifiesto(guardado, manifiesto_actual)
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            ap.error(f"{e}; corré una corrida nueva sin --reanudar")
+        for fila in filas_previas:
+            try:
                 if (fila["motor"], fila["modelo"]) != (args.motor, args.modelo):
                     raise ValueError("motor/modelo incompatible con el parcial")
-                if fila["brazo"] not in {b["id"] for b in brazos} or fila["id"] not in {p["id"] for p in preguntas}:
+                ids_brazos = {b["id"] for b in brazos}
+                if fila["brazo"] not in ids_brazos or fila["id"] not in {p["id"] for p in preguntas}:
                     raise ValueError("brazo/pregunta incompatible con los filtros")
                 pregunta = next(p for p in preguntas if p["id"] == fila["id"])
                 if (fila["conjunto"], fila["tipo"]) != (pregunta["conjunto"], pregunta["tipo"]):
@@ -707,10 +746,26 @@ def main(argv: Optional[list[str]] = None) -> int:
                 if clave in completadas:
                     raise ValueError("intento duplicado en el parcial")
                 completadas[clave] = fila
-        except (OSError, ValueError, KeyError, TypeError) as e:
-            ap.error(f"parcial inválido: {e}")
-        destino_json = parcial.with_suffix(".json")
-        ruta_mani = ruta_manifiesto(destino_json)
+            except (ValueError, KeyError, TypeError) as e:
+                ap.error(f"parcial inválido: {e}")
+        if cola is not None:
+            cola_danada_ruta = parcial.with_name(parcial.name + ".cola-danada.txt")
+            cola_danada_ruta.write_text(cola, encoding="utf-8")
+            # El parcial queda con el prefijo válido (reescrito y reemplazado atómicamente): la cola
+            # dañada se conserva en el sidecar, no en el parcial, para que la próxima reanudación
+            # no tropiece con corrupción interior.
+            temporal = parcial.with_name(parcial.name + ".prefijo.tmp")
+            temporal.write_text(
+                "".join(json.dumps(f, ensure_ascii=False, default=str) + "\n" for f in filas_previas),
+                encoding="utf-8",
+            )
+            os.replace(temporal, parcial)
+            cola_reportada = {"archivo": str(cola_danada_ruta), "lineas": cola}
+            print(
+                f"AVISO: la última línea del parcial estaba truncada; se conservó en {cola_danada_ruta.name} "
+                f"y se reanuda desde las {len(completadas)} filas válidas.",
+                file=sys.stderr,
+            )
     parcial.parent.mkdir(parents=True, exist_ok=True)
     if not args.reanudar:
         # El manifiesto existe antes de la primera fila: garantiza que toda fila tenga identidad.
@@ -787,6 +842,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                     "servidores": manifiesto_actual["servidores"],
                     "manifiesto": str(ruta_mani),
                 },
+                "cola_danada": cola_reportada,
                 "filas": filas,
             },
             ensure_ascii=False,

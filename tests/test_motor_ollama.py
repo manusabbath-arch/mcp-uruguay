@@ -219,7 +219,7 @@ def test_main_ollama_without_key_or_anthropic_import(monkeypatch, tmp_path, caps
     result = json.loads(resultado_json.read_text())
     assert (result["motor"], result["modelo"], result["gasto_estimado_usd"]) == ("ollama", "test:cloud", 0)
     assert result["identidad"]["brazos"]["sin"] == {"tipo": "sin", "paquete": None}
-    assert result["cortado_por_limite_uso"] is False
+    assert result["cortado_por_limite_uso"] is False and result["cola_danada"] is None
     manifiesto = json.loads(next(tmp_path.glob("*-manifiesto.json")).read_text())
     assert manifiesto["experimento"]["motor"] == "ollama"
     assert {"sistema_prompt", "preguntas", "brazos"} <= set(manifiesto["hashes"])
