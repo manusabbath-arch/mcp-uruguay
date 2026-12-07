@@ -276,6 +276,9 @@ En modo remoto, `diagnostico` oculta la carpeta de la caché: mostraría el usua
 El diseño (caché compartida, límite de pedidos, `diagnostico`) está en
 [`docs/2026-11-18-plan-http.md`](docs/2026-11-18-plan-http.md).
 
+Para correrlo en un VPS con Docker y Caddy (TLS automático) hay una receta en
+[`docs/despliegue-docker.md`](docs/despliegue-docker.md), con los archivos en `deploy/`.
+
 ## Desarrollo
 
 Para trabajar con varias sesiones: [coordinación e integración segura](docs/sesiones-paralelas.md).

@@ -11,3 +11,5 @@ build/
 .coverage
 *.mcpb
 evals/resultados/
+# configuración local del despliegue (deploy/.env.ejemplo es la plantilla)
+deploy/.env
