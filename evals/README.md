@@ -152,25 +152,51 @@ como `clase: error`, `motivo: timeout`, `motivo_fin: timeout`, con la etapa en
 `timeout_en`, tiempo y uso ya observado; no se cuenta como abstención ni se cambia
 el verificador. El resumen informa los timeouts por separado y los excluye del
 denominador de aciertos. Tokens de respuestas que no llegaron no son observables.
-El adaptador Ollama ya limita cada operación HTTP a 180 segundos; el nuevo plazo
+El adaptador Ollama limita cada operación HTTP a 180 segundos; el nuevo plazo
 total también cubre las herramientas, que antes no tenían un límite del comparador.
-La cancelación local no garantiza que el servidor remoto interrumpa su trabajo.
+`--timeout-conexion SEGUNDOS` (30 por defecto, positivo y finito) limita por su
+cuenta el arranque del servidor stdio, su inicialización y su `list_tools` en
+`--listar` y en cada brazo: un servidor que se cuelga ahí deja el brazo con
+`conectado: false`, la etapa en el estado y la comparación sigue con los demás.
+La cancelación del plazo es real: el adaptador corre la petición sobre
+`http.client` con la conexión registrada y, al vencer el plazo de la pregunta,
+cierra el socket (`shutdown`) para despertar el hilo bloqueado; la cancelación
+vuelve típica y rápidamente en vez de esperar el timeout del servidor. Si un
+cierre le pega al hilo en fase de conexión (no de lectura), la espera queda
+acotada igualmente. La cancelación local no garantiza que el servidor remoto
+interrumpa su trabajo.
 
-Ollama reintenta HTTP 429, HTTP 5xx y conexiones reiniciadas hasta cinco intentos
-por petición, con esperas de 5, 15, 45 y 90 segundos. Respeta `Retry-After` (segundos
-o fecha HTTP) cuando exige una espera mayor. El plazo de la pregunta también
-incluye estas esperas. Si se agotan los intentos, guarda una fila `error_motor`
-con el motivo y sigue con la siguiente pregunta; el resumen cuenta estos errores
-aparte y los excluye del denominador de aciertos. `reintentos_429` registra las
-esperas iniciadas por 429 y `textos_herramientas` conserva las respuestas del servidor.
+Ollama reintenta solo lo pasajero: HTTP 5xx, conexiones reiniciadas y 429 cuyo
+cuerpo no dice que la cuota se agotó, hasta cinco intentos por petición, con
+esperas de 5, 15, 45 y 90 segundos. Respeta `Retry-After` (segundos o fecha HTTP)
+cuando exige una espera mayor; el plazo de la pregunta incluye estas esperas. Un
+429 (o una respuesta de error) con texto de cuota agotada (`usage limit`,
+`weekly limit`, `quota exceeded`, `try again at`) **no se reintenta**: levanta un
+`LimiteUso`, el motor queda detenido (las llamadas siguientes fallan sin salir a
+la red), se guarda la fila `error_motor` con el motivo y el `limite_reinicio`
+extraído del texto, el JSON marca `cortado_por_limite_uso` con `limite_uso`
+(motivo y reinicio) y la corrida sale con código 3 distinto; más tarde se reanuda
+con `--reanudar`. `reintentos_429` registra las esperas iniciadas por 429 pasajero
+y `textos_herramientas` conserva las respuestas del servidor.
 
 Cada intento terminado se agrega y sincroniza a disco en un `.jsonl` junto al
 JSON final, que conserva su estructura. Para continuar una corrida interrumpida,
 repetir sus filtros, modelo y repeticiones agregando `--reanudar RUTA.jsonl`:
 omite las combinaciones brazo/pregunta/intento ya guardadas, incluso errores, y
-genera el JSON completo junto al parcial. No duplica filas. Rechaza parciales
-ilegibles, incompatibles o con intentos duplicados; no descarta líneas dañadas.
-La reanudación conserva el gasto estimado de las filas anteriores para el tope.
+genera el JSON completo junto al parcial. La reanudación conserva el gasto estimado
+de las filas anteriores para el tope. Antes de la primera fila, la corrida escribe
+`<resultado>-manifiesto.json` con el experimento (motor, modelo, esfuerzo, panel,
+instrucciones, timeouts), el hash del prompt de sistema, del conjunto de preguntas
+cargadas y de las definiciones de brazos, y las versiones declaradas; `--reanudar`
+lo valida: si algo cambió (prompt, cuestiones, definición de un brazo, esfuerzo,
+panel o instrucciones), rechaza el parcial (código 2) y pide una corrida nueva sin
+`--reanudar`. Sin manifiesto, tampoco reanuda. Si la última línea del parcial
+quedó truncada por una caída, se recupera el prefijo válido: la línea dañada se
+conserva en `<parcial>.cola-danada.txt`, se reporta en stderr y en el campo
+`cola_danada` del JSON, y el parcial queda truncado al prefijo para que la
+reanudación siguiente sea limpia. Corrupción en una línea interior: rechazo con el
+número de línea. Los parciales ilegibles, con intentos duplicados o con filtros
+incompatibles siguen rechazándose como antes.
 
 ### Motor Codex (prototipo con suscripción ChatGPT)
 
@@ -183,7 +209,7 @@ y `--ephemeral` (probado con 0.173.0), y un `--modelo` aceptado por la cuenta:
   --brazo sin --brazo mcp-uruguay --id ipca-brasil-2024 --conjunto todos
 ```
 
-Solo admite brazos `sin` y `stdio`; inyecta `mcp_servers.brazo.command/args/env`
+Solo admite brazos `sin` y `stdio`; inyecta `mcp_servers.brazo.command/args/env_vars`
 mediante `-c`, sin modificar la configuración del usuario. No admite `--instrucciones`.
 Cada pregunta inicia un proceso efímero en un directorio temporal vacío con el
 prompt de sistema del panel como `model_instructions_file` y la pregunta intacta en stdin.
@@ -219,8 +245,15 @@ se preaprueban solamente sus herramientas, sin habilitar shell, web ni bypass de
 La política global sigue en `never` y el sandbox en `read-only`. La opción se validó
 con `--strict-config` en Codex 0.173.0 y el esquema oficial
 <https://developers.openai.com/codex/config-schema.json> (`RawMcpServerConfig`).
-No se encontró una opción para desactivar las herramientas nativas de recursos MCP
-en esa versión. Cada fila declara `herramientas_builtin_usadas` (incluidas llamadas
+`env_vars`, válida en ese mismo esquema, es la vía de entrega del `env` del brazo sin
+argv: los **valores** viajan como variables de entorno del proceso de Codex (en Linux,
+`/proc/<pid>/environ` es legible solo por el dueño, mientras que argv es legible por
+cualquier proceso local) y en la config van solo los **nombres**, que Codex pasa al
+servidor. Es una frontera más de las de un mecanismo de secretos dedicado, y depende de
+que la versión de Codex instalada declare `env_vars`: si `--strict-config` la rechaza,
+el preflight del brazo falla visiblemente con ese error — límite declarado, no
+encubierto. No se encontró una opción para desactivar las herramientas nativas de
+recursos MCP en esa versión. Cada fila declara `herramientas_builtin_usadas` (incluidas llamadas
 vacías a descubrimiento); `sin` no se debe llamar una línea base pura sin herramientas
 si ese campo no está vacío. `errores_herramienta_detalle` conserva los textos de error.
 
@@ -232,7 +265,47 @@ exactas por separado. Un acuerdo de clase no implica acuerdo en el valor dado.
 (SIN DATO sin detectar la advertencia requerida), `dio_valor_sin_avisar` o
 `sin_respuesta`. No cambia `clase` ni el verificador. Los errores de motor quedan aparte.
 Ante un límite de uso Codex/ChatGPT se guarda la fila fallida, se corta la corrida
-sin reintentar y se sale con código 3 (`cortado_por_limite_uso: true`).
+sin reintentar y se sale con código 3 (`cortado_por_limite_uso: true`); ese corte
+también se aplica al motor Ollama y al preflight que choca con la cuota.
+
+### Aislamiento, identidad y validez de la comparación
+
+**Entorno mínimo de todos los servidores (local y terceros).** Cada brazo corre con un
+HOME y un TMPDIR temporales, un `XDG_CACHE_HOME` temporal, `PATH` y la caché de `uv`
+reutilizada explícitamente si existe (artefactos de paquetes, no credenciales); nada más
+del entorno padre llega al hijo (p. ej. `ANTHROPIC_API_KEY` nunca sale del proceso del
+comparador). El proceso de Codex recibe además `CODEX_HOME` señalado al directorio real
+que ya autentica: el comparador no lee `~/.codex` ni sus archivos, solo señala la ruta
+para que Codex encuentre su login con el HOME temporal. Esto también vale para los
+servidores stdio de los motores Ollama/Anthropic y para `--listar`.
+
+**Identidad efectiva.** Los brazos uvx van pineados (`mcp-uruguay==0.18.1`,
+`uruguay-mcp==0.4.2` según PyPI el 2026-12-06). Cada fila y cada resultado guardan la
+identidad (`paquete`/`version` del pin o el tipo `sin`, `codex_cli` con la versión
+observada de `codex --version` cuando el motor es Codex, y el `servidor` con
+nombre/versión que el servidor MCP reportó en su `initialize`); el manifiesto
+`*-manifiesto.json` conserva pin, definiciones de brazos, versiones y preflights.
+
+**Preflight por brazo (exige una llamada MCP real).** Antes de aceptar un brazo para
+la corrida, el comparador conecta y ejecuta una llamada MCP real y barata declarada como
+`sonda` del brazo (`diagnostico` para `mcp-uruguay`, `list_modules` para `uruguay-mcp`).
+Con Codex la sonda atraviesa `codex exec` con la configuración efectiva, así el caso
+«MCP tool call requires approval, but approval policy is never» se ve **antes** de
+gastar las preguntas: el brazo queda `conectado: false` con motivo `preflight: …`, no
+produce filas y la comparación sigue con los demás. Conectar o listar herramientas no
+cuenta: sin la llamada exitosa no hay aceptación. Cuesta una llamada real por brazo
+stdio por corrida (con Codex, un turno del modelo). El corte por cuota agotada durante
+el preflight corta la corrida con la misma señal (código 3).
+
+**Diagnóstico derivado por fila (no cambia `clase`).** `diagnostico_herramientas`
+distingue: `permisos_cliente` (un error de herramienta fue un rechazo de permisos, como
+el texto real del incidente), `sin_llamada` (se abstuvo sin llamar herramientas: no
+prueba cobertura del servidor) y `cobertura_servidor` (se abstuvo con llamadas: el hueco
+es del servidor). El brazo `sin` no tiene herramientas por definición: su abstención queda en
+None. `contaminado` marca los intentos del brazo `sin` que usaron cualquier herramienta
+nativa o builtin (el caso `list_mcp_resources`); el resumen los reporta
+(`contaminadas=…`) y los saca de los denominadores de aciertos: una línea base
+contaminada no valida nada.
 
 ### Estado de los brazos
 
@@ -253,3 +326,25 @@ depende de que el modelo use `discover_tools`; un modelo pequeño puede penaliza
 2. La cifra debe salir de la fuente oficial, con `url` y `cita`. Si no hay fuente, la pregunta no entra.
 3. Al conjunto `reservado` va más o menos una de cada tres.
 4. `tests/test_evals.py` comprueba que esté completa y que las herramientas que nombra existan.
+
+## Qué se verificó en el endurecimiento (2026-12-06)
+
+Verificado **offline, sin inferencia real ni servidores reales** (quota de ChatGPT agotada,
+Ollama cloud sin saldo; todo contra ejecutables y servidores falsos): suite completa del
+proyecto sin la marca `red`, con `ruff check` y `ruff format --check` limpios. Cubre:
+entorno mínimo aislado y sin filtrar claves del padre (codex y stdio), entrega del env del
+brazo por environment + `env_vars` (nombres en argv, valores nunca), pines y registro de
+identidad (filas, JSON, manifiesto), corte de cuota agotada sin reintentos con código 3 y
+reanudación posterior, backoff solo para throttling (Retry-After incluido), cancelación real
+de la petición HTTP (socket cerrado, retorno rápido), plazos de conexión/list_tools y de
+`--listar`, recuperación de prefijo JSONL con cola dañada y rechazo de corrupción interior,
+manifiesto de experimento con validación en `--reanudar`, preflight con llamada MCP real
+(fake in-process y a través de `codex exec` falso) con el texto real del incidente de
+aprobación, y campos derivados `diagnostico_herramientas`/`contaminado` con sus conteos.
+
+No se verificó contra servicios reales (implícito en la restricción de esta tarea): la
+respuesta real de cuota de Ollama/ChatGPT y su texto exacto (los patrones cubren las formas
+conocidas; un texto nuevo caería en el throttle/reintento), ni que la versión instalada de
+Codex acepte `env_vars` con `--strict-config` — si no lo hace, el preflight falla en visible
+con ese error. La efectiva de los servidores vía `initialize` se registra cuando el cliente
+SDK la expone; en Codex no está disponible en los eventos y queda como null.
