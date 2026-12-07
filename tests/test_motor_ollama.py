@@ -19,28 +19,23 @@ TOOLS = [{"name": "ipca", "description": "Inflation", "input_schema": {"type": "
 
 
 def client_with(monkeypatch, replies):
+    """Parcha la petición HTTP al nivel nuevo (`_PeticionHTTP`): respuestas en orden, sin red."""
     import motor_ollama
 
     requests = []
     replies = iter(replies)
 
-    def urlopen(request, timeout):
-        requests.append((request.full_url, json.loads(request.data), timeout))
-        reply = next(replies)
+    class Peticion:
+        def __init__(self, url, cuerpo, timeout):
+            requests.append({"url": url, "timeout": timeout, "cuerpo": json.loads(cuerpo)})
 
-        class Response:
-            def __enter__(self):
-                return self
+        def ejecutar(self):
+            return 200, None, json.dumps(next(replies)).encode()
 
-            def __exit__(self, *args):
-                return False
+        def cerrar(self):
+            pass
 
-            def read(self):
-                return json.dumps(reply).encode()
-
-        return Response()
-
-    monkeypatch.setattr(motor_ollama, "urlopen", urlopen)
+    monkeypatch.setattr(motor_ollama, "_PeticionHTTP", Peticion)
     monkeypatch.setenv("OLLAMA_HOST", "http://localhost:12345/")
     return motor_ollama.ClienteOllama(), requests
 
@@ -78,15 +73,16 @@ async def test_translation_round_trip_and_usage(monkeypatch):
     final = await client.messages.create(model="deepseek-v4-flash:cloud", system="System", messages=messages)
     assert final.stop_reason == "end_turn" and final.content[0].text == "RESPUESTA: 4.83"
     assert (final.usage.input_tokens, final.usage.output_tokens) == (70, 10)
-    url, body, timeout = requests[0]
-    assert url == "http://localhost:12345/api/chat" and timeout > 0
+    first_request = requests[0]
+    assert first_request["url"] == "http://localhost:12345/api/chat" and first_request["timeout"] > 0
+    body = first_request["cuerpo"]
     assert body["model"] == "deepseek-v4-flash:cloud" and body["stream"] is False
     assert body["options"]["num_predict"] == 16000
     assert body["tools"] == [
         {"type": "function", "function": {"name": "ipca", "description": "Inflation", "parameters": {"type": "object"}}}
     ]
     assert body["messages"] == [{"role": "system", "content": "System"}, {"role": "user", "content": "Question"}]
-    history = requests[1][1]["messages"]
+    history = requests[1]["cuerpo"]["messages"]
     assert history[2]["tool_calls"][0]["function"] == {"name": "ipca", "arguments": {"year": 2024}}
     assert history[3] == {"role": "tool", "tool_name": "ipca", "content": "4.83"}
 
@@ -107,9 +103,9 @@ async def test_invalid_arguments_are_tool_errors_not_mcp_calls(monkeypatch, argu
     _, metrics = await evaluar.preguntar(client, "Question", sesion=comparar.Registrador(Session()), herramientas=TOOLS)
     assert metrics["errores_herramienta"] == 1 and metrics["llamadas"] == ["ipca"]
     assert not calls
-    tool_result = requests[1][1]["messages"][-1]
+    tool_result = requests[1]["cuerpo"]["messages"][-1]
     assert tool_result["role"] == "tool" and "ValueError" in tool_result["content"]
-    assert requests[1][1]["messages"][-2]["tool_calls"][0]["function"]["arguments"] == {}
+    assert requests[1]["cuerpo"]["messages"][-2]["tool_calls"][0]["function"]["arguments"] == {}
 
 
 async def test_unknown_tool_and_parallel_ids(monkeypatch):
@@ -128,7 +124,7 @@ async def test_unknown_tool_and_parallel_ids(monkeypatch):
     _, metrics = await evaluar.preguntar(client, "Question", herramientas=TOOLS)
     assert metrics["errores_herramienta"] == 2
     assert metrics["llamadas"] == ["missing", "also_missing"]
-    history = requests[1][1]["messages"]
+    history = requests[1]["cuerpo"]["messages"]
     assert [m["tool_name"] for m in history[-2:]] == ["missing", "also_missing"]
     assert all("herramienta no ofrecida" in m["content"] for m in history[-2:])
     assert client.messages is client
@@ -163,7 +159,7 @@ async def test_dict_arguments_and_generated_ids_survive_multiple_turns(monkeypat
     assert (text, metrics["errores_herramienta"]) == ("RESPUESTA: 4.83", 0)
     assert seen == [("ipca", {"year": 2023}), ("ipca", {"year": 2024}), ("ipca", {})]
     assert client._ids == {"call_1", "call_2", "call_3"}
-    assert [m["role"] for m in requests[-1][1]["messages"]] == [
+    assert [m["role"] for m in requests[-1]["cuerpo"]["messages"]] == [
         "system",
         "user",
         "assistant",
@@ -219,8 +215,14 @@ def test_main_ollama_without_key_or_anthropic_import(monkeypatch, tmp_path, caps
         )
         == 0
     )
-    result = json.loads(next(tmp_path.glob("*.json")).read_text())
+    resultado_json = next(p for p in tmp_path.glob("*.json") if not p.name.endswith("-manifiesto.json"))
+    result = json.loads(resultado_json.read_text())
     assert (result["motor"], result["modelo"], result["gasto_estimado_usd"]) == ("ollama", "test:cloud", 0)
+    assert result["identidad"]["brazos"]["sin"] == {"tipo": "sin", "paquete": None}
+    assert result["cortado_por_limite_uso"] is False
+    manifiesto = json.loads(next(tmp_path.glob("*-manifiesto.json")).read_text())
+    assert manifiesto["experimento"]["motor"] == "ollama"
+    assert {"sistema_prompt", "preguntas", "brazos"} <= set(manifiesto["hashes"])
     output = capsys.readouterr()
     assert "motor: ollama | modelo: test:cloud" in output.out
     assert (

@@ -320,6 +320,11 @@ async def _intentos(
             texto, m = "", progreso.metricas(time.monotonic() - inicio)
             error_motor = motivo_de(e)
             m["motivo_fin"] = "error_motor"
+            # Cuota agotada (S1): el motor levanta la señal y la corrida se corta sin reintentar.
+            if getattr(e, "es_limite_uso", False):
+                m["limite_uso"] = True
+                m["limite_reinicio"] = getattr(e, "reinicio", None)
+                error_motor = f"límite de uso: {e}"
         v = (
             {"correcta": False, "motivo": error_motor or "timeout", "valor": None}
             if m["motivo_fin"] in ("timeout", "error_motor")
@@ -358,6 +363,10 @@ async def _intentos(
         filas[-1]["detalle_comportamiento"] = detalle_comportamiento(p, texto, filas[-1]["clase"])
         if m.get("limite_uso"):
             gasto["limite_uso"] = True
+            gasto["limite_detalle"] = {
+                "motivo": filas[-1].get("motivo") or f"límite de uso ({brazo['id']})",
+                "reinicio": filas[-1].get("limite_reinicio"),
+            }
         if guardar_fila is not None:
             guardar_fila(filas[-1])
         print(f"{brazo['id']:<22} {p['id']:<34} {filas[-1]['clase']:<20} {v['motivo']}", file=sys.stderr)
@@ -378,15 +387,17 @@ async def correr_brazo(
     gasto: Optional[dict] = None,
     tope: Optional[float] = None,
     timeout_pregunta: float = 300,
+    timeout_conexion: float = 30,
     guardar_fila=None,
     completadas=None,
     identidad=None,
 ):
     """Corre todas las preguntas contra un brazo. Devuelve (filas, estado).
 
-    Si el servidor no conecta, el estado lo dice y la comparación sigue con los demás brazos: un
-    servidor caído es un resultado, no un motivo para perder lo que ya se corrió. El proceso del
-    servidor corre con entorno aislado (R1): HOME y TMPDIR temporales y solo las variables mínimas.
+    Si el servidor no conecta, o no pasa su `list_tools` dentro del plazo (`--timeout-conexion`),
+    el estado lo dice y la comparación sigue con los demás brazos: un servidor caído es un resultado,
+    no un motivo para perder lo que ya se corrió. El proceso del servidor corre con entorno aislado
+    (R1): HOME y TMPDIR temporales y solo las variables mínimas.
     """
     gasto = gasto if gasto is not None else {"usd": 0.0, "cortado": False}
     pedido = dict(
@@ -410,9 +421,13 @@ async def correr_brazo(
             with aislamiento.EntornoTemporal() as temp:
                 env = aislamiento.entorno_codex(brazo, temp)
                 for p in preguntas:
+                    if gasto.get("limite_uso"):
+                        break  # el motor quedó detenido: no se le sigue preguntando (S1)
                     filas += await _intentos(cliente, brazo, p, None, None, instrucciones=None, env=env, **pedido)
         else:
             for p in preguntas:
+                if gasto.get("limite_uso"):
+                    break
                 filas += await _intentos(cliente, brazo, p, None, None, instrucciones=None, **pedido)
         return filas, {
             "conectado": motor != "codex" or not any(f["clase"] == "error_motor" for f in filas),
@@ -421,25 +436,32 @@ async def correr_brazo(
 
     from mcp import Client
 
-    conectado, filas, herramientas = False, [], []
+    filas, herramientas = [], []
     # Entorno temporal por brazo: todo el ciclo de terceros corre dentro de esta frontera (R1).
     with aislamiento.EntornoTemporal() as temp:
+        etapa = "conectar"
         try:
-            async with Client(aislamiento.con_entorno_aislado(destino_de(brazo), brazo, temp)) as sesion:
-                conectado = True
-                with anyio.fail_after(timeout_pregunta):
-                    herramientas = await evaluar.herramientas_de(sesion)
-                info = getattr(sesion, "server_info", None)
-                servidor = {"nombre": getattr(info, "name", None), "version": getattr(info, "version", None)}
-                instrucciones = getattr(sesion, "instructions", None) if con_instrucciones else None
-                for p in preguntas:
-                    filas += await _intentos(
-                        cliente, brazo, p, sesion, herramientas, instrucciones=instrucciones, **pedido
-                    )
+            with anyio.fail_after(timeout_conexion):
+                async with Client(aislamiento.con_entorno_aislado(destino_de(brazo), brazo, temp)) as sesion:
+                    etapa = "herramientas"
+                    with anyio.fail_after(timeout_conexion):
+                        herramientas = await evaluar.herramientas_de(sesion)
+                    info = getattr(sesion, "server_info", None)
+                    servidor = {"nombre": getattr(info, "name", None), "version": getattr(info, "version", None)}
+                    etapa = "preguntas"
+                    instrucciones = getattr(sesion, "instructions", None) if con_instrucciones else None
+                    for p in preguntas:
+                        if gasto.get("limite_uso"):
+                            break
+                        filas += await _intentos(
+                            cliente, brazo, p, sesion, herramientas, instrucciones=instrucciones, **pedido
+                        )
         except Exception as e:
-            if conectado:
+            if etapa == "preguntas":
+                # Ya hubo preguntas corriendo: no se tapa una falla real del harness.
                 raise
-            return [], {"conectado": False, "motivo": motivo_de(e)}
+            motivo = f"timeout de {etapa} a los {timeout_conexion:g}s" if isinstance(e, TimeoutError) else motivo_de(e)
+            return [], {"conectado": False, "motivo": motivo, "etapa": etapa}
         return filas, {"conectado": True, "herramientas": len(herramientas), "servidor": servidor}
 
 
@@ -458,8 +480,11 @@ async def correr(cliente, brazos, preguntas, *, destino_de=destino, tope=None, *
     return filas, estados, gasto
 
 
-async def listar(brazos, *, destino_de=destino) -> dict:
-    """Conecta a cada brazo y cuenta sus herramientas. No llama a la API de Claude: es gratis."""
+async def listar(brazos, *, destino_de=destino, timeout_conexion: float = 30) -> dict:
+    """Conecta a cada brazo y cuenta sus herramientas. No llama a la API de Claude: es gratis.
+
+    Con plazo propio (S3): una conexión o un list_tools bloqueado no cuelga el listado, sino que da
+    `conectado: false` con el motivo y la etapa."""
     from mcp import Client
 
     salida = {}
@@ -469,11 +494,16 @@ async def listar(brazos, *, destino_de=destino) -> dict:
             continue
         with aislamiento.EntornoTemporal() as temp:
             try:
-                async with Client(aislamiento.con_entorno_aislado(destino_de(brazo), brazo, temp)) as sesion:
-                    nombres = sorted(t.name for t in (await sesion.list_tools()).tools)
+                with anyio.fail_after(timeout_conexion):
+                    async with Client(aislamiento.con_entorno_aislado(destino_de(brazo), brazo, temp)) as sesion:
+                        with anyio.fail_after(timeout_conexion):
+                            nombres = sorted(t.name for t in (await sesion.list_tools()).tools)
                 salida[brazo["id"]] = {"conectado": True, "herramientas": len(nombres), "nombres": nombres}
             except Exception as e:
-                salida[brazo["id"]] = {"conectado": False, "motivo": motivo_de(e)}
+                motivo = (
+                    f"timeout de conectar a los {timeout_conexion:g}s" if isinstance(e, TimeoutError) else motivo_de(e)
+                )
+                salida[brazo["id"]] = {"conectado": False, "motivo": motivo}
     return salida
 
 
@@ -573,6 +603,13 @@ def main(argv: Optional[list[str]] = None) -> int:
         help="plazo total por pregunta, incluidas llamadas al modelo y herramientas (300 s)",
     )
     ap.add_argument(
+        "--timeout-conexion",
+        type=float,
+        default=30,
+        metavar="SEGUNDOS",
+        help="plazo para conectar, inicializar y listar herramientas de un servidor MCP (30 s)",
+    )
+    ap.add_argument(
         "--instrucciones", action="store_true", help="darle al agente las instrucciones que declara cada servidor"
     )
     ap.add_argument(
@@ -588,6 +625,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         ap.error("--repeticiones debe ser positivo")
     if not 0 < args.timeout_pregunta < float("inf"):
         ap.error("--timeout-pregunta debe ser positivo y finito")
+    if not 0 < args.timeout_conexion < float("inf"):
+        ap.error("--timeout-conexion debe ser positivo y finito")
     if args.motor == "ollama":
         print(
             "Resultados con otro modelo: sirven para comparar brazos entre sí, no son comparables con los de Claude.",
@@ -609,7 +648,11 @@ def main(argv: Optional[list[str]] = None) -> int:
     except ValueError as e:
         ap.error(str(e))
     if args.listar:
-        print(json.dumps(anyio.run(lambda: listar(brazos)), ensure_ascii=False, indent=2))
+        print(
+            json.dumps(
+                anyio.run(lambda: listar(brazos, timeout_conexion=args.timeout_conexion)), ensure_ascii=False, indent=2
+            )
+        )
         return 0
 
     panel = json.loads(PANELES[args.panel].read_text(encoding="utf-8"))
@@ -709,6 +752,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                 esfuerzo=args.esfuerzo,
                 con_instrucciones=args.instrucciones,
                 timeout_pregunta=args.timeout_pregunta,
+                timeout_conexion=args.timeout_conexion,
                 guardar_fila=guardar_fila,
                 completadas=completadas,
                 identidad=identidades,
@@ -727,12 +771,14 @@ def main(argv: Optional[list[str]] = None) -> int:
                 "modelo": args.modelo,
                 "esfuerzo": args.esfuerzo,
                 "timeout_pregunta": args.timeout_pregunta,
+                "timeout_conexion": args.timeout_conexion,
                 "panel": args.panel,
                 "conjunto": args.conjunto,
                 "estados": estados,
                 "gasto_estimado_usd": round(gasto["usd"], 4),
                 "cortado_por_tope": gasto["cortado"],
                 "cortado_por_limite_uso": gasto.get("limite_uso", False),
+                "limite_uso": gasto.get("limite_detalle"),
                 "repeticiones": args.repeticiones,
                 "acuerdo_por_pregunta": acuerdo_por_pregunta(filas),
                 # Identidad efectiva en el resultado (R3): pins, CLI y servidores observados.
@@ -754,7 +800,13 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(f"CORTADO por el tope de US$ {args.tope_usd}: la tabla es parcial.", file=sys.stderr)
     print(f"detalle: {destino_json}", file=sys.stderr)
     if gasto.get("limite_uso"):
-        print("CORTADO por límite de uso Codex/ChatGPT; no se reintenta.", file=sys.stderr)
+        detalle = gasto.get("limite_detalle") or {}
+        print(
+            f"CORTADO por límite de uso ({args.motor}): {detalle.get('motivo', 'cuota agotada')}. "
+            f"Reinicio: {detalle.get('reinicio') or 'sin dato'}. Lo corrido está en {parcial}; "
+            "reanudar más tarde con --reanudar.",
+            file=sys.stderr,
+        )
         return 3
     return 0
 

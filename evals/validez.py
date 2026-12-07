@@ -1,8 +1,10 @@
-"""Validez de la comparación: identidad efectiva del brazo y manifiesto de experimento.
+"""Validez de la comparación: identidad efectiva del brazo, manifiesto de experimento y clasificación
+de límites de cuota.
 
 Lo que hace auditables los resultados: qué paquete, en qué versión, con qué CLI y con qué
-configuración corrió cada brazo (R3), y el manifiesto de la corrida con hashes del prompt, del
-banco de preguntas y de las definiciones de brazos, para no mezclar experimentos al reanudar.
+configuración corrió cada brazo (R3); el manifiesto de la corrida con hashes del prompt, del banco
+de preguntas y de las definiciones de brazos, para no mezclar experimentos al reanudar; y la
+distinción entre cuota agotada (que no se reintenta, S1) y throttling pasajero (que sí).
 """
 
 from __future__ import annotations
@@ -12,6 +14,32 @@ import json
 import re
 import subprocess
 from typing import Any
+
+PATRONES_AGOTADO = (
+    r"usage limit",
+    r"usage_limit",
+    r"weekly limit",
+    r"monthly limit",
+    r"quota (exceeded|exhausted|reached)",
+    r"insufficient_quota",
+    r"limit (has been )?reached",
+    r"try again (at|in) ",
+    r"resets? (at|on) ",
+)
+_PATRONES_AGOTADO = tuple(re.compile(p, re.I) for p in PATRONES_AGOTADO)
+
+_PATRON_REINICIO = re.compile(r"(?:try again (?:at|in) |resets? (?:at|on) |limit resets )([^,.;|]+)", re.I)
+
+
+def es_agotamiento(texto: str) -> bool:
+    """¿El texto de un 429 o de un motor dice que la cuota se agotó (no un throttle pasajero)?"""
+    return any(p.search(texto) for p in _PATRONES_AGOTADO)
+
+
+def reinicio_de(texto: str) -> str | None:
+    """La hora o plazo de reinicio que el proveedor menciona (`try again at 22:16`), o None."""
+    m = _PATRON_REINICIO.search(texto or "")
+    return m.group(1).strip() if m else None
 
 
 def pin_de(brazo: dict) -> dict | None:
