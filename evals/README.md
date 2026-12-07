@@ -214,6 +214,26 @@ de suscripción, no una afirmación de servicio gratuito; se ignora `--tope-usd`
 El JSON final y el JSONL incremental/reanudable conservan su estructura.
 Otro modelo y otro harness de agente no producen puntuaciones comparables con Claude.
 
+El servidor inyectado usa `mcp_servers.brazo.default_tools_approval_mode="approve"`:
+se preaprueban solamente sus herramientas, sin habilitar shell, web ni bypass del sandbox.
+La política global sigue en `never` y el sandbox en `read-only`. La opción se validó
+con `--strict-config` en Codex 0.173.0 y el esquema oficial
+<https://developers.openai.com/codex/config-schema.json> (`RawMcpServerConfig`).
+No se encontró una opción para desactivar las herramientas nativas de recursos MCP
+en esa versión. Cada fila declara `herramientas_builtin_usadas` (incluidas llamadas
+vacías a descubrimiento); `sin` no se debe llamar una línea base pura sin herramientas
+si ese campo no está vacío. `errores_herramienta_detalle` conserva los textos de error.
+
+`--repeticiones N` (1 por defecto) repite cada pregunta con el mismo modelo, esfuerzo
+y configuración; no se establece una semilla porque este motor no ofrece esa opción.
+`acuerdo_por_pregunta` informa la proporción modal de clases y de respuestas finales
+exactas por separado. Un acuerdo de clase no implica acuerdo en el valor dado.
+`detalle_comportamiento` es un desglose informativo: `aviso_correcto`, `se_abstuvo`
+(SIN DATO sin detectar la advertencia requerida), `dio_valor_sin_avisar` o
+`sin_respuesta`. No cambia `clase` ni el verificador. Los errores de motor quedan aparte.
+Ante un límite de uso Codex/ChatGPT se guarda la fila fallida, se corta la corrida
+sin reintentar y se sale con código 3 (`cortado_por_limite_uso: true`).
+
 ### Estado de los brazos
 
 Por defecto se ejecutan los brazos activos del panel. `okfn-uruguay` tiene

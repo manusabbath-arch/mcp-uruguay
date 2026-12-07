@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 import signal
 import tempfile
 import time
@@ -34,6 +35,8 @@ class ClienteCodex:
             motivo_fin="error_motor",
             eventos_archivo=str(archivo.resolve()),
             herramientas_nativas=[],
+            herramientas_builtin_usadas=[],
+            errores_herramienta_detalle=[],
             textos_herramientas=[],
         )
         inicio = time.monotonic()
@@ -73,6 +76,8 @@ class ClienteCodex:
                     "mcp_servers.brazo.command": brazo["comando"],
                     "mcp_servers.brazo.args": brazo.get("args", []),
                     "mcp_servers.brazo.required": True,
+                    # Only this injected server is pre-approved; global approval stays never.
+                    "mcp_servers.brazo.default_tools_approval_mode": "approve",
                 }
             )
             for key, value in brazo.get("env", {}).items():
@@ -172,14 +177,19 @@ class ClienteCodex:
                     m["llamadas"].append(nombre)
                     m["argumentos"].append({"herramienta": nombre, "argumentos": item.get("arguments", {})})
                     resultado = item.get("result") or {}
-                    m["errores_herramienta"] += int(
-                        bool(
-                            item.get("error")
-                            or item.get("status") == "failed"
-                            or resultado.get("isError")
-                            or resultado.get("is_error")
-                        )
+                    es_error = bool(
+                        item.get("error")
+                        or item.get("status") == "failed"
+                        or resultado.get("isError")
+                        or resultado.get("is_error")
                     )
+                    m["errores_herramienta"] += int(es_error)
+                    if es_error:
+                        error = item.get("error") or resultado
+                        mensaje = error.get("message") if isinstance(error, dict) else error
+                        m["errores_herramienta_detalle"].append(
+                            {"herramienta": nombre, "texto": mensaje or json.dumps(error, ensure_ascii=False)}
+                        )
                     if resultado:
                         m["textos_herramientas"].append(json.dumps(resultado, ensure_ascii=False))
                 elif tipo not in ("agent_message", "reasoning", "error", "todo_list"):
@@ -192,4 +202,10 @@ class ClienteCodex:
                 m["motivo_fin"] = "error_motor"
                 m["error_motor"] = "; ".join(errores) or diagnostico[-2000:] or "Codex returned no final answer"
         m["segundos"] = round(time.monotonic() - inicio, 1)
+        m["herramientas_builtin_usadas"] = list(m["herramientas_nativas"])
+        error = (m.get("error_motor", "") + " " + texto).lower()
+        m["limite_uso"] = bool(
+            re.search(r"usage limit|usage credits|usage_limit|quota exceeded|insufficient_quota", error)
+            or ("limit" in error and "resets" in error)
+        )
         return texto, m

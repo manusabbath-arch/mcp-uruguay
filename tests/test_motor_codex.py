@@ -28,6 +28,16 @@ def fake_codex(tmp_path, monkeypatch):
         "emit({'type':'turn.started'})\n"
         "if os.environ.get('MODE') == 'login':\n"
         " emit({'type':'turn.failed','error':{'message':'Please login interactively'}}); sys.exit(1)\n"
+        "if os.environ.get('MODE') == 'quota':\n"
+        " emit({'type':'turn.failed','error':{'message':"
+        '"You\'ve hit your usage limit. Try again later."}}); sys.exit(1)\n'
+        "if os.environ.get('MODE') == 'builtin':\n"
+        " emit({'type':'item.completed','item':{'id':'builtin','type':'mcp_tool_call',"
+        "'server':'codex','tool':'list_mcp_resources','arguments':{},'result':{'resources':[]}}})\n"
+        "if os.environ.get('MODE') == 'approval':\n"
+        " emit({'type':'item.completed','item':{'id':'approval','type':'mcp_tool_call',"
+        "'server':'brazo','tool':'call_tool','arguments':{},'status':'failed',"
+        "'error':{'message':'MCP tool call requires approval, but approval policy is never'}}})\n"
         "emit({'type':'item.started','item':{'id':'tool1','type':'mcp_tool_call',"
         "'server':'brazo','tool':'dato','arguments':{'year':2024},'status':'in_progress'}})\n"
         "emit({'type':'item.completed','item':{'id':'tool1','type':'mcp_tool_call',"
@@ -100,6 +110,8 @@ def test_cli_codex_incremental_and_resume(fake_codex, monkeypatch, capsys):
     assert not any("mcp_servers.brazo.command" in a for a in invocations[0]["args"])
     assert 'mcp_servers.brazo.command="uvx"' in invocations[1]["args"]
     assert 'mcp_servers.brazo.args=["mcp-uruguay"]' in invocations[1]["args"]
+    assert 'mcp_servers.brazo.default_tools_approval_mode="approve"' in invocations[1]["args"]
+    assert not any("default_tools_approval_mode" in a for a in invocations[0]["args"])
     assert comparar.main(args + ["--reanudar", str(path.with_suffix(".jsonl"))]) == 0
     assert len((fake_codex / "capture.jsonl").read_text().splitlines()) == 2
     assert "otro modelo y otro harness" in capsys.readouterr().err
@@ -135,3 +147,29 @@ def test_http_rejected_before_spawn(fake_codex):
             )
         )
     assert not (fake_codex / "capture.jsonl").exists()
+
+
+@pytest.mark.parametrize("mode", ["builtin", "approval", "quota"])
+def test_validity_diagnostics(fake_codex, monkeypatch, mode):
+    import motor_codex
+
+    monkeypatch.setenv("MODE", mode)
+    _, metrics = asyncio.run(
+        motor_codex.ClienteCodex(fake_codex / "events").preguntar(
+            "Q",
+            sistema="S",
+            brazo={"id": "sin", "tipo": "sin"},
+            modelo="test",
+            esfuerzo="low",
+            timeout=2,
+        )
+    )
+    if mode == "builtin":
+        assert metrics["herramientas_builtin_usadas"] == ["codex.list_mcp_resources"]
+    elif mode == "approval":
+        assert metrics["errores_herramienta"] == 2
+        assert metrics["errores_herramienta_detalle"][0]["texto"] == (
+            "MCP tool call requires approval, but approval policy is never"
+        )
+    else:
+        assert metrics["limite_uso"] is True and metrics["motivo_fin"] == "error_motor"

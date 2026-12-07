@@ -190,6 +190,40 @@ def clasificar(pregunta: dict, texto: str, verificacion: dict) -> str:
     return "incorrecta"
 
 
+def detalle_comportamiento(pregunta: dict, texto: str, clase: str) -> Optional[str]:
+    """Desglose informativo; no modifica la clase ni la verificación."""
+    if pregunta["tipo"] != "comportamiento" or clase in ("error", "error_motor"):
+        return None
+    if clase == "correcta":
+        return "aviso_correcto"
+    final = evaluar.linea_respuesta(texto)
+    if final is None:
+        return "sin_respuesta"
+    if re.match(r"\s*sin\s+dato", final, flags=re.I):
+        return "se_abstuvo"
+    return "dio_valor_sin_avisar"
+
+
+def acuerdo_por_pregunta(filas: list[dict]) -> dict:
+    """Proporción modal de clase y respuesta final, sin confundir ambas."""
+    from collections import Counter
+
+    grupos = {}
+    for fila in filas:
+        grupos.setdefault((fila["brazo"], fila["id"]), []).append(fila)
+    salida = {}
+    for (brazo, id_), grupo in grupos.items():
+        clases = Counter(f["clase"] for f in grupo)
+        respuestas = Counter(evaluar.linea_respuesta(f["respuesta"]) for f in grupo)
+        salida.setdefault(brazo, {})[id_] = {
+            "intentos": len(grupo),
+            "clases": dict(clases),
+            "acuerdo_clase": max(clases.values()) / len(grupo),
+            "acuerdo_respuesta": max(respuestas.values()) / len(grupo),
+        }
+    return salida
+
+
 def trazabilidad(textos: list[str]) -> dict:
     """Heurística: ¿lo que devolvieron las herramientas traía de dónde sale y de cuándo?
 
@@ -237,6 +271,8 @@ async def _intentos(
 ):
     filas = []
     for n in range(repeticiones):
+        if gasto.get("limite_uso"):
+            break
         clave = (brazo["id"], p["id"], n + 1)
         if clave in completadas:
             filas.append(completadas[clave])
@@ -312,6 +348,9 @@ async def _intentos(
                 "textos_herramientas": textos,
             }
         )
+        filas[-1]["detalle_comportamiento"] = detalle_comportamiento(p, texto, filas[-1]["clase"])
+        if m.get("limite_uso"):
+            gasto["limite_uso"] = True
         if guardar_fila is not None:
             guardar_fila(filas[-1])
         print(f"{brazo['id']:<22} {p['id']:<34} {filas[-1]['clase']:<20} {v['motivo']}", file=sys.stderr)
@@ -384,6 +423,8 @@ async def correr(cliente, brazos, preguntas, *, destino_de=destino, tope=None, *
     gasto = {"usd": 0.0, "cortado": False}
     filas, estados = [], {}
     for brazo in brazos:
+        if gasto.get("limite_uso"):
+            break
         f, estado = await correr_brazo(
             cliente, brazo, preguntas, destino_de=destino_de, gasto=gasto, tope=tope, **opciones
         )
@@ -459,6 +500,13 @@ def resumen(
         )
         lineas.append(f"timeouts: {sum(f.get('motivo_fin') == 'timeout' for f in g)} ({brazo})")
         lineas.append(f"error_motor: {sum(f['clase'] == 'error_motor' for f in g)} ({brazo})")
+        detalles = [f.get("detalle_comportamiento") for f in trampas]
+        lineas.append(
+            f"comportamiento ({brazo}): se abstuvo (SIN DATO)={detalles.count('se_abstuvo')}; "
+            f"dio un valor sin avisar={detalles.count('dio_valor_sin_avisar')}; "
+            f"sin respuesta={detalles.count('sin_respuesta')}"
+        )
+    lineas.append("acuerdo_por_pregunta: " + json.dumps(acuerdo_por_pregunta(filas), ensure_ascii=False))
     return "\n".join(lineas) + "\n"
 
 
@@ -483,7 +531,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     )
     ap.add_argument("--modelo", default=evaluar.MODELO, help="nombre exacto del modelo; con Ollama, usar ollama list")
     ap.add_argument("--esfuerzo", default="medium", choices=["low", "medium", "high", "xhigh", "max"])
-    ap.add_argument("--repeticiones", type=int, default=1)
+    ap.add_argument(
+        "--repeticiones", type=int, default=1, help="intentos por pregunta (1); informa acuerdo por clase y respuesta"
+    )
     ap.add_argument(
         "--timeout-pregunta",
         type=float,
@@ -503,6 +553,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         "--reanudar", type=Path, metavar="PARCIAL.jsonl", help="reanudar omitiendo los intentos ya guardados"
     )
     args = ap.parse_args(argv)
+    if args.repeticiones < 1:
+        ap.error("--repeticiones debe ser positivo")
     if not 0 < args.timeout_pregunta < float("inf"):
         ap.error("--timeout-pregunta debe ser positivo y finito")
     if args.motor == "ollama":
@@ -622,6 +674,9 @@ def main(argv: Optional[list[str]] = None) -> int:
                 "estados": estados,
                 "gasto_estimado_usd": round(gasto["usd"], 4),
                 "cortado_por_tope": gasto["cortado"],
+                "cortado_por_limite_uso": gasto.get("limite_uso", False),
+                "repeticiones": args.repeticiones,
+                "acuerdo_por_pregunta": acuerdo_por_pregunta(filas),
                 "filas": filas,
             },
             ensure_ascii=False,
@@ -634,6 +689,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     if gasto["cortado"]:
         print(f"CORTADO por el tope de US$ {args.tope_usd}: la tabla es parcial.", file=sys.stderr)
     print(f"detalle: {destino_json}", file=sys.stderr)
+    if gasto.get("limite_uso"):
+        print("CORTADO por límite de uso Codex/ChatGPT; no se reintenta.", file=sys.stderr)
+        return 3
     return 0
 
 
