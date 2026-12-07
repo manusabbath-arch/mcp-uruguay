@@ -13,12 +13,44 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+import aislamiento
+
 
 class ClienteCodex:
     def __init__(self, eventos=None):
         self.eventos = Path(eventos) if eventos else Path(tempfile.gettempdir()) / "comparar-codex-eventos"
 
-    async def preguntar(self, pregunta, *, sistema, brazo, modelo, esfuerzo, timeout):
+    async def preguntar(self, pregunta, *, sistema, brazo, modelo, esfuerzo, timeout, env=None):
+        """Un turno de pregunta contra `codex exec`, siempre con entorno aislado (R1).
+
+        `env` es el entorno completo del proceso que maneja la corrida del brazo
+        (`aislamiento.entorno_codex`); sin él, esta llamada aísla por su cuenta y descarta el
+        temporal al terminar.
+        """
+        if brazo["tipo"] not in ("sin", "stdio"):
+            raise ValueError("Codex admite solamente brazos stdio o sin")
+        if env is None:
+            with aislamiento.EntornoTemporal() as temp:
+                return await self._preguntar(
+                    pregunta,
+                    sistema=sistema,
+                    brazo=brazo,
+                    modelo=modelo,
+                    esfuerzo=esfuerzo,
+                    timeout=timeout,
+                    env=aislamiento.entorno_codex(brazo, temp),
+                )
+        return await self._preguntar(
+            pregunta,
+            sistema=sistema,
+            brazo=brazo,
+            modelo=modelo,
+            esfuerzo=esfuerzo,
+            timeout=timeout,
+            env=env,
+        )
+
+    async def _preguntar(self, pregunta, *, sistema, brazo, modelo, esfuerzo, timeout, env):
         if brazo["tipo"] not in ("sin", "stdio"):
             raise ValueError("Codex admite solamente brazos stdio o sin")
         self.eventos.mkdir(parents=True, exist_ok=True)
@@ -80,8 +112,11 @@ class ClienteCodex:
                     "mcp_servers.brazo.default_tools_approval_mode": "approve",
                 }
             )
-            for key, value in brazo.get("env", {}).items():
-                configuracion[f"mcp_servers.brazo.env.{json.dumps(key)}"] = value
+            env_brazo = brazo.get("env") or {}
+            if env_brazo:
+                # R2: los valores viajan como variables de entorno de este proceso (no en argv); la
+                # config declara los NOMBRES y Codex decide pasarlos al servidor vía env_vars.
+                configuracion["mcp_servers.brazo.env_vars"] = sorted(env_brazo)
         comando = [
             "codex",
             "exec",
@@ -109,6 +144,7 @@ class ClienteCodex:
                 proceso = await asyncio.create_subprocess_exec(
                     *comando,
                     cwd=cwd,
+                    env=env,
                     stdin=asyncio.subprocess.PIPE,
                     stdout=asyncio.subprocess.PIPE,
                     stderr=stderr,

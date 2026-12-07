@@ -101,7 +101,8 @@ async def test_un_brazo_con_servidor_llama_la_herramienta_y_mide_la_procedencia(
     cliente = ClienteFalso([_llamada(), _final("4.83")])
     servidores = {"falso": servidor_falso(CON_PROCEDENCIA)}
     (fila,), estado = await comparar.correr_brazo(cliente, brazo(), [IPCA], destino_de=lambda b: servidores[b["id"]])
-    assert estado == {"conectado": True, "herramientas": 1}
+    assert estado["conectado"] is True and estado["herramientas"] == 1
+    assert "servidor" in estado  # identidad efectiva observada en el estado (R3)
     assert (fila["brazo"], fila["clase"], fila["llamadas"]) == ("falso", "correcta", ["ipca"])
     assert fila["trazabilidad"] == {"con_fuente": True, "con_fecha_de_bajada": True, "con_hash": True}
     assert {t["name"] for t in cliente.pedidos[0]["tools"]} == {"ipca"}
@@ -223,7 +224,7 @@ def test_el_brazo_inactivo_se_omite_salvo_pedido_explicito(monkeypatch, capsys):
     assert inactivo["nota"] == "probadas / y /mcp el 2026-12-06: no conectan; endpoint real sin ubicar"
     vistos = []
 
-    async def listar_falso(brazos):
+    async def listar_falso(brazos, **kwargs):
         vistos.extend(b["id"] for b in brazos)
         return {}
 
@@ -238,7 +239,9 @@ def test_el_brazo_inactivo_se_omite_salvo_pedido_explicito(monkeypatch, capsys):
 
 def test_uruguay_mcp_se_describe_como_despachador_sin_ayudarlo():
     (despachador,) = comparar.cargar_brazos("uruguay", ["uruguay-mcp"])
-    assert despachador["args"] == ["uruguay-mcp"]
+    assert despachador["args"] == ["uruguay-mcp==0.4.2"]
+    assert comparar.validez.pin_de(despachador) == {"paquete": "uruguay-mcp", "version": "0.4.2"}
+    assert despachador["sonda"]["herramienta"] == "list_modules"
     assert "84" not in despachador["descripcion"] + despachador["nota"]
     for nombre in ["call_tool", "discover_tools", "execute_batch", "list_modules", "plan_query"]:
         assert nombre in despachador["nota"]

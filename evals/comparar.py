@@ -45,7 +45,9 @@ import anyio
 
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
+import aislamiento  # noqa: E402
 import evaluar  # noqa: E402
+import validez  # noqa: E402
 
 BRAZOS = AQUI / "brazos.json"
 PANELES = {"uruguay": AQUI / "preguntas.json", "francia": AQUI / "preguntas_francia.json"}
@@ -268,6 +270,8 @@ async def _intentos(
     timeout_pregunta,
     guardar_fila,
     completadas,
+    env=None,
+    identidad=None,
 ):
     filas = []
     for n in range(repeticiones):
@@ -296,6 +300,7 @@ async def _intentos(
                     modelo=modelo,
                     esfuerzo=esfuerzo,
                     timeout=timeout_pregunta,
+                    env=env,
                 )
                 error_motor = m.pop("error_motor", None)
             else:
@@ -346,6 +351,8 @@ async def _intentos(
                 "respuesta": texto,
                 "reintentos_429": getattr(cliente, "reintentos_429", 0) - reintentos,
                 "textos_herramientas": textos,
+                # Identidad efectiva del brazo en cada resultado (R3) y diagnóstico derivado (L2).
+                "identidad": (identidad or {}).get(brazo["id"], {}),
             }
         )
         filas[-1]["detalle_comportamiento"] = detalle_comportamiento(p, texto, filas[-1]["clase"])
@@ -373,11 +380,14 @@ async def correr_brazo(
     timeout_pregunta: float = 300,
     guardar_fila=None,
     completadas=None,
+    identidad=None,
 ):
     """Corre todas las preguntas contra un brazo. Devuelve (filas, estado).
 
-    Si el servidor no conecta, el estado lo dice y la comparación sigue con los demás brazos: un servidor caído
-    es un resultado, no un motivo para perder lo que ya se corrió."""
+    Si el servidor no conecta, el estado lo dice y la comparación sigue con los demás brazos: un
+    servidor caído es un resultado, no un motivo para perder lo que ya se corrió. El proceso del
+    servidor corre con entorno aislado (R1): HOME y TMPDIR temporales y solo las variables mínimas.
+    """
     gasto = gasto if gasto is not None else {"usd": 0.0, "cortado": False}
     pedido = dict(
         repeticiones=repeticiones,
@@ -389,13 +399,21 @@ async def correr_brazo(
         timeout_pregunta=timeout_pregunta,
         guardar_fila=guardar_fila,
         completadas=completadas or {},
+        identidad=identidad,
     )
     if motor == "codex" and brazo["tipo"] not in ("sin", "stdio"):
         raise ValueError("Codex admite solamente brazos stdio o sin")
     if motor == "codex" or brazo["tipo"] == "sin":
         filas = []
-        for p in preguntas:
-            filas += await _intentos(cliente, brazo, p, None, None, instrucciones=None, **pedido)
+        if motor == "codex":
+            # Codex y su servidor MCP corren con entorno mínimo aunque el brazo sea `sin` (R1).
+            with aislamiento.EntornoTemporal() as temp:
+                env = aislamiento.entorno_codex(brazo, temp)
+                for p in preguntas:
+                    filas += await _intentos(cliente, brazo, p, None, None, instrucciones=None, env=env, **pedido)
+        else:
+            for p in preguntas:
+                filas += await _intentos(cliente, brazo, p, None, None, instrucciones=None, **pedido)
         return filas, {
             "conectado": motor != "codex" or not any(f["clase"] == "error_motor" for f in filas),
             "herramientas": 0 if brazo["tipo"] == "sin" else None,
@@ -403,19 +421,26 @@ async def correr_brazo(
 
     from mcp import Client
 
-    conectado, filas = False, []
-    try:
-        async with Client(destino_de(brazo)) as sesion:
-            herramientas = await evaluar.herramientas_de(sesion)
-            conectado = True
-            instrucciones = getattr(sesion, "instructions", None) if con_instrucciones else None
-            for p in preguntas:
-                filas += await _intentos(cliente, brazo, p, sesion, herramientas, instrucciones=instrucciones, **pedido)
-    except Exception as e:
-        if conectado:
-            raise
-        return [], {"conectado": False, "motivo": motivo_de(e)}
-    return filas, {"conectado": True, "herramientas": len(herramientas)}
+    conectado, filas, herramientas = False, [], []
+    # Entorno temporal por brazo: todo el ciclo de terceros corre dentro de esta frontera (R1).
+    with aislamiento.EntornoTemporal() as temp:
+        try:
+            async with Client(aislamiento.con_entorno_aislado(destino_de(brazo), brazo, temp)) as sesion:
+                conectado = True
+                with anyio.fail_after(timeout_pregunta):
+                    herramientas = await evaluar.herramientas_de(sesion)
+                info = getattr(sesion, "server_info", None)
+                servidor = {"nombre": getattr(info, "name", None), "version": getattr(info, "version", None)}
+                instrucciones = getattr(sesion, "instructions", None) if con_instrucciones else None
+                for p in preguntas:
+                    filas += await _intentos(
+                        cliente, brazo, p, sesion, herramientas, instrucciones=instrucciones, **pedido
+                    )
+        except Exception as e:
+            if conectado:
+                raise
+            return [], {"conectado": False, "motivo": motivo_de(e)}
+        return filas, {"conectado": True, "herramientas": len(herramientas), "servidor": servidor}
 
 
 async def correr(cliente, brazos, preguntas, *, destino_de=destino, tope=None, **opciones):
@@ -442,12 +467,13 @@ async def listar(brazos, *, destino_de=destino) -> dict:
         if brazo["tipo"] == "sin":
             salida[brazo["id"]] = {"conectado": True, "herramientas": 0, "nombres": []}
             continue
-        try:
-            async with Client(destino_de(brazo)) as sesion:
-                nombres = sorted(t.name for t in (await sesion.list_tools()).tools)
-            salida[brazo["id"]] = {"conectado": True, "herramientas": len(nombres), "nombres": nombres}
-        except Exception as e:
-            salida[brazo["id"]] = {"conectado": False, "motivo": motivo_de(e)}
+        with aislamiento.EntornoTemporal() as temp:
+            try:
+                async with Client(aislamiento.con_entorno_aislado(destino_de(brazo), brazo, temp)) as sesion:
+                    nombres = sorted(t.name for t in (await sesion.list_tools()).tools)
+                salida[brazo["id"]] = {"conectado": True, "herramientas": len(nombres), "nombres": nombres}
+            except Exception as e:
+                salida[brazo["id"]] = {"conectado": False, "motivo": motivo_de(e)}
     return salida
 
 
@@ -456,6 +482,11 @@ async def listar(brazos, *, destino_de=destino) -> dict:
 
 def _pct(parte: int, total: int) -> str:
     return f"{parte}/{total}" + (f" ({100 * parte / total:.0f}%)" if total else "")
+
+
+def ruta_manifiesto(destino_json: Path) -> Path:
+    """El manifiesto de experimento vive junto al JSON final, con el mismo nombre base."""
+    return destino_json.with_name(destino_json.stem + "-manifiesto.json")
 
 
 def _p(valores: list[float], q: float) -> float:
@@ -588,10 +619,28 @@ def main(argv: Optional[list[str]] = None) -> int:
     if not preguntas:
         print("ninguna pregunta con esos filtros", file=sys.stderr)
         return 2
+    sistema_efectivo = panel.get("sistema") or evaluar.SISTEMA
+    codex_cli = validez.version_cli("codex") if args.motor == "codex" else None
+    identidades = validez.identidad_brazos(brazos, codex_cli)
+    manifiesto_actual = validez.crear_manifiesto(
+        experimento=validez.claves_experimento(
+            motor=args.motor,
+            modelo=args.modelo,
+            esfuerzo=args.esfuerzo,
+            panel=args.panel,
+            instrucciones=args.instrucciones,
+        )
+        | {"timeout_pregunta": args.timeout_pregunta, "repeticiones": args.repeticiones},
+        sistema=sistema_efectivo,
+        preguntas=preguntas,
+        brazos=brazos,
+        versiones=identidades,
+    )
     sello = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     nombre = re.sub(r"[^\w.-]", "-", args.modelo)
     destino_json = args.salida / f"{sello}-comparar-{args.panel}-{nombre}-{args.conjunto}.json"
     parcial = args.reanudar or destino_json.with_suffix(".jsonl")
+    ruta_mani = ruta_manifiesto(destino_json)
     completadas = {}
     if args.reanudar:
         if parcial.suffix != ".jsonl":
@@ -618,7 +667,11 @@ def main(argv: Optional[list[str]] = None) -> int:
         except (OSError, ValueError, KeyError, TypeError) as e:
             ap.error(f"parcial inválido: {e}")
         destino_json = parcial.with_suffix(".json")
+        ruta_mani = ruta_manifiesto(destino_json)
     parcial.parent.mkdir(parents=True, exist_ok=True)
+    if not args.reanudar:
+        # El manifiesto existe antes de la primera fila: garantiza que toda fila tenga identidad.
+        ruta_mani.write_text(json.dumps(manifiesto_actual, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
 
     def guardar_fila(fila):
         with parcial.open("a", encoding="utf-8") as archivo:
@@ -643,6 +696,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             import anthropic  # solo para este motor: Ollama no necesita el SDK ni una clave
 
             cliente = anthropic.AsyncAnthropic()
+
         filas, estados, gasto = anyio.run(
             lambda: correr(
                 cliente,
@@ -657,11 +711,15 @@ def main(argv: Optional[list[str]] = None) -> int:
                 timeout_pregunta=args.timeout_pregunta,
                 guardar_fila=guardar_fila,
                 completadas=completadas,
+                identidad=identidades,
             )
         )
     finally:
         evaluar.SISTEMA = sistema_original
 
+    # El manifiesto guarda lo observado: el servidor que respondió en cada brazo.
+    manifiesto_actual["servidores"] = {bid: est["servidor"] for bid, est in estados.items() if est.get("servidor")}
+    ruta_mani.write_text(json.dumps(manifiesto_actual, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
     destino_json.write_text(
         json.dumps(
             {
@@ -677,6 +735,12 @@ def main(argv: Optional[list[str]] = None) -> int:
                 "cortado_por_limite_uso": gasto.get("limite_uso", False),
                 "repeticiones": args.repeticiones,
                 "acuerdo_por_pregunta": acuerdo_por_pregunta(filas),
+                # Identidad efectiva en el resultado (R3): pins, CLI y servidores observados.
+                "identidad": {
+                    "brazos": identidades,
+                    "servidores": manifiesto_actual["servidores"],
+                    "manifiesto": str(ruta_mani),
+                },
                 "filas": filas,
             },
             ensure_ascii=False,

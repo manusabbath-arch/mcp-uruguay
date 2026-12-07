@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "nota": "Los brazos de la comparación. `sin` es solo el modelo. Los servidores de terceros se corren tal como los publica su autor, sin ajustarlos. Antes de publicar un resultado, confirmar a mano cada `nota`: el estado de estos proyectos cambia.",
+  "nota": "Los brazos de la comparación. `sin` es solo el modelo. Los servidores de terceros se corren tal como los publica su autor, sin ajustarlos; sus paquetes van pineados (`==version` de PyPI, consultado el 2026-12-06) para que una reanudación no mezcle publicaciones. Cada brazo stdio declara `sonda`: la llamada MCP real y barata que el preflight exige ejecutar antes de aceptar el brazo. Antes de publicar un resultado, confirmar a mano cada `nota`: el estado de estos proyectos cambia.",
   "brazos": [
     {
       "id": "sin",
@@ -12,18 +12,21 @@
       "id": "mcp-uruguay",
       "tipo": "stdio",
       "comando": "uvx",
-      "args": ["mcp-uruguay"],
+      "args": ["mcp-uruguay==0.18.1"],
       "paneles": ["uruguay"],
-      "descripcion": "Este proyecto, publicado en PyPI (no el árbol de trabajo)."
+      "sonda": {"herramienta": "diagnostico", "argumentos": {}},
+      "descripcion": "Este proyecto, publicado en PyPI (no el árbol de trabajo).",
+      "nota": "Pineado a la 0.18.1 de PyPI (publicada el 2026-11-28). La sonda es `diagnostico`: no sale a la red y confirma una llamada MCP real con la configuración efectiva del cliente."
     },
     {
       "id": "uruguay-mcp",
       "tipo": "stdio",
       "comando": "uvx",
-      "args": ["uruguay-mcp"],
+      "args": ["uruguay-mcp==0.4.2"],
       "paneles": ["uruguay"],
+      "sonda": {"herramienta": "list_modules", "argumentos": {}},
       "descripcion": "uruguay-mcp en PyPI: despachador con 5 herramientas de entrada.",
-      "nota": "--listar confirmó el 2026-12-06 que expone 5 herramientas: call_tool, discover_tools, execute_batch, list_modules, plan_query. Se corre tal como lo publica su autor, sin adaptaciones ni ayuda adicional. El resultado depende de que el modelo use discover_tools; un modelo pequeño puede penalizarlo. El paquete de PyPI corresponde a github.com/Ellweb3/uruguay-mcp. Algunas superficies piden credenciales (transporte de Montevideo): sin ellas, esas herramientas no funcionan y cuenta como cobertura."
+      "nota": "--listar confirmó el 2026-12-06 que expone 5 herramientas: call_tool, discover_tools, execute_batch, list_modules, plan_query. Se corre tal como lo publica su autor, sin adaptaciones ni ayuda adicional. El resultado depende de que el modelo use discover_tools; un modelo pequeño puede penalizarlo. El paquete de PyPI corresponde a github.com/Ellweb3/uruguay-mcp (pineado a la 0.4.2, publicada el 2026-05-30). Algunas superficies piden credenciales (transporte de Montevideo): sin ellas, esas herramientas no funcionan y cuenta como cobertura. La sonda es `list_modules`, sin credenciales y sin red a fuentes externas."
     },
     {
       "id": "okfn-uruguay",
