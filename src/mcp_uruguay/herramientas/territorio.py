@@ -11,7 +11,7 @@ from uydatos import censo, ideuy, limites
 from uydatos.errores import DatosInvalidos
 
 from mcp_uruguay import cache
-from mcp_uruguay.herramientas.comun import _sin_tildes
+from mcp_uruguay.herramientas.comun import _cantidad, _coordenadas, _sin_tildes
 
 FUENTE_IDE = "IDE.uy, API pública de direcciones (direcciones.ide.uy)"
 
@@ -154,14 +154,29 @@ def _poblacion_oficial(area: dict) -> tuple[Optional[int], str]:
         return None, _aviso_censo("localidades", e)
 
 
+# Más allá de este borde el punto no es de Uruguay y "la localidad más cercana" a miles de km no informa nada:
+# se rechaza. 400 km cubren el Río de la Plata y las 200 millas de la zona económica exclusiva (370 km).
+MAX_KM_FUERA = 400
+
+
 def ubicar_punto(lat: float, lon: float) -> Ubicacion:
-    if not -90 <= lat <= 90 or not -180 <= lon <= 180:
-        raise ValueError(f"latitud {lat} / longitud {lon}: coordenadas imposibles (se esperan grados, lat primero)")
+    _coordenadas(lat, lon)
     deps, bajado = _capa("departamentos")
     locs, _ = _capa("localidades")
     dep = limites.ubicar(deps, lat, lon)
     if dep is None:
         cercano, km = limites.mas_cercana([d for d in deps if d["tipo"] == "departamento"], lat, lon)
+        if km > MAX_KM_FUERA:
+            cruzadas = -90 <= lon <= 90 and limites.ubicar(deps, lon, lat) is not None
+            raise ValueError(
+                f"latitud {lat} / longitud {lon}: el punto está fuera de Uruguay, a ~{km:.0f} km del departamento "
+                f"más cercano ({cercano['nombre']}), más lejos que el límite de {MAX_KM_FUERA} km."
+                + (
+                    f" ¿Latitud y longitud cruzadas? Con lat={lon} y lon={lat} el punto cae en Uruguay."
+                    if cruzadas
+                    else " En Uruguay la latitud va de -30 a -35 y la longitud de -53 a -58."
+                )
+            )
         departamento: DepartamentoDelPunto = {
             "nombre": None,
             "tipo": None,
@@ -230,6 +245,7 @@ def ubicar_punto(lat: float, lon: float) -> Ubicacion:
 
 def localidad(nombre: str = "", departamento: str = "", cantidad: int = 20) -> Localidades:
     """Sin nombre ni departamento, el país: el total, los 19 departamentos y las localidades más pobladas."""
+    _cantidad(cantidad, 100)
     locs, bajado = _capa("localidades")
     nom, dep = _sin_tildes(nombre), _sin_tildes(departamento)
     elegidas = [
@@ -267,7 +283,7 @@ def localidad(nombre: str = "", departamento: str = "", cantidad: int = 20) -> L
                 "lon": round((a["bbox"][0] + a["bbox"][2]) / 2, 5),
             },
         }
-        for a in elegidas[: max(1, min(cantidad, 100))]
+        for a in elegidas[:cantidad]
     ]
     departamentos: list[PoblacionDepartamento] = [
         {"departamento": nombre_dep, "poblacion_oficial_2023": oficial_dep.get(_sin_tildes(nombre_dep))}

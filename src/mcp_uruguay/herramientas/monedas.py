@@ -12,7 +12,7 @@ from uydatos import bcu, ibge, indec
 from uydatos import feriados as _feriados
 
 from mcp_uruguay import cache
-from mcp_uruguay.herramientas.comun import VariacionReal, _fecha, _mes
+from mcp_uruguay.herramientas.comun import VariacionReal, _fecha, _mes, _orden
 
 Moneda = Literal["USD", "UI", "ARS", "BRL"]
 
@@ -150,6 +150,9 @@ _UI_FISCAL = " Qué cotización corresponde para un fin fiscal no lo decide esta
 def cotizacion(moneda: Moneda, fecha: str, hacia_atras: bool = False, hoy: Optional[date] = None) -> Cotizacion:
     dia = _fecha(fecha, "fecha")
     codigo = _codigo(moneda)
+    hoy_ = hoy or cache.hoy()
+    if dia > hoy_:
+        raise ValueError(f"fecha {dia} es posterior a hoy ({hoy_}): el BCU no publica el futuro")
     desde = dia - timedelta(days=bcu.MAX_DIAS_ATRAS) if hacia_atras else dia
     serie, bajado = cache.bcu_serie(codigo, desde, dia, hoy=hoy)
     valor = bcu.cotizacion_del_dia(serie, dia, hacia_atras=hacia_atras)
@@ -179,6 +182,7 @@ def cotizacion(moneda: Moneda, fecha: str, hacia_atras: bool = False, hoy: Optio
 
 def cotizacion_mensual(moneda: Moneda, desde: str, hasta: str, hoy: Optional[date] = None) -> CotizacionMensual:
     ini, fin = _mes(desde, "desde"), _fin_de_mes(_mes(hasta, "hasta"))
+    _orden(ini, fin)
     if (fin.year - ini.year) * 12 + fin.month - ini.month >= MAX_MESES:
         raise ValueError(f"rango demasiado largo: hasta {MAX_MESES} meses por consulta")
     codigo = _codigo(moneda)
@@ -215,11 +219,15 @@ def pesos_constantes(montos: dict[str, float], base: str, hoy: Optional[date] = 
 
 
 def _recortar(serie: list[dict], desde: str, hasta: str) -> list[dict]:
-    _mes(desde, "desde"), _mes(hasta, "hasta")
     return [p for p in serie if desde <= p["periodo"] <= hasta]
 
 
+def _validar_rango_mensual(desde: str, hasta: str) -> None:
+    _orden(_mes(desde, "desde"), _mes(hasta, "hasta"))
+
+
 def ipc_argentina(desde: str, hasta: str) -> IpcArgentina:
+    _validar_rango_mensual(desde, hasta)
     serie, ruta = cache.archivo(cache.directorio() / "indec_ipc.json", indec.descargar, indec.leer, cache.DIA)
     puntos = _recortar(serie, desde, hasta)
     return {
@@ -232,6 +240,7 @@ def ipc_argentina(desde: str, hasta: str) -> IpcArgentina:
 
 
 def ipca_brasil(desde: str, hasta: str) -> IpcaBrasil:
+    _validar_rango_mensual(desde, hasta)
     serie, ruta = cache.archivo(cache.directorio() / "ibge_ipca.json", ibge.descargar, ibge.leer, cache.DIA)
     puntos = _recortar(serie, desde, hasta)
     return {
@@ -272,11 +281,16 @@ def variacion_real(
     indice: Literal["UI", "IPC_AR", "IPCA_BR"] = "UI",
     hoy: Optional[date] = None,
 ) -> VariacionReal:
-    if monto_inicial == 0:
-        raise ValueError("monto_inicial es cero: la variación no está definida")
+    if monto_inicial <= 0:
+        raise ValueError(
+            f"monto_inicial {monto_inicial}: tiene que ser positivo. Con cero la variación no está definida y con un "
+            "negativo el porcentaje cambia de signo y no se puede leer como suba o baja."
+        )
+    if monto_final < 0:
+        raise ValueError(f"monto_final {monto_final}: no puede ser negativo (cero sí: es una caída del 100%)")
     if indice not in INDICES:
         raise ValueError(f"indice {indice!r}: {', '.join(INDICES)}")
-    _mes(mes_inicial, "mes_inicial"), _mes(mes_final, "mes_final")
+    _orden(_mes(mes_inicial, "mes_inicial"), _mes(mes_final, "mes_final"), ("mes_inicial", "mes_final"))
     valores, bajado, fuente = _indice_mensual(indice, [mes_inicial, mes_final], hoy)
     faltan = [m for m in (mes_inicial, mes_final) if m not in valores]
     if faltan:

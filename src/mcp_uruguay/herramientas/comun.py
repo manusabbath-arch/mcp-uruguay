@@ -28,6 +28,27 @@ def _mes(texto: str, campo: str) -> date:
         raise ValueError(f"{campo}: {texto!r} no es un mes AAAA-MM") from None
 
 
+def _orden(desde: date, hasta: date, campos: tuple[str, str] = ("desde", "hasta")) -> None:
+    """Un rango invertido se rechaza: filtrarlo devolvería una lista vacía que parece «no hay datos»."""
+    if desde > hasta:
+        raise ValueError(f"{campos[0]} {desde} es posterior a {campos[1]} {hasta}: el rango está invertido")
+
+
+def _cantidad(valor: int, maximo: int, campo: str = "cantidad", minimo: int = 1) -> int:
+    """Una cantidad fuera de rango se rechaza con el rango, en vez de cambiarla en silencio."""
+    if not minimo <= valor <= maximo:
+        raise ValueError(f"{campo} {valor}: tiene que ir de {minimo} a {maximo}")
+    return valor
+
+
+def _coordenadas(lat: float, lon: float) -> None:
+    if not -90 <= lat <= 90 or not -180 <= lon <= 180:
+        raise ValueError(
+            f"latitud {lat} / longitud {lon}: coordenadas imposibles (se esperan grados decimales, latitud "
+            "entre -90 y 90 primero; Uruguay está cerca de -33, -56)"
+        )
+
+
 class VariacionReal(cache.Procedencia, TypedDict):
     """La respuesta de `variacion_real()`. `indice` trae el valor de cada mes y su descripción."""
 

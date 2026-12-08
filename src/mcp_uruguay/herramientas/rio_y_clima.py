@@ -12,7 +12,7 @@ from typing_extensions import NotRequired, TypedDict
 from uydatos import calidad, ina, inia, inumet, red, salto_grande
 
 from mcp_uruguay import cache
-from mcp_uruguay.herramientas.comun import _fecha, _sin_tildes
+from mcp_uruguay.herramientas.comun import _cantidad, _coordenadas, _fecha, _orden, _sin_tildes
 
 FUENTE_INIA = "INIA, Unidad GRAS, estación Salto Grande (dataset inia-precipitacion-temps-extremas-sg)"
 
@@ -185,6 +185,7 @@ def _clima() -> tuple[list[dict], str]:
 
 def clima_salto(desde: str, hasta: str) -> dict:
     ini, fin = _fecha(desde, "desde"), _fecha(hasta, "hasta")
+    _orden(ini, fin)
     if (fin - ini).days >= MAX_DIAS:
         raise ValueError(f"rango demasiado largo: hasta {MAX_DIAS} días por consulta")
     serie, bajado = _clima()
@@ -267,6 +268,10 @@ _serie_inumet: dict[str, tuple[tuple[str, int, int], list[dict], int]] = {}
 INUMET_VARIABLES = tuple(n for n, (_, _, horaria) in inumet.DATASETS.items() if horaria)
 
 
+# Solo la lluvia se acumula: la suma de las horas de una temperatura (641,2 °C en un día) no es un dato.
+SUMABLES_INUMET = ("precipitacion",)
+
+
 def _sello_archivo(ruta: Path) -> tuple[str, int, int]:
     estado = ruta.stat()
     return (str(ruta), estado.st_mtime_ns, estado.st_size)
@@ -343,6 +348,12 @@ def observaciones_inumet(
         )
     if agregacion not in inumet.AGREGACIONES:
         raise ValueError(f"agregacion {agregacion!r} desconocida; las declaradas son {', '.join(inumet.AGREGACIONES)}")
+    if agregacion == "suma" and variable not in SUMABLES_INUMET:
+        raise ValueError(
+            f"agregacion 'suma' no tiene sentido para {variable}: sumar las horas de una temperatura, una presión o "
+            f"una humedad da un número sin unidad física. Se suma solo {', '.join(SUMABLES_INUMET)}; para {variable}, "
+            "max, min o promedio."
+        )
     ini, fin = _fecha(desde, "desde"), _fecha(hasta, "hasta")
     if fin < ini:
         raise ValueError("hasta es anterior a desde")
@@ -382,13 +393,15 @@ def observaciones_inumet(
 
 
 def estaciones_cercanas(lat: float, lon: float, cantidad: int = 5) -> EstacionesCercanas:
+    _coordenadas(lat, lon)
+    _cantidad(cantidad, 50)
     estaciones, ruta = cache.archivo(
         cache.directorio() / "salto_grande.xml",
         salto_grande.descargar_lista,
         salto_grande.leer_estaciones,
         cache.DIA,
     )
-    cerca = salto_grande.estaciones_cerca_de(estaciones, lat, lon)[: max(1, min(cantidad, 50))]
+    cerca = salto_grande.estaciones_cerca_de(estaciones, lat, lon)[:cantidad]
     return {
         "estaciones": [
             {
@@ -574,6 +587,8 @@ def nivel_rio_comparado(
     if not 1 <= dias <= 31:
         raise ValueError("dias: de 1 a 31")
     fin = _fecha(hasta, "hasta") if hasta else hoy_
+    if fin > hoy_:
+        raise ValueError(f"hasta {fin} es posterior a hoy ({hoy_}): no hay lecturas del futuro")
     ini = fin - timedelta(days=dias - 1)
     e = _estacion(estacion)
 
@@ -808,30 +823,41 @@ def nivel_rio_ina(
         ttl,
     )
     mensual = (fin - ini).days > DIAS_DIARIO_INA
-    grupos: dict[str, list[float]] = {}
+    por_dia: dict[date, list[float]] = {}
     for f in filas:
-        clave = f["dia_local"].strftime("%Y-%m") if mensual else f["dia_local"].isoformat()
-        grupos.setdefault(clave, []).append(f["valor"])
-    puntos: list[PuntoRioIna] = [
-        {
-            "periodo": k,
-            "min": min(v),
-            "media": round(sum(v) / len(v), 3),
-            "max": max(v),
-            "lecturas": len(v),
-        }
-        for k, v in sorted(grupos.items())
-    ]
+        por_dia.setdefault(f["dia_local"], []).append(f["valor"])
+    # La media de un mes es la de sus medias diarias: en las crecidas el INA carga más lecturas por día
+    # (hasta 8 en enero de 2016) y promediar lecturas pondera esos días de más (+27,9% medido en ese mes).
+    grupos: dict[str, list[list[float]]] = {}
+    for dia, valores in por_dia.items():
+        grupos.setdefault(dia.strftime("%Y-%m") if mensual else dia.isoformat(), []).append(valores)
+    puntos: list[PuntoRioIna] = []
+    for k, dias_ in sorted(grupos.items()):
+        lecturas = [v for valores in dias_ for v in valores]
+        medias = [sum(valores) / len(valores) for valores in dias_]
+        puntos.append(
+            {
+                "periodo": k,
+                "min": min(lecturas),
+                "media": round(sum(medias) / len(medias), 3),
+                "max": max(lecturas),
+                "lecturas": len(lecturas),
+            }
+        )
     ultima = max(filas, key=lambda f: f["instancia"])
     carga = max(f["carga"] for f in filas)
-    atraso = (hoy_ - ultima["dia_local"]).days
+    # El atraso se mide contra el fin del período pedido: contra hoy, una consulta histórica avisaría
+    # miles de días de atraso que no son de la serie sino de la pregunta.
+    atraso = (fin - ultima["dia_local"]).days
+    al_dia = fin >= hoy_ - timedelta(days=1)
     meta = _niveles_ina(serie)
     s = ina.SERIES[serie]
     calidad_ = _calidad_ina(filas, s["nombre"], variable)
     nota = (
-        f"{'Un punto por mes' if mensual else 'Un punto por día local de Uruguay'} con el mínimo, la media y el "
-        "máximo de las lecturas: la cadencia no es fija (hay días con dos lecturas) y un día sin fila es un "
-        "hueco, no un cero. La unidad la fija el lector (el API no la declara). Las escalas son de Prefectura "
+        f"{'Un punto por mes' if mensual else 'Un punto por día local de Uruguay'} con el mínimo y el máximo de las "
+        f"lecturas y la media{' de las medias diarias' if mensual else ''}: la cadencia no es fija (en las crecidas "
+        "hay días con varias lecturas) y un día sin fila es un hueco, no un cero. La unidad la fija el lector "
+        "(el API no la declara). Las escalas son de Prefectura "
         "Naval Argentina: Concordia está frente a Salto, pero no es la estación Salto de la CTM (`nivel_rio`), "
         "y las dos alturas no son comparables entre sí. `niveles` son los de alerta de la propia escala, "
         "según la metadata del INA, en la misma unidad que la altura. `calidad` marca las lecturas crudas "
@@ -839,10 +865,15 @@ def nivel_rio_ina(
         "aguas abajo de la represa de Salto Grande los cambios bruscos son operación real (medido: el desvío "
         "mediano entre lecturas vecinas es unas 5 veces el del embalse) y un umbral los marcaría como error."
     )
-    if atraso > ATRASO_AVISO_INA:
+    if atraso > ATRASO_AVISO_INA and al_dia:
         nota += (
             f" ATENCIÓN: la última lectura es de hace {atraso} días; la serie viene con atraso en la fuente "
             "(el caudal de Concordia trae meses). No presentarla como el dato de hoy."
+        )
+    elif atraso > ATRASO_AVISO_INA:
+        nota += (
+            f" ATENCIÓN: la última lectura del período es {atraso} días anterior a su fin ({fin}): la serie se "
+            "corta o tiene un hueco ahí. Esos días faltan, no valen cero."
         )
     return {
         "escala": s["nombre"],

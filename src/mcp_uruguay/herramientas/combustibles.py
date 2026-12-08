@@ -91,6 +91,10 @@ class VentasCombustible(cache.Procedencia, TypedDict, total=False):
 def combustible_ancap(
     producto: Optional[str] = None, anio: Optional[int] = None, mes: Optional[int] = None
 ) -> CombustibleAncap:
+    if mes is not None and anio is None:
+        raise ValueError("mes sin anio: pasar también `anio` (un mes solo no dice de qué año)")
+    if mes is not None and not 1 <= mes <= 12:
+        raise ValueError(f"mes {mes}: de 1 a 12")
     publicaciones, ruta = cache.archivo(
         cache.directorio() / "ancap.csv", ancap.descargar, ancap.leer_publicaciones, cache.DIA
     )
@@ -104,7 +108,14 @@ def combustible_ancap(
         raise ValueError(f"producto {producto!r} no existe. Parecidos: {parecidos or productos}")
     filas = [s for s in serie if s["producto"] == producto]
     if anio is not None:
-        filas = [s for s in filas if s["anio"] == anio and (mes is None or s["mes"] == mes)]
+        todas, filas = filas, [s for s in filas if s["anio"] == anio and (mes is None or s["mes"] == mes)]
+        if not filas:
+            pedido = f"{anio}-{mes:02d}" if mes is not None else str(anio)
+            ultimo = max((s["anio"], s["mes"]) for s in todas)
+            raise ValueError(
+                f"{producto}: sin precio publicado para {pedido}. El último mes de la serie es "
+                f"{ultimo[0]}-{ultimo[1]:02d}; un mes que falta no se informa como lista vacía."
+            )
     return {
         "producto": producto,
         "precios": [

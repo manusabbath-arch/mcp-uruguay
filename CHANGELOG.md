@@ -1,5 +1,39 @@
 # Cambios
 
+## 0.18.2 — 2026-12-08
+
+Correcciones del informe «Pruebas de fallo del MCP» (08/12/2026): casos que respondían sin error con
+un número equivocado, una lista vacía o un error sin texto. Cada caso es un test en
+`tests/test_pruebas_de_fallo.py`, en rojo antes del arreglo.
+
+- **`nivel_rio_ina` en rangos largos promedia el mes por día, no por lectura.** En las crecidas el INA
+  carga más lecturas por día (hasta 8 en enero de 2016) y esos días pesaban de más: el informe midió
+  enero de 2016 en Concordia un 27,9 % arriba (15.748 contra 12.317 m³/s). Mínimo, máximo y
+  `lecturas` siguen sobre las lecturas crudas; la nota dice cómo se promedia.
+- **`nivel_rio_ina` mide el atraso contra el fin del período pedido**, no contra hoy: una consulta
+  histórica avisaba «miles de días de atraso». Si al período le faltan días al final, lo avisa así.
+- **`observaciones_inumet` rechaza `suma` fuera de la lluvia** (sumaba temperaturas: 641,2 °C).
+- **`estaciones_cercanas` valida coordenadas y `cantidad`** (lat=999 devolvía una estación a 5.522 km).
+- **`variacion_real` exige `monto_inicial` positivo, `monto_final` no negativo y meses en orden**
+  (devolvía una variación real de -207 %).
+- **`ubicar_punto` rechaza un punto a más de 400 km de Uruguay** (Madrid daba Rivera a 9.552 km) y,
+  si con latitud y longitud cruzadas el punto cae en Uruguay, lo sugiere.
+- **Rango invertido = error con motivo** en `cotizacion_mensual`, `ipc_argentina`, `ipca_brasil`,
+  `clima` y `leyes` (devolvían una lista vacía, que se lee como «no hay datos»). La validación corre
+  antes de bajar nada.
+- **`validar_documento` con letras o vacío responde** `valido: false`, `normalizado: null` y una nota
+  con el formato esperado. Antes el esquema declaraba `normalizado` como texto y el cliente recibía
+  «Error executing tool» sin motivo.
+- **`cantidad` fuera de rango se rechaza** con el rango (`localidad`, `leyes`, `proyectos_parlamento`,
+  `asistencia_parlamentaria`, `pedidos_de_informes`, `compras_estado`, `estaciones_cercanas`,
+  `buscar_indicador_social`) en vez de cambiarse a 1 o al tope sin avisar; `minimo_citaciones` negativo
+  también («al menos -10 citaciones»).
+- **`combustible_ancap` con un mes sin publicar** responde error con el último mes de la serie, en vez
+  de una lista vacía; `mes` sin `anio` se rechaza.
+- **`compras_estado` de un año futuro** ya no dice «la ARCE publica de 2002 a 2026» cuando 2026 no
+  está publicado; `cotizacion` y `nivel_rio_comparado` citan en el error la fecha pedida, no la de
+  inicio de la ventana.
+
 ## 0.18.1 — 2026-11-28
 
 - **`cotizacion` cita la regla fiscal en vez de solo desentenderse.** En dólares, pesos argentinos y
