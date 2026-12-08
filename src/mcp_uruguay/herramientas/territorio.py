@@ -154,6 +154,34 @@ def _poblacion_oficial(area: dict) -> tuple[Optional[int], str]:
         return None, _aviso_censo("localidades", e)
 
 
+# Las 19 capitales departamentales, (departamento, localidad) como los escribe la capa del INE. No se toma
+# el campo `capital` de la capa: marca 13 de 19 (medido el 08/12/2026: Artigas, Durazno, Maldonado, Melo,
+# Rivera y Tacuarembó vienen en false), y una capital no es un dato que haya que medir.
+CAPITALES = frozenset(
+    {
+        ("ARTIGAS", "ARTIGAS"),
+        ("CANELONES", "CANELONES"),
+        ("CERRO LARGO", "MELO"),
+        ("COLONIA", "COLONIA DEL SACRAMENTO"),
+        ("DURAZNO", "DURAZNO"),
+        ("FLORES", "TRINIDAD"),
+        ("FLORIDA", "FLORIDA"),
+        ("LAVALLEJA", "MINAS"),
+        ("MALDONADO", "MALDONADO"),
+        ("MONTEVIDEO", "MONTEVIDEO"),
+        ("PAYSANDU", "PAYSANDU"),
+        ("RIO NEGRO", "FRAY BENTOS"),
+        ("RIVERA", "RIVERA"),
+        ("ROCHA", "ROCHA"),
+        ("SALTO", "SALTO"),
+        ("SAN JOSE", "SAN JOSE DE MAYO"),
+        ("SORIANO", "MERCEDES"),
+        ("TACUAREMBO", "TACUAREMBO"),
+        ("TREINTA Y TRES", "TREINTA Y TRES"),
+    }
+)
+
+
 # Más allá de este borde el punto no es de Uruguay y "la localidad más cercana" a miles de km no informa nada:
 # se rechaza. 400 km cubren el Río de la Plata y las 200 millas de la zona económica exclusiva (370 km).
 MAX_KM_FUERA = 400
@@ -276,7 +304,7 @@ def localidad(nombre: str = "", departamento: str = "", cantidad: int = 20) -> L
             "codigo": a["codigo"],
             "poblacion_2023": a["datos"].get("poblacion_2023"),
             "viviendas_2023": a["datos"].get("viviendas_2023"),
-            "capital": a["datos"].get("capital"),
+            "capital": (_sin_tildes(a["departamento"]), _sin_tildes(a["nombre"])) in CAPITALES,
             "poblacion_oficial_2023": oficial_loc.get(f"{a['codigo']:05d}") if isinstance(a["codigo"], int) else None,
             "centro_aproximado": {
                 "lat": round((a["bbox"][1] + a["bbox"][3]) / 2, 5),
@@ -310,7 +338,8 @@ def localidad(nombre: str = "", departamento: str = "", cantidad: int = 20) -> L
             "filas sin localidad (situación de calle y hogares). 11 de las 652 localidades de la capa no "
             "están en el tabulado (medido el "
             "2026-11-21): ahí poblacion_oficial_2023 es null. Ordenadas de mayor a menor población. "
-            "centro_aproximado es el centro del rectángulo que la contiene, no un centroide." + aviso_censo
+            "centro_aproximado es el centro del rectángulo que la contiene, no un centroide. capital es la "
+            "capital departamental, según la lista de las 19 (la capa marca solo 13)." + aviso_censo
         ),
         "fuente": f"{FUENTE_LIMITES}; {FUENTE_CENSO}",
         "bajado": bajado,

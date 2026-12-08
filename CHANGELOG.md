@@ -1,5 +1,24 @@
 # Cambios
 
+## 0.18.3 — 2026-12-08
+
+Segunda ronda del informe «Pruebas de fallo» (invariantes y casos límite). Casos en
+`tests/test_pruebas_de_fallo_2.py`, en rojo antes del arreglo.
+
+- **El texto de cada respuesta va en JSON sin sangría.** Es lo que lee el modelo: la serie entera del
+  caudal de Concordia (776 meses) pasa de 138 KB a 86 KB (−38 %). El contenido estructurado no cambia.
+- **`localidad` marca las 19 capitales departamentales.** El campo `capital` de la capa del INE marca 13:
+  Artigas, Durazno, Maldonado, Melo, Rivera y Tacuarembó venían en false. Sale ahora de una lista fija.
+- **`nivel_rio_ina` en meses trae `dias` y `completo`.** Un mes que el rango corta (o el mes en curso) va
+  con `completo: false`: junio de 1992 hasta el 15 da 23.829 m³/s y el mes entero 17.646.
+- **`nivel_rio_ina` trae `cobertura`**: días pedidos, días con lecturas y los diez huecos más largos.
+  Medido en el caudal de Concordia: 1961-1970 y 2009 no tienen ninguna lectura.
+- **`pesos_constantes` y `variacion_real` bajan y citan solo los meses que usan.** Comparar enero de
+  2020 con octubre de 2026 bajaba los 82 meses intermedios y los listaba en `procedencia` (~14 KB);
+  ahora son dos archivos. El resultado no cambia ($1.000 de enero de 2020 = $1.526,38 de octubre de 2026).
+- Las lecturas repetidas del mismo día (297 días del caudal de Concordia, 211 de ellos en 2013, con el
+  mismo valor a las 07:00 y a las 15:00) ya no pesan doble: desde 0.18.2 el mes promedia medias diarias.
+
 ## 0.18.2 — 2026-12-08
 
 Correcciones del informe «Pruebas de fallo del MCP» (08/12/2026): casos que respondían sin error con

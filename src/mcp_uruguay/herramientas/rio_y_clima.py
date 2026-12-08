@@ -632,13 +632,31 @@ def nivel_rio_comparado(
 
 
 class PuntoRioIna(TypedDict):
-    """Un día (o un mes, en rangos largos) de la serie: valor mínimo, medio y máximo."""
+    """Un día (o un mes, en rangos largos) de la serie: valor mínimo, medio y máximo. Los meses traen
+    además `dias` (con lecturas) y `completo` (si el rango pedido cubre el mes entero)."""
 
     periodo: str
     min: float
     media: float
     max: float
     lecturas: int
+    dias: NotRequired[int]
+    completo: NotRequired[bool]
+
+
+class HuecoIna(TypedDict):
+    desde: str
+    hasta: str
+    dias: int
+
+
+class CoberturaIna(TypedDict):
+    """Días del período pedido (hasta hoy) contra días con al menos una lectura, y los huecos mayores."""
+
+    dias_pedidos: int
+    dias_con_lecturas: int
+    huecos: list[HuecoIna]
+    huecos_omitidos: NotRequired[int]
 
 
 class NivelesIna(TypedDict):
@@ -661,6 +679,7 @@ class NivelRioIna(cache.Procedencia, TypedDict):
     dias_de_atraso: int
     niveles: NivelesIna
     calidad: CalidadSerie
+    cobertura: CoberturaIna
     nota: str
     fuente: str
     bajado: str
@@ -699,6 +718,34 @@ DIAS_DIARIO_INA = 400  # hasta acá se devuelve un punto por día; más largo, u
 
 
 ATRASO_AVISO_INA = 7
+
+
+MAX_HUECOS = 10  # los huecos más largos que se listan; el resto se cuenta en `huecos_omitidos`
+
+
+def _cobertura_ina(dias_con_dato: set[date], ini: date, fin: date) -> CoberturaIna:
+    huecos: list[HuecoIna] = []
+    d, inicio = ini, None
+    while d <= fin + timedelta(days=1):
+        falta = d <= fin and d not in dias_con_dato
+        if falta and inicio is None:
+            inicio = d
+        elif not falta and inicio is not None:
+            ultimo = d - timedelta(days=1)
+            huecos.append(
+                {"desde": inicio.isoformat(), "hasta": ultimo.isoformat(), "dias": (ultimo - inicio).days + 1}
+            )
+            inicio = None
+        d += timedelta(days=1)
+    mayores = sorted(sorted(huecos, key=lambda x: -x["dias"])[:MAX_HUECOS], key=lambda x: x["desde"])
+    cobertura: CoberturaIna = {
+        "dias_pedidos": (fin - ini).days + 1,
+        "dias_con_lecturas": sum(1 for dia in dias_con_dato if ini <= dia <= fin),
+        "huecos": mayores,
+    }
+    if len(huecos) > MAX_HUECOS:
+        cobertura["huecos_omitidos"] = len(huecos) - MAX_HUECOS
+    return cobertura
 
 
 def _serie_ina(escala: str, variable: str) -> int:
@@ -835,15 +882,21 @@ def nivel_rio_ina(
     for k, dias_ in sorted(grupos.items()):
         lecturas = [v for valores in dias_ for v in valores]
         medias = [sum(valores) / len(valores) for valores in dias_]
-        puntos.append(
-            {
-                "periodo": k,
-                "min": min(lecturas),
-                "media": round(sum(medias) / len(medias), 3),
-                "max": max(lecturas),
-                "lecturas": len(lecturas),
-            }
-        )
+        punto: PuntoRioIna = {
+            "periodo": k,
+            "min": min(lecturas),
+            "media": round(sum(medias) / len(medias), 3),
+            "max": max(lecturas),
+            "lecturas": len(lecturas),
+        }
+        if mensual:
+            # Un mes que el rango corta (o el mes en curso) no es el mes: junio de 1992 hasta el 15 da
+            # 23.829 m³/s y el mes entero 17.646 (medido en el informe del 08/12/2026).
+            primero = date(int(k[:4]), int(k[5:]), 1)
+            ultimo_del_mes = (primero + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+            punto["dias"] = len(dias_)
+            punto["completo"] = ini <= primero and ultimo_del_mes <= fin and ultimo_del_mes < hoy_
+        puntos.append(punto)
     ultima = max(filas, key=lambda f: f["instancia"])
     carga = max(f["carga"] for f in filas)
     # El atraso se mide contra el fin del período pedido: contra hoy, una consulta histórica avisaría
@@ -856,7 +909,9 @@ def nivel_rio_ina(
     nota = (
         f"{'Un punto por mes' if mensual else 'Un punto por día local de Uruguay'} con el mínimo y el máximo de las "
         f"lecturas y la media{' de las medias diarias' if mensual else ''}: la cadencia no es fija (en las crecidas "
-        "hay días con varias lecturas) y un día sin fila es un hueco, no un cero. La unidad la fija el lector "
+        "hay días con varias lecturas) y un día sin fila es un hueco, no un cero: `cobertura` cuenta los días "
+        "con lecturas y lista los huecos más largos. En los meses, `completo` es false si el rango pedido no "
+        "cubre el mes entero (o es el mes en curso): esa media no es la del mes. La unidad la fija el lector "
         "(el API no la declara). Las escalas son de Prefectura "
         "Naval Argentina: Concordia está frente a Salto, pero no es la estación Salto de la CTM (`nivel_rio`), "
         "y las dos alturas no son comparables entre sí. `niveles` son los de alerta de la propia escala, "
@@ -891,6 +946,7 @@ def nivel_rio_ina(
             "aguas_bajas": meta.get("nivel_aguas_bajas"),
         },
         "calidad": calidad_,
+        "cobertura": _cobertura_ina(set(por_dia), ini, fin),
         "nota": nota,
         "fuente": FUENTE_INA,
         "bajado": cache.sello(ruta),

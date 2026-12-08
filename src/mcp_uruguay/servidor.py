@@ -5,13 +5,14 @@ from __future__ import annotations
 import functools
 import http.client
 import inspect
+import json
 import time
 from typing import Any, Callable, Literal, Optional
 
 import anyio
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from mcp.types import ToolAnnotations
+from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
 from mcp_uruguay import __version__, cache, guias
 from mcp_uruguay import herramientas as h
@@ -104,6 +105,19 @@ def _con_procedencia(resultado: Any, leidas: list[cache.CopiaUsada]) -> Any:
     return {**resultado, "procedencia": leidas}
 
 
+def _compacta(resultado: Any) -> Any:
+    """La respuesta con el texto en JSON sin sangría y el mismo contenido estructurado.
+
+    El SDK arma el texto con `indent=2`: la sangría y los saltos eran el 38 % de una respuesta larga
+    (caudal mensual de la serie entera: 104 KB contra 65 KB, medido el 08/12/2026), y ese texto es lo que
+    lee el modelo. El contenido estructurado sale del mismo texto, así que los dos dicen lo mismo.
+    """
+    if not isinstance(resultado, dict):
+        return resultado
+    texto = json.dumps(resultado, ensure_ascii=False, separators=(",", ":"), default=str)
+    return CallToolResult(content=[TextContent(type="text", text=texto)], structured_content=json.loads(texto))
+
+
 #: Cada cuántos segundos una herramienta lenta avisa que sigue trabajando. Con la caché fría una
 #: primera llamada tarda de 40 a 75 s (`leyes`, `compras_estado`, `clima`) y muchos clientes cortan
 #: cerca de los 60 s: sin ningún aviso en ese rato, no hay forma de distinguirla de una colgada.
@@ -166,7 +180,7 @@ def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
                     grupo.cancel_scope.cancel()
             if error is not None:
                 raise error
-            return resultado
+            return _compacta(resultado)
 
         # El SDK inyecta el `Context` según la firma: la función registrada lo declara, y el esquema
         # de entrada de la herramienta no lo incluye.

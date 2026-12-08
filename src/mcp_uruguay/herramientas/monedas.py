@@ -201,12 +201,27 @@ def cotizacion_mensual(moneda: Moneda, desde: str, hasta: str, hoy: Optional[dat
     }
 
 
+def _ui_promedio(meses: list[date], hoy: Optional[date]) -> tuple[dict[str, float], str]:
+    """La UI promedio de cada mes pedido, bajando solo esos meses.
+
+    Comparar enero de 2020 con octubre de 2026 pedía el rango entero: 82 archivos mensuales bajados y
+    citados en la procedencia (~14 KB) para usar dos. `bajado` es el de la copia más vieja de las usadas.
+    """
+    ui: dict[str, float] = {}
+    sellos = []
+    for mes in sorted(set(meses)):
+        serie, bajado = cache.bcu_serie(MONEDAS["UI"], mes, _fin_de_mes(mes), hoy=hoy)
+        ui.update({f["mes"]: f["promedio"] for f in bcu.promedio_mensual(serie)})
+        if bajado:
+            sellos.append(bajado)
+    return ui, min(sellos) if sellos else ""
+
+
 def pesos_constantes(montos: dict[str, float], base: str, hoy: Optional[date] = None) -> PesosConstantes:
     if not montos:
         raise ValueError("montos vacío: se espera {'AAAA-MM': pesos corrientes}")
     meses = [_mes(m, "montos") for m in montos] + [_mes(base, "base")]
-    serie, bajado = cache.bcu_serie(MONEDAS["UI"], min(meses), _fin_de_mes(max(meses)), hoy=hoy)
-    ui = {f["mes"]: f["promedio"] for f in bcu.promedio_mensual(serie)}
+    ui, bajado = _ui_promedio(meses, hoy)
     convertidos = bcu.a_pesos_de(montos, base, ui)
     return {
         "base": base,
@@ -261,9 +276,8 @@ INDICES = {
 
 def _indice_mensual(indice: str, meses: list[str], hoy: Optional[date]) -> tuple[dict[str, float], str, str]:
     if indice == "UI":
-        fechas = [_mes(m, "mes") for m in meses]
-        serie, bajado = cache.bcu_serie(MONEDAS["UI"], min(fechas), _fin_de_mes(max(fechas)), hoy=hoy)
-        return {f["mes"]: f["promedio"] for f in bcu.promedio_mensual(serie)}, bajado, FUENTE_BCU
+        ui, bajado = _ui_promedio([_mes(m, "mes") for m in meses], hoy)
+        return ui, bajado, FUENTE_BCU
     if indice == "IPC_AR":
         serie, ruta = cache.archivo(cache.directorio() / "indec_ipc.json", indec.descargar, indec.leer, cache.DIA)
         return {p_["periodo"]: p_["valor"] for p_ in serie}, cache.sello(ruta), FUENTE_INDEC
