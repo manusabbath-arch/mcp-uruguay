@@ -17,7 +17,9 @@ from mcp_uruguay.servidor import servidor
 # de dos), sobre los 20.444 de las 32 anteriores.
 # 2026-11-28: 21.084 con el filtro `modalidad` y los precios unitarios de `compras_estado` (+34: que un
 # modelo sepa que `buscar` trae precios de referencia; el resto se ganó reescribiendo la descripción).
-TOPE_CARACTERES = 21_084
+# 2026-12-08: 21.636 (+552) con `agregacion` en `nivel_rio_ina` y su explicación en la descripción, que antes
+# viajaba como `nota` en cada respuesta.
+TOPE_CARACTERES = 21_636
 TOPE_HERRAMIENTAS = 33
 
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Literal, Optional
@@ -617,19 +618,41 @@ def nivel_rio_comparado(
 
 
 class PuntoRioIna(TypedDict):
-    """Un día (o un mes, en rangos largos) de la serie: valor mínimo, medio y máximo."""
+    """Un período de la serie: mínimo y máximo de las lecturas y media de las medias diarias."""
 
     periodo: str
     min: float
     media: float
     max: float
     lecturas: int
+    pocos_dias: NotRequired[bool]
+
+
+class UmbralIna(TypedDict):
+    valor: float
+    unidad: str
 
 
 class NivelesIna(TypedDict):
-    alerta: Optional[float]
-    evacuacion: Optional[float]
-    aguas_bajas: Optional[float]
+    alerta: Optional[UmbralIna]
+    evacuacion: Optional[UmbralIna]
+    aguas_bajas: Optional[UmbralIna]
+
+
+class HuecoIna(TypedDict):
+    desde: str
+    hasta: str
+    dias: int
+
+
+class CoberturaIna(TypedDict):
+    """Qué parte del rango pedido tiene dato. Un día sin lectura es un hueco: no se rellena."""
+
+    dias_pedidos: int
+    dias_con_dato: int
+    huecos: list[HuecoIna]
+    huecos_omitidos: NotRequired[int]
+    dias_por_periodo: dict[str, int]
 
 
 class NivelRioIna(cache.Procedencia, TypedDict):
@@ -645,6 +668,7 @@ class NivelRioIna(cache.Procedencia, TypedDict):
     ultima_carga: str
     dias_de_atraso: int
     niveles: NivelesIna
+    cobertura: CoberturaIna
     calidad: CalidadSerie
     nota: str
     fuente: str
@@ -680,7 +704,11 @@ PRUEBAS_INA = ["rango", "plano"]  # sin_dato no aplica (el lector rechaza filas 
 PRIMER_DIA_INA = date(1931, 1, 1)
 
 
-DIAS_DIARIO_INA = 400  # hasta acá se devuelve un punto por día; más largo, uno por mes
+AGREGACIONES_INA = ("diaria", "mensual", "anual", "decadal")  # de la más fina a la más gruesa
+DIAS_DIARIO_INA = 400  # sin `agregacion`: hasta acá, un punto por día
+DIAS_MENSUAL_INA = 30 * 366  # y hasta acá, uno por mes; más largo, uno por año
+MAX_CARACTERES_INA = 90_000  # medido sobre el JSON indentado: pasado esto se rechaza, no se trunca
+MAX_HUECOS = 50  # se listan los más largos; `dias_con_dato` cuenta todo
 
 
 ATRASO_AVISO_INA = 7
@@ -696,8 +724,6 @@ def _serie_ina(escala: str, variable: str) -> int:
 
 
 def _niveles_ina(serie: int) -> dict:
-    import json
-
     datos, _ = cache.archivo(
         cache.directorio() / "ina" / f"meta_{serie}.json",
         lambda r: r.write_text(json.dumps(ina.metadata(serie), ensure_ascii=False), encoding="utf-8"),
@@ -780,13 +806,87 @@ def _calidad_ina(filas: list[dict], escala: str, variable: str) -> CalidadSerie:
     )
 
 
+def _periodo_ina(dia: date, agregacion: str) -> str:
+    if agregacion == "diaria":
+        return dia.isoformat()
+    if agregacion == "mensual":
+        return f"{dia:%Y-%m}"
+    if agregacion == "anual":
+        return str(dia.year)
+    decada = dia.year // 10 * 10
+    return f"{decada}-{decada + 9}"
+
+
+def _resumir_ina(filas: list[dict], ini: date, fin: date, agregacion: str) -> tuple[list[PuntoRioIna], CoberturaIna]:
+    """Los puntos y la cobertura del rango. La media de un período es la de sus medias diarias.
+
+    `dias_por_periodo` va por mes cuando los puntos son diarios. Un período tiene `pocos_dias` si hay dato en
+    menos de `COBERTURA_MINIMA` de sus días dentro del rango pedido.
+    """
+    por_dia: dict[date, list[float]] = {}
+    for f in filas:
+        por_dia.setdefault(f["dia_local"], []).append(f["valor"])
+    conteo = "mensual" if agregacion == "diaria" else agregacion
+    pedidos: dict[str, int] = {}
+    con_dato: dict[str, int] = {}
+    grupos: dict[str, list[list[float]]] = {}
+    huecos: list[HuecoIna] = []
+    anterior_vacio = False
+    for n in range((fin - ini).days + 1):
+        dia = ini + timedelta(days=n)
+        clave = _periodo_ina(dia, conteo)
+        pedidos[clave] = pedidos.get(clave, 0) + 1
+        con_dato.setdefault(clave, 0)
+        valores = por_dia.get(dia)
+        if valores:
+            con_dato[clave] += 1
+            grupos.setdefault(_periodo_ina(dia, agregacion), []).append(valores)
+        elif anterior_vacio:
+            huecos[-1]["hasta"] = dia.isoformat()
+            huecos[-1]["dias"] += 1
+        else:
+            huecos.append({"desde": dia.isoformat(), "hasta": dia.isoformat(), "dias": 1})
+        anterior_vacio = not valores
+
+    puntos: list[PuntoRioIna] = []
+    for clave, dias in grupos.items():
+        punto: PuntoRioIna = {
+            "periodo": clave,
+            "min": min(min(v) for v in dias),
+            "media": round(sum(sum(v) / len(v) for v in dias) / len(dias), 3),
+            "max": max(max(v) for v in dias),
+            "lecturas": sum(len(v) for v in dias),
+        }
+        if agregacion != "diaria" and len(dias) < COBERTURA_MINIMA * pedidos[clave]:
+            punto["pocos_dias"] = True
+        puntos.append(punto)
+
+    cobertura: CoberturaIna = {
+        "dias_pedidos": sum(pedidos.values()),
+        "dias_con_dato": sum(con_dato.values()),
+        "huecos": sorted(sorted(huecos, key=lambda h: -h["dias"])[:MAX_HUECOS], key=lambda h: h["desde"]),
+        "dias_por_periodo": con_dato,
+    }
+    if len(huecos) > MAX_HUECOS:
+        cobertura["huecos_omitidos"] = len(huecos) - MAX_HUECOS
+    return puntos, cobertura
+
+
+def _tamano(respuesta: dict) -> int:
+    """Caracteres de la respuesta como la ve el cliente (JSON indentado)."""
+    return len(json.dumps(respuesta, ensure_ascii=False, indent=2))
+
+
 def nivel_rio_ina(
     escala: str = "Concordia",
     variable: Literal["H", "Q"] = "H",
     desde: str = "",
     hasta: str = "",
     hoy: Optional[date] = None,
+    agregacion: str = "",
 ) -> NivelRioIna:
+    if agregacion and agregacion not in AGREGACIONES_INA:
+        raise ValueError(f"agregacion {agregacion!r}: las que hay son {', '.join(AGREGACIONES_INA)}")
     if variable not in ("H", "Q"):
         raise ValueError(f"variable {variable!r}: H (altura, m) o Q (caudal, m³/s)")
     serie = _serie_ina(escala, variable)
@@ -807,60 +907,70 @@ def nivel_rio_ina(
         lambda r: ina.observaciones(serie, ini, fin, crudo=r),
         ttl,
     )
-    mensual = (fin - ini).days > DIAS_DIARIO_INA
-    grupos: dict[str, list[float]] = {}
-    for f in filas:
-        clave = f["dia_local"].strftime("%Y-%m") if mensual else f["dia_local"].isoformat()
-        grupos.setdefault(clave, []).append(f["valor"])
-    puntos: list[PuntoRioIna] = [
-        {
-            "periodo": k,
-            "min": min(v),
-            "media": round(sum(v) / len(v), 3),
-            "max": max(v),
-            "lecturas": len(v),
-        }
-        for k, v in sorted(grupos.items())
-    ]
+    if not agregacion:
+        dias = (fin - ini).days
+        agregacion = "diaria" if dias <= DIAS_DIARIO_INA else "mensual" if dias <= DIAS_MENSUAL_INA else "anual"
+    puntos, cobertura = _resumir_ina(filas, ini, fin, agregacion)
     ultima = max(filas, key=lambda f: f["instancia"])
     carga = max(f["carga"] for f in filas)
     atraso = (hoy_ - ultima["dia_local"]).days
-    meta = _niveles_ina(serie)
     s = ina.SERIES[serie]
     calidad_ = _calidad_ina(filas, s["nombre"], variable)
-    nota = (
-        f"{'Un punto por mes' if mensual else 'Un punto por día local de Uruguay'} con el mínimo, la media y el "
-        "máximo de las lecturas: la cadencia no es fija (hay días con dos lecturas) y un día sin fila es un "
-        "hueco, no un cero. La unidad la fija el lector (el API no la declara). Las escalas son de Prefectura "
-        "Naval Argentina: Concordia está frente a Salto, pero no es la estación Salto de la CTM (`nivel_rio`), "
-        "y las dos alturas no son comparables entre sí. `niveles` son los de alerta de la propia escala, "
-        "según la metadata del INA, en la misma unidad que la altura. `calidad` marca las lecturas crudas "
-        "(rango, plano) y no descarta ninguna: el punto sigue en `puntos`. No se prueba el salto: "
-        "aguas abajo de la represa de Salto Grande los cambios bruscos son operación real (medido: el desvío "
-        "mediano entre lecturas vecinas es unas 5 veces el del embalse) y un umbral los marcaría como error."
-    )
-    if atraso > ATRASO_AVISO_INA:
-        nota += (
-            f" ATENCIÓN: la última lectura es de hace {atraso} días; la serie viene con atraso en la fuente "
-            "(el caudal de Concordia trae meses). No presentarla como el dato de hoy."
+
+    advertencias: list[str] = []
+    # Un rango histórico cerrado no habla de hoy: el atraso solo se avisa si se pidió hasta ahora.
+    if atraso > ATRASO_AVISO_INA and (hoy_ - fin).days <= ATRASO_AVISO_INA:
+        advertencias.append(
+            f"ATENCIÓN: la última lectura es de hace {atraso} días; la serie viene con atraso en la fuente. "
+            "No presentarla como el dato de hoy."
         )
-    return {
+    sin_dato = cobertura["dias_pedidos"] - cobertura["dias_con_dato"]
+    if sin_dato:
+        advertencias.append(f"Hay {sin_dato} días sin dato en el rango: ver `cobertura.huecos`. No se rellenan.")
+    pocos = sum(1 for p in puntos if p.get("pocos_dias"))
+    if pocos:
+        advertencias.append(
+            f"{pocos} períodos con dato en menos de la mitad de sus días (`pocos_dias`): su media no los representa."
+        )
+    marcadas = {k: v for k, v in calidad_["marcas"].items() if k != calidad.OK and v}
+    if marcadas:
+        detalle = ", ".join(f"{k}: {v}" for k, v in marcadas.items())
+        advertencias.append(f"Lecturas marcadas en `calidad` ({detalle}): siguen incluidas en los puntos.")
+
+    # Los umbrales de la metadata son cotas de altura (m): con caudal no se devuelven.
+    meta = _niveles_ina(serie) if variable == "H" else {}
+    if variable == "Q":
+        advertencias.append("Sin umbrales: los de alerta son alturas en metros; pedirlos con variable H.")
+    niveles: NivelesIna = {
+        k: None if meta.get(f"nivel_{k}") is None else {"valor": meta[f"nivel_{k}"], "unidad": ina.UNIDADES["H"]}
+        for k in ("alerta", "evacuacion", "aguas_bajas")
+    }
+
+    respuesta: NivelRioIna = {
         "escala": s["nombre"],
         "variable": variable,
         "unidad": ina.UNIDADES[variable],
         "serie_id": serie,
-        "agregacion": "mensual" if mensual else "diaria",
+        "agregacion": agregacion,
         "puntos": puntos,
         "ultima_lectura": ultima["instancia"].strftime("%Y-%m-%d %H:%MZ"),
         "ultima_carga": carga.strftime("%Y-%m-%d %H:%MZ"),
         "dias_de_atraso": atraso,
-        "niveles": {
-            "alerta": meta.get("nivel_alerta"),
-            "evacuacion": meta.get("nivel_evacuacion"),
-            "aguas_bajas": meta.get("nivel_aguas_bajas"),
-        },
+        "niveles": niveles,
+        "cobertura": cobertura,
         "calidad": calidad_,
-        "nota": nota,
+        "nota": " ".join(advertencias),
         "fuente": FUENTE_INA,
         "bajado": cache.sello(ruta),
     }
+    tamano = _tamano(respuesta)
+    if tamano > MAX_CARACTERES_INA:
+        for otra in AGREGACIONES_INA[AGREGACIONES_INA.index(agregacion) + 1 :]:
+            p, c = _resumir_ina(filas, ini, fin, otra)
+            if _tamano({**respuesta, "puntos": p, "cobertura": c}) <= MAX_CARACTERES_INA:
+                raise ValueError(
+                    f"con agregacion={agregacion!r} la respuesta tendría {tamano} caracteres (tope "
+                    f"{MAX_CARACTERES_INA}): pedir agregacion={otra!r} o un rango más corto"
+                )
+        raise ValueError(f"la respuesta tendría {tamano} caracteres (tope {MAX_CARACTERES_INA}): acortar el rango")
+    return respuesta

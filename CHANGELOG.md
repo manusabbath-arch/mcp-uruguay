@@ -10,6 +10,17 @@
   reintentando» para un 4xx, «probar de nuevo más tarde» para el resto — pero sin el texto crudo del
   error, que por HTTP puede traer una ruta local del disco del servidor. Un `ToolError` sin causa
   reconocida sigue saliendo con el mensaje genérico.
+- **`nivel_rio_ina`: la media de un período es la media de las medias diarias.** Antes era la de todas las
+  lecturas, y los días de crecida (medidos más seguido) pesaban de más: las medias mensuales cambian.
+- **`nivel_rio_ina` declara la cobertura**: bloque `cobertura` con los huecos y los días con dato por
+  período; `pocos_dias` marca los períodos con dato en menos de la mitad de sus días. No se rellena nada.
+- **Cambia la forma de `niveles`**: cada umbral es `{valor, unidad}` (antes un número); con caudal (`Q`)
+  van en null, porque son alturas en metros.
+- **Nuevo parámetro `agregacion`** (diaria, mensual, anual, decadal). Sin él, los rangos de más de 30 años
+  pasan a ser anuales (antes mensuales). Sobre 90.000 caracteres se rechaza diciendo qué agregación pedir.
+- **`nota` trae solo las advertencias de la consulta** (puede venir vacía); la explicación general pasó a
+  la descripción de la herramienta.
+
 - **`--remoto` endurecido con lo que faltaba de la serie 0.15.0 (M8)**: el limitador por IP ya no crece
   sin tope (a lo sumo 10.000 cubetas; al llegar al tope se podan primero las vencidas y después las
   menos usadas), el encabezado `Host` se valida contra `localhost`, `MCP_URUGUAY_HTTP_HOST` y

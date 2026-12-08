@@ -115,7 +115,7 @@ def test_calidad_agua_de_salto_trae_los_36_trimestres():
 def test_nivel_rio_ina_concordia_altura_reciente_y_niveles():
     r = h.nivel_rio_ina("Concordia", "H")
     assert r["puntos"] and -10 < r["puntos"][-1]["media"] < 25
-    assert r["niveles"]["alerta"] is not None
+    assert r["niveles"]["alerta"]["unidad"] == "m"
 
 
 def test_nivel_rio_ina_caudal_de_concordia_avisa_el_atraso():

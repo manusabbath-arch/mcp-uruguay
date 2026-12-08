@@ -192,10 +192,13 @@ def csv_ina(serie: int, desde: date, hasta: date, valor=lambda d: 5.0, carga_hor
     """Una lectura diaria a las 10Z (la hora más común medida) de `desde` a `hasta`."""
     filas, d, n = [CABECERA_INA], desde, 1
     while d <= hasta:
-        t = datetime(d.year, d.month, d.day, 10, tzinfo=timezone.utc)
-        carga = t + timedelta(hours=carga_horas)
-        filas.append(f"{n},puntual,{serie},{_z(t)},{_z(t)},{ina.NOMBRE_FUENTE},,,{_z(carga)},{valor(d)}")
-        d, n = d + timedelta(days=1), n + 1
+        v = valor(d)  # None: día sin fila (hueco); lista: varias lecturas en el día
+        for i, x in enumerate([] if v is None else v if isinstance(v, list) else [v]):
+            t = datetime(d.year, d.month, d.day, 10, i, tzinfo=timezone.utc)
+            carga = t + timedelta(hours=carga_horas)
+            filas.append(f"{n},puntual,{serie},{_z(t)},{_z(t)},{ina.NOMBRE_FUENTE},,,{_z(carga)},{x}")
+            n += 1
+        d += timedelta(days=1)
     return "\n".join(filas) + "\n"
 
 
@@ -231,7 +234,11 @@ class TestNivelRioIna:
         assert falso.pedidos == [(79, HOY - timedelta(days=30), HOY)]
         assert r["agregacion"] == "diaria" and len(r["puntos"]) == 31
         assert r["puntos"][-1] == {"periodo": "2026-10-27", "min": 5.27, "media": 5.27, "max": 5.27, "lecturas": 1}
-        assert r["niveles"] == {"alerta": 11.0, "evacuacion": 12.0, "aguas_bajas": None}
+        assert r["niveles"] == {
+            "alerta": {"valor": 11.0, "unidad": "m"},
+            "evacuacion": {"valor": 12.0, "unidad": "m"},
+            "aguas_bajas": None,
+        }
         assert (r["dias_de_atraso"], r["ultima_carga"]) == (0, "2026-10-27 17:00Z")
         assert "ATENCIÓN" not in r["nota"]
 
@@ -279,6 +286,83 @@ class TestNivelRioIna:
         assert not list((cache_temporal / "ina").glob("serie_*.csv"))
 
 
+class TestPromediosIna:
+    def test_la_media_del_mes_es_la_media_de_las_medias_diarias(self, monkeypatch):
+        """Una crecida se mide más seguido: sus lecturas no pueden pesar más que un día cualquiera."""
+        InaFalso(monkeypatch, valor=lambda d: [10.0] * 5 if d.day == 1 else 1.0)
+        r = h.nivel_rio_ina("Concordia", "H", "2025-01-01", "2025-01-02", hoy=HOY, agregacion="mensual")
+        p = r["puntos"][0]
+        assert (p["media"], p["min"], p["max"], p["lecturas"]) == (5.5, 1.0, 10.0, 6)
+
+
+class TestCoberturaIna:
+    def test_los_huecos_se_listan_y_no_se_rellenan(self, monkeypatch):
+        InaFalso(monkeypatch, valor=lambda d: None if date(2025, 1, 4) <= d <= date(2025, 3, 25) else 5.0)
+        r = h.nivel_rio_ina("Concordia", "Q", "2025-01-01", "2025-04-30", hoy=HOY, agregacion="mensual")
+        assert [p["periodo"] for p in r["puntos"]] == ["2025-01", "2025-03", "2025-04"]
+        assert [p.get("pocos_dias", False) for p in r["puntos"]] == [True, True, False]
+        assert r["cobertura"] == {
+            "dias_pedidos": 120,
+            "dias_con_dato": 39,
+            "huecos": [{"desde": "2025-01-04", "hasta": "2025-03-25", "dias": 81}],
+            "dias_por_periodo": {"2025-01": 3, "2025-02": 0, "2025-03": 6, "2025-04": 30},
+        }
+        assert "81 días sin dato" in r["nota"] and "2 períodos" in r["nota"]
+
+    def test_muchos_huecos_se_declaran_los_mas_largos_y_cuantos_quedan_fuera(self, monkeypatch):
+        InaFalso(monkeypatch, valor=lambda d: None if d.day % 3 == 0 else 5.0)
+        r = h.nivel_rio_ina("Concordia", "H", "2023-01-01", "2025-12-31", hoy=HOY)
+        c = r["cobertura"]
+        assert len(c["huecos"]) == h.rio_y_clima.MAX_HUECOS and c["huecos_omitidos"] > 0
+
+    def test_sin_huecos_ni_problemas_no_hay_advertencias(self, monkeypatch):
+        InaFalso(monkeypatch, valor=lambda d: 5.0 + d.day / 100)
+        r = h.nivel_rio_ina(hoy=HOY)
+        assert r["nota"] == "" and r["cobertura"]["huecos"] == []
+
+    def test_un_rango_historico_cerrado_no_avisa_atraso(self, monkeypatch):
+        InaFalso(monkeypatch, valor=lambda d: 5.0 + d.day / 100)
+        r = h.nivel_rio_ina("Concordia", "H", "2025-01-01", "2025-01-31", hoy=HOY)
+        assert "ATENCIÓN" not in r["nota"]
+
+
+class TestUmbralesIna:
+    def test_el_caudal_no_trae_umbrales_en_metros(self, monkeypatch):
+        falso = InaFalso(monkeypatch)
+        r = h.nivel_rio_ina("Concordia", "Q", "2026-10-01", "2026-10-10", hoy=HOY)
+        assert r["niveles"] == {"alerta": None, "evacuacion": None, "aguas_bajas": None}
+        assert falso.metas == 0 and "variable H" in r["nota"]
+
+
+class TestAgregacionIna:
+    @pytest.mark.parametrize(
+        ("agregacion", "periodos"),
+        [("anual", ["1959", "1960", "1961"]), ("decadal", ["1950-1959", "1960-1969"])],
+    )
+    def test_anual_y_decadal(self, monkeypatch, agregacion, periodos):
+        InaFalso(monkeypatch)
+        r = h.nivel_rio_ina("Concordia", "H", "1959-01-01", "1961-12-31", hoy=HOY, agregacion=agregacion)
+        assert r["agregacion"] == agregacion and [p["periodo"] for p in r["puntos"]] == periodos
+
+    def test_el_rango_muy_largo_va_por_anio_y_entra_en_el_tope(self, monkeypatch):
+        InaFalso(monkeypatch)
+        r = h.nivel_rio_ina("Concordia", "H", "1951-01-01", hoy=HOY)
+        assert r["agregacion"] == "anual"
+        assert h.rio_y_clima._tamano(r) <= h.rio_y_clima.MAX_CARACTERES_INA
+
+    @pytest.mark.parametrize(("agregacion", "sugerida"), [("diaria", "anual"), ("mensual", "anual")])
+    def test_pasado_el_tope_se_rechaza_diciendo_que_pedir(self, monkeypatch, agregacion, sugerida):
+        InaFalso(monkeypatch)
+        with pytest.raises(ValueError, match=f"agregacion='{sugerida}'"):
+            h.nivel_rio_ina("Concordia", "H", "1951-01-01", hoy=HOY, agregacion=agregacion)
+
+    def test_agregacion_desconocida_se_rechaza_sin_salir_a_la_red(self, monkeypatch):
+        falso = InaFalso(monkeypatch)
+        with pytest.raises(ValueError, match="decadal"):
+            h.nivel_rio_ina(hoy=HOY, agregacion="semanal")
+        assert falso.pedidos == []
+
+
 class TestCalidadIna:
     """Marcas de calidad sobre las lecturas crudas: rango, plano y sin dato. Marca, no descarta."""
 
@@ -322,12 +406,11 @@ class TestCalidadIna:
         with pytest.raises(ina.InaInvalido, match="rango físico"):
             h.nivel_rio_ina("Concordia", "Q", "2026-10-01", "2026-10-10", hoy=HOY)
 
-    def test_el_salto_no_se_prueba_y_la_respuesta_lo_dice(self, monkeypatch):
+    def test_el_salto_no_se_prueba(self, monkeypatch):
         """Medido: aguas abajo de la represa el desvío mediano es 5 veces el del embalse; sería marcar la operación."""
         InaFalso(monkeypatch, valor=lambda d: 5.0 + d.day / 100)
         r = h.nivel_rio_ina(hoy=HOY)
         assert "salto" not in r["calidad"]["marcas"] and "salto" not in r["calidad"]["pruebas"]
-        assert "No se prueba el salto" in r["nota"]
 
     def test_las_marcadas_tienen_tope_y_el_conteo_es_completo(self, monkeypatch):
         """Un sensor trabado meses no puede inflar la respuesta: el conteo dice cuántas fueron."""
