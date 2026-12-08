@@ -1,6 +1,25 @@
 # Cambios
 
-## Sin publicar
+## 0.19.0 — 2026-12-08
+
+- **Cambia la forma de `nivel_rio_ina`** (ver abajo): cada umbral de `niveles` es `{valor, unidad}` y
+  llega el parámetro `agregacion`. Quien leía `niveles` como números tiene que adaptarse.
+- **`validar_documento` rechaza con respuesta estructurada** (`valido: false` y su `estado`) en vez de
+  fallar: `normalizado` es texto si hay dígitos (aunque el verificador sea incorrecto) o `null` si no los
+  hay, un signo negativo inicial se rechaza y `0.0` es «vacío o cero». Requiere `uydatos>=0.21.1,<0.22`
+  (antes `0.21.0`, que aceptaba esos casos).
+- **Arreglo: el BCU del mes en curso no pierde cotizaciones ante un refresco vacío concurrente.** Si
+  otro proceso comparte la caché y la fuente responde sin publicaciones, el vacío se guarda aparte
+  (`*.sin-datos.xml`) y la copia legible tiene prioridad aunque esté vencida: se avisa `copia_vencida`
+  y se vuelve a consultar en el pedido siguiente. Todos los escritores de una caché compartida tienen
+  que usar esta versión.
+- **Evaluación anclada a su fuente**: cada caso guarda el documento tal como se bajó en
+  `evals/fuentes/` con su sha256, y la cita pasa a ser un texto literal que se comprueba contra el
+  archivo (`python evals/anclajes.py`, sin red).
+- **La guarda de privacidad ahora cuida los datos personales**: ningún archivo versionado trae un
+  correo o un documento con verificador válido que no esté en el allowlist de sintéticos. Los
+  documentos de terceros guardados byte a byte entran en un registro (`TERCEROS`) con conteo exacto
+  por archivo y clase.
 
 - **El piloto HTTP conserva la clase del error (hallazgo 2 de la auditoría de `--remoto`).** Por HTTP
   todo `ToolError` salía con el mismo mensaje genérico: un argumento inválido y una fuente caída se
