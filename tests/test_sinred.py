@@ -70,6 +70,10 @@ def ursea(cache_temporal):
 
 class TestValidarDocumento:
     def test_un_rut_valido(self):
+        # El número de este test no se pudo confirmar como sintético: no está en el `uydatos` de
+        # arriba (que arma los RUT desde una base fija), ni en el padrón público de sanciones de la
+        # DSS, ni en el historial del repo hermano de datos abiertos. Por eso la guarda de
+        # privacidad lo cuenta como pendiente en vez de darlo por bueno, y hay que revisarlo a mano.
         r = h.validar_documento("211003600015", "rut")
         assert (r["tipo"], r["normalizado"], r["estado"], r["valido"]) == ("rut", "211003600015", "valido", True)
         assert "DGI" in r["nota"]

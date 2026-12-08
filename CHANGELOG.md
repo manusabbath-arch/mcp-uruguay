@@ -40,6 +40,19 @@
 - **`nota` trae solo las advertencias de la consulta** (puede venir vacía); la explicación general pasó a
   la descripción de la herramienta.
 
+- **La evaluación no se cuelga ni se corta cuando la API falla.** Cada llamada tiene un plazo de 5
+  minutos (el del SDK eran 10, y sin límite la corrida quedaba colgada hasta que el proceso moría);
+  los reintentos del SDK, que repiten también el 429 y el 409, quedan desactivados y los hace el
+  script, que solo repite un 5xx o una conexión caída: un 4xx no se reintenta nunca. Si la llamada
+  falla, la pregunta queda en la tabla como fallida con su motivo (`error_429`, `error_timeout`...) y
+  la corrida sigue con la siguiente; antes la excepción tiraba abajo toda la corrida y se perdían
+  las preguntas que ya habían salido.
+- **Guarda de datos personales en lo versionado**: `tests/test_privacidad.py` caza correos y números
+  de documento (cédula y RUT) con dígito verificador válido en los archivos que git tiene versionados.
+  El hallazgo dice archivo, línea y clase, nunca el valor: la salida de un CI público no puede ser el
+  lugar donde se publica el dato que se acaba de encontrar. El allowlist es corto y solo trae los
+  ejemplos sintéticos que el repo ya publica a propósito, cada uno con su origen; lo que no se pudo
+  confirmar como sintético queda contado como pendiente para que una persona lo revise.
 - **`--remoto` endurecido con lo que faltaba de la serie 0.15.0 (M8)**: el limitador por IP ya no crece
   sin tope (a lo sumo 10.000 cubetas; al llegar al tope se podan primero las vencidas y después las
   menos usadas), el encabezado `Host` se valida contra `localhost`, `MCP_URUGUAY_HTTP_HOST` y

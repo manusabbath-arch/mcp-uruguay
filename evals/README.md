@@ -140,6 +140,17 @@ El modelo por defecto es `claude-opus-5-5` con esfuerzo `medium` (`--modelo` y `
 cambian). Un `refusal` cuenta como fallo y queda registrado. **No se usa el respaldo automático a otro
 modelo** (`fallbacks`), para que el número sea de un solo modelo.
 
+### Cuando la API falla
+
+Cada llamada a la API tiene un plazo (5 minutos) y no se reintenta sola: los reintentos del SDK
+repite también el 429 y el 409, que son los que no se arreglan insistiendo, así que los desactiva y
+los hace el script, que solo repite un 5xx o una conexión caída. Un 4xx no se repite nunca.
+
+Si la llamada falla, la corrida **no se corta**: la pregunta queda en la tabla como fallida, con el
+motivo en `motivo_fin` (`error_429`, `error_500`, `error_timeout`...), y el script sigue con la
+siguiente. Antes, una excepción de la API tiraba abajo toda la corrida y se perdían las preguntas que
+ya habían salido.
+
 ### Cuánto cuesta (estimado, sin medir)
 
 Las 33 herramientas viajan en cada turno. La estimación de unos 7.400 tokens y los costos de abajo
