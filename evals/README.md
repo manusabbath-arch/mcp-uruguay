@@ -81,8 +81,40 @@ recurso, correr `guiado` antes y después del cambio.
 
    Lo que no encuentra queda para revisar a mano: el script no adivina.
 2. **Revisar las preguntas que caducan.** `trampa-caudal-concordia-hoy` depende de que la fuente siga
-   atrasada.
+   atrasada: su ancla muestra que la serie llega al 15/07/2026, así que la fuente ya se puso al día y
+   la pregunta de «hoy» ya no aplica. El caso queda marcado con `vigencia: dated` y hay que rehacerlo
+   o sacarlo antes de publicar el número.
 3. **Correr el conjunto reservado al menos tres veces** (`--repeticiones 3`). Una corrida sola tiene ruido.
+
+## El anclaje a la fuente
+
+`confirmar.py` comprueba la cifra contra la página viva, y eso depende del día: la página cambia, se
+cae o bloquea, y el resultado no se puede repetir. El anclaje resuelve lo mismo sin red: cada
+documento fuente queda **guardado** en `evals/fuentes/`, con su `sha256` en el caso, y la cita pasa
+a ser un texto **literal** de ese documento. El verificador lo busca dentro del archivo guardado y
+falla si no está:
+
+```sh
+uv run python evals/anclajes.py    # informa; sale con 1 si hay un ancla rota
+```
+
+Cada fuente dice en qué estado está:
+
+| estado | qué significa |
+|---|---|
+| `anclada` | el documento está guardado y su cita literal se comprueba contra él |
+| `pendiente` | la fuente existe pero no se pudo bajar (la red, el WAF); se dice por qué |
+| `sin_documento` | lo que se espera sale de una regla o de un cálculo, no de un documento |
+
+Un caso con documento guardado tiene que estar anclado a él: el test `tests/test_anclajes.py` lo
+comprueba, sin salir a internet. Para agregar un caso: bajar el documento a `evals/fuentes/`, poner
+`anclaje.estado`, `anclaje.archivo`, `anclaje.sha256` y `anclaje.literal` (un texto que esté en el
+documento), y el test dice si el literal está o no.
+
+Las fuentes se guardan byte a byte como las sirvió el sitio: por eso `evals/fuentes/**` está
+marcado `-text` en `.gitattributes`, para que Git no normalice los finales de línea y el `sha256`
+siga siendo el del archivo que se bajó.
+
 
 ## Cómo correrla
 
@@ -127,5 +159,8 @@ una pregunta con `--id` y mirar los tokens del detalle.
 
 1. Debe ser una pregunta que alguien haría de verdad, no una instrucción de qué herramienta usar.
 2. La cifra debe salir de la fuente oficial, con `url` y `cita`. Si no hay fuente, la pregunta no entra.
-3. Al conjunto `reservado` va más o menos una de cada tres.
-4. `tests/test_evals.py` comprueba que esté completa y que las herramientas que nombra existan.
+3. La fuente queda **anclada**: se guarda el documento en `evals/fuentes/` y se anota su `sha256` y
+   un literal que esté en él (ver «El anclaje a la fuente»).
+4. Al conjunto `reservado` va más o menos una de cada tres.
+5. `tests/test_evals.py` comprueba que esté completa y que las herramientas que nombra existan.
+6. `tests/test_anclajes.py` comprueba que el ancla esté bien, sin salir a internet.

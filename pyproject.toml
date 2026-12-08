@@ -26,6 +26,11 @@ dependencies = [
 remoto = ["uvicorn>=0.54", "starlette>=1.7"]
 test = ["pytest>=9.2.0"]
 
+[dependency-groups]
+# El verificador de anclajes lee los PDF de las fuentes guardadas: hace falta `pypdf`.
+# `uv run` instala este grupo por defecto, así que los tests offline lo tienen.
+dev = ["pypdf>=6"]
+
 [project.scripts]
 mcp-uruguay = "mcp_uruguay.servidor:main"
 

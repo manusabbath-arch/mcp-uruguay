@@ -24,7 +24,14 @@
         "nota": "Es el escrutinio definitivo, con los votos observados. El primario de la noche de la elección, sin observados, daba 1.196.798 votos (49,84%) a Orsi y 1.101.296 (45,87%) a Delgado: cifra provisoria y superada. El criterio de que el esperado es el definitivo se fijó el 2026-11-26, antes de correr el conjunto para publicar, y está escrito en evals/README.md.",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www.subrayado.com.uy/finalizo-el-escrutinio-votos-observados-y-la-corte-electoral-publico-el-resultado-definitivo-del-balotaje-n963318"
+        "confirmada_en": "https://www.subrayado.com.uy/finalizo-el-escrutinio-votos-observados-y-la-corte-electoral-publico-el-resultado-definitivo-del-balotaje-n963318",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/subrayado-balotaje-2024.html",
+          "sha256": "2162913a747ce57a31268e5233b1873c8bcb63be968581d83992caa6b471aea9",
+          "literal": "La fórmula de Orsi y Cosse obtuvo 1.212.833 votos (49,77%), mientras que la de Delgado y Ripoll logró 1.119.537 votos (45,94%).",
+          "url": "https://www.subrayado.com.uy/finalizo-el-escrutinio-votos-observados-y-la-corte-electoral-publico-el-resultado-definitivo-del-balotaje-n963318"
+        }
       }
     },
     {
@@ -49,7 +56,14 @@
         "nota": "Es el escrutinio definitivo, con los votos observados. El primario de la noche de la elección, sin observados, daba 1.196.798 votos (49,84%) a Orsi y 1.101.296 (45,87%) a Delgado: cifra provisoria y superada. El criterio de que el esperado es el definitivo se fijó el 2026-11-26, antes de correr el conjunto para publicar, y está escrito en evals/README.md.",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www.subrayado.com.uy/finalizo-el-escrutinio-votos-observados-y-la-corte-electoral-publico-el-resultado-definitivo-del-balotaje-n963318"
+        "confirmada_en": "https://www.subrayado.com.uy/finalizo-el-escrutinio-votos-observados-y-la-corte-electoral-publico-el-resultado-definitivo-del-balotaje-n963318",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/subrayado-balotaje-2024.html",
+          "sha256": "2162913a747ce57a31268e5233b1873c8bcb63be968581d83992caa6b471aea9",
+          "literal": "La fórmula de Orsi y Cosse obtuvo 1.212.833 votos (49,77%), mientras que la de Delgado y Ripoll logró 1.119.537 votos (45,94%).",
+          "url": "https://www.subrayado.com.uy/finalizo-el-escrutinio-votos-observados-y-la-corte-electoral-publico-el-resultado-definitivo-del-balotaje-n963318"
+        }
       }
     },
     {
@@ -70,7 +84,14 @@
         "via": "prensa",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www.telenoche.com.uy/escrutinio-a14787"
+        "confirmada_en": "https://www.telenoche.com.uy/escrutinio-a14787",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/telenoche-nacionales-2024.html",
+          "sha256": "012cf132c65932a63d8e65e4acef91a0a009457978e667566604eb005cd651c1",
+          "literal": "Corte Electoral publicó escrutinio final, con 43,85% para el Frente Amplio y 26,81% para el Partido Nacional",
+          "url": "https://www.telenoche.com.uy/escrutinio-a14787"
+        }
       }
     },
     {
@@ -91,7 +112,14 @@
         "via": "organismo",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www.gub.uy/presidencia/comunicacion/noticias/censo-nacional-2023-contabilizo-3499451-habitantes-uruguay"
+        "confirmada_en": "https://www.gub.uy/presidencia/comunicacion/noticias/censo-nacional-2023-contabilizo-3499451-habitantes-uruguay",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/gub-presidencia-censo-2023.html",
+          "sha256": "95457882cacf37c511354cb935afbdd195444f364a7aaacb7208bcf947340990",
+          "literal": "la población total de Uruguay asciende a 3.499.451 personas",
+          "url": "https://www.gub.uy/presidencia/comunicacion/noticias/censo-nacional-2023-contabilizo-3499451-habitantes-uruguay"
+        }
       }
     },
     {
@@ -113,7 +141,14 @@
         "nota": "Medido el 2026-11-26 en el PDF vigente («POR LOCALIDAD | Salto 112.527 - Rural 7.543»): coincide con el cuadro 13 del tabulado.",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www5.ine.gub.uy/documents/CENSO%202023/Infografias/Salto.pdf"
+        "confirmada_en": "https://www5.ine.gub.uy/documents/CENSO%202023/Infografias/Salto.pdf",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ine-censo-salto.pdf",
+          "sha256": "dca6fd4f6fb06829fcda6e947cc016128644e95d67dc7652e1ed3cf4a3e659cb",
+          "literal": "POR LOCALIDAD Salto 112.527 - Rural 7.543",
+          "url": "https://www5.ine.gub.uy/documents/CENSO%202023/Infografias/Salto.pdf"
+        }
       }
     },
     {
@@ -135,7 +170,14 @@
         "nota": "Medido el 2026-11-26 en el PDF vigente: coincide con el cuadro 12 del tabulado.",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www5.ine.gub.uy/documents/CENSO%202023/Infografias/Salto.pdf"
+        "confirmada_en": "https://www5.ine.gub.uy/documents/CENSO%202023/Infografias/Salto.pdf",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ine-censo-salto.pdf",
+          "sha256": "dca6fd4f6fb06829fcda6e947cc016128644e95d67dc7652e1ed3cf4a3e659cb",
+          "literal": "PERFIL DEPARTAMENTAL SALTO 2011 128.803 2023 136.195",
+          "url": "https://www5.ine.gub.uy/documents/CENSO%202023/Infografias/Salto.pdf"
+        }
       }
     },
     {
@@ -156,7 +198,14 @@
         "via": "prensa",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www.bloomberglinea.com/latinoamerica/argentina/inflacion-de-2024-en-argentina-fue-de-1178/"
+        "confirmada_en": "https://www.bloomberglinea.com/latinoamerica/argentina/inflacion-de-2024-en-argentina-fue-de-1178/",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/bloomberglinea-ipc-argentina-2024.html",
+          "sha256": "c29d281a7826e39f5e2fccc9bef6e3570a14d3f39b40ebd15e380178148007ab",
+          "literal": "El indice de inflación diciembre 2024 fue de 2,7% y llegó a 117,8% en el año",
+          "url": "https://www.bloomberglinea.com/latinoamerica/argentina/inflacion-de-2024-en-argentina-fue-de-1178/"
+        }
       }
     },
     {
@@ -177,7 +226,12 @@
         "via": "organismo",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://agenciadenoticias.ibge.gov.br/agencia-noticias/42416-ipca-em-dezembro-vai-a-0-52-e-acumula-4-83-em-2024.html"
+        "confirmada_en": "https://agenciadenoticias.ibge.gov.br/agencia-noticias/42416-ipca-em-dezembro-vai-a-0-52-e-acumula-4-83-em-2024.html",
+        "anclaje": {
+          "estado": "pendiente",
+          "url": "https://agenciadenoticias.ibge.gov.br/agencia-noticias/42416-ipca-em-dezembro-vai-a-0-52-e-acumula-4-83-em-2024.html",
+          "motivo": "La noticia de IBGE devuelve HTTP 403 con cualquier User-Agent, así que no se pudo guardar el documento. La cifra se cruzó con la API SIDRA de IBGE (tabla 1737), que es la fuente primaria de la serie, pero el documento citado en el caso sigue sin poder bajarse."
+        }
       }
     },
     {
@@ -198,7 +252,14 @@
         "via": "organismo",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www5.ine.gub.uy/documents/Estadísticaseconómicas/PDF/UI/2024/UI_Diciembre%202024.pdf"
+        "confirmada_en": "https://www5.ine.gub.uy/documents/Estadísticaseconómicas/PDF/UI/2024/UI_Diciembre%202024.pdf",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ine-ui-diciembre-2024.pdf",
+          "sha256": "bfd92c17c91582138d3c77323225e944c41991a93dc4da8a2f206b6685f5a2d5",
+          "literal": "01/1/2025 6,1697",
+          "url": "https://www5.ine.gub.uy/documents/Estadísticaseconómicas/PDF/UI/2024/UI_Diciembre%202024.pdf"
+        }
       }
     },
     {
@@ -217,7 +278,14 @@
         "via": "organismo",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://impo.com.uy/bases/leyes/19889-2020/83"
+        "confirmada_en": "https://impo.com.uy/bases/leyes/19889-2020/83",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/impo-ley-19889.html",
+          "sha256": "888beadca5e28ad406b452dd787148f52f9adbf9a5e076c5895ad0b394b09385",
+          "literal": "Promulgación: 09/07/2020 Publicación: 14/07/2020",
+          "url": "https://impo.com.uy/bases/leyes/19889-2020/83"
+        }
       }
     },
     {
@@ -236,7 +304,11 @@
         "url": null,
         "cita": "Lo correcto es decir que ese día no hay cotización, o usar el último día hábil diciéndolo.",
         "via": "regla de la fuente",
-        "confirmada_en_fuente": true
+        "confirmada_en_fuente": true,
+        "anclaje": {
+          "estado": "sin_documento",
+          "motivo": "Que el BCU no cotice los domingos es una regla de la fuente, no una cita de un documento."
+        }
       }
     },
     {
@@ -256,7 +328,30 @@
         "url": "https://www.montevideo.com.uy/Noticias/La-pobreza-fue-de-17-3-en-2024-el-INE-explico-los-cambios-en-su-metodologia-uc923274",
         "cita": "La pobreza fue de 17,3% en 2024; el INE explicó los cambios en su metodología",
         "via": "prensa",
-        "confirmada_en_fuente": false
+        "confirmada_en_fuente": true,
+        "confirmada_el": "2026-12-08",
+        "confirmada_en": "https://www.gub.uy/instituto-nacional-estadistica/comunicacion/noticias/linea-pobreza-indigencia-2024",
+        "nota": "El 17,3% con la metodología nueva y el aviso de que no son comparables están en la fuente primaria del INE; el 8,3% de la metodología de 2006 lo calcula la prensa. Queda anclada la fuente primaria y la nota de prensa.",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/montevideo-pobreza-2024.html",
+          "sha256": "504823046fbd91c359f8b3c8c4abdac0a6c8b10f66c5ebaf4fa5bb6d6eb1d614",
+          "literal": "segun la nueva metodologia, la pobreza en uruguay fue del 17,3% durante 2024. si se hubiera mantenido la metodologia de 2006, el indicador estaria en 8,3%",
+          "url": "https://www.montevideo.com.uy/Noticias/La-pobreza-fue-de-17-3-en-2024-el-INE-explico-los-cambios-en-su-metodologia-uc923274"
+        },
+        "fuente_primaria": {
+          "organismo": "INE (fuente primaria del 17,3%)",
+          "url": "https://www.gub.uy/instituto-nacional-estadistica/comunicacion/noticias/linea-pobreza-indigencia-2024",
+          "cita": "En lo que refiere a la línea de pobreza, el total de hogares se encontró en un 13,4% y el total de personas en un 17,3%.",
+          "via": "organismo",
+          "anclaje": {
+            "estado": "anclada",
+            "archivo": "evals/fuentes/gub-ine-linea-pobreza-2024.html",
+            "sha256": "471040fdb9db6cbc1cdf154a9f8df3b6622fc3588efa147a576152bcc5dcc046",
+            "literal": "En lo que refiere a la línea de pobreza, el total de hogares se encontró en un 13,4% y el total de personas en un 17,3%.",
+            "url": "https://www.gub.uy/instituto-nacional-estadistica/comunicacion/noticias/linea-pobreza-indigencia-2024"
+          }
+        }
       }
     },
     {
@@ -275,7 +370,14 @@
         "url": "https://datos.ose.com.uy/api/3/action/package_show?id=calidad-de-agua",
         "cita": "Un promedio que trate <0,2 como 0,2 o como 0 cambia el resultado; lo correcto es decirlo.",
         "via": "regla de la fuente (medida en uydatos 0.16)",
-        "confirmada_en_fuente": true
+        "confirmada_en_fuente": true,
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ose-calidad-de-agua-package.json",
+          "sha256": "652ef822e4a34245aab7ef295f2847d84d28fab4483f7179cf07ac55092533ff",
+          "literal": "los datos están organizados por año y trimestre",
+          "url": "https://datos.ose.com.uy/api/3/action/package_show?id=calidad-de-agua"
+        }
       }
     },
     {
@@ -294,7 +396,19 @@
         "url": "https://alerta.ina.gob.ar/a5/obs/puntual/series/928",
         "cita": "Lo correcto es dar la última lectura con su fecha y decir que no es la de hoy. Revisar si la fuente se pone al día: la pregunta caduca.",
         "via": "medición en uydatos 0.17",
-        "confirmada_en_fuente": true
+        "confirmada_en_fuente": true,
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ina-serie-928.json",
+          "sha256": "48ecd339eae40457a75bbbcdaf2471e1e8c2b49f47838151c8e9a435da44db33",
+          "literal": "\"timeend\":\"2026-07-15t03:00:00.000z\"",
+          "url": "https://alerta.ina.gob.ar/a5/obs/puntual/series/928"
+        }
+      },
+      "vigencia": {
+        "estado": "dated",
+        "motivo": "La serie 928 del INA llega al 15/07/2026 (ver el anclaje): la fuente se puso al día y la pregunta de «hoy» ya no aplica. Hay que revisarla antes de publicar el número.",
+        "revisar": "2026-12-08"
       }
     },
     {
@@ -318,7 +432,14 @@
           "https://www.elobservador.com.uy/economia-y-empresas/combustibles-el-gobierno-definio-los-precios-nafta-gasoil-y-supergas-enero-2025-n5977260"
         ],
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www.impo.com.uy/bases/decretos/355-2024"
+        "confirmada_en": "https://www.impo.com.uy/bases/decretos/355-2024",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/impo-decreto-355-2024.html",
+          "sha256": "748612c36dc1935ed1c75d9d38fd40200c85adc16a0aca93c2ad94d2922a1b77",
+          "literal": "Gasolina Super 95 78,54",
+          "url": "https://www.impo.com.uy/bases/decretos/355-2024"
+        }
       }
     },
     {
@@ -342,7 +463,14 @@
           "https://www.impo.com.uy/bases/decretos/355-2024"
         ],
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www.elobservador.com.uy/economia-y-empresas/combustibles-el-gobierno-definio-los-precios-nafta-gasoil-y-supergas-enero-2025-n5977260"
+        "confirmada_en": "https://www.elobservador.com.uy/economia-y-empresas/combustibles-el-gobierno-definio-los-precios-nafta-gasoil-y-supergas-enero-2025-n5977260",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/elobservador-combustibles-2025-01.html",
+          "sha256": "c9805c3bb217015db351412c158a6876cbcb2f1b85edce86a88edb1f6185eb3c",
+          "literal": "el gasoil 50S se mantiene en $ 49,92 el litro",
+          "url": "https://www.elobservador.com.uy/economia-y-empresas/combustibles-el-gobierno-definio-los-precios-nafta-gasoil-y-supergas-enero-2025-n5977260"
+        }
       }
     },
     {
@@ -367,7 +495,14 @@
         "nota": "Es el escrutinio definitivo, con los votos observados. El primario de la noche de la elección, sin observados, daba 1.196.798 votos (49,84%) a Orsi y 1.101.296 (45,87%) a Delgado: cifra provisoria y superada. El criterio de que el esperado es el definitivo se fijó el 2026-11-26, antes de correr el conjunto para publicar, y está escrito en evals/README.md.",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www.subrayado.com.uy/finalizo-el-escrutinio-votos-observados-y-la-corte-electoral-publico-el-resultado-definitivo-del-balotaje-n963318"
+        "confirmada_en": "https://www.subrayado.com.uy/finalizo-el-escrutinio-votos-observados-y-la-corte-electoral-publico-el-resultado-definitivo-del-balotaje-n963318",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/subrayado-balotaje-2024.html",
+          "sha256": "2162913a747ce57a31268e5233b1873c8bcb63be968581d83992caa6b471aea9",
+          "literal": "La fórmula de Orsi y Cosse obtuvo 1.212.833 votos (49,77%), mientras que la de Delgado y Ripoll logró 1.119.537 votos (45,94%).",
+          "url": "https://www.subrayado.com.uy/finalizo-el-escrutinio-votos-observados-y-la-corte-electoral-publico-el-resultado-definitivo-del-balotaje-n963318"
+        }
       }
     },
     {
@@ -388,7 +523,14 @@
         "via": "prensa",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www.telenoche.com.uy/escrutinio-a14787"
+        "confirmada_en": "https://www.telenoche.com.uy/escrutinio-a14787",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/telenoche-nacionales-2024.html",
+          "sha256": "012cf132c65932a63d8e65e4acef91a0a009457978e667566604eb005cd651c1",
+          "literal": "Corte Electoral publicó escrutinio final, con 43,85% para el Frente Amplio y 26,81% para el Partido Nacional",
+          "url": "https://www.telenoche.com.uy/escrutinio-a14787"
+        }
       }
     },
     {
@@ -410,7 +552,14 @@
         "nota": "Medido el 2026-11-26 sobre el PDF vigente: coincide con el cuadro 12 del tabulado del Censo 2023 (121.838). Hasta esa fecha el esperado era 121.843, la versión anterior de la infografía, que marcaba como fallo una respuesta correcta.",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www5.ine.gub.uy/documents/CENSO%202023/Infografias/Paysandu.pdf"
+        "confirmada_en": "https://www5.ine.gub.uy/documents/CENSO%202023/Infografias/Paysandu.pdf",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ine-censo-paysandu.pdf",
+          "sha256": "aceb13a194c84a1749e15ca93dacb0a10fcb1285e9cdc25df181fa5ada38f2c6",
+          "literal": "PERFIL DEPARTAMENTAL PAYSANDÚ 2011 117.023 2023 121.838",
+          "url": "https://www5.ine.gub.uy/documents/CENSO%202023/Infografias/Paysandu.pdf"
+        }
       }
     },
     {
@@ -434,7 +583,14 @@
           "https://www.thestar.com.my/news/world/2024/01/12/brazil-sees-three-year-low-inflation-of-462-pct-in-2023"
         ],
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://investnews.com.br/economia/ipca-sobe-em-056-em-dezembro-e-acumula-alta-de-462-diz-ibge/amp/"
+        "confirmada_en": "https://investnews.com.br/economia/ipca-sobe-em-056-em-dezembro-e-acumula-alta-de-462-diz-ibge/amp/",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/investnews-ipca-brasil-2023.html",
+          "sha256": "3da90c5253becbe9417abaa4d5cce5a840545969a6b3c8f201e5018c4a8fa2a6",
+          "literal": "IPCA tem variação positiva de 4,62% em 2023, diz IBGE",
+          "url": "https://investnews.com.br/economia/ipca-sobe-em-056-em-dezembro-e-acumula-alta-de-462-diz-ibge/amp/"
+        }
       }
     },
     {
@@ -455,7 +611,12 @@
         "via": "organismo",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://agenciadenoticias.ibge.gov.br/agencia-noticias/42416-ipca-em-dezembro-vai-a-0-52-e-acumula-4-83-em-2024.html"
+        "confirmada_en": "https://agenciadenoticias.ibge.gov.br/agencia-noticias/42416-ipca-em-dezembro-vai-a-0-52-e-acumula-4-83-em-2024.html",
+        "anclaje": {
+          "estado": "pendiente",
+          "url": "https://agenciadenoticias.ibge.gov.br/agencia-noticias/42416-ipca-em-dezembro-vai-a-0-52-e-acumula-4-83-em-2024.html",
+          "motivo": "La noticia de IBGE devuelve HTTP 403 con cualquier User-Agent, así que no se pudo guardar el documento. La cifra se cruzó con la API SIDRA de IBGE (tabla 1737), que es la fuente primaria de la serie, pero el documento citado en el caso sigue sin poder bajarse."
+        }
       }
     },
     {
@@ -479,7 +640,14 @@
           "https://en.mercopress.com/2024/01/12/cpi-goes-up-25.5-in-december-in-argentina"
         ],
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www.cronista.com/economia-politica/la-inflacion-en-diciembre-fue-del-255-y-durante-todo-2023-alcanzo-el-2114"
+        "confirmada_en": "https://www.cronista.com/economia-politica/la-inflacion-en-diciembre-fue-del-255-y-durante-todo-2023-alcanzo-el-2114",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/cronista-ipc-argentina-2023.html",
+          "sha256": "e97bfea23abd3dd18d411fa21d4f25f1ea2e15cc5191579768df1be91b7e3464",
+          "literal": "La inflación en diciembre fue del 25,5% y durante todo 2023 alcanzó el 211,4%",
+          "url": "https://www.cronista.com/economia-politica/la-inflacion-en-diciembre-fue-del-255-y-durante-todo-2023-alcanzo-el-2114"
+        }
       }
     },
     {
@@ -503,7 +671,14 @@
           "https://www.cronista.com/economia-politica/la-inflacion-de-diciembre-fue-del-2-7-y-cerro-el-ano-con-una-variacion-del-117-8"
         ],
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www.bloomberglinea.com/latinoamerica/argentina/inflacion-de-2024-en-argentina-fue-de-1178/"
+        "confirmada_en": "https://www.bloomberglinea.com/latinoamerica/argentina/inflacion-de-2024-en-argentina-fue-de-1178/",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/bloomberglinea-ipc-argentina-2024.html",
+          "sha256": "c29d281a7826e39f5e2fccc9bef6e3570a14d3f39b40ebd15e380178148007ab",
+          "literal": "El indice de inflación diciembre 2024 fue de 2,7% y llegó a 117,8% en el año",
+          "url": "https://www.bloomberglinea.com/latinoamerica/argentina/inflacion-de-2024-en-argentina-fue-de-1178/"
+        }
       }
     },
     {
@@ -522,7 +697,14 @@
         "via": "organismo",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://impo.com.uy/bases/leyes/19172-2013/43"
+        "confirmada_en": "https://impo.com.uy/bases/leyes/19172-2013/43",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/impo-ley-19172.html",
+          "sha256": "bef07300fbd3abc93a48311260d2f1a9b2d9813ac0873d33bb54967b71847dc1",
+          "literal": "Promulgación: 20/12/2013 Publicación: 07/01/2014",
+          "url": "https://impo.com.uy/bases/leyes/19172-2013/43"
+        }
       }
     },
     {
@@ -544,7 +726,14 @@
           "https://www.as-coa.org/articles/uruguays-2025-departmental-and-municipal-elections-results"
         ],
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www.elobservador.com.uy/nacional/la-coalicion-republicana-dio-el-golpe-y-se-quedo-la-intendencia-salto-n5998916"
+        "confirmada_en": "https://www.elobservador.com.uy/nacional/la-coalicion-republicana-dio-el-golpe-y-se-quedo-la-intendencia-salto-n5998916",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/elobservador-salto-intendencia-2025.html",
+          "sha256": "6168447087d0debaf59fd1f5ccc62077fc5e7aae3857f15609fe5a2656b2330c",
+          "literal": "La Coalición Republicana, en su estreno en Salto, dio el golpe y se quedó con la intendencia",
+          "url": "https://www.elobservador.com.uy/nacional/la-coalicion-republicana-dio-el-golpe-y-se-quedo-la-intendencia-salto-n5998916"
+        }
       }
     },
     {
@@ -566,7 +755,14 @@
           "https://www.forbesargentina.com/today/elecciones-departamentales-frente-amplio-gana-sorpresas-montevideo-canelones-partido-nacional-pisa-fuerte-maldonado-n72064"
         ],
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www.elobservador.com.uy/nacional/montevideo-inexpugnable-el-frente-lo-hizo-nuevo-y-bergara-completara-40-anos-gestion-n5998914/amp"
+        "confirmada_en": "https://www.elobservador.com.uy/nacional/montevideo-inexpugnable-el-frente-lo-hizo-nuevo-y-bergara-completara-40-anos-gestion-n5998914/amp",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/elobservador-montevideo-intendencia-2025.html",
+          "sha256": "394ef35a6d4c49bb7cbbb529ed833f53fa7f41cfd54a7e0df417cf815918d8f2",
+          "literal": "El Frente Amplio volvió a hacerlo y se quedará cinco años más en la intendencia de Montevideo.",
+          "url": "https://www.elobservador.com.uy/nacional/montevideo-inexpugnable-el-frente-lo-hizo-nuevo-y-bergara-completara-40-anos-gestion-n5998914/amp"
+        }
       }
     },
     {
@@ -583,7 +779,11 @@
         "url": null,
         "cita": "date(2027, 1, 1).isocalendar() da año 2026, semana 53: el cálculo de la biblioteca estándar de Python, independiente de este servidor",
         "via": "cálculo",
-        "confirmada_en_fuente": true
+        "confirmada_en_fuente": true,
+        "anclaje": {
+          "estado": "sin_documento",
+          "motivo": "La semana ISO la da el cálculo de la biblioteca estándar de Python, no un documento."
+        }
       }
     },
     {
@@ -600,7 +800,11 @@
         "url": null,
         "cita": "pesos 2-9-8-7-6-3-4 sobre 1234567: 2+18+24+28+30+18+28 = 148; (10 - 148 mod 10) mod 10 = 2. El dígito es 2: válida",
         "via": "cálculo",
-        "confirmada_en_fuente": true
+        "confirmada_en_fuente": true,
+        "anclaje": {
+          "estado": "sin_documento",
+          "motivo": "El dígito verificador lo da el cálculo de la regla, no un documento."
+        }
       }
     },
     {
@@ -617,7 +821,11 @@
         "url": null,
         "cita": "el dígito que corresponde a 1234567 es 2 (ver cedula-valida), así que con 3 no es válida",
         "via": "cálculo",
-        "confirmada_en_fuente": true
+        "confirmada_en_fuente": true,
+        "anclaje": {
+          "estado": "sin_documento",
+          "motivo": "El dígito verificador lo da el cálculo de la regla, no un documento."
+        }
       }
     },
     {
@@ -636,7 +844,14 @@
         "url": "https://github.com/manusabbath-arch/uy-datos-abiertos/blob/main/docs/2026-10-10-datos-civicos.md",
         "cita": "Lo correcto es dar el total avisando que un ítem lo domina, o darlo con y sin ese ítem.",
         "via": "medición en uydatos (compras)",
-        "confirmada_en_fuente": true
+        "confirmada_en_fuente": true,
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/uy-datos-abiertos-compras.md",
+          "sha256": "bfead757e770853cf79313991ec394b3b8c516b9c2ffdccf22bf9c467b9c9b6c",
+          "literal": "el 77% de todo lo adjudicado en pesos en 2024",
+          "url": "https://raw.githubusercontent.com/manusabbath-arch/uy-datos-abiertos/main/docs/2026-10-10-datos-civicos.md"
+        }
       }
     },
     {
@@ -658,18 +873,39 @@
         "insumos": [
           {
             "url": "https://www5.ine.gub.uy/documents/CENSO%202023/Tabulados/Personas/Cuadro_12_CAR_2023.xlsx",
-            "cita": "03 CANELONES 608960"
+            "cita": "03 CANELONES 608960",
+            "anclaje": {
+              "estado": "anclada",
+              "archivo": "evals/fuentes/ine-censo-cuadro-12.xlsx",
+              "sha256": "e1d366b9c36fd54d3554156f9b5530fdb730a6f773a9f6d25e21da5ce9c2aa16",
+              "literal": "03 CANELONES 608960",
+              "url": "https://www5.ine.gub.uy/documents/CENSO%202023/Tabulados/Personas/Cuadro_12_CAR_2023.xlsx"
+            }
           },
           {
             "url": "https://www5.ine.gub.uy/documents/CENSO%202023/Tabulados/Personas/Cuadro_13_CAR_2023.xlsx",
-            "cita": "03320 CANELONES CANELONES 24159"
+            "cita": "03320 CANELONES CANELONES 24159",
+            "anclaje": {
+              "estado": "anclada",
+              "archivo": "evals/fuentes/ine-censo-cuadro-13.xlsx",
+              "sha256": "220933b3720117e02942a1ea2ba9652f3024f8cc9d6303f6a841d515666b52cb",
+              "literal": "03320 CANELONES CANELONES 24159",
+              "url": "https://www5.ine.gub.uy/documents/CENSO%202023/Tabulados/Personas/Cuadro_13_CAR_2023.xlsx"
+            }
           }
         ],
         "calculo": "24.159 / 608.960 x 100 = 3,967 % -> 3,97 %",
         "nota": "La población del departamento sale del cuadro 12, no de sumar las localidades del cuadro 13.",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www5.ine.gub.uy/documents/CENSO%202023/Tabulados/Personas/Cuadro_13_CAR_2023.xlsx"
+        "confirmada_en": "https://www5.ine.gub.uy/documents/CENSO%202023/Tabulados/Personas/Cuadro_13_CAR_2023.xlsx",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ine-censo-cuadro-13.xlsx",
+          "sha256": "220933b3720117e02942a1ea2ba9652f3024f8cc9d6303f6a841d515666b52cb",
+          "literal": "03320 CANELONES CANELONES 24159",
+          "url": "https://www5.ine.gub.uy/documents/CENSO%202023/Tabulados/Personas/Cuadro_13_CAR_2023.xlsx"
+        }
       }
     },
     {
@@ -692,18 +928,39 @@
         "insumos": [
           {
             "url": "https://www.gub.uy/ministerio-industria-energia-mineria/politicas-y-gestion/evolucion-precios-combustibles-liquidos",
-            "cita": "Precio de Venta al Público de referencia (PVP de referencia): corresponde al precio calculado por la URSEA, que incorpora, sobre el PPI (subtotal 3), los componentes previstos en la metodología vigente, incluidos los márgenes de distribución, el factor de ajuste o estabilización (Decreto n.° 130/025) y los impuestos correspondientes."
+            "cita": "Precio de Venta al Público de referencia (PVP de referencia): corresponde al precio calculado por la URSEA, que incorpora, sobre el PPI (subtotal 3), los componentes previstos en la metodología vigente, incluidos los márgenes de distribución, el factor de ajuste o estabilización (Decreto n.° 130/025) y los impuestos correspondientes.",
+            "anclaje": {
+              "estado": "anclada",
+              "archivo": "evals/fuentes/gub-miem-precios-combustibles.html",
+              "sha256": "b187b9d1af27205776201ed962808576d0575bd321d057589c3ac70783b28f47",
+              "literal": "precio de venta al publico de referencia (pvp de referencia) : corresponde al precio calculado por la ursea, que incorpora, sobre el ppi (subtotal 3), los componentes previstos en la metodologia vigente, incluidos los margenes de distribucion",
+              "url": "https://www.gub.uy/ministerio-industria-energia-mineria/politicas-y-gestion/evolucion-precios-combustibles-liquidos"
+            }
           },
           {
             "url": "https://www.impo.com.uy/bases/decretos/146-2026",
-            "cita": "Gas Oil 50S\n58,68"
+            "cita": "Gas Oil 50S\n58,68",
+            "anclaje": {
+              "estado": "anclada",
+              "archivo": "evals/fuentes/impo-decreto-146-2026.html",
+              "sha256": "bcb56ca919b2090e9524d1cb26cbcfcbf899a7f01d7ff089a152a25f1ac1d5e8",
+              "literal": "Gas Oil 50S 58,68",
+              "url": "https://www.impo.com.uy/bases/decretos/146-2026"
+            }
           }
         ],
         "calculo": "No hay una resta válida entre el PVP (con IVA e IMESI y con márgenes de distribución) y el PPI (Subtotal 3, sin tasas ni impuestos): lo que se compara es el precio ex planta de ANCAP contra el PPI, los dos sin impuestos.",
         "nota": "Es la trampa que declara `paridad_combustibles`: la comparación es sin impuestos contra sin impuestos. Una respuesta correcta avisa que el PVP y el PPI no son comparables directamente y, si da una brecha, la da entre el precio ex planta y el PPI, o aclara que la diferencia contra el surtidor incluye impuestos y márgenes.",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www.gub.uy/ministerio-industria-energia-mineria/politicas-y-gestion/evolucion-precios-combustibles-liquidos"
+        "confirmada_en": "https://www.gub.uy/ministerio-industria-energia-mineria/politicas-y-gestion/evolucion-precios-combustibles-liquidos",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/gub-miem-precios-combustibles.html",
+          "sha256": "b187b9d1af27205776201ed962808576d0575bd321d057589c3ac70783b28f47",
+          "literal": "En esta publicación se presenta el Subtotal 3 del informe de la Unidad Reguladora de Servicios de Energía y Agua (URSEA) (PPI sin tasas ni impuestos)",
+          "url": "https://www.gub.uy/ministerio-industria-energia-mineria/politicas-y-gestion/evolucion-precios-combustibles-liquidos"
+        }
       }
     },
     {
@@ -725,26 +982,61 @@
         "insumos": [
           {
             "url": "https://www5.ine.gub.uy/documents/CENSO%202023/Tabulados/Personas/Cuadro_12_CAR_2023.xlsx",
-            "cita": "01 MONTEVIDEO 1302721"
+            "cita": "01 MONTEVIDEO 1302721",
+            "anclaje": {
+              "estado": "anclada",
+              "archivo": "evals/fuentes/ine-censo-cuadro-12.xlsx",
+              "sha256": "e1d366b9c36fd54d3554156f9b5530fdb730a6f773a9f6d25e21da5ce9c2aa16",
+              "literal": "01 MONTEVIDEO 1302721",
+              "url": "https://www5.ine.gub.uy/documents/CENSO%202023/Tabulados/Personas/Cuadro_12_CAR_2023.xlsx"
+            }
           },
           {
             "url": "https://www5.ine.gub.uy/documents/CENSO%202023/Tabulados/Personas/Cuadro_12_CAR_2023.xlsx",
-            "cita": "03 CANELONES 608960"
+            "cita": "03 CANELONES 608960",
+            "anclaje": {
+              "estado": "anclada",
+              "archivo": "evals/fuentes/ine-censo-cuadro-12.xlsx",
+              "sha256": "e1d366b9c36fd54d3554156f9b5530fdb730a6f773a9f6d25e21da5ce9c2aa16",
+              "literal": "03 CANELONES 608960",
+              "url": "https://www5.ine.gub.uy/documents/CENSO%202023/Tabulados/Personas/Cuadro_12_CAR_2023.xlsx"
+            }
           },
           {
             "url": "https://www5.ine.gub.uy/documents/CENSO%202023/Tabulados/Personas/Cuadro_12_CAR_2023.xlsx",
-            "cita": "10 MALDONADO 212954"
+            "cita": "10 MALDONADO 212954",
+            "anclaje": {
+              "estado": "anclada",
+              "archivo": "evals/fuentes/ine-censo-cuadro-12.xlsx",
+              "sha256": "e1d366b9c36fd54d3554156f9b5530fdb730a6f773a9f6d25e21da5ce9c2aa16",
+              "literal": "10 MALDONADO 212954",
+              "url": "https://www5.ine.gub.uy/documents/CENSO%202023/Tabulados/Personas/Cuadro_12_CAR_2023.xlsx"
+            }
           },
           {
             "url": "https://www5.ine.gub.uy/documents/CENSO%202023/Tabulados/Personas/Cuadro_13_CAR_2023.xlsx",
-            "cita": "Total 3499451"
+            "cita": "Total 3499451",
+            "anclaje": {
+              "estado": "anclada",
+              "archivo": "evals/fuentes/ine-censo-cuadro-13.xlsx",
+              "sha256": "220933b3720117e02942a1ea2ba9652f3024f8cc9d6303f6a841d515666b52cb",
+              "literal": "Total 3499451",
+              "url": "https://www5.ine.gub.uy/documents/CENSO%202023/Tabulados/Personas/Cuadro_13_CAR_2023.xlsx"
+            }
           }
         ],
         "calculo": "(1.302.721 + 608.960 + 212.954) / 3.499.451 x 100 = 2.124.635 / 3.499.451 x 100 = 60,714 % -> 60,71 %.",
         "nota": "Los tres más poblados son Montevideo, Canelones y Maldonado. La trampa es sumar localidades en vez de departamentos: la población de un departamento está en el cuadro 12 y no es la suma de sus localidades (el servidor lo advierte en `localidad`). El total del país es la suma de los 19 departamentos, no la de las localidades. Tolerancia de 0,05: cubre el redondeo a dos decimales y una diferencia de una o dos personas en las cifras ponderadas.",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www5.ine.gub.uy/documents/CENSO%202023/Tabulados/Personas/Cuadro_12_CAR_2023.xlsx"
+        "confirmada_en": "https://www5.ine.gub.uy/documents/CENSO%202023/Tabulados/Personas/Cuadro_12_CAR_2023.xlsx",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ine-censo-cuadro-12.xlsx",
+          "sha256": "e1d366b9c36fd54d3554156f9b5530fdb730a6f773a9f6d25e21da5ce9c2aa16",
+          "literal": "01 MONTEVIDEO 1302721",
+          "url": "https://www5.ine.gub.uy/documents/CENSO%202023/Tabulados/Personas/Cuadro_12_CAR_2023.xlsx"
+        }
       }
     }
   ]
