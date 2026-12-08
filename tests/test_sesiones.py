@@ -243,6 +243,11 @@ def test_integrar_no_sobrescribe_archivos_ignorados_ajenos(repo, vinculada, monk
 def test_hook_real_bloquea_main_y_permite_un_worktree_anterior(repo, vinculada):
     import shutil
 
+    # El hook hace `exec uv run ...`: sin uv en PATH el commit igual queda bloqueado (fail-closed),
+    # pero stderr trae «uv: not found» y no puede traer BLOQUEADO. Saltar con motivo explícito:
+    # nunca un silencio. Con uv presente, el requisito de BLOQUEADO en stderr no cambia.
+    if shutil.which("uv") is None:
+        pytest.skip("uv no está en PATH: el hook ejecuta 'uv run' y falla con 'uv: not found', no con BLOQUEADO")
     sesiones = cargar()
     hook = SCRIPT.parents[1] / ".githooks" / "pre-commit"
     assert hook.is_file(), "Falta el hook versionado"
