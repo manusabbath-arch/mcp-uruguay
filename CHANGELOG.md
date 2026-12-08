@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+- **El piloto HTTP conserva la clase del error (hallazgo 2 de la auditoría de `--remoto`).** Por HTTP
+  todo `ToolError` salía con el mismo mensaje genérico: un argumento inválido y una fuente caída se
+  veían igual, y se perdía el consejo de reintentar o no. Ahora la causa decide la clase: un
+  `ValueError` pasa su motivo tal cual (los de los lectores están escritos para quien llama y no
+  llevan rutas locales), y un error de red conserva la clase y el consejo — «no se arregla
+  reintentando» para un 4xx, «probar de nuevo más tarde» para el resto — pero sin el texto crudo del
+  error, que por HTTP puede traer una ruta local del disco del servidor. Un `ToolError` sin causa
+  reconocida sigue saliendo con el mensaje genérico.
 - **`--remoto` endurecido con lo que faltaba de la serie 0.15.0 (M8)**: el limitador por IP ya no crece
   sin tope (a lo sumo 10.000 cubetas; al llegar al tope se podan primero las vencidas y después las
   menos usadas), el encabezado `Host` se valida contra `localhost`, `MCP_URUGUAY_HTTP_HOST` y

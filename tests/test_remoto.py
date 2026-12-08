@@ -7,17 +7,19 @@ Ver `docs/2026-11-18-plan-http.md` para las decisiones de diseño detrás de est
 from __future__ import annotations
 
 import time
+import urllib.error
 from typing import Optional
 
 import pytest
 
 pytest.importorskip("starlette")
 
+from mcp import Client  # noqa: E402
 from starlette.testclient import TestClient  # noqa: E402
 
 from mcp_uruguay import herramientas as h  # noqa: E402
 from mcp_uruguay.remoto import LimitadorPorIP, construir_app  # noqa: E402
-from mcp_uruguay.servidor import servidor_piloto  # noqa: E402
+from mcp_uruguay.servidor import servidor, servidor_piloto  # noqa: E402
 
 
 def _rpc(cliente, metodo, params=None):
@@ -46,7 +48,9 @@ def test_http_publica_solo_el_piloto_y_oculta_errores_locales(tmp_path, monkeypa
         r = _rpc(cliente, "tools/call", {"name": "buscar_datasets_catalogo", "arguments": {"consulta": "Salto"}})
         assert r.json()["result"]["isError"]
         assert tmp_path.name not in r.text
-        assert "La consulta no pudo completarse" in r.text
+        assert "No se pudo consultar la fuente" in r.text
+        assert "Probar de nuevo más tarde" in r.text
+        assert "La consulta no pudo completarse" not in r.text
         monkeypatch.setattr(
             h, "buscar_datasets_catalogo", lambda *args: {"datasets": [], "total": 0, "pagina": 1, "fuente": "prueba"}
         )
@@ -54,6 +58,69 @@ def test_http_publica_solo_el_piloto_y_oculta_errores_locales(tmp_path, monkeypa
         assert bien.json()["result"]["structuredContent"]["total"] == 0
         r = _rpc(cliente, "tools/call", {"name": "diagnostico", "arguments": {}})
         assert r.json()["result"]["isError"]
+
+
+def _caida(codigo: int) -> OSError:
+    """Un error de red como los arma `uydatos.red`: un `OSError` con el `HTTPError` de causa."""
+    causa = urllib.error.HTTPError("https://fuente.example/x.csv", codigo, "Service Unavailable", None, None)
+    error = OSError(f"https://fuente.example/x.csv: el servidor respondió {codigo} Service Unavailable")
+    error.__cause__ = causa
+    return error
+
+
+def _texto_de_error_http(respuesta) -> str:
+    """El texto con que el piloto HTTP contestó un `tools/call` que falló."""
+    resultado = respuesta.json()["result"]
+    assert resultado["isError"]
+    return "".join(item.get("text", "") for item in resultado["content"])
+
+
+@pytest.mark.anyio
+async def test_el_piloto_conserva_la_clase_del_error(monkeypatch):
+    """Hallazgo 2 de la auditoría: el piloto no aplana todo error a un mensaje genérico.
+
+    La misma herramienta, rota de la misma forma, se llama por stdio (el servidor local) y por el
+    piloto HTTP. El motivo del `ValueError` —un argumento o pedido inválido— y el consejo de
+    reintentar más tarde del `OSError` 503 —la fuente caída— tienen que llegar por los dos caminos.
+    El texto crudo del error de red no: por HTTP puede traer una ruta local del disco del servidor.
+    """
+    with TestClient(construir_app(servidor_piloto), base_url="http://127.0.0.1:8420") as cliente:
+
+        async def por_stdio() -> str:
+            async with Client(servidor) as c:
+                r = await c.call_tool("buscar_datasets_catalogo", {"consulta": "Salto"})
+            assert r.is_error
+            return r.content[0].text
+
+        def por_http() -> str:
+            r = _rpc(cliente, "tools/call", {"name": "buscar_datasets_catalogo", "arguments": {"consulta": "Salto"}})
+            return _texto_de_error_http(r)
+
+        def romper_con(excepcion: Exception) -> None:
+            def rota(*args, **kwargs):
+                raise excepcion
+
+            monkeypatch.setattr(h, "buscar_datasets_catalogo", rota)
+
+        # Un `ValueError` es un argumento o pedido inválido: el motivo viaja igual por los dos caminos.
+        romper_con(ValueError("no hay datasets con esa consulta"))
+        argumento_stdio = await por_stdio()
+        argumento_http = por_http()
+        assert "no hay datasets con esa consulta" in argumento_stdio
+        assert "no hay datasets con esa consulta" in argumento_http
+        assert "más tarde" not in argumento_stdio and "más tarde" not in argumento_http
+        assert "La consulta no pudo completarse" not in argumento_http
+
+        # Un 503 es la fuente caída: el consejo de reintentar más tarde sobrevive por HTTP...
+        romper_con(_caida(503))
+        caida_stdio = await por_stdio()
+        caida_http = por_http()
+        assert "Probar de nuevo más tarde" in caida_stdio
+        assert "Probar de nuevo más tarde" in caida_http
+        # ... pero el texto crudo del error no, que por HTTP puede traer una ruta local del disco.
+        assert "el servidor respondió 503" in caida_stdio
+        assert "el servidor respondió 503" not in caida_http
+        assert "La consulta no pudo completarse" not in caida_http
 
 
 def test_http_limita_rafaga_y_mantiene_salud(monkeypatch):
