@@ -110,9 +110,10 @@ modelo** (`fallbacks`), para que el número sea de un solo modelo.
 
 ### Cuánto cuesta (estimado, sin medir)
 
-Las 31 herramientas ocupan unos 7.400 tokens y viajan en cada turno. Con `claude-opus-5-5` (US$ 4 por
-millón de tokens de entrada y US$ 20 por millón de salida), y antes de descontar la caché de prompts que
-el script activa:
+Las 33 herramientas viajan en cada turno. La estimación de unos 7.400 tokens y los costos de abajo
+se calcularon para 31 herramientas y quedan pendientes de re-medir. Con `claude-opus-5-5` (US$ 4 por
+millón de tokens de entrada y US$ 20 por millón de salida), y antes de descontar la caché de prompts
+que el script activa:
 
 - **con el servidor**: unos 4 turnos de unos 11.000 tokens de entrada y unos 3.000 de salida, alrededor
   de **US$ 0,25 por pregunta**;
