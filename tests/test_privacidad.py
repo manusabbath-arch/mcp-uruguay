@@ -33,6 +33,15 @@ compras, el correo del repo de prueba de git). Cada uno dice de dónde sale. Lo 
 lista se reporta, y el hallazgo dice **dónde** y **qué clase** es, nunca el valor: publicarlo en
 la salida de un CI público sería publicar el dato que se acaba de encontrar.
 
+**Los documentos de terceros se guardan tal como se bajaron.** `evals/fuentes/` conserva byte a byte las
+páginas y catálogos que respaldan cada cifra de la evaluación: su sha256 ata la cita al archivo, y
+editarlos rompería esa cadena. Esas páginas traen cosas que la guarda mira: contactos de las propias
+fuentes (casillas institucionales del catálogo, correos de redacción y firmas de periodistas que el
+sitio publica) y números de ocho cifras que cierran el verificador por azar (tamaños, ids, fechas,
+teléfonos de organismos). Cada uno está revisado y entra en `TERCEROS`, contado por archivo y clase:
+una página nueva, o una cuenta que sube, falla. No es un permiso para versionar datos personales: un
+documento que se agregue ahí tiene que ser público en su origen y necesario como evidencia.
+
 **Lo pendiente no es lo permitido.** Un documento que ya estaba versionado y que nadie confirmó como
 sintético no entra al allowlist: queda en `PENDIENTES`, contado por archivo y clase. La cuenta es
 exacta, así que uno nuevo en ese archivo falla, y quitar el viejo obliga a borrar la entrada.
@@ -90,6 +99,36 @@ PERMITIDOS = {
 PENDIENTES = {
     ("tests/test_sinred.py", "rut"): 2,
 }
+
+#: Documentos de terceros guardados byte a byte (ver arriba): `(archivo, clase) -> cuántos`, con la
+#: clase `correo`, `ci` o `rut`. Revisados: los correos son contactos que la fuente misma publica y los
+#: números son tamaños, ids, fechas o teléfonos que no son de una persona.
+TERCEROS: dict[tuple[str, str], int] = {
+    ("evals/fuentes/bloomberglinea-ipc-argentina-2024.html", "ci"): 6,
+    ("evals/fuentes/bloomberglinea-ipc-argentina-2024.html", "correo"): 12,
+    ("evals/fuentes/catalogo-acce-compras-estatales.json", "correo"): 2,
+    ("evals/fuentes/catalogo-ancap-precio-combustible-pe.json", "correo"): 2,
+    ("evals/fuentes/catalogo-arce-datos-historicos-de-compras.json", "ci"): 1,
+    ("evals/fuentes/catalogo-arce-datos-historicos-de-compras.json", "correo"): 2,
+    ("evals/fuentes/catalogo-calidad-de-agua.json", "correo"): 2,
+    ("evals/fuentes/catalogo-ide-cuencas-hidrograficas.json", "ci"): 1,
+    ("evals/fuentes/catalogo-ide-cuencas-hidrograficas.json", "correo"): 2,
+    ("evals/fuentes/catalogo-ide-hidrografia-nacional-y-urbana.json", "correo"): 2,
+    ("evals/fuentes/catalogo-inia-precipitacion-temps-extremas-sg.json", "correo"): 2,
+    ("evals/fuentes/catalogo-intendencia-de-san-jose-mapa-social-de-san-jose.json", "correo"): 2,
+    (
+        "evals/fuentes/catalogo-inumet-observaciones-meteorologicas-precipitacion-puntual-en-el-uruguay.json",
+        "correo",
+    ): 2,
+    ("evals/fuentes/cronista-ipc-argentina-2023.html", "ci"): 31,
+    ("evals/fuentes/cronista-ipc-argentina-2023.html", "correo"): 40,
+    ("evals/fuentes/investnews-ipca-brasil-2023.html", "correo"): 3,
+    ("evals/fuentes/ose-calidad-de-agua-package.json", "correo"): 2,
+    ("evals/fuentes/subrayado-balotaje-2024.html", "ci"): 1,
+}
+
+#: Todo lo conocido, sin revisar o revisado: la guarda cuenta contra esta unión.
+CONOCIDOS = {**PENDIENTES, **TERCEROS}
 
 
 def _hay_git() -> bool:
@@ -217,17 +256,22 @@ def test_ningun_dato_personal_versionado() -> None:
         relativo = str(ruta.relative_to(RAIZ))
         for numero, linea in enumerate(texto.splitlines(), 1):
             for correo in correos_de(linea):
-                if correo not in PERMITIDOS:
-                    hallazgos.append(f"  {relativo}:{numero}: un correo")
+                if correo in PERMITIDOS:
+                    continue
+                if (relativo, "correo") in CONOCIDOS:
+                    pendientes[relativo, "correo"] += 1
+                    if pendientes[relativo, "correo"] <= CONOCIDOS[relativo, "correo"]:
+                        continue
+                hallazgos.append(f"  {relativo}:{numero}: un correo")
             for clase, valor in documentos_de(linea):
                 if valor in PERMITIDOS:
                     continue
-                if (relativo, clase) in PENDIENTES:
+                if (relativo, clase) in CONOCIDOS:
                     pendientes[relativo, clase] += 1
-                    if pendientes[relativo, clase] <= PENDIENTES[relativo, clase]:
+                    if pendientes[relativo, clase] <= CONOCIDOS[relativo, clase]:
                         continue
                 hallazgos.append(f"  {relativo}:{numero}: un número de documento ({clase})")
     assert not hallazgos, "este paquete es público y hay datos personales en archivos versionados:\n" + "\n".join(
         hallazgos
     )
-    assert dict(pendientes) == PENDIENTES, "PENDIENTES no coincide con lo versionado: actualizalo"
+    assert dict(pendientes) == CONOCIDOS, "PENDIENTES o TERCEROS no coinciden con lo versionado: actualizalos"
