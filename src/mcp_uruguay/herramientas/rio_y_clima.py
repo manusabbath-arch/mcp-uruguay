@@ -723,7 +723,7 @@ PRIMER_DIA_INA = date(1931, 1, 1)
 AGREGACIONES_INA = ("diaria", "mensual", "anual", "decadal")  # de la más fina a la más gruesa
 DIAS_DIARIO_INA = 400  # sin `agregacion`: hasta acá, un punto por día
 DIAS_MENSUAL_INA = 30 * 366  # y hasta acá, uno por mes; más largo, uno por año
-MAX_CARACTERES_INA = 90_000  # medido sobre el JSON indentado: pasado esto se rechaza, no se trunca
+MAX_CARACTERES_INA = 40_000  # medido sobre el JSON compacto que recibe el cliente: pasado esto se rechaza, no se trunca
 MAX_HUECOS = 50  # se listan los más largos; `dias_con_dato` cuenta todo
 
 
