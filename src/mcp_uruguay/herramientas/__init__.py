@@ -87,8 +87,11 @@ from mcp_uruguay.herramientas.estado import (  # noqa: F401
 from mcp_uruguay.herramientas.impuestos import (  # noqa: F401
     FUENTE_BPS,
     FUENTE_DGI,
+    FUENTE_DIEA,
+    PrecioTierra,
     ValorBps,
     VencimientosDgi,
+    precio_tierra,
     valor_bps,
     vencimientos_dgi,
 )

@@ -39,6 +39,7 @@ from uydatos import (
     censo,
     compras,
     dgi_vencimientos,
+    diea_tierra,
     dinagua,
     elecciones,
     ibge,
@@ -140,6 +141,11 @@ FUENTES: dict[str, Fuente] = {
         ),
     ),
     "ina": Fuente("INA (Argentina), sistema de alerta, escalas de Prefectura Naval"),
+    "diea_tierra": Fuente(
+        "MGAP-DIEA, serie Precio de la tierra, catálogo de datos abiertos",
+        licencia="odc-uy",
+        motivo_publicado=_MOTIVO_PUBLICADO_CKAN,
+    ),
     "bps_valores": Fuente("BPS, valores históricos, página oficial"),
     "dgi_vencimientos": Fuente("DGI, calendario general de vencimientos, página oficial"),
     "impo_valores": Fuente("IMPO, valores de la UR, la URA y el CRA fijados por decreto"),
@@ -457,6 +463,13 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
             periodo=_rango(_de(r.get("puntos"), "periodo")),
             url=_dato_ina(r, a),
             publicado=_iso(r.get("ultima_carga")),
+        )
+    ],
+    "precio_tierra": lambda r, a: [
+        Cita(
+            "diea_tierra",
+            periodo=_rango([str(x["anio"]) for x in r.get("anios") or []]),
+            url=diea_tierra.URL_COMPRAVENTAS if r.get("tipo") == "compraventas" else diea_tierra.URL_ARRENDAMIENTOS,
         )
     ],
     "valor_bps": lambda r, a: [

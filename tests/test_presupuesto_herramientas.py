@@ -27,8 +27,9 @@ from mcp_uruguay.servidor import servidor
 # 2026-12-09: 25.379 (+907) con `ajuste_alquiler`: 36 herramientas.
 # 2026-12-09: 26.309 (+930) con `vencimientos_dgi`: 37 herramientas.
 # 2026-12-09: 27.117 (+808) con `valor_bps`: 38 herramientas.
-TOPE_CARACTERES = 27_117
-TOPE_HERRAMIENTAS = 38
+# 2026-12-09: 28.058 (+941) con `precio_tierra`: 39 herramientas.
+TOPE_CARACTERES = 28_058
+TOPE_HERRAMIENTAS = 39
 
 
 async def _definiciones():
@@ -63,7 +64,8 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: cuatro; su salida trae los dos valores usados con su decreto.
 #: 2026-12-09: 92.016 (+3.368) con `vencimientos_dgi`: la salida lleva un ordinal entero (tablas, filas y celdas).
 #: 2026-12-09: 93.885 (+1.869) con `valor_bps`: salario mínimo, BPC, BFC y UR en una herramienta.
-TOPE_LISTA_COMPLETA = 93_885
+#: 2026-12-09: 96.164 (+2.279) con `precio_tierra`: serie anual de contratos, hectáreas, monto y precio.
+TOPE_LISTA_COMPLETA = 96_164
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

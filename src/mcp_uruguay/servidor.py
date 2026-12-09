@@ -31,6 +31,7 @@ herramienta y qué fuentes hoy no responden.
 Elegir bien la herramienta:
 - Río hoy: `nivel_rio`. Contra otros años: `nivel_rio_comparado`. Historia larga o alertas: `nivel_rio_ina`.
   Otros ríos, embalses: `rios_del_pais`. Avisos meteorológicos: `avisos_inumet`.
+- A cuánto se arrienda o se vende una hectárea: `precio_tierra`.
 - Salario mínimo o BPC de un mes: `valor_bps`.
 - Cuándo vence un impuesto: `vencimientos_dgi`.
 - Ajustar un alquiler: `ajuste_alquiler` (CRA, IPC, UR o URA); no usa el dólar ni `pesos_constantes`.
@@ -553,6 +554,21 @@ def ajuste_alquiler(
     los valores usados con su decreto y la fórmula. No elige el índice ni los meses del contrato: aplica los
     que se piden. Un mes sin publicar o con un typo de la fuente se rechaza diciendo cuál; no se estima."""
     return h.ajuste_alquiler(monto, desde, hasta, indice)
+
+
+@herramienta("Precio de la tierra: arrendamientos y compraventas por departamento (DIEA)", EN_RED)
+def precio_tierra(
+    tipo: Literal["arrendamientos", "compraventas"] = "arrendamientos",
+    departamento: str = "",
+    desde: int = 0,
+    hasta: int = 0,
+) -> h.PrecioTierra:
+    """Precio de la tierra de uso agropecuario por año, de todo el país o de un `departamento`, según DIEA-MGAP
+    (operaciones de 10 o más hectáreas inscriptas en la DGR): contratos, hectáreas, monto en USD y precio por
+    hectárea (al año en arrendamientos; en compraventas, el de la operación). `desde` y `hasta` son años (por
+    defecto, los últimos diez). Montevideo no tiene arrendamientos. Dólares corrientes, no constantes; un año
+    sin dato no es cero. El precio es el monto total sobre la superficie total, como lo publica el MGAP."""
+    return h.precio_tierra(tipo, departamento, desde, hasta)
 
 
 @herramienta("Salario mínimo, BPC, BFC o UR vigentes en un mes (BPS)", EN_RED)

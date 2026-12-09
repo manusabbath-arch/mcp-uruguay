@@ -8,12 +8,13 @@ from typing import Literal, Optional
 # En Python < 3.12, pydantic no arma el esquema de un `typing.TypedDict`: el SDK se queda sin
 # esquema de salida y la respuesta sin `structuredContent`. Medido en el CI de 3.10 y 3.11.
 from typing_extensions import NotRequired, TypedDict
-from uydatos import bps_valores, dgi_vencimientos
+from uydatos import bps_valores, dgi_vencimientos, diea_tierra
 
 from mcp_uruguay import cache
-from mcp_uruguay.herramientas.comun import _mes
+from mcp_uruguay.herramientas.comun import _mes, _sin_tildes
 
 FUENTE_DGI = "DGI, calendario general de vencimientos, gub.uy/direccion-general-impositiva"
+FUENTE_DIEA = "MGAP-DIEA, serie Precio de la tierra (DGR), catalogodatos.gub.uy"
 FUENTE_BPS = "BPS, valores históricos, bps.gub.uy/5479/valores-historicos.html"
 
 #: La DGI prorroga fechas por resolución a lo largo del año: unas horas bastan para verlas el día que salen.
@@ -24,6 +25,12 @@ TTL_BPS = 6 * 60 * 60
 #: indicador -> id en la página del BPS
 INDICADORES_BPS = {"salario_minimo": 21, "bpc": 20, "bfc": 29, "ur": 9}
 IndicadorBps = Literal["salario_minimo", "bpc", "bfc", "ur"]
+
+#: DIEA publica una vez por semestre o por año: un día alcanza.
+TTL_DIEA = cache.DIA
+MAX_ANIOS_TIERRA = 30
+TipoTierra = Literal["arrendamientos", "compraventas"]
+_URL_TIERRA = {"arrendamientos": diea_tierra.URL_ARRENDAMIENTOS, "compraventas": diea_tierra.URL_COMPRAVENTAS}
 
 #: grupo -> ordinal del calendario general en que están sus fechas mensuales
 GRUPOS = {"entes": 1, "cede": 2, "no_cede": 3}
@@ -243,5 +250,104 @@ def valor_bps(
             + "La UR del BPS y la de IMPO difieren en 8 meses desde 1993 y la fuente no dice cuál vale."
         ),
         "fuente": FUENTE_BPS,
+        "bajado": cache.sello(ruta),
+    }
+
+
+# --- precio de la tierra (DIEA) ------------------------------------------------------------------------
+
+
+class AnioTierra(TypedDict):
+    anio: int
+    contratos: int
+    hectareas: float
+    monto_usd: float
+    precio_usd_ha: Optional[float]
+    con_semestre: bool
+    sin_semestre: bool
+
+
+class PrecioTierra(cache.Procedencia, TypedDict):
+    """La respuesta de `precio_tierra()`."""
+
+    tipo: str
+    departamento: Optional[str]
+    anios: list[AnioTierra]
+    unidad_del_precio: str
+    nota: str
+    fuente: str
+    bajado: str
+    copia_vencida: NotRequired[bool]
+    aviso: NotRequired[str]
+
+
+def _departamento(texto: str) -> Optional[int]:
+    if not texto.strip():
+        return None
+    pedido = _sin_tildes(texto.strip())
+    for codigo, nombre in diea_tierra.DEPARTAMENTOS.items():
+        if _sin_tildes(nombre) == pedido:
+            return codigo
+    raise ValueError(f"departamento {texto!r}: los de la fuente son {', '.join(diea_tierra.DEPARTAMENTOS.values())}")
+
+
+def precio_tierra(
+    tipo: TipoTierra = "arrendamientos", departamento: str = "", desde: int = 0, hasta: int = 0
+) -> PrecioTierra:
+    if tipo not in ("arrendamientos", "compraventas"):
+        raise ValueError(f"tipo {tipo!r}: se espera arrendamientos o compraventas")
+    codigo = _departamento(departamento)
+    if desde and hasta and desde > hasta:
+        raise ValueError(f"desde {desde} es posterior a hasta {hasta}")
+    filas, ruta = cache.archivo(
+        cache.directorio() / "diea" / f"{tipo}.xlsx",
+        lambda destino: diea_tierra.descargar(tipo, destino),
+        lambda destino: diea_tierra.leer(destino, tipo),
+        TTL_DIEA,
+        url=_URL_TIERRA[tipo],
+    )
+    if codigo is not None and not any(f["depto"] == codigo for f in filas):
+        raise ValueError(
+            f"{diea_tierra.DEPARTAMENTOS[codigo]}: la fuente no publica {tipo} de ese departamento"
+            + (" (Montevideo no tiene arrendamientos)" if codigo == 10 else "")
+        )
+    anios = diea_tierra.por_anio(filas, codigo)
+    ultimo = anios[-1]["anio"]
+    ini = desde or max(anios[0]["anio"], ultimo - 9)
+    fin = hasta or ultimo
+    elegidos = [a for a in anios if ini <= a["anio"] <= fin]
+    if not elegidos:
+        raise ValueError(f"entre {ini} y {fin} la fuente no tiene años: va de {anios[0]['anio']} a {ultimo}")
+    if len(elegidos) > MAX_ANIOS_TIERRA:
+        raise ValueError(f"{len(elegidos)} años: hasta {MAX_ANIOS_TIERRA} por consulta")
+    por_filas = {a["anio"]: a for a in elegidos}
+    salida: list[AnioTierra] = []
+    for a in elegidos:
+        semestres = por_filas[a["anio"]]["semestres"]
+        salida.append(
+            {
+                "anio": a["anio"],
+                "contratos": a["contratos"],
+                "hectareas": a["hectareas"],
+                "monto_usd": a["monto_usd"],
+                "precio_usd_ha": a["precio_usd_ha"],
+                "con_semestre": any(s is not None for s in semestres),
+                "sin_semestre": None in semestres,
+            }
+        )
+    return {
+        "tipo": tipo,
+        "departamento": diea_tierra.DEPARTAMENTOS[codigo] if codigo else None,
+        "anios": salida,
+        "unidad_del_precio": "USD corrientes por hectárea y por año"
+        if tipo == "arrendamientos"
+        else "USD corrientes por hectárea",
+        "nota": (
+            "Solo operaciones de 10 o más hectáreas inscriptas en la DGR; el precio es el monto total sobre la "
+            "superficie total del año, no el promedio de los precios de cada contrato. `sin_semestre` marca los "
+            "contratos que la fuente no ubica en un semestre (se suman al año). Un año o un departamento que falta "
+            "no es un cero. Los montos son dólares corrientes, no constantes."
+        ),
+        "fuente": FUENTE_DIEA,
         "bajado": cache.sello(ruta),
     }

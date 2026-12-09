@@ -365,6 +365,21 @@ Sirve para comparar en términos reales pesos de fechas distintas.
 | `montos` | `object` | si |
 | `base` | `string` | si |
 
+## `precio_tierra` — Precio de la tierra: arrendamientos y compraventas por departamento (DIEA)
+
+Precio de la tierra de uso agropecuario por año, de todo el país o de un `departamento`, según DIEA-MGAP
+(operaciones de 10 o más hectáreas inscriptas en la DGR): contratos, hectáreas, monto en USD y precio por
+hectárea (al año en arrendamientos; en compraventas, el de la operación). `desde` y `hasta` son años (por
+defecto, los últimos diez). Montevideo no tiene arrendamientos. Dólares corrientes, no constantes; un año
+sin dato no es cero. El precio es el monto total sobre la superficie total, como lo publica el MGAP.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `tipo` | `string` | no |
+| `departamento` | `string` | no |
+| `desde` | `integer` | no |
+| `hasta` | `integer` | no |
+
 ## `proyectos_parlamento` — Proyectos entrados al Parlamento
 
 Proyectos entrados al Parlamento desde 1985 (legislaturas 42 a 50), por texto del título, legislatura o

@@ -99,6 +99,10 @@
       "description": "Ajuste de un alquiler entre dos meses (CRA, IPC, UR o URA)"
     },
     {
+      "name": "precio_tierra",
+      "description": "Precio de la tierra: arrendamientos y compraventas por departamento (DIEA)"
+    },
+    {
       "name": "valor_bps",
       "description": "Salario mínimo, BPC, BFC o UR vigentes en un mes (BPS)"
     },
