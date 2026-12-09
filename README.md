@@ -285,7 +285,10 @@ El encabezado `Host` también se valida: se aceptan `localhost`, `127.0.0.1`, `[
 responde **HTTP 421** sin gastar el límite de nadie (protección contra DNS rebinding, la misma lista
 que se le pasa al SDK para su control en `/mcp`).
 
-En modo remoto, `diagnostico` oculta la carpeta de la caché: mostraría el usuario del sistema.
+En modo remoto se publican **cinco herramientas** del observatorio —`nivel_rio`, `clima`, `calidad_agua`,
+`buscar_datasets_catalogo` y `recursos_catalogo`—, sin prompts ni recursos, y se atienden como mucho dos
+llamadas a la vez. `diagnostico` no está entre ellas; si se publicara, ocultaría la carpeta de la caché
+porque mostraría el usuario del sistema (`EN_REMOTO` en `servidor.py`).
 
 El diseño (caché compartida, límite de pedidos, `diagnostico`) está en
 [`docs/2026-11-18-plan-http.md`](docs/2026-11-18-plan-http.md).

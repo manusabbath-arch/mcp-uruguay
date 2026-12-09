@@ -524,7 +524,7 @@ def _estacion(estacion: str) -> dict:
     parecidas = [e["nombre"] for e in estaciones if any(p in _sin_tildes(e["nombre"]) for p in buscado.split())]
     raise ValueError(
         f"estación {estacion!r} no existe. Parecidas: {parecidas[:10] or 'ninguna'}. "
-        "Para ver las cercanas a un punto, usar estaciones_cercanas."
+        "Para buscar una estación por un punto cercano, usar estaciones_cercanas si este servidor la publica."
     )
 
 

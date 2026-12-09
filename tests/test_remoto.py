@@ -341,6 +341,31 @@ class TestVerificadorHost:
         assert respuesta.status_code == 200
 
 
+class TestSoloPost:
+    """El servidor no mantiene un flujo de eventos: GET y DELETE se contestan con 405."""
+
+    def _cliente(self, monkeypatch):
+        return TestClient(construir_app(servidor_piloto), base_url="http://127.0.0.1:8420")
+
+    @pytest.mark.parametrize("metodo", ["get", "delete", "put"])
+    def test_un_metodo_que_no_es_post_responde_405(self, monkeypatch, metodo):
+        with self._cliente(monkeypatch) as cliente:
+            respuesta = getattr(cliente, metodo)("/mcp", headers={"host": "127.0.0.1:8420"})
+        assert respuesta.status_code == 405
+        assert respuesta.headers["allow"] == "POST"
+        assert respuesta.json()["error"] == "metodo_no_permitido"
+
+    def test_la_ruta_de_salud_sigue_contestando_get(self, monkeypatch):
+        with self._cliente(monkeypatch) as cliente:
+            assert cliente.get("/health").status_code == 200
+
+    def test_un_post_sigue_llegando_al_servidor(self, monkeypatch):
+        cuerpo = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
+        with self._cliente(monkeypatch) as cliente:
+            respuesta = cliente.post("/mcp", json=cuerpo, headers={"host": "127.0.0.1:8420"})
+        assert respuesta.status_code == 200
+
+
 class TestEnvEnteros:
     """El arranque no muere con un traceback crudo: la variable malformada se nombra en el error."""
 
