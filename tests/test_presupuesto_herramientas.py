@@ -19,7 +19,9 @@ from mcp_uruguay.servidor import servidor
 # modelo sepa que `buscar` trae precios de referencia; el resto se ganó reescribiendo la descripción).
 # 2026-12-08: 21.636 (+552) con `agregacion` en `nivel_rio_ina` y su explicación en la descripción, que antes
 # viajaba como `nota` en cada respuesta.
-TOPE_CARACTERES = 21_636
+# 2026-12-09: 22.648 (+1.012) con `additionalProperties: false` en los 33 esquemas de entrada: la herramienta
+# rechaza un argumento que no declara y el cliente lo ve antes de llamar (informe de fallas, 08/12/2026).
+TOPE_CARACTERES = 22_648
 TOPE_HERRAMIENTAS = 33
 
 

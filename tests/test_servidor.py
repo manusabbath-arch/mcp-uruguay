@@ -74,6 +74,23 @@ async def test_un_error_vuelve_como_error_con_el_motivo():
     assert "AAAA-MM-DD" in r.content[0].text
 
 
+async def test_un_argumento_que_la_herramienta_no_declara_es_un_error():
+    """El SDK valida con `extra="ignore"`: una consulta escrita para otra versión recibía la
+    respuesta por defecto sin avisar (informe de fallas, 08/12/2026)."""
+    async with Client(servidor) as c:
+        r = await c.call_tool("semana", {"fecha": "2026-10-09", "agregacion": "anual"})
+    assert r.is_error
+    assert "agregacion" in r.content[0].text
+
+
+async def test_el_esquema_de_entrada_avisa_que_no_hay_argumentos_extra():
+    """El rechazo también se publica: el cliente lo ve antes de llamar."""
+    async with Client(servidor) as c:
+        herramientas = (await c.list_tools()).tools
+    sin_cierre = [t.name for t in herramientas if t.input_schema.get("additionalProperties") is not False]
+    assert not sin_cierre, sin_cierre
+
+
 def _rechazo(codigo: int) -> OSError:
     """Un error de red como los arma `uydatos.red`: un `OSError` con el `HTTPError` de causa."""
     import urllib.error

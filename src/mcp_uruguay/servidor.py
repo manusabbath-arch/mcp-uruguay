@@ -163,6 +163,27 @@ async def _latido(ctx: Context, nombre: str) -> None:
             return
 
 
+def _rechazar_desconocidos(servidor: MCPServer, nombre: str) -> None:
+    """Hace que un argumento que la herramienta no declara sea un error y no un silencio.
+
+    El SDK arma un modelo pydantic con la firma y lo valida con `extra="ignore"`: una consulta
+    escrita para otra versión (`agregacion`, `cantidad`) recibía la respuesta de los valores por
+    defecto, sin avisar (informe de fallas, 08/12/2026: la versión vieja ignoró `agregacion` y
+    devolvió 135.000 caracteres). Se pasa a `forbid` y se republica el esquema de entrada con
+    `additionalProperties: false`, para que el cliente lo sepa antes de llamar.
+
+    Es introspección del SDK (`_tool_manager`, `fn_metadata.arg_model`): si cambia, el test de
+    argumentos desconocidos falla con un motivo legible, no en silencio.
+    """
+    registro = servidor._tool_manager.get_tool(nombre)
+    if registro is None:  # el piloto registra un subconjunto
+        return
+    esquema = registro.fn_metadata.arg_model
+    esquema.model_config["extra"] = "forbid"
+    esquema.model_rebuild(force=True)
+    registro.parameters = esquema.model_json_schema(by_alias=True)
+
+
 def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
     """Registra la función y convierte en `ToolError` (con el motivo visible) los errores esperables.
 
@@ -246,7 +267,10 @@ def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
             en_piloto.__signature__ = envuelta.__signature__  # type: ignore[attr-defined]
             en_piloto.__annotations__ = envuelta.__annotations__
             servidor_piloto.tool(**opciones)(en_piloto)
-        return servidor.tool(**opciones)(envuelta)
+            _rechazar_desconocidos(servidor_piloto, funcion.__name__)
+        registrada = servidor.tool(**opciones)(envuelta)
+        _rechazar_desconocidos(servidor, funcion.__name__)
+        return registrada
 
     return decorar
 
