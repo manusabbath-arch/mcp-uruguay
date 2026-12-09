@@ -43,6 +43,15 @@ TRAMPAS: dict[str, str] = {
         "de atraso y el dato del día se carga por la tarde: mirar `dias_de_atraso`; un período que el rango "
         "corta viene con `completo: false`"
     ),
+    "rios_del_pais": (
+        "trae unos 6 días, sin historia; la altura no es comparable entre estaciones ni proveedores (el cero de la "
+        "escala cambia); las estaciones se llaman por su lugar y no por su río; `cessHQ` y `cessQ` no se explican "
+        "en la fuente; en reservas, `H.obs`, `V.cal` y `V.val` van sin unidad declarada y un -999 es sin dato"
+    ),
+    "avisos_inumet": (
+        "sin histórico; una lista vacía no es una garantía de buen tiempo; `vence` no trae hora (está en el "
+        "texto); no se deducen zonas, umbrales ni colores que el aviso no diga"
+    ),
     "calidad_agua": (
         "un `<5` es un límite de detección, no una medición, y no se promedia; el separador decimal cambia por "
         "localidad; una muestra puede tener varios laboratorios"

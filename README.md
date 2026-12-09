@@ -43,6 +43,8 @@ fuente. Este lee el archivo primario, declara sus trampas medidas y devuelve cad
 | `nivel_rio` | Altura del río en una estación de la cuenca del río Uruguay, por día, y cuánto subió o bajó | CTM Salto Grande |
 | `nivel_rio_comparado` | ¿El río está alto o bajo para la época? Contra los mismos días de cada año desde 2017 | CTM Salto Grande |
 | `nivel_rio_ina` | Altura o caudal del río Uruguay en las escalas de Prefectura (Concordia desde 1931, Salto Grande Arriba y Abajo), con los niveles de alerta, cuántos días de atraso trae el dato y marcas de calidad de las lecturas crudas (rango, plano) | INA (Argentina) |
+| `rios_del_pais` | Altura o caudal de más de cien estaciones de ríos de todo el país (Negro, Santa Lucía, Cuareim, Tacuarembó, Yí) y las reservas de agua de OSE; unos 6 días, sin historia | DINAGUA (Ministerio de Ambiente) |
+| `avisos_inumet` | Los avisos meteorológicos que INUMET publica ahora, con emisión, vencimiento y texto | INUMET |
 | `estaciones_cercanas` | Estaciones hidrometeorológicas de la cuenca del río Uruguay cerca de un punto | CTM Salto Grande |
 | `geocodificar_direccion` | Coordenadas de una dirección o esquina, con su calidad; descarta otra calle o el centro de la localidad | IDE.uy |
 | `ubicar_punto` | En qué departamento y localidad cae un punto, con la población 2023 de la localidad: la de la capa y la oficial del Censo | INE, IDE.uy |
@@ -139,13 +141,13 @@ declara una en lo que el servidor lee, y se informa así.
 
 ## Qué herramientas se publican
 
-Cada herramienta publicada viaja en el `tools/list` de cada sesión: las 33 pesan unos 80.000 caracteres. Los
+Cada herramienta publicada viaja en el `tools/list` de cada sesión: las 35 pesan unos 86.000 caracteres. Los
 clientes con búsqueda propia (Claude Code, OpenCode) difieren esas definiciones solos y no necesitan nada.
 Para los que no, o para un modelo chico, hay una superficie reducida. Se elige con variables de entorno:
 
 | Variable | Valores | Qué hace |
 |---|---|---|
-| `MCP_URUGUAY_SUPERFICIE` | `completa` (por defecto) | Las 33 herramientas, cada una con su esquema, sus anotaciones y su salida tipada. |
+| `MCP_URUGUAY_SUPERFICIE` | `completa` (por defecto) | Las 35 herramientas, cada una con su esquema, sus anotaciones y su salida tipada. |
 | | `nucleo` | Las 12 de uso más frecuente, más `buscar_herramientas` y `usar_herramienta` para el resto: 14 herramientas y unos 30.000 caracteres (−63 %). |
 | `MCP_URUGUAY_MODULOS` | lista separada por comas | Solo esos módulos, en cualquiera de las dos superficies: `moneda`, `combustibles`, `clima`, `rio`, `agua`, `territorio`, `estado`, `parlamento`, `utilidades`, `indicadores`, `catalogo`, `sistema`. |
 

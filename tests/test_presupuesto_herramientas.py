@@ -23,8 +23,9 @@ from mcp_uruguay.servidor import servidor
 # rechaza un argumento que no declara y el cliente lo ve antes de llamar (informe de fallas, 08/12/2026).
 # 2026-12-09: 22.847 (+199) con `fuentes` en `diagnostico`: por fuente, de cuándo es la copia y hasta qué fecha
 # llega el dato cuando el disco lo dice, más la versión del servidor.
-TOPE_CARACTERES = 22_847
-TOPE_HERRAMIENTAS = 33
+# 2026-12-09: 24.472 (+1.625) con `avisos_inumet` y `rios_del_pais`: dos herramientas nuevas, 35 en total.
+TOPE_CARACTERES = 24_472
+TOPE_HERRAMIENTAS = 35
 
 
 async def _definiciones():
@@ -53,7 +54,9 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 48.452, y la lista completa en 79.771.
 #: 2026-12-09: 80.212 (+441) al unir el contrato de procedencia: siete herramientas sin copias en disco
 #: (`semana`, `feriados`, `validar_documento`...) pasan a declarar `procedencia` en su salida.
-TOPE_LISTA_COMPLETA = 80_212
+#: 2026-12-09: 86.362 (+6.150) con `avisos_inumet` y `rios_del_pais`: son fuentes que antes no se leían
+#: (ríos Negro y Santa Lucía, embalses, avisos) y la salida de los ríos trae estaciones, días y reservas.
+TOPE_LISTA_COMPLETA = 86_362
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

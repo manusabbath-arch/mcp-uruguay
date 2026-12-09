@@ -20,6 +20,14 @@ from mcp_uruguay.herramientas.agua import (  # noqa: F401
     TrimestreAgua,
     calidad_agua,
 )
+from mcp_uruguay.herramientas.ambiente import (  # noqa: F401
+    FUENTE_AVISOS,
+    FUENTE_DINAGUA,
+    AvisosInumet,
+    RiosDelPais,
+    avisos_inumet,
+    rios_del_pais,
+)
 from mcp_uruguay.herramientas.combustibles import (  # noqa: F401
     FUENTE_ANCAP,
     FUENTE_ANCAP_VENTAS,

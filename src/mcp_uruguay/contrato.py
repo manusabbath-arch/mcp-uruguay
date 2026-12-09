@@ -37,6 +37,7 @@ from uydatos import (
     ancap_ventas,
     censo,
     compras,
+    dinagua,
     elecciones,
     ibge,
     ideuy,
@@ -44,6 +45,7 @@ from uydatos import (
     indec,
     inia,
     inumet,
+    inumet_avisos,
     limites,
     ose,
     parlamento,
@@ -134,6 +136,8 @@ FUENTES: dict[str, Fuente] = {
         ),
     ),
     "ina": Fuente("INA (Argentina), sistema de alerta, escalas de Prefectura Naval"),
+    "dinagua": Fuente("DINAGUA (Ministerio de Ambiente), Observatorio Hidrológico, API del visor"),
+    "inumet_avisos": Fuente("INUMET, avisos meteorológicos vigentes, sitio web"),
     "ose": Fuente(
         "OSE, calidad de agua, datos abiertos de OSE", licencia="dag-uy", motivo_publicado=_MOTIVO_PUBLICADO_CKAN
     ),
@@ -445,6 +449,19 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
             periodo=_rango(_de(r.get("puntos"), "periodo")),
             url=_dato_ina(r, a),
             publicado=_iso(r.get("ultima_carga")),
+        )
+    ],
+    "avisos_inumet": _simple(
+        "inumet_avisos",
+        lambda r, a: _rango(_de(r.get("avisos"), "emitido")),
+        lambda r, a: inumet_avisos.URL,
+        "no hay avisos publicados: la lista vacía no trae período",
+    ),
+    "rios_del_pais": lambda r, a: [
+        Cita(
+            "dinagua",
+            periodo=_rango([(r.get("ventana") or {}).get("desde"), (r.get("ventana") or {}).get("hasta")]),
+            url=dinagua.URL_RESERVAS if r.get("variable") == "reservas" else dinagua.URL_DATOS,
         )
     ],
     "calidad_agua": _simple(

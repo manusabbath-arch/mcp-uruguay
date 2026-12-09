@@ -100,6 +100,16 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"puntos": [{"periodo": "2026-11-01"}, {"periodo": "2026-11-30"}], "serie_id": 29, "bajado": BAJADO},
         ["ina/serie_29_2026-11-01_2026-11-30.csv"],
     ),
+    "avisos_inumet": (
+        {},
+        {"avisos": [{"emitido": "2026-12-09"}], "bajado": BAJADO},
+        ["inumet_avisos/avisos.json"],
+    ),
+    "rios_del_pais": (
+        {"buscar": "paso de los toros"},
+        {"variable": "nivel", "ventana": {"desde": "2026-12-04", "hasta": "2026-12-09"}, "bajado": BAJADO},
+        ["dinagua/datos.json"],
+    ),
     "calidad_agua": (
         {"localidad": "Salto"},
         {"trimestres": [{"trimestre": "2023-T1"}, {"trimestre": "2023-T4"}], "bajado": BAJADO},
@@ -208,7 +218,7 @@ async def test_las_muestras_cubren_las_herramientas_registradas():
     async with Client(servidor) as c:
         registradas = {t.name for t in (await c.list_tools()).tools}
     assert registradas == set(MUESTRAS) == set(contrato.ESPECIFICACIONES)
-    assert len(registradas) == 33
+    assert len(registradas) == 35
 
 
 @pytest.mark.parametrize("nombre", sorted(MUESTRAS))

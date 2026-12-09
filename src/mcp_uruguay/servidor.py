@@ -30,6 +30,7 @@ herramienta y qué fuentes hoy no responden.
 
 Elegir bien la herramienta:
 - Río hoy: `nivel_rio`. Contra otros años: `nivel_rio_comparado`. Historia larga o alertas: `nivel_rio_ina`.
+  Otros ríos, embalses: `rios_del_pais`. Avisos meteorológicos: `avisos_inumet`.
 - Clima de Salto con historia: `clima`. Otras ciudades o viento, humedad y presión: `observaciones_inumet`.
 - Dólar de un día: `cotizacion`. Montos de otra fecha a pesos de hoy: `pesos_constantes`, no el dólar.
 - Precio al público: `combustible_ancap`. Contra importar: `paridad_combustibles` (sin impuestos).
@@ -510,6 +511,33 @@ def nivel_rio_ina(
     caudal de Concordia viene con meses de atraso. Las alturas no son comparables con las de la estación
     Salto de la CTM (nivel_rio, nivel_rio_comparado)."""
     return h.nivel_rio_ina(escala, variable, desde, hasta, agregacion=agregacion)
+
+
+@herramienta("Avisos meteorológicos vigentes de INUMET", EN_RED)
+def avisos_inumet() -> h.AvisosInumet:
+    """Los avisos meteorológicos que INUMET publica ahora (tormentas, viento, calor, frío), con fecha de
+    emisión, vencimiento, si siguen vigentes y el texto. Sin histórico. Una lista vacía es lo que publica el
+    sitio, no una garantía de buen tiempo; no reemplaza el aviso oficial."""
+    return h.avisos_inumet()
+
+
+@herramienta("Nivel, caudal y embalses de los ríos de todo el país (DINAGUA)", EN_RED)
+def rios_del_pais(
+    variable: Literal["nivel", "caudal", "reservas"] = "nivel",
+    buscar: str = "",
+    lat: Optional[float] = None,
+    lon: Optional[float] = None,
+    proveedor: str = "",
+    cantidad: int = 10,
+) -> h.RiosDelPais:
+    """Altura (m) o caudal (m³/s) de más de cien estaciones de ríos de todo el país (Negro, Santa Lucía,
+    Cuareim, Tacuarembó, Yí, Uruguay...) y las reservas de agua de OSE, del Observatorio Hidrológico de
+    DINAGUA. Pasar `buscar` (parte del lugar, por ejemplo «paso de los toros»; las estaciones no se llaman
+    como su río), `lat` y `lon` (las más cercanas) o `proveedor`. Trae unos 6 días: la última lectura con
+    su atraso, la variación en 24 horas y el resumen por día; no hay historia. La altura no es comparable
+    entre estaciones. Con `variable` reservas solo se filtra por `buscar`. Para el río Uruguay en Salto,
+    nivel_rio; para historia larga, nivel_rio_ina."""
+    return h.rios_del_pais(variable, buscar, lat, lon, proveedor, cantidad)
 
 
 @herramienta("Calidad del agua potable de OSE por localidad", EN_RED)

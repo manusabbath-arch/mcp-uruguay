@@ -18,6 +18,14 @@ y las filas que contienen `nombre`. Avisa de nombres repetidos, que pueden ser h
 | `minimo_citaciones` | `integer` | no |
 | `cantidad` | `integer` | no |
 
+## `avisos_inumet` — Avisos meteorológicos vigentes de INUMET
+
+Los avisos meteorológicos que INUMET publica ahora (tormentas, viento, calor, frío), con fecha de
+emisión, vencimiento, si siguen vigentes y el texto. Sin histórico. Una lista vacía es lo que publica el
+sitio, no una garantía de buen tiempo; no reemplaza el aviso oficial.
+
+_Sin parametros._
+
 ## `buscar_datasets_catalogo` — Buscar datasets del catalogo de Uruguay
 
 Encuentra fuentes por tema en el catalogo nacional CKAN. Devuelve fichas y licencias, no cifras.
@@ -375,6 +383,25 @@ escrutan en mesas especiales sin localidad. Los porcentajes son sobre los votos 
 |---|---|---|
 | `eleccion` | `string` | si |
 | `departamento` | `string` | no |
+
+## `rios_del_pais` — Nivel, caudal y embalses de los ríos de todo el país (DINAGUA)
+
+Altura (m) o caudal (m³/s) de más de cien estaciones de ríos de todo el país (Negro, Santa Lucía,
+Cuareim, Tacuarembó, Yí, Uruguay...) y las reservas de agua de OSE, del Observatorio Hidrológico de
+DINAGUA. Pasar `buscar` (parte del lugar, por ejemplo «paso de los toros»; las estaciones no se llaman
+como su río), `lat` y `lon` (las más cercanas) o `proveedor`. Trae unos 6 días: la última lectura con
+su atraso, la variación en 24 horas y el resumen por día; no hay historia. La altura no es comparable
+entre estaciones. Con `variable` reservas solo se filtra por `buscar`. Para el río Uruguay en Salto,
+nivel_rio; para historia larga, nivel_rio_ina.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `variable` | `string` | no |
+| `buscar` | `string` | no |
+| `lat` | `number | null` | no |
+| `lon` | `number | null` | no |
+| `proveedor` | `string` | no |
+| `cantidad` | `integer` | no |
 
 ## `semana` — Semana ISO de una fecha
 

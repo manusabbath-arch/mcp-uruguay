@@ -1,6 +1,6 @@
 """Qué herramientas ve el cliente: la superficie del servidor, y cómo se encuentra una que no se ve.
 
-Cada herramienta que el servidor publica va en el `tools/list` de cada sesión: 33 pesan unos 80.000
+Cada herramienta que el servidor publica va en el `tools/list` de cada sesión: 35 pesan unos 86.000
 caracteres. Los clientes con búsqueda propia (Claude Code, OpenCode) difieren esas definiciones solos; los
 simples y los modelos chicos no. Por eso hay tres superficies, elegidas con `MCP_URUGUAY_SUPERFICIE`:
 
@@ -66,6 +66,15 @@ CATALOGO: dict[str, tuple[str, str]] = {
     "nivel_rio_ina": (
         "rio",
         "caudal concordia rio uruguay historia decadas alerta evacuacion prefectura ina altura salto grande represa",
+    ),
+    "rios_del_pais": (
+        "rio",
+        "rio nivel caudal embalse reserva represa santa lucia negro cuareim tacuarembo yi paso severino canelon "
+        "dinagua observatorio hidrologico estacion cuenca",
+    ),
+    "avisos_inumet": (
+        "clima",
+        "aviso alerta tormenta temporal viento granizo ola de calor frio inumet vigente advertencia pronostico",
     ),
     "calidad_agua": ("agua", "agua potable ose calidad localidad coliformes turbidez ph analisis laboratorio"),
     "ubicar_punto": ("territorio", "ubicar punto coordenadas latitud longitud departamento localidad donde cae"),
@@ -163,7 +172,7 @@ def buscar(
 
     BM25 simplificado sobre un texto por herramienta (`fichas`: nombre -> texto con su nombre, título,
     palabras clave y descripción). Sin dependencias ni modelo: una consulta en castellano con o sin tildes y
-    una lista de 33 herramientas no piden más. Empata por nombre, para que el orden no cambie entre corridas.
+    una lista de 35 herramientas no piden más. Empata por nombre, para que el orden no cambie entre corridas.
     """
     nombres = [n for n in fichas if permitidas is None or n in permitidas]
     pedidas = list(dict.fromkeys(_palabras(consulta)))

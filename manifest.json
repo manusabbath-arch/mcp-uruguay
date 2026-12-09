@@ -87,6 +87,14 @@
       "description": "Nivel y caudal del río Uruguay en las escalas de Prefectura (INA)"
     },
     {
+      "name": "avisos_inumet",
+      "description": "Avisos meteorológicos vigentes de INUMET"
+    },
+    {
+      "name": "rios_del_pais",
+      "description": "Nivel, caudal y embalses de los ríos de todo el país (DINAGUA)"
+    },
+    {
       "name": "calidad_agua",
       "description": "Calidad del agua potable de OSE por localidad"
     },
