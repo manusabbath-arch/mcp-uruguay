@@ -16,11 +16,6 @@
 - **Evaluación anclada a su fuente**: cada caso guarda el documento tal como se bajó en
   `evals/fuentes/` con su sha256, y la cita pasa a ser un texto literal que se comprueba contra el
   archivo (`python evals/anclajes.py`, sin red).
-- **La guarda de privacidad ahora cuida los datos personales**: ningún archivo versionado trae un
-  correo o un documento con verificador válido que no esté en el allowlist de sintéticos. Los
-  documentos de terceros guardados byte a byte entran en un registro (`TERCEROS`) con conteo exacto
-  por archivo y clase.
-
 - **El piloto HTTP conserva la clase del error (hallazgo 2 de la auditoría de `--remoto`).** Por HTTP
   todo `ToolError` salía con el mismo mensaje genérico: un argumento inválido y una fuente caída se
   veían igual, y se perdía el consejo de reintentar o no. Ahora la causa decide la clase: un
@@ -39,7 +34,6 @@
   pasan a ser anuales (antes mensuales). Sobre 90.000 caracteres se rechaza diciendo qué agregación pedir.
 - **`nota` trae solo las advertencias de la consulta** (puede venir vacía); la explicación general pasó a
   la descripción de la herramienta.
-
 - **La evaluación no se cuelga ni se corta cuando la API falla.** Cada llamada tiene un plazo de 5
   minutos (el del SDK eran 10, y sin límite la corrida quedaba colgada hasta que el proceso moría);
   los reintentos del SDK, que repiten también el 429 y el 409, quedan desactivados y los hace el
@@ -52,7 +46,10 @@
   El hallazgo dice archivo, línea y clase, nunca el valor: la salida de un CI público no puede ser el
   lugar donde se publica el dato que se acaba de encontrar. El allowlist es corto y solo trae los
   ejemplos sintéticos que el repo ya publica a propósito, cada uno con su origen; lo que no se pudo
-  confirmar como sintético queda contado como pendiente para que una persona lo revise.
+  confirmar como sintético queda contado como pendiente para que una persona lo revise. Los documentos
+  de terceros que la evaluación guarda byte a byte en `evals/fuentes/` (contactos que las propias fuentes
+  publican, números que cierran el verificador por azar) entran en un registro aparte, `TERCEROS`, con
+  conteo exacto por archivo y clase: una página nueva o una cuenta que sube falla.
 - **`--remoto` endurecido con lo que faltaba de la serie 0.15.0 (M8)**: el limitador por IP ya no crece
   sin tope (a lo sumo 10.000 cubetas; al llegar al tope se podan primero las vencidas y después las
   menos usadas), el encabezado `Host` se valida contra `localhost`, `MCP_URUGUAY_HTTP_HOST` y
