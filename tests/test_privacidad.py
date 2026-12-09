@@ -52,7 +52,7 @@ from __future__ import annotations
 import re
 import subprocess
 from collections import Counter
-from pathlib import Path
+from pathlib import Path, PurePath, PureWindowsPath
 
 import pytest
 from uydatos import rut
@@ -160,6 +160,11 @@ def archivos_versionados() -> list[Path]:
     return [RAIZ / nombre for nombre in crudo.decode().split("\0") if nombre]
 
 
+def _relativo(ruta: PurePath, raiz: PurePath) -> str:
+    """La ruta de un archivo respecto de la raíz, siempre con `/`: es la clave de los registros."""
+    return ruta.relative_to(raiz).as_posix()
+
+
 def _digitos(texto: str) -> str:
     return re.sub(r"\D", "", texto)
 
@@ -253,7 +258,7 @@ def test_ningun_dato_personal_versionado() -> None:
             texto = ruta.read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
             continue  # binario, o algo que no es texto: acá no hay nada que citar
-        relativo = str(ruta.relative_to(RAIZ))
+        relativo = _relativo(ruta, RAIZ)
         for numero, linea in enumerate(texto.splitlines(), 1):
             for correo in correos_de(linea):
                 if correo in PERMITIDOS:
@@ -275,3 +280,11 @@ def test_ningun_dato_personal_versionado() -> None:
         hallazgos
     )
     assert dict(pendientes) == CONOCIDOS, "PENDIENTES o TERCEROS no coinciden con lo versionado: actualizalos"
+
+
+def test_la_ruta_de_un_hallazgo_usa_barras_aunque_el_sistema_use_contrabarras() -> None:
+    """Los registros `PENDIENTES` y `TERCEROS` se escriben con `/`: en Windows la ruta relativa trae `\\`
+    y, si no se normaliza, ninguna cuenta coincide y toda página registrada aparece como hallazgo nuevo."""
+    raiz = PureWindowsPath("C:/repo")
+    assert _relativo(raiz / "evals" / "fuentes" / "pagina.html", raiz) == "evals/fuentes/pagina.html"
+    assert _relativo(raiz / "tests" / "test_sinred.py", raiz) == "tests/test_sinred.py"
