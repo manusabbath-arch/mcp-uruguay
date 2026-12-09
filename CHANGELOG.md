@@ -1,6 +1,30 @@
 # Cambios
 
-## Sin publicar
+## 0.22.0 - 2026-12-09
+
+- **Seis herramientas nuevas, 39 en total, sobre lectores nuevos de `uydatos` 0.22.0:** `ajuste_alquiler`,
+  `vencimientos_dgi`, `valor_bps`, `precio_tierra`, `rios_del_pais` y `avisos_inumet`. Cada una rechaza en lugar de arreglar,
+  cita su fuente y declara en su descripción lo que la fuente no dice.
+  - `ajuste_alquiler`: cuánto queda un alquiler entre dos meses por CRA (el coeficiente de IMPO; exige doce meses), IPC
+    (INE), UR o URA. Devuelve el factor, el monto ajustado, los valores con su decreto y la fórmula; no elige el índice ni los
+    meses del contrato. Rechaza un mes sin publicar, un error de tipeo de la fuente (nombra el mes) y un cruce de los nuevos
+    pesos de antes de 1993.
+  - `vencimientos_dgi`: la fecha de un mes para CEDE, NO CEDE o entes autónomos, con los días que faltan y la resolución si
+    está prorrogada, o un ordinal entero del calendario (IVA mínimo, IRPF, IMESI...). El mes es el del vencimiento, no el del
+    período.
+  - `valor_bps`: el salario mínimo, la BPC, la BFC o la UR vigentes en un mes según el BPS, con cada cambio desde otro mes.
+  - `precio_tierra`: arrendamientos o compraventas de campos de 10 o más hectáreas por año, del país o de un departamento
+    (contratos, hectáreas, monto y precio por hectárea). Montevideo no tiene arrendamientos.
+  - `rios_del_pais`: nivel o caudal de más de cien estaciones de los ríos del país y las reservas de OSE (unos 6 días, sin
+    historia; la altura no es comparable entre estaciones).
+  - `avisos_inumet`: los avisos meteorológicos vigentes de INUMET, sin deducir zonas ni umbrales.
+  `tools/list` completo pasa de 80.212 a 96.164 caracteres; los clientes que difieren herramientas no lo notan, y con
+  `MCP_URUGUAY_SUPERFICIE=nucleo` las nuevas se encuentran con `buscar_herramientas` sin crecer la lista. El tope de
+  definiciones (`tests/test_presupuesto_herramientas.py`) se subió a propósito en cada commit.
+  **Compatibilidad:** solo se agregan herramientas; ninguna existente cambia.
+- **Requiere `uydatos` 0.22.0** (`>=0.22.0,<0.23`): trae los lectores de las herramientas nuevas.
+- **Módulos nuevos en `herramientas/`:** `ambiente`, `alquileres` e `impuestos`, y los módulos de superficie `impuestos`
+  (`MCP_URUGUAY_MODULOS`).
 
 - **Superficie configurable: `MCP_URUGUAY_SUPERFICIE` y `MCP_URUGUAY_MODULOS`.** Las 33 herramientas pesan
   80.212 caracteres en cada `tools/list`; los clientes con búsqueda propia las difieren solos, los simples
