@@ -25,8 +25,9 @@ from mcp_uruguay.servidor import servidor
 # llega el dato cuando el disco lo dice, más la versión del servidor.
 # 2026-12-09: 24.472 (+1.625) con `avisos_inumet` y `rios_del_pais`: dos herramientas nuevas, 35 en total.
 # 2026-12-09: 25.379 (+907) con `ajuste_alquiler`: 36 herramientas.
-TOPE_CARACTERES = 25_379
-TOPE_HERRAMIENTAS = 36
+# 2026-12-09: 26.309 (+930) con `vencimientos_dgi`: 37 herramientas.
+TOPE_CARACTERES = 26_309
+TOPE_HERRAMIENTAS = 37
 
 
 async def _definiciones():
@@ -59,7 +60,8 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: (ríos Negro y Santa Lucía, embalses, avisos) y la salida de los ríos trae estaciones, días y reservas.
 #: 2026-12-09: 88.648 (+2.286) con `ajuste_alquiler`: una herramienta para el CRA, el IPC, la UR y la URA, en vez de
 #: cuatro; su salida trae los dos valores usados con su decreto.
-TOPE_LISTA_COMPLETA = 88_648
+#: 2026-12-09: 92.016 (+3.368) con `vencimientos_dgi`: la salida lleva un ordinal entero (tablas, filas y celdas).
+TOPE_LISTA_COMPLETA = 92_016
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

@@ -84,6 +84,11 @@ from mcp_uruguay.herramientas.estado import (  # noqa: F401
     proyectos_parlamento,
     resultados_electorales,
 )
+from mcp_uruguay.herramientas.impuestos import (  # noqa: F401
+    FUENTE_DGI,
+    VencimientosDgi,
+    vencimientos_dgi,
+)
 from mcp_uruguay.herramientas.monedas import (  # noqa: F401
     FUENTE_BCU,
     FUENTE_IBGE,

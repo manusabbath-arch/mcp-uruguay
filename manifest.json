@@ -99,6 +99,10 @@
       "description": "Ajuste de un alquiler entre dos meses (CRA, IPC, UR o URA)"
     },
     {
+      "name": "vencimientos_dgi",
+      "description": "Vencimientos de la DGI: fecha de un mes para CEDE, NO CEDE o entes"
+    },
+    {
       "name": "calidad_agua",
       "description": "Calidad del agua potable de OSE por localidad"
     },

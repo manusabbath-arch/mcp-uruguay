@@ -37,6 +37,7 @@ from uydatos import (
     ancap_ventas,
     censo,
     compras,
+    dgi_vencimientos,
     dinagua,
     elecciones,
     ibge,
@@ -138,6 +139,7 @@ FUENTES: dict[str, Fuente] = {
         ),
     ),
     "ina": Fuente("INA (Argentina), sistema de alerta, escalas de Prefectura Naval"),
+    "dgi_vencimientos": Fuente("DGI, calendario general de vencimientos, página oficial"),
     "impo_valores": Fuente("IMPO, valores de la UR, la URA y el CRA fijados por decreto"),
     "ine_ipc": Fuente("INE, IPC del total del país, planilla del sitio del INE"),
     "dinagua": Fuente("DINAGUA (Ministerio de Ambiente), Observatorio Hidrológico, API del visor"),
@@ -453,6 +455,13 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
             periodo=_rango(_de(r.get("puntos"), "periodo")),
             url=_dato_ina(r, a),
             publicado=_iso(r.get("ultima_carga")),
+        )
+    ],
+    "vencimientos_dgi": lambda r, a: [
+        Cita(
+            "dgi_vencimientos",
+            periodo=(r.get("vencimiento") or {}).get("mes") or (str(r["anio"]) if r.get("anio") else None),
+            url=dgi_vencimientos.URL,
         )
     ],
     "ajuste_alquiler": lambda r, a: [

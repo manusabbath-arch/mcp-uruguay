@@ -43,6 +43,7 @@ fuente. Este lee el archivo primario, declara sus trampas medidas y devuelve cad
 | `nivel_rio` | Altura del río en una estación de la cuenca del río Uruguay, por día, y cuánto subió o bajó | CTM Salto Grande |
 | `nivel_rio_comparado` | ¿El río está alto o bajo para la época? Contra los mismos días de cada año desde 2017 | CTM Salto Grande |
 | `nivel_rio_ina` | Altura o caudal del río Uruguay en las escalas de Prefectura (Concordia desde 1931, Salto Grande Arriba y Abajo), con los niveles de alerta, cuántos días de atraso trae el dato y marcas de calidad de las lecturas crudas (rango, plano) | INA (Argentina) |
+| `vencimientos_dgi` | Cuándo vence una obligación según el calendario general de la DGI: la fecha de un mes para CEDE, NO CEDE o entes, con los días que faltan y la resolución si está prorrogada, o un ordinal entero (IVA mínimo, IRPF, IMESI...) | DGI |
 | `ajuste_alquiler` | Cuánto queda un alquiler al ajustarlo entre dos meses por CRA, IPC, UR o URA, con los valores usados y su decreto; no elige el índice del contrato | IMPO, INE |
 | `rios_del_pais` | Altura o caudal de más de cien estaciones de ríos de todo el país (Negro, Santa Lucía, Cuareim, Tacuarembó, Yí) y las reservas de agua de OSE; unos 6 días, sin historia | DINAGUA (Ministerio de Ambiente) |
 | `avisos_inumet` | Los avisos meteorológicos que INUMET publica ahora, con emisión, vencimiento y texto | INUMET |
@@ -142,15 +143,15 @@ declara una en lo que el servidor lee, y se informa así.
 
 ## Qué herramientas se publican
 
-Cada herramienta publicada viaja en el `tools/list` de cada sesión: las 36 pesan unos 88.000 caracteres. Los
+Cada herramienta publicada viaja en el `tools/list` de cada sesión: las 37 pesan unos 92.000 caracteres. Los
 clientes con búsqueda propia (Claude Code, OpenCode) difieren esas definiciones solos y no necesitan nada.
 Para los que no, o para un modelo chico, hay una superficie reducida. Se elige con variables de entorno:
 
 | Variable | Valores | Qué hace |
 |---|---|---|
-| `MCP_URUGUAY_SUPERFICIE` | `completa` (por defecto) | Las 36 herramientas, cada una con su esquema, sus anotaciones y su salida tipada. |
+| `MCP_URUGUAY_SUPERFICIE` | `completa` (por defecto) | Las 37 herramientas, cada una con su esquema, sus anotaciones y su salida tipada. |
 | | `nucleo` | Las 12 de uso más frecuente, más `buscar_herramientas` y `usar_herramienta` para el resto: 14 herramientas y unos 30.000 caracteres (−63 %). |
-| `MCP_URUGUAY_MODULOS` | lista separada por comas | Solo esos módulos, en cualquiera de las dos superficies: `moneda`, `combustibles`, `clima`, `rio`, `agua`, `territorio`, `estado`, `parlamento`, `utilidades`, `indicadores`, `catalogo`, `sistema`. |
+| `MCP_URUGUAY_MODULOS` | lista separada por comas | Solo esos módulos, en cualquiera de las dos superficies: `moneda`, `combustibles`, `clima`, `rio`, `agua`, `impuestos`, `territorio`, `estado`, `parlamento`, `utilidades`, `indicadores`, `catalogo`, `sistema`. |
 
 Por ejemplo, para un panel del litoral: `MCP_URUGUAY_SUPERFICIE=nucleo MCP_URUGUAY_MODULOS=rio,clima`.
 
@@ -373,7 +374,7 @@ uv run --with pytest --with-editable . pytest -m red     # contra las fuentes re
 
 Cómo está organizado: `servidor.py` registra las herramientas y cada dominio vive en su módulo de
 `src/mcp_uruguay/herramientas/` (`monedas`, `combustibles`, `rio_y_clima`, `territorio`, `estado`, `agua`,
-`sinred`, y `comun` con lo que comparten). El paquete reexporta todo, así que `herramientas.cotizacion`
+`ambiente`, `alquileres`, `impuestos`, `sinred`, y `comun` con lo que comparten). El paquete reexporta todo, así que `herramientas.cotizacion`
 sigue siendo la misma función; **un test que parchee una constante interna tiene que hacerlo en el módulo
 donde vive**, no en `herramientas`.
 

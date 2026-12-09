@@ -31,6 +31,7 @@ herramienta y qué fuentes hoy no responden.
 Elegir bien la herramienta:
 - Río hoy: `nivel_rio`. Contra otros años: `nivel_rio_comparado`. Historia larga o alertas: `nivel_rio_ina`.
   Otros ríos, embalses: `rios_del_pais`. Avisos meteorológicos: `avisos_inumet`.
+- Cuándo vence un impuesto: `vencimientos_dgi`.
 - Ajustar un alquiler: `ajuste_alquiler` (CRA, IPC, UR o URA); no usa el dólar ni `pesos_constantes`.
 - Clima de Salto con historia: `clima`. Otras ciudades o viento, humedad y presión: `observaciones_inumet`.
 - Dólar de un día: `cotizacion`. Montos de otra fecha a pesos de hoy: `pesos_constantes`, no el dólar.
@@ -551,6 +552,19 @@ def ajuste_alquiler(
     los valores usados con su decreto y la fórmula. No elige el índice ni los meses del contrato: aplica los
     que se piden. Un mes sin publicar o con un typo de la fuente se rechaza diciendo cuál; no se estima."""
     return h.ajuste_alquiler(monto, desde, hasta, indice)
+
+
+@herramienta("Vencimientos de la DGI: fecha de un mes para CEDE, NO CEDE o entes", EN_RED)
+def vencimientos_dgi(
+    mes: str = "", grupo: Literal["entes", "cede", "no_cede"] = "no_cede", ordinal: int = 0
+) -> h.VencimientosDgi:
+    """Cuándo vence una obligación según el calendario general de la DGI. Con `mes` (AAAA-MM, por defecto el
+    actual) y `grupo` (cede, no_cede o entes autónomos) devuelve la fecha del vencimiento de ese mes, los días
+    que faltan y la resolución si está prorrogada. Con `ordinal` (1 a 28) devuelve ese ordinal entero: IVA
+    mínimo, IRPF, IMESI, enseñanza primaria, etc., con sus tablas y notas. El mes es el del vencimiento, no
+    el del período, y la página no dice a qué períodos corresponde cada columna: eso lo fija la norma del
+    impuesto. Rangos y cuotas salen como texto. No reemplaza la consulta a la DGI."""
+    return h.vencimientos_dgi(mes, grupo, ordinal)
 
 
 @herramienta("Calidad del agua potable de OSE por localidad", EN_RED)

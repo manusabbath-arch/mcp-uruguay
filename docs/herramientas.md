@@ -464,6 +464,21 @@ la variación real y cuánto valdría el monto inicial en moneda del mes final.
 | `mes_final` | `string` | si |
 | `indice` | `string` | no |
 
+## `vencimientos_dgi` — Vencimientos de la DGI: fecha de un mes para CEDE, NO CEDE o entes
+
+Cuándo vence una obligación según el calendario general de la DGI. Con `mes` (AAAA-MM, por defecto el
+actual) y `grupo` (cede, no_cede o entes autónomos) devuelve la fecha del vencimiento de ese mes, los días
+que faltan y la resolución si está prorrogada. Con `ordinal` (1 a 28) devuelve ese ordinal entero: IVA
+mínimo, IRPF, IMESI, enseñanza primaria, etc., con sus tablas y notas. El mes es el del vencimiento, no
+el del período, y la página no dice a qué períodos corresponde cada columna: eso lo fija la norma del
+impuesto. Rangos y cuotas salen como texto. No reemplaza la consulta a la DGI.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `mes` | `string` | no |
+| `grupo` | `string` | no |
+| `ordinal` | `integer` | no |
+
 ## `ventas_combustible` — Ventas de combustibles de ANCAP
 
 Cantidad vendida por ANCAP de cada combustible, por mes (volúmenes, no precios; para precios usar
