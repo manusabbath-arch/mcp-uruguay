@@ -33,6 +33,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
+import anyio
+
 AQUI = Path(__file__).resolve().parent
 PREGUNTAS = AQUI / "preguntas.json"
 MODELO = "claude-opus-5-5"
@@ -40,6 +42,16 @@ MAX_TURNOS = 15
 #: sin = solo el modelo; con = las herramientas; guiado = además las instrucciones y los recursos.
 MODOS = ("con", "sin", "guiado", "sin_catalogo")
 LECTOR = "leer_recurso"  # no es una herramienta del servidor: la agrega el modo guiado
+
+#: Plazo de una llamada a la API, en segundos. El SDK por defecto espera 600: en una evaluación eso
+#: no es una respuesta lenta, es una corrida colgada que nadie mira hasta que pasa la hora. Con
+#: 16000 tokens de salida y el esfuerzo por defecto, un turno legítimo tarda bastante menos.
+TIMEOUT_LLAMADA = 300.0
+#: Cuántas veces se reintenta una llamada que falló por una causa transitoria (5xx o conexión caída).
+#: Un 4xx no se reintenta nunca y un plazo agotado tampoco: ver `_es_reintentable`.
+REINTENTOS = 2
+#: Espera antes del primer reintento, en segundos; cada uno siguiente espera el doble.
+ESPERA_REINTENTO = 2.0
 
 SISTEMA = """\
 Respondés preguntas sobre datos públicos de Uruguay y la región. Usá las herramientas cuando las \
@@ -160,6 +172,94 @@ async def lector_de_recursos(sesion) -> dict:
     }
 
 
+class ErrorLlamada(Exception):
+    """Una llamada a la API que falló y no se va a repetir.
+
+    `motivo` es el nombre corto del fallo (`error_429`, `error_500`, `error_timeout`...): es lo que
+    queda en la fila, no el texto de la excepción, que puede traer el pedido entero adentro.
+    """
+
+    def __init__(self, motivo: str, detalle: str = ""):
+        super().__init__(detalle or motivo)
+        self.motivo = motivo
+        self.detalle = detalle
+
+
+def _codigo_de(excepcion: BaseException) -> Optional[int]:
+    """El código HTTP del error, si lo trae. Los errores del SDK lo ponen en `status_code`."""
+    codigo = getattr(excepcion, "status_code", None)
+    if isinstance(codigo, int):
+        return codigo
+    respuesta = getattr(excepcion, "response", None)
+    for donde in (respuesta, getattr(respuesta, "http_response", None)):
+        codigo = getattr(donde, "status_code", None)
+        if isinstance(codigo, int):
+            return codigo
+    return None
+
+
+def _es_timeout(excepcion: BaseException) -> bool:
+    """Si el error fue un plazo agotado. El de `anyio` es el `TimeoutError` de la biblioteca."""
+    if isinstance(excepcion, TimeoutError):
+        return True
+    return "Timeout" in type(excepcion).__name__
+
+
+def _es_reintentable(excepcion: BaseException) -> bool:
+    """Si vale la pena volver a llamar.
+
+    Un 4xx no: la petición está mal (400), no hay permiso (401/403) o la cuota se agotó (429).
+    Insistir consume cuota de verdad, no cambia el resultado y, en una evaluación de 33
+    preguntas, delays toda la corrida. Un 5xx o una conexión que se cae sí son transitorios.
+
+    Un plazo agotado tampoco: la petición pudo procesarse y cobrarse igual, así que repetirla
+    puede pagar dos veces la misma respuesta.
+    """
+    codigo = _codigo_de(excepcion)
+    if codigo is not None:
+        return codigo >= 500
+    return not _es_timeout(excepcion)
+
+
+def _motivo_de(excepcion: BaseException) -> str:
+    """El nombre corto del fallo, para la fila: `error_429`, `error_500`, `error_timeout`..."""
+    codigo = _codigo_de(excepcion)
+    if codigo is not None:
+        return f"error_{codigo}"
+    if _es_timeout(excepcion):
+        return "error_timeout"
+    nombre = type(excepcion).__name__
+    if "Connect" in nombre or "Connection" in nombre:
+        return "error_conexion"
+    return "error_desconocido"
+
+
+async def _llamar(cliente, **parametros):
+    """Una llamada a la API: con plazo, y reintentando solo lo que vale la pena reintentar.
+
+    El plazo va dos veces: el del cliente, que corta la petición HTTP, y el de `anyio`, que también
+    corta lo que se cuelgue antes de que llegue a la red. Sin los dos, una API que no contesta
+    deja la corrida colgada hasta que el proceso muere.
+
+    Los reintentos son los nuestros y no los del SDK: el SDK reintenta dos veces y entre lo que
+    reintenta está el 429, que es justo el que no se arregla insistiendo.
+    """
+    ultimo: Optional[BaseException] = None
+    for intento in range(REINTENTOS + 1):
+        try:
+            with anyio.fail_after(TIMEOUT_LLAMADA):
+                return await cliente.messages.create(**parametros)
+        except Exception as e:  # el SDK lanza varios tipos: de estado, de conexión y de plazo
+            ultimo = e
+            if not _es_reintentable(e):
+                break
+            if intento < REINTENTOS:
+                await anyio.sleep(ESPERA_REINTENTO * (2**intento))
+    # El `TimeoutError` no trae mensaje: sin esto el detalle sería vacío y no se sabría qué pasó.
+    detalle = str(ultimo) or type(ultimo).__name__
+    raise ErrorLlamada(_motivo_de(ultimo), detalle[:500]) from ultimo
+
+
 async def preguntar(
     cliente,
     pregunta: str,
@@ -175,7 +275,10 @@ async def preguntar(
     Con `sesion` (un cliente MCP conectado al servidor), las herramientas son las del servidor; sin
     sesión, el agente responde solo con lo que sabe. `instrucciones` se agrega al prompt de sistema.
     Ciclo propio y no el tool runner del SDK porque cada llamada se cuenta y se registra, y porque así
-    se prueba con un cliente falso."""
+    se prueba con un cliente falso.
+
+    Si la API falla, no se corta la corrida: la pregunta queda con `motivo_fin` `error_*` y el ciclo
+    sigue con la siguiente."""
     mensajes: list[dict] = [{"role": "user", "content": pregunta}]
     m = {
         "llamadas": [],
@@ -205,7 +308,13 @@ async def preguntar(
     texto, motivo_fin = "", ""
     while m["turnos"] < MAX_TURNOS:
         m["turnos"] += 1
-        r = await cliente.messages.create(messages=mensajes, **parametros)
+        try:
+            r = await _llamar(cliente, messages=mensajes, **parametros)
+        except ErrorLlamada as e:
+            # La API falló: la pregunta queda como fallida y la corrida sigue con la siguiente.
+            motivo_fin = e.motivo
+            m["error_llamada"] = e.detalle
+            break
         m["tokens_entrada"] += r.usage.input_tokens
         m["tokens_salida"] += r.usage.output_tokens
         m["tokens_cache_leidos"] += getattr(r.usage, "cache_read_input_tokens", 0) or 0
@@ -283,9 +392,13 @@ async def correr(cliente, preguntas: list[dict], modos: list[str], *, modelo=MOD
                         esfuerzo=esfuerzo,
                     )
                     v = (
-                        verificar(p, texto)
-                        if m["motivo_fin"] != "refusal"
-                        else {"correcta": False, "motivo": "el modelo declinó (refusal)", "valor": None}
+                        {"correcta": False, "motivo": m["motivo_fin"], "valor": None}
+                        if m["motivo_fin"].startswith("error_")
+                        else (
+                            verificar(p, texto)
+                            if m["motivo_fin"] != "refusal"
+                            else {"correcta": False, "motivo": "el modelo declinó (refusal)", "valor": None}
+                        )
                     )
                     filas.append(
                         {
@@ -343,9 +456,16 @@ def resumen(filas: list[dict]) -> str:
     return "\n".join(lineas) + "\n"
 
 
-def main(argv: Optional[list[str]] = None) -> int:
-    import anyio
+def _crear_cliente(anthropic_mod):
+    """El cliente de la API: con plazo y sin los reintentos del SDK.
 
+    Los reintentos los hacemos nosotros (`_llamar`) y no el SDK: los del SDK repiten también un
+    429 y un 409, que son los que no se arreglan insistiendo, y no distinguen un 4xx de un 5xx.
+    """
+    return anthropic_mod.AsyncAnthropic(timeout=TIMEOUT_LLAMADA, max_retries=0)
+
+
+def main(argv: Optional[list[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument(
         "--modo",
@@ -372,7 +492,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 2
     filas = anyio.run(
         lambda: correr(
-            anthropic.AsyncAnthropic(),
+            _crear_cliente(anthropic),
             preguntas,
             modos,
             modelo=args.modelo,

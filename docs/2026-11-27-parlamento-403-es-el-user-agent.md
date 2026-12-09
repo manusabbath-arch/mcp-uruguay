@@ -178,3 +178,18 @@ plugin de pytest que asigne `uydatos.red.USER_AGENT` antes de los tests, cargado
   por servidor. Refuerza M7: la llamada en frío de 61 a 75 s que ya se midió en `leyes` y
   `compras_estado` cae justo en ese borde, y el progreso es la mitigación correcta solo para quien
   lo consuma.
+
+## Lo que quedó de esto en la suite de red
+
+La prueba que este documento nombraba, `tests/test_red.py::test_parlamento_senado_actual_y_leyes`,
+ya no existe con ese nombre: se partió en dos, porque las dos cosas que mezclaba tienen estados
+distintos.
+
+- `test_asistencia_parlamentaria_del_senado` **no lleva `xfail`**: el 403 se resolvió con el
+  `User-Agent` compatible (uydatos 0.19.1) y el archivo se lee entero. Sus conteos se comparan contra
+  las filas del CSV, porque la legislatura en curso crece con cada sesión.
+- `test_leyes_del_parlamento` **sí lleva `xfail`**, y sin `strict`: `leyes` no está caída, es
+  intermitente (su CDN corta cerca de los 65 s que tarda en generar el CSV). Con `strict` la corrida
+  quedaba roja con `XPASS(strict)` el día que la fuente contestaba —que es un día entre dos— y ese
+  rojo no dice nada: `scripts/humo.py` ya informa `VOLVIO` cuando una fuente de `CAIDAS_CONOCIDAS`
+  vuelve a responder, que es el aviso que hay que mirar.

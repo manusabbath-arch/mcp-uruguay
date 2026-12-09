@@ -1,2 +1,6 @@
 * text=auto eol=lf
 tests/fixtures/** -text
+# Las fuentes de la evaluación se guardan byte a byte como las sirvió el sitio: su
+# sha256 es lo que ata la cita al documento, y normalizar los finales de línea
+# cambiaría ese hash respecto del archivo que se bajó.
+evals/fuentes/** -text

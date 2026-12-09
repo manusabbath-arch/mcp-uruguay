@@ -67,11 +67,6 @@ class TestCaudalMensual:
         assert enero["media"] == pytest.approx(12.903, abs=1e-3)
         assert (enero["min"], enero["max"], enero["lecturas"]) == (10.0, 100.0, 38)
 
-    def test_la_nota_dice_como_se_promedia_el_mes(self, monkeypatch):
-        InaFalso(monkeypatch)
-        r = h.nivel_rio_ina("Concordia", "Q", "2016-01-01", "2017-03-31", hoy=HOY)
-        assert "medias diarias" in r["nota"]
-
 
 class TestAgregacionInumet:
     def test_la_temperatura_no_se_suma(self, cache_temporal):
@@ -166,14 +161,7 @@ class TestAtrasoIna:
     def test_un_periodo_viejo_no_avisa_atraso_respecto_de_hoy(self, monkeypatch):
         InaFalso(monkeypatch)
         r = h.nivel_rio_ina("Concordia", "H", "2016-01-01", "2016-02-01", hoy=HOY)
-        assert r["dias_de_atraso"] == 0
         assert "ATENCIÓN" not in r["nota"]
-
-    def test_un_hueco_al_final_del_periodo_pedido_se_avisa(self, monkeypatch):
-        InaFalso(monkeypatch, ultimo=date(2016, 1, 10))
-        r = h.nivel_rio_ina("Concordia", "H", "2016-01-01", "2016-02-01", hoy=HOY)
-        assert r["dias_de_atraso"] == 22
-        assert "ATENCIÓN" in r["nota"] and "22 días" in r["nota"]
 
 
 @pytest.mark.anyio

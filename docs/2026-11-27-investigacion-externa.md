@@ -105,9 +105,10 @@ Tres conclusiones:
 - **Hueco concreto: feriados y días hábiles de Uruguay.** Es una herramienta `sinred` (los
   feriados fijos están en la ley; Carnaval y Turismo salen de la fecha de Pascua). Ya aparece en
   el propio servidor: `cotizacion` explica que «un fin de semana o feriado no tiene cotización»
-  y hoy no puede decir cuál de los dos es. Antes de implementarla hay que medir las reglas de
+  y ~~hoy no puede decir cuál de los dos es. Antes de implementarla hay que medir las reglas de
   traslado de feriados (Ley 16.805 y modificativas) en la fuente oficial; no salen de este
-  documento.
+  documento~~. **Hecho:** la herramienta `feriados` ya existe (`src/mcp_uruguay/servidor.py`) y
+  se prueba en `tests/test_feriados.py`, que cubre los traslados de la Ley 16.805.
 - **El transporte remoto (M8) ya tiene precedente en el mismo nicho:** Datos UY/AR se instala con
   una URL en Claude, ChatGPT, Cursor y VS Code, sin `uv`. El instalador de `ai-powered.com` saca
   los pasos del MCP Registry, así que una entrada `remotes` en `server.json` se publicaría sola

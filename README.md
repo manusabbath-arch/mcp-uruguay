@@ -65,6 +65,11 @@ fuente. Este lee el archivo primario, declara sus trampas medidas y devuelve cad
 
 **Todas son de solo lectura**, y así lo declaran al cliente.
 
+En `validar_documento`, un documento inválido devuelve una respuesta estructurada con
+`valido: false` y su `estado`. `normalizado` es texto si hay dígitos normalizados (aunque el
+dígito verificador sea incorrecto), o `null` si no los hay. Un rechazo de este tipo no es
+un error de ejecución del servidor.
+
 > **Estado al 27/11/2026.** Desde la 0.16.0 responden otra vez `proyectos_parlamento` y
 > `asistencia_parlamentaria`: el 403 de `parlamento.gub.uy` era la forma del `User-Agent`, no una
 > caída ([diagnóstico](docs/2026-11-27-parlamento-403-es-el-user-agent.md)). `leyes` es
@@ -198,6 +203,15 @@ Lo que se baja queda en `~/.cache/mcp-uruguay`, o en la carpeta que indique la v
   día; el clima a la semana.
 - **Una descarga ilegible nunca reemplaza a una copia buena.**
 
+En BCU, una respuesta sin publicaciones del mes en curso se guarda aparte como `*.sin-datos.xml`.
+La copia canónica legible tiene prioridad aun si está vencida: se conserva su sello, se avisa
+`copia_vencida` y se vuelve a consultar en el siguiente pedido si las respuestas siguen vacías.
+Si la canónica es ilegible o se borra, un auxiliar aún vigente puede respaldar una respuesta
+sin publicaciones. Para forzar un refresco completo del mes en curso, considerá los dos archivos
+y detené los clientes que compartan esa caché antes de borrarlos. Los meses cerrados ignoran
+el auxiliar. Para evitar que un vacío pise la canónica, todos los escritores deben usar la
+versión que separa ambos estados.
+
 ### La primera llamada es lenta
 
 Con la caché vacía, la primera consulta de `clima` (la serie completa de INIA, unos 57 archivos), de
@@ -219,6 +233,48 @@ Dos cosas ayudan:
 - **Avisos de progreso.** Mientras una herramienta trabaja, el servidor manda cada 10 segundos un aviso de
   progreso. Sirve si el cliente lo muestra o reinicia su plazo con él; no todos lo hacen, y para esos
   `--precalentar` sigue siendo la salida.
+
+## Servidor remoto (HTTP)
+
+Para servir a varios clientes desde una máquina, en vez de que cada uno corra su copia por stdio:
+
+```sh
+uvx --from 'mcp-uruguay[remoto]' mcp-uruguay --remoto
+```
+
+Corre el transporte `streamable-http` del SDK de MCP en `http://127.0.0.1:8420/mcp`. Sin autenticación:
+los datos son públicos y de solo lectura. Todos los clientes comparten la misma caché, así que el segundo
+que pide un dato lo recibe de la copia que bajó el primero.
+
+| Variable | Por defecto | Qué hace |
+| --- | --- | --- |
+| `MCP_URUGUAY_HTTP_HOST` | `127.0.0.1` | Dirección donde escucha. |
+| `MCP_URUGUAY_HTTP_HOSTS_EXTRA` | *(vacío)* | Dominios propios además del `Host`: separados por coma, para cuando el proxy público redirige al proceso. |
+| `MCP_URUGUAY_HTTP_PORT` | `8420` | Puerto. |
+| `MCP_URUGUAY_RATE_LIMIT_POR_MIN` | `30` | Pedidos HTTP por minuto y por IP. |
+| `MCP_URUGUAY_RATE_LIMIT_RAFAGA` | `5` | Pedidos seguidos permitidos antes de empezar a limitar. |
+
+Pasado el límite responde **HTTP 429** con `Retry-After` en segundos. El límite cuenta pedidos HTTP, no
+llamadas a herramientas: abrir la sesión MCP y listar herramientas también consume. Vive en la memoria de
+un solo proceso; con más de un worker o réplica cada uno llevaría su cuenta. Las cubetas por IP se podan
+solas (primero las vencidas, después las menos usadas) al llegar a 10.000, y un valor inválido en
+cualquiera de estas variables falla al arrancar nombrando la variable y su valor.
+
+**Ponelo detrás de un reverse proxy** (nginx, Caddy, cloudflared) que termine TLS; por eso escucha en
+`127.0.0.1`. `X-Forwarded-For` solo se tiene en cuenta cuando el pedido llega desde la propia máquina
+(el proxy), y se lee de derecha a izquierda salteando los saltos locales: sirve igual si el proxy
+reemplaza el encabezado o le agrega (`$proxy_add_x_forwarded_for`), y lo que mande el cliente queda a
+la izquierda sin usarse. Un pedido que llega directo de afuera se limita por su IP real.
+
+El encabezado `Host` también se valida: se aceptan `localhost`, `127.0.0.1`, `[::1]`, el
+`MCP_URUGUAY_HTTP_HOST` configurado y los dominios de `MCP_URUGUAY_HTTP_HOSTS_EXTRA`; cualquier otro
+responde **HTTP 421** sin gastar el límite de nadie (protección contra DNS rebinding, la misma lista
+que se le pasa al SDK para su control en `/mcp`).
+
+En modo remoto, `diagnostico` oculta la carpeta de la caché: mostraría el usuario del sistema.
+
+El diseño (caché compartida, límite de pedidos, `diagnostico`) está en
+[`docs/2026-11-18-plan-http.md`](docs/2026-11-18-plan-http.md).
 
 ## Desarrollo
 

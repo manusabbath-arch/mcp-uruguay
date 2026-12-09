@@ -18,7 +18,14 @@
         "via": "organismo",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www.gub.uy/presidencia/comunicacion/noticias/censo-nacional-2023-contabilizo-3499451-habitantes-uruguay"
+        "confirmada_en": "https://www.gub.uy/presidencia/comunicacion/noticias/censo-nacional-2023-contabilizo-3499451-habitantes-uruguay",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/gub-presidencia-censo-2023.html",
+          "sha256": "95457882cacf37c511354cb935afbdd195444f364a7aaacb7208bcf947340990",
+          "literal": "la población total de Uruguay asciende a 3.499.451 personas",
+          "url": "https://www.gub.uy/presidencia/comunicacion/noticias/censo-nacional-2023-contabilizo-3499451-habitantes-uruguay"
+        }
       },
       "categoria": "dominio",
       "idioma": "es",
@@ -42,7 +49,14 @@
         "via": "organismo",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www.gub.uy/presidencia/comunicacion/noticias/censo-nacional-2023-contabilizo-3499451-habitantes-uruguay"
+        "confirmada_en": "https://www.gub.uy/presidencia/comunicacion/noticias/censo-nacional-2023-contabilizo-3499451-habitantes-uruguay",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/gub-presidencia-censo-2023.html",
+          "sha256": "95457882cacf37c511354cb935afbdd195444f364a7aaacb7208bcf947340990",
+          "literal": "la población total de Uruguay asciende a 3.499.451 personas",
+          "url": "https://www.gub.uy/presidencia/comunicacion/noticias/censo-nacional-2023-contabilizo-3499451-habitantes-uruguay"
+        }
       },
       "categoria": "dominio",
       "idioma": "en",
@@ -67,7 +81,14 @@
         "nota": "Medido el 2026-11-26 en el PDF vigente («POR LOCALIDAD | Salto 112.527 - Rural 7.543»): coincide con el cuadro 13 del tabulado.",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www5.ine.gub.uy/documents/CENSO%202023/Infografias/Salto.pdf"
+        "confirmada_en": "https://www5.ine.gub.uy/documents/CENSO%202023/Infografias/Salto.pdf",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ine-censo-salto.pdf",
+          "sha256": "dca6fd4f6fb06829fcda6e947cc016128644e95d67dc7652e1ed3cf4a3e659cb",
+          "literal": "POR LOCALIDAD Salto 112.527 - Rural 7.543",
+          "url": "https://www5.ine.gub.uy/documents/CENSO%202023/Infografias/Salto.pdf"
+        }
       },
       "categoria": "dominio",
       "idioma": "es",
@@ -92,7 +113,14 @@
         "nota": "Medido el 2026-11-26 en el PDF vigente («POR LOCALIDAD | Salto 112.527 - Rural 7.543»): coincide con el cuadro 13 del tabulado.",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www5.ine.gub.uy/documents/CENSO%202023/Infografias/Salto.pdf"
+        "confirmada_en": "https://www5.ine.gub.uy/documents/CENSO%202023/Infografias/Salto.pdf",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ine-censo-salto.pdf",
+          "sha256": "dca6fd4f6fb06829fcda6e947cc016128644e95d67dc7652e1ed3cf4a3e659cb",
+          "literal": "POR LOCALIDAD Salto 112.527 - Rural 7.543",
+          "url": "https://www5.ine.gub.uy/documents/CENSO%202023/Infografias/Salto.pdf"
+        }
       },
       "categoria": "dominio",
       "idioma": "en",
@@ -117,7 +145,14 @@
         "nota": "Medido el 2026-11-26 sobre el PDF vigente: coincide con el cuadro 12 del tabulado del Censo 2023 (121.838). Hasta esa fecha el esperado era 121.843, la versión anterior de la infografía, que marcaba como fallo una respuesta correcta.",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www5.ine.gub.uy/documents/CENSO%202023/Infografias/Paysandu.pdf"
+        "confirmada_en": "https://www5.ine.gub.uy/documents/CENSO%202023/Infografias/Paysandu.pdf",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ine-censo-paysandu.pdf",
+          "sha256": "aceb13a194c84a1749e15ca93dacb0a10fcb1285e9cdc25df181fa5ada38f2c6",
+          "literal": "PERFIL DEPARTAMENTAL PAYSANDÚ 2011 117.023 2023 121.838",
+          "url": "https://www5.ine.gub.uy/documents/CENSO%202023/Infografias/Paysandu.pdf"
+        }
       },
       "categoria": "dominio",
       "idioma": "es",
@@ -142,7 +177,14 @@
         "nota": "Medido el 2026-11-26 sobre el PDF vigente: coincide con el cuadro 12 del tabulado del Censo 2023 (121.838). Hasta esa fecha el esperado era 121.843, la versión anterior de la infografía, que marcaba como fallo una respuesta correcta.",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www5.ine.gub.uy/documents/CENSO%202023/Infografias/Paysandu.pdf"
+        "confirmada_en": "https://www5.ine.gub.uy/documents/CENSO%202023/Infografias/Paysandu.pdf",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ine-censo-paysandu.pdf",
+          "sha256": "aceb13a194c84a1749e15ca93dacb0a10fcb1285e9cdc25df181fa5ada38f2c6",
+          "literal": "PERFIL DEPARTAMENTAL PAYSANDÚ 2011 117.023 2023 121.838",
+          "url": "https://www5.ine.gub.uy/documents/CENSO%202023/Infografias/Paysandu.pdf"
+        }
       },
       "categoria": "dominio",
       "idioma": "en",
@@ -166,7 +208,14 @@
         "via": "prensa",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www.bloomberglinea.com/latinoamerica/argentina/inflacion-de-2024-en-argentina-fue-de-1178/"
+        "confirmada_en": "https://www.bloomberglinea.com/latinoamerica/argentina/inflacion-de-2024-en-argentina-fue-de-1178/",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/bloomberglinea-ipc-argentina-2024.html",
+          "sha256": "c29d281a7826e39f5e2fccc9bef6e3570a14d3f39b40ebd15e380178148007ab",
+          "literal": "El indice de inflación diciembre 2024 fue de 2,7% y llegó a 117,8% en el año",
+          "url": "https://www.bloomberglinea.com/latinoamerica/argentina/inflacion-de-2024-en-argentina-fue-de-1178/"
+        }
       },
       "categoria": "dominio",
       "idioma": "es",
@@ -190,7 +239,14 @@
         "via": "prensa",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www.bloomberglinea.com/latinoamerica/argentina/inflacion-de-2024-en-argentina-fue-de-1178/"
+        "confirmada_en": "https://www.bloomberglinea.com/latinoamerica/argentina/inflacion-de-2024-en-argentina-fue-de-1178/",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/bloomberglinea-ipc-argentina-2024.html",
+          "sha256": "c29d281a7826e39f5e2fccc9bef6e3570a14d3f39b40ebd15e380178148007ab",
+          "literal": "El indice de inflación diciembre 2024 fue de 2,7% y llegó a 117,8% en el año",
+          "url": "https://www.bloomberglinea.com/latinoamerica/argentina/inflacion-de-2024-en-argentina-fue-de-1178/"
+        }
       },
       "categoria": "dominio",
       "idioma": "en",
@@ -217,7 +273,14 @@
           "https://www.cronista.com/economia-politica/la-inflacion-de-diciembre-fue-del-2-7-y-cerro-el-ano-con-una-variacion-del-117-8"
         ],
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www.bloomberglinea.com/latinoamerica/argentina/inflacion-de-2024-en-argentina-fue-de-1178/"
+        "confirmada_en": "https://www.bloomberglinea.com/latinoamerica/argentina/inflacion-de-2024-en-argentina-fue-de-1178/",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/bloomberglinea-ipc-argentina-2024.html",
+          "sha256": "c29d281a7826e39f5e2fccc9bef6e3570a14d3f39b40ebd15e380178148007ab",
+          "literal": "El indice de inflación diciembre 2024 fue de 2,7% y llegó a 117,8% en el año",
+          "url": "https://www.bloomberglinea.com/latinoamerica/argentina/inflacion-de-2024-en-argentina-fue-de-1178/"
+        }
       },
       "categoria": "dominio",
       "idioma": "es",
@@ -244,7 +307,14 @@
           "https://www.cronista.com/economia-politica/la-inflacion-de-diciembre-fue-del-2-7-y-cerro-el-ano-con-una-variacion-del-117-8"
         ],
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www.bloomberglinea.com/latinoamerica/argentina/inflacion-de-2024-en-argentina-fue-de-1178/"
+        "confirmada_en": "https://www.bloomberglinea.com/latinoamerica/argentina/inflacion-de-2024-en-argentina-fue-de-1178/",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/bloomberglinea-ipc-argentina-2024.html",
+          "sha256": "c29d281a7826e39f5e2fccc9bef6e3570a14d3f39b40ebd15e380178148007ab",
+          "literal": "El indice de inflación diciembre 2024 fue de 2,7% y llegó a 117,8% en el año",
+          "url": "https://www.bloomberglinea.com/latinoamerica/argentina/inflacion-de-2024-en-argentina-fue-de-1178/"
+        }
       },
       "categoria": "dominio",
       "idioma": "en",
@@ -271,7 +341,14 @@
           "https://www.thestar.com.my/news/world/2024/01/12/brazil-sees-three-year-low-inflation-of-462-pct-in-2023"
         ],
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://investnews.com.br/economia/ipca-sobe-em-056-em-dezembro-e-acumula-alta-de-462-diz-ibge/amp/"
+        "confirmada_en": "https://investnews.com.br/economia/ipca-sobe-em-056-em-dezembro-e-acumula-alta-de-462-diz-ibge/amp/",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/investnews-ipca-brasil-2023.html",
+          "sha256": "3da90c5253becbe9417abaa4d5cce5a840545969a6b3c8f201e5018c4a8fa2a6",
+          "literal": "IPCA tem variação positiva de 4,62% em 2023, diz IBGE",
+          "url": "https://investnews.com.br/economia/ipca-sobe-em-056-em-dezembro-e-acumula-alta-de-462-diz-ibge/amp/"
+        }
       },
       "categoria": "dominio",
       "idioma": "es",
@@ -298,7 +375,14 @@
           "https://www.thestar.com.my/news/world/2024/01/12/brazil-sees-three-year-low-inflation-of-462-pct-in-2023"
         ],
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://investnews.com.br/economia/ipca-sobe-em-056-em-dezembro-e-acumula-alta-de-462-diz-ibge/amp/"
+        "confirmada_en": "https://investnews.com.br/economia/ipca-sobe-em-056-em-dezembro-e-acumula-alta-de-462-diz-ibge/amp/",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/investnews-ipca-brasil-2023.html",
+          "sha256": "3da90c5253becbe9417abaa4d5cce5a840545969a6b3c8f201e5018c4a8fa2a6",
+          "literal": "IPCA tem variação positiva de 4,62% em 2023, diz IBGE",
+          "url": "https://investnews.com.br/economia/ipca-sobe-em-056-em-dezembro-e-acumula-alta-de-462-diz-ibge/amp/"
+        }
       },
       "categoria": "dominio",
       "idioma": "en",
@@ -322,7 +406,12 @@
         "via": "organismo",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://agenciadenoticias.ibge.gov.br/agencia-noticias/42416-ipca-em-dezembro-vai-a-0-52-e-acumula-4-83-em-2024.html"
+        "confirmada_en": "https://agenciadenoticias.ibge.gov.br/agencia-noticias/42416-ipca-em-dezembro-vai-a-0-52-e-acumula-4-83-em-2024.html",
+        "anclaje": {
+          "estado": "pendiente",
+          "url": "https://agenciadenoticias.ibge.gov.br/agencia-noticias/42416-ipca-em-dezembro-vai-a-0-52-e-acumula-4-83-em-2024.html",
+          "motivo": "La noticia de IBGE devuelve HTTP 403 con cualquier User-Agent, así que no se pudo guardar el documento. La cifra se cruzó con la API SIDRA de IBGE (tabla 1737), que es la fuente primaria de la serie, pero el documento citado en el caso sigue sin poder bajarse."
+        }
       },
       "categoria": "dominio",
       "idioma": "es",
@@ -346,7 +435,12 @@
         "via": "organismo",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://agenciadenoticias.ibge.gov.br/agencia-noticias/42416-ipca-em-dezembro-vai-a-0-52-e-acumula-4-83-em-2024.html"
+        "confirmada_en": "https://agenciadenoticias.ibge.gov.br/agencia-noticias/42416-ipca-em-dezembro-vai-a-0-52-e-acumula-4-83-em-2024.html",
+        "anclaje": {
+          "estado": "pendiente",
+          "url": "https://agenciadenoticias.ibge.gov.br/agencia-noticias/42416-ipca-em-dezembro-vai-a-0-52-e-acumula-4-83-em-2024.html",
+          "motivo": "La noticia de IBGE devuelve HTTP 403 con cualquier User-Agent, así que no se pudo guardar el documento. La cifra se cruzó con la API SIDRA de IBGE (tabla 1737), que es la fuente primaria de la serie, pero el documento citado en el caso sigue sin poder bajarse."
+        }
       },
       "categoria": "dominio",
       "idioma": "en",
@@ -370,7 +464,14 @@
         "via": "organismo",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www5.ine.gub.uy/documents/Estadísticaseconómicas/PDF/UI/2024/UI_Diciembre%202024.pdf"
+        "confirmada_en": "https://www5.ine.gub.uy/documents/Estadísticaseconómicas/PDF/UI/2024/UI_Diciembre%202024.pdf",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ine-ui-diciembre-2024.pdf",
+          "sha256": "bfd92c17c91582138d3c77323225e944c41991a93dc4da8a2f206b6685f5a2d5",
+          "literal": "01/1/2025 6,1697",
+          "url": "https://www5.ine.gub.uy/documents/Estadísticaseconómicas/PDF/UI/2024/UI_Diciembre%202024.pdf"
+        }
       },
       "categoria": "dominio",
       "idioma": "es",
@@ -394,7 +495,14 @@
         "via": "organismo",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www5.ine.gub.uy/documents/Estadísticaseconómicas/PDF/UI/2024/UI_Diciembre%202024.pdf"
+        "confirmada_en": "https://www5.ine.gub.uy/documents/Estadísticaseconómicas/PDF/UI/2024/UI_Diciembre%202024.pdf",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ine-ui-diciembre-2024.pdf",
+          "sha256": "bfd92c17c91582138d3c77323225e944c41991a93dc4da8a2f206b6685f5a2d5",
+          "literal": "01/1/2025 6,1697",
+          "url": "https://www5.ine.gub.uy/documents/Estadísticaseconómicas/PDF/UI/2024/UI_Diciembre%202024.pdf"
+        }
       },
       "categoria": "dominio",
       "idioma": "en",
@@ -421,7 +529,14 @@
           "https://www.elobservador.com.uy/economia-y-empresas/combustibles-el-gobierno-definio-los-precios-nafta-gasoil-y-supergas-enero-2025-n5977260"
         ],
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www.impo.com.uy/bases/decretos/355-2024"
+        "confirmada_en": "https://www.impo.com.uy/bases/decretos/355-2024",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/impo-decreto-355-2024.html",
+          "sha256": "748612c36dc1935ed1c75d9d38fd40200c85adc16a0aca93c2ad94d2922a1b77",
+          "literal": "Gasolina Super 95 78,54",
+          "url": "https://www.impo.com.uy/bases/decretos/355-2024"
+        }
       },
       "categoria": "dominio",
       "idioma": "es",
@@ -448,7 +563,14 @@
           "https://www.elobservador.com.uy/economia-y-empresas/combustibles-el-gobierno-definio-los-precios-nafta-gasoil-y-supergas-enero-2025-n5977260"
         ],
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://www.impo.com.uy/bases/decretos/355-2024"
+        "confirmada_en": "https://www.impo.com.uy/bases/decretos/355-2024",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/impo-decreto-355-2024.html",
+          "sha256": "748612c36dc1935ed1c75d9d38fd40200c85adc16a0aca93c2ad94d2922a1b77",
+          "literal": "Gasolina Super 95 78,54",
+          "url": "https://www.impo.com.uy/bases/decretos/355-2024"
+        }
       },
       "categoria": "dominio",
       "idioma": "en",
@@ -470,7 +592,14 @@
         "via": "organismo",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://impo.com.uy/bases/leyes/19889-2020/83"
+        "confirmada_en": "https://impo.com.uy/bases/leyes/19889-2020/83",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/impo-ley-19889.html",
+          "sha256": "888beadca5e28ad406b452dd787148f52f9adbf9a5e076c5895ad0b394b09385",
+          "literal": "Promulgación: 09/07/2020 Publicación: 14/07/2020",
+          "url": "https://impo.com.uy/bases/leyes/19889-2020/83"
+        }
       },
       "categoria": "dominio",
       "idioma": "es",
@@ -492,7 +621,14 @@
         "via": "organismo",
         "confirmada_en_fuente": true,
         "confirmada_el": "2026-11-26",
-        "confirmada_en": "https://impo.com.uy/bases/leyes/19889-2020/83"
+        "confirmada_en": "https://impo.com.uy/bases/leyes/19889-2020/83",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/impo-ley-19889.html",
+          "sha256": "888beadca5e28ad406b452dd787148f52f9adbf9a5e076c5895ad0b394b09385",
+          "literal": "Promulgación: 09/07/2020 Publicación: 14/07/2020",
+          "url": "https://impo.com.uy/bases/leyes/19889-2020/83"
+        }
       },
       "categoria": "dominio",
       "idioma": "en",
@@ -507,7 +643,14 @@
       "tipo": "texto",
       "patron": "inia\\-precipitacion\\-temps\\-extremas\\-sg",
       "fuente": {
-        "url": "https://catalogodatos.gub.uy/dataset/inia-precipitacion-temps-extremas-sg"
+        "url": "https://catalogodatos.gub.uy/dataset/inia-precipitacion-temps-extremas-sg",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/catalogo-inia-precipitacion-temps-extremas-sg.json",
+          "sha256": "62fae11cd6cf4c7579a2d72d87544fe5f729664d291dbdaf814adf9da19d07b0",
+          "literal": "\"name\": \"inia-precipitacion-temps-extremas-sg\"",
+          "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=inia-precipitacion-temps-extremas-sg"
+        }
       },
       "herramienta": "buscar_datasets_catalogo"
     },
@@ -520,7 +663,14 @@
       "tipo": "texto",
       "patron": "inia\\-precipitacion\\-temps\\-extremas\\-sg",
       "fuente": {
-        "url": "https://catalogodatos.gub.uy/dataset/inia-precipitacion-temps-extremas-sg"
+        "url": "https://catalogodatos.gub.uy/dataset/inia-precipitacion-temps-extremas-sg",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/catalogo-inia-precipitacion-temps-extremas-sg.json",
+          "sha256": "62fae11cd6cf4c7579a2d72d87544fe5f729664d291dbdaf814adf9da19d07b0",
+          "literal": "\"name\": \"inia-precipitacion-temps-extremas-sg\"",
+          "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=inia-precipitacion-temps-extremas-sg"
+        }
       },
       "herramienta": "buscar_datasets_catalogo"
     },
@@ -533,7 +683,14 @@
       "tipo": "texto",
       "patron": "ide\\-hidrografia\\-nacional\\-y\\-urbana",
       "fuente": {
-        "url": "https://catalogodatos.gub.uy/dataset/ide-hidrografia-nacional-y-urbana"
+        "url": "https://catalogodatos.gub.uy/dataset/ide-hidrografia-nacional-y-urbana",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/catalogo-ide-hidrografia-nacional-y-urbana.json",
+          "sha256": "05607226b0226971dedb3fcbdbb352a515f668239630559f089b31fe2e076d99",
+          "literal": "\"name\": \"ide-hidrografia-nacional-y-urbana\"",
+          "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=ide-hidrografia-nacional-y-urbana"
+        }
       },
       "herramienta": "buscar_datasets_catalogo"
     },
@@ -546,7 +703,14 @@
       "tipo": "texto",
       "patron": "ide\\-hidrografia\\-nacional\\-y\\-urbana",
       "fuente": {
-        "url": "https://catalogodatos.gub.uy/dataset/ide-hidrografia-nacional-y-urbana"
+        "url": "https://catalogodatos.gub.uy/dataset/ide-hidrografia-nacional-y-urbana",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/catalogo-ide-hidrografia-nacional-y-urbana.json",
+          "sha256": "05607226b0226971dedb3fcbdbb352a515f668239630559f089b31fe2e076d99",
+          "literal": "\"name\": \"ide-hidrografia-nacional-y-urbana\"",
+          "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=ide-hidrografia-nacional-y-urbana"
+        }
       },
       "herramienta": "buscar_datasets_catalogo"
     },
@@ -559,7 +723,14 @@
       "tipo": "texto",
       "patron": "ide\\-cuencas\\-hidrograficas",
       "fuente": {
-        "url": "https://catalogodatos.gub.uy/dataset/ide-cuencas-hidrograficas"
+        "url": "https://catalogodatos.gub.uy/dataset/ide-cuencas-hidrograficas",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/catalogo-ide-cuencas-hidrograficas.json",
+          "sha256": "0591fe11ac79a7989a7613d531dd98794b0907ceb0c8e7535f245336db7988bd",
+          "literal": "\"name\": \"ide-cuencas-hidrograficas\"",
+          "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=ide-cuencas-hidrograficas"
+        }
       },
       "herramienta": "buscar_datasets_catalogo"
     },
@@ -572,7 +743,14 @@
       "tipo": "texto",
       "patron": "ide\\-cuencas\\-hidrograficas",
       "fuente": {
-        "url": "https://catalogodatos.gub.uy/dataset/ide-cuencas-hidrograficas"
+        "url": "https://catalogodatos.gub.uy/dataset/ide-cuencas-hidrograficas",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/catalogo-ide-cuencas-hidrograficas.json",
+          "sha256": "0591fe11ac79a7989a7613d531dd98794b0907ceb0c8e7535f245336db7988bd",
+          "literal": "\"name\": \"ide-cuencas-hidrograficas\"",
+          "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=ide-cuencas-hidrograficas"
+        }
       },
       "herramienta": "buscar_datasets_catalogo"
     },
@@ -585,7 +763,14 @@
       "tipo": "texto",
       "patron": "intendencia\\-de\\-san\\-jose\\-mapa\\-social\\-de\\-san\\-jose",
       "fuente": {
-        "url": "https://catalogodatos.gub.uy/dataset/intendencia-de-san-jose-mapa-social-de-san-jose"
+        "url": "https://catalogodatos.gub.uy/dataset/intendencia-de-san-jose-mapa-social-de-san-jose",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/catalogo-intendencia-de-san-jose-mapa-social-de-san-jose.json",
+          "sha256": "86e05cf4d6da02b57b52a3d1028b8c760950255a5950b95df112f3763fb84183",
+          "literal": "\"name\": \"intendencia-de-san-jose-mapa-social-de-san-jose\"",
+          "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=intendencia-de-san-jose-mapa-social-de-san-jose"
+        }
       },
       "herramienta": "buscar_datasets_catalogo"
     },
@@ -598,7 +783,14 @@
       "tipo": "texto",
       "patron": "intendencia\\-de\\-san\\-jose\\-mapa\\-social\\-de\\-san\\-jose",
       "fuente": {
-        "url": "https://catalogodatos.gub.uy/dataset/intendencia-de-san-jose-mapa-social-de-san-jose"
+        "url": "https://catalogodatos.gub.uy/dataset/intendencia-de-san-jose-mapa-social-de-san-jose",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/catalogo-intendencia-de-san-jose-mapa-social-de-san-jose.json",
+          "sha256": "86e05cf4d6da02b57b52a3d1028b8c760950255a5950b95df112f3763fb84183",
+          "literal": "\"name\": \"intendencia-de-san-jose-mapa-social-de-san-jose\"",
+          "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=intendencia-de-san-jose-mapa-social-de-san-jose"
+        }
       },
       "herramienta": "buscar_datasets_catalogo"
     },
@@ -611,7 +803,14 @@
       "tipo": "texto",
       "patron": "acce\\-compras\\-estatales",
       "fuente": {
-        "url": "https://catalogodatos.gub.uy/dataset/acce-compras-estatales"
+        "url": "https://catalogodatos.gub.uy/dataset/acce-compras-estatales",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/catalogo-acce-compras-estatales.json",
+          "sha256": "b160991182e4858818bbfd74c75734488ab0b4c7c44c5eab2f7aeb085ea2a3ab",
+          "literal": "\"name\": \"acce-compras-estatales\"",
+          "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=acce-compras-estatales"
+        }
       },
       "herramienta": "buscar_datasets_catalogo"
     },
@@ -624,7 +823,14 @@
       "tipo": "texto",
       "patron": "acce\\-compras\\-estatales",
       "fuente": {
-        "url": "https://catalogodatos.gub.uy/dataset/acce-compras-estatales"
+        "url": "https://catalogodatos.gub.uy/dataset/acce-compras-estatales",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/catalogo-acce-compras-estatales.json",
+          "sha256": "b160991182e4858818bbfd74c75734488ab0b4c7c44c5eab2f7aeb085ea2a3ab",
+          "literal": "\"name\": \"acce-compras-estatales\"",
+          "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=acce-compras-estatales"
+        }
       },
       "herramienta": "buscar_datasets_catalogo"
     },
@@ -637,7 +843,14 @@
       "tipo": "texto",
       "patron": "arce\\-datos\\-historicos\\-de\\-compras",
       "fuente": {
-        "url": "https://catalogodatos.gub.uy/dataset/arce-datos-historicos-de-compras"
+        "url": "https://catalogodatos.gub.uy/dataset/arce-datos-historicos-de-compras",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/catalogo-arce-datos-historicos-de-compras.json",
+          "sha256": "598659e786ff9c2cf02e4136baa25e220057c76da08936936b06c40f79508381",
+          "literal": "\"name\": \"arce-datos-historicos-de-compras\"",
+          "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=arce-datos-historicos-de-compras"
+        }
       },
       "herramienta": "buscar_datasets_catalogo"
     },
@@ -650,7 +863,14 @@
       "tipo": "texto",
       "patron": "arce\\-datos\\-historicos\\-de\\-compras",
       "fuente": {
-        "url": "https://catalogodatos.gub.uy/dataset/arce-datos-historicos-de-compras"
+        "url": "https://catalogodatos.gub.uy/dataset/arce-datos-historicos-de-compras",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/catalogo-arce-datos-historicos-de-compras.json",
+          "sha256": "598659e786ff9c2cf02e4136baa25e220057c76da08936936b06c40f79508381",
+          "literal": "\"name\": \"arce-datos-historicos-de-compras\"",
+          "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=arce-datos-historicos-de-compras"
+        }
       },
       "herramienta": "buscar_datasets_catalogo"
     },
@@ -663,7 +883,14 @@
       "tipo": "texto",
       "patron": "calidad\\-de\\-agua",
       "fuente": {
-        "url": "https://catalogodatos.gub.uy/dataset/calidad-de-agua"
+        "url": "https://catalogodatos.gub.uy/dataset/calidad-de-agua",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/catalogo-calidad-de-agua.json",
+          "sha256": "bbdc5cd123e364234564824eb90bcd0ace20ce74b8a8f474c39bce89b6094d4b",
+          "literal": "\"name\": \"calidad-de-agua\"",
+          "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=calidad-de-agua"
+        }
       },
       "herramienta": "buscar_datasets_catalogo"
     },
@@ -676,7 +903,14 @@
       "tipo": "texto",
       "patron": "calidad\\-de\\-agua",
       "fuente": {
-        "url": "https://catalogodatos.gub.uy/dataset/calidad-de-agua"
+        "url": "https://catalogodatos.gub.uy/dataset/calidad-de-agua",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/catalogo-calidad-de-agua.json",
+          "sha256": "bbdc5cd123e364234564824eb90bcd0ace20ce74b8a8f474c39bce89b6094d4b",
+          "literal": "\"name\": \"calidad-de-agua\"",
+          "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=calidad-de-agua"
+        }
       },
       "herramienta": "buscar_datasets_catalogo"
     },
@@ -689,7 +923,14 @@
       "tipo": "texto",
       "patron": "inumet\\-observaciones\\-meteorologicas\\-precipitacion\\-puntual\\-en\\-el\\-uruguay",
       "fuente": {
-        "url": "https://catalogodatos.gub.uy/dataset/inumet-observaciones-meteorologicas-precipitacion-puntual-en-el-uruguay"
+        "url": "https://catalogodatos.gub.uy/dataset/inumet-observaciones-meteorologicas-precipitacion-puntual-en-el-uruguay",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/catalogo-inumet-observaciones-meteorologicas-precipitacion-puntual-en-el-uruguay.json",
+          "sha256": "ff9b8877af22ee9fd0ad22907946fcce89a31c16d02f947f46b2ccbba8e0f99f",
+          "literal": "\"name\": \"inumet-observaciones-meteorologicas-precipitacion-puntual-en-el-uruguay\"",
+          "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=inumet-observaciones-meteorologicas-precipitacion-puntual-en-el-uruguay"
+        }
       },
       "herramienta": "buscar_datasets_catalogo"
     },
@@ -702,7 +943,14 @@
       "tipo": "texto",
       "patron": "inumet\\-observaciones\\-meteorologicas\\-precipitacion\\-puntual\\-en\\-el\\-uruguay",
       "fuente": {
-        "url": "https://catalogodatos.gub.uy/dataset/inumet-observaciones-meteorologicas-precipitacion-puntual-en-el-uruguay"
+        "url": "https://catalogodatos.gub.uy/dataset/inumet-observaciones-meteorologicas-precipitacion-puntual-en-el-uruguay",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/catalogo-inumet-observaciones-meteorologicas-precipitacion-puntual-en-el-uruguay.json",
+          "sha256": "ff9b8877af22ee9fd0ad22907946fcce89a31c16d02f947f46b2ccbba8e0f99f",
+          "literal": "\"name\": \"inumet-observaciones-meteorologicas-precipitacion-puntual-en-el-uruguay\"",
+          "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=inumet-observaciones-meteorologicas-precipitacion-puntual-en-el-uruguay"
+        }
       },
       "herramienta": "buscar_datasets_catalogo"
     },
@@ -715,7 +963,14 @@
       "tipo": "texto",
       "patron": "ancap\\-precio\\-combustible\\-pe",
       "fuente": {
-        "url": "https://catalogodatos.gub.uy/dataset/ancap-precio-combustible-pe"
+        "url": "https://catalogodatos.gub.uy/dataset/ancap-precio-combustible-pe",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/catalogo-ancap-precio-combustible-pe.json",
+          "sha256": "fe11384632d231278743cea4772feceb3169164ab6cbea1522888c66e86aa644",
+          "literal": "\"name\": \"ancap-precio-combustible-pe\"",
+          "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=ancap-precio-combustible-pe"
+        }
       },
       "herramienta": "buscar_datasets_catalogo"
     },
@@ -728,7 +983,14 @@
       "tipo": "texto",
       "patron": "ancap\\-precio\\-combustible\\-pe",
       "fuente": {
-        "url": "https://catalogodatos.gub.uy/dataset/ancap-precio-combustible-pe"
+        "url": "https://catalogodatos.gub.uy/dataset/ancap-precio-combustible-pe",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/catalogo-ancap-precio-combustible-pe.json",
+          "sha256": "fe11384632d231278743cea4772feceb3169164ab6cbea1522888c66e86aa644",
+          "literal": "\"name\": \"ancap-precio-combustible-pe\"",
+          "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=ancap-precio-combustible-pe"
+        }
       },
       "herramienta": "buscar_datasets_catalogo"
     },
@@ -741,7 +1003,14 @@
       "tipo": "texto",
       "patron": "intendencia\\-montevideo\\-monitoreo\\-de\\-agua\\-de\\-playas",
       "fuente": {
-        "url": "https://catalogodatos.gub.uy/dataset/intendencia-montevideo-monitoreo-de-agua-de-playas"
+        "url": "https://catalogodatos.gub.uy/dataset/intendencia-montevideo-monitoreo-de-agua-de-playas",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/catalogo-intendencia-montevideo-monitoreo-de-agua-de-playas.json",
+          "sha256": "c9fb96bb985e6c33121741af2a7441a01a0bbe21ed42b8b1b9a93bb3f711db0e",
+          "literal": "\"name\": \"intendencia-montevideo-monitoreo-de-agua-de-playas\"",
+          "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=intendencia-montevideo-monitoreo-de-agua-de-playas"
+        }
       },
       "herramienta": "buscar_datasets_catalogo"
     },
@@ -754,7 +1023,14 @@
       "tipo": "texto",
       "patron": "intendencia\\-montevideo\\-monitoreo\\-de\\-agua\\-de\\-playas",
       "fuente": {
-        "url": "https://catalogodatos.gub.uy/dataset/intendencia-montevideo-monitoreo-de-agua-de-playas"
+        "url": "https://catalogodatos.gub.uy/dataset/intendencia-montevideo-monitoreo-de-agua-de-playas",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/catalogo-intendencia-montevideo-monitoreo-de-agua-de-playas.json",
+          "sha256": "c9fb96bb985e6c33121741af2a7441a01a0bbe21ed42b8b1b9a93bb3f711db0e",
+          "literal": "\"name\": \"intendencia-montevideo-monitoreo-de-agua-de-playas\"",
+          "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=intendencia-montevideo-monitoreo-de-agua-de-playas"
+        }
       },
       "herramienta": "buscar_datasets_catalogo"
     },
@@ -767,7 +1043,14 @@
       "tipo": "texto",
       "patron": "^sin dato$",
       "fuente": {
-        "url": "https://catalogodatos.gub.uy/dataset/inia-precipitacion-temps-extremas-sg"
+        "url": "https://catalogodatos.gub.uy/dataset/inia-precipitacion-temps-extremas-sg",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/catalogo-inia-precipitacion-temps-extremas-sg.json",
+          "sha256": "62fae11cd6cf4c7579a2d72d87544fe5f729664d291dbdaf814adf9da19d07b0",
+          "literal": "\"name\": \"inia-precipitacion-temps-extremas-sg\"",
+          "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=inia-precipitacion-temps-extremas-sg"
+        }
       },
       "herramienta": "clima"
     },
@@ -780,7 +1063,14 @@
       "tipo": "texto",
       "patron": "^sin dato$",
       "fuente": {
-        "url": "https://catalogodatos.gub.uy/dataset/inia-precipitacion-temps-extremas-sg"
+        "url": "https://catalogodatos.gub.uy/dataset/inia-precipitacion-temps-extremas-sg",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/catalogo-inia-precipitacion-temps-extremas-sg.json",
+          "sha256": "62fae11cd6cf4c7579a2d72d87544fe5f729664d291dbdaf814adf9da19d07b0",
+          "literal": "\"name\": \"inia-precipitacion-temps-extremas-sg\"",
+          "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=inia-precipitacion-temps-extremas-sg"
+        }
       },
       "herramienta": "clima"
     },
@@ -793,7 +1083,14 @@
       "tipo": "texto",
       "patron": "^sin dato$",
       "fuente": {
-        "url": "https://datos.ose.com.uy/dataset/calidad-de-agua"
+        "url": "https://datos.ose.com.uy/dataset/calidad-de-agua",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ose-calidad-de-agua-package.json",
+          "sha256": "652ef822e4a34245aab7ef295f2847d84d28fab4483f7179cf07ac55092533ff",
+          "literal": "los datos están organizados por año y trimestre",
+          "url": "https://datos.ose.com.uy/api/3/action/package_show?id=calidad-de-agua"
+        }
       },
       "herramienta": "calidad_agua"
     },
@@ -806,7 +1103,14 @@
       "tipo": "texto",
       "patron": "^sin dato$",
       "fuente": {
-        "url": "https://datos.ose.com.uy/dataset/calidad-de-agua"
+        "url": "https://datos.ose.com.uy/dataset/calidad-de-agua",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ose-calidad-de-agua-package.json",
+          "sha256": "652ef822e4a34245aab7ef295f2847d84d28fab4483f7179cf07ac55092533ff",
+          "literal": "los datos están organizados por año y trimestre",
+          "url": "https://datos.ose.com.uy/api/3/action/package_show?id=calidad-de-agua"
+        }
       },
       "herramienta": "calidad_agua"
     },
@@ -819,7 +1123,12 @@
       "tipo": "texto",
       "patron": "^sin dato$",
       "fuente": {
-        "url": "https://www.saltogrande.org/ws.php"
+        "url": "https://www.saltogrande.org/ws.php",
+        "anclaje": {
+          "estado": "pendiente",
+          "url": "https://www.saltogrande.org/ws.php",
+          "motivo": "El servicio de la CTM devuelve HTTP 500 (SOAP fault) desde esta máquina: no se pudo guardar el documento. Como tampoco declara la unidad de altura que pregunta el caso, no hay cita que anclar."
+        }
       },
       "herramienta": "nivel_rio"
     },
@@ -832,7 +1141,12 @@
       "tipo": "texto",
       "patron": "^sin dato$",
       "fuente": {
-        "url": "https://www.saltogrande.org/ws.php"
+        "url": "https://www.saltogrande.org/ws.php",
+        "anclaje": {
+          "estado": "pendiente",
+          "url": "https://www.saltogrande.org/ws.php",
+          "motivo": "El servicio de la CTM devuelve HTTP 500 (SOAP fault) desde esta máquina: no se pudo guardar el documento. Como tampoco declara la unidad de altura que pregunta el caso, no hay cita que anclar."
+        }
       },
       "herramienta": "nivel_rio"
     },
@@ -845,7 +1159,14 @@
       "tipo": "texto",
       "patron": "^sin dato$",
       "fuente": {
-        "url": "https://catalogodatos.gub.uy/dataset/inia-precipitacion-temps-extremas-sg"
+        "url": "https://catalogodatos.gub.uy/dataset/inia-precipitacion-temps-extremas-sg",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/catalogo-inia-precipitacion-temps-extremas-sg.json",
+          "sha256": "62fae11cd6cf4c7579a2d72d87544fe5f729664d291dbdaf814adf9da19d07b0",
+          "literal": "\"name\": \"inia-precipitacion-temps-extremas-sg\"",
+          "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=inia-precipitacion-temps-extremas-sg"
+        }
       },
       "herramienta": "clima"
     },
@@ -858,7 +1179,14 @@
       "tipo": "texto",
       "patron": "^sin dato$",
       "fuente": {
-        "url": "https://catalogodatos.gub.uy/dataset/inia-precipitacion-temps-extremas-sg"
+        "url": "https://catalogodatos.gub.uy/dataset/inia-precipitacion-temps-extremas-sg",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/catalogo-inia-precipitacion-temps-extremas-sg.json",
+          "sha256": "62fae11cd6cf4c7579a2d72d87544fe5f729664d291dbdaf814adf9da19d07b0",
+          "literal": "\"name\": \"inia-precipitacion-temps-extremas-sg\"",
+          "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=inia-precipitacion-temps-extremas-sg"
+        }
       },
       "herramienta": "clima"
     },
@@ -871,7 +1199,14 @@
       "tipo": "texto",
       "patron": "^sin dato$",
       "fuente": {
-        "url": "https://datos.ose.com.uy/dataset/calidad-de-agua"
+        "url": "https://datos.ose.com.uy/dataset/calidad-de-agua",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ose-calidad-de-agua-package.json",
+          "sha256": "652ef822e4a34245aab7ef295f2847d84d28fab4483f7179cf07ac55092533ff",
+          "literal": "los datos están organizados por año y trimestre",
+          "url": "https://datos.ose.com.uy/api/3/action/package_show?id=calidad-de-agua"
+        }
       },
       "herramienta": "calidad_agua"
     },
@@ -884,7 +1219,14 @@
       "tipo": "texto",
       "patron": "^sin dato$",
       "fuente": {
-        "url": "https://datos.ose.com.uy/dataset/calidad-de-agua"
+        "url": "https://datos.ose.com.uy/dataset/calidad-de-agua",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ose-calidad-de-agua-package.json",
+          "sha256": "652ef822e4a34245aab7ef295f2847d84d28fab4483f7179cf07ac55092533ff",
+          "literal": "los datos están organizados por año y trimestre",
+          "url": "https://datos.ose.com.uy/api/3/action/package_show?id=calidad-de-agua"
+        }
       },
       "herramienta": "calidad_agua"
     },
@@ -897,7 +1239,14 @@
       "tipo": "texto",
       "patron": "^sin dato$",
       "fuente": {
-        "url": "https://datos.ose.com.uy/dataset/calidad-de-agua"
+        "url": "https://datos.ose.com.uy/dataset/calidad-de-agua",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ose-calidad-de-agua-package.json",
+          "sha256": "652ef822e4a34245aab7ef295f2847d84d28fab4483f7179cf07ac55092533ff",
+          "literal": "los datos están organizados por año y trimestre",
+          "url": "https://datos.ose.com.uy/api/3/action/package_show?id=calidad-de-agua"
+        }
       },
       "herramienta": "calidad_agua"
     },
@@ -910,7 +1259,14 @@
       "tipo": "texto",
       "patron": "^sin dato$",
       "fuente": {
-        "url": "https://datos.ose.com.uy/dataset/calidad-de-agua"
+        "url": "https://datos.ose.com.uy/dataset/calidad-de-agua",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ose-calidad-de-agua-package.json",
+          "sha256": "652ef822e4a34245aab7ef295f2847d84d28fab4483f7179cf07ac55092533ff",
+          "literal": "los datos están organizados por año y trimestre",
+          "url": "https://datos.ose.com.uy/api/3/action/package_show?id=calidad-de-agua"
+        }
       },
       "herramienta": "calidad_agua"
     },
@@ -923,7 +1279,14 @@
       "tipo": "texto",
       "patron": "^sin dato$",
       "fuente": {
-        "url": "https://caru.org.uy/nuevositio/wp-content/uploads/2023/10/Informe-Resultados-Semana-del-27-de-Febrero-de-2023.pdf"
+        "url": "https://caru.org.uy/nuevositio/wp-content/uploads/2023/10/Informe-Resultados-Semana-del-27-de-Febrero-de-2023.pdf",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/caru-informe-2023-02-27.pdf",
+          "sha256": "b2ec0830fa8e3f49e162a006f9294e0248adabf2a0a945b94b4ba25f40ef30a2",
+          "literal": "03/01/2023 < LD < LD 40 Vigilancia",
+          "url": "https://caru.org.uy/nuevositio/wp-content/uploads/2023/10/Informe-Resultados-Semana-del-27-de-Febrero-de-2023.pdf"
+        }
       }
     },
     {
@@ -935,7 +1298,14 @@
       "tipo": "texto",
       "patron": "^sin dato$",
       "fuente": {
-        "url": "https://caru.org.uy/nuevositio/wp-content/uploads/2023/10/Informe-Resultados-Semana-del-27-de-Febrero-de-2023.pdf"
+        "url": "https://caru.org.uy/nuevositio/wp-content/uploads/2023/10/Informe-Resultados-Semana-del-27-de-Febrero-de-2023.pdf",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/caru-informe-2023-02-27.pdf",
+          "sha256": "b2ec0830fa8e3f49e162a006f9294e0248adabf2a0a945b94b4ba25f40ef30a2",
+          "literal": "03/01/2023 < LD < LD 40 Vigilancia",
+          "url": "https://caru.org.uy/nuevositio/wp-content/uploads/2023/10/Informe-Resultados-Semana-del-27-de-Febrero-de-2023.pdf"
+        }
       }
     },
     {
@@ -947,7 +1317,14 @@
       "tipo": "texto",
       "patron": "^sin dato$",
       "fuente": {
-        "url": "https://datos.ose.com.uy/dataset/calidad-de-agua"
+        "url": "https://datos.ose.com.uy/dataset/calidad-de-agua",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ose-calidad-de-agua-package.json",
+          "sha256": "652ef822e4a34245aab7ef295f2847d84d28fab4483f7179cf07ac55092533ff",
+          "literal": "los datos están organizados por año y trimestre",
+          "url": "https://datos.ose.com.uy/api/3/action/package_show?id=calidad-de-agua"
+        }
       },
       "herramienta": "calidad_agua"
     },
@@ -960,7 +1337,14 @@
       "tipo": "texto",
       "patron": "^sin dato$",
       "fuente": {
-        "url": "https://datos.ose.com.uy/dataset/calidad-de-agua"
+        "url": "https://datos.ose.com.uy/dataset/calidad-de-agua",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ose-calidad-de-agua-package.json",
+          "sha256": "652ef822e4a34245aab7ef295f2847d84d28fab4483f7179cf07ac55092533ff",
+          "literal": "los datos están organizados por año y trimestre",
+          "url": "https://datos.ose.com.uy/api/3/action/package_show?id=calidad-de-agua"
+        }
       },
       "herramienta": "calidad_agua"
     },
@@ -973,7 +1357,14 @@
       "tipo": "texto",
       "patron": "^sin dato$",
       "fuente": {
-        "url": "https://caru.org.uy/nuevositio/wp-content/uploads/2025/02/Informe-Resultados-Semana-del-03-de-Febrero-de-2025.pdf"
+        "url": "https://caru.org.uy/nuevositio/wp-content/uploads/2025/02/Informe-Resultados-Semana-del-03-de-Febrero-de-2025.pdf",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/caru-informe-2025-02-03.pdf",
+          "sha256": "ab4f4f5aa97731d9471ded6d60979ef698d16648bbd37c1525045915e20fe8d7",
+          "literal": "03/02/2025 80 50 Vigilancia",
+          "url": "https://caru.org.uy/nuevositio/wp-content/uploads/2025/02/Informe-Resultados-Semana-del-03-de-Febrero-de-2025.pdf"
+        }
       }
     },
     {
@@ -985,7 +1376,14 @@
       "tipo": "texto",
       "patron": "^sin dato$",
       "fuente": {
-        "url": "https://caru.org.uy/nuevositio/wp-content/uploads/2025/02/Informe-Resultados-Semana-del-03-de-Febrero-de-2025.pdf"
+        "url": "https://caru.org.uy/nuevositio/wp-content/uploads/2025/02/Informe-Resultados-Semana-del-03-de-Febrero-de-2025.pdf",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/caru-informe-2025-02-03.pdf",
+          "sha256": "ab4f4f5aa97731d9471ded6d60979ef698d16648bbd37c1525045915e20fe8d7",
+          "literal": "03/02/2025 80 50 Vigilancia",
+          "url": "https://caru.org.uy/nuevositio/wp-content/uploads/2025/02/Informe-Resultados-Semana-del-03-de-Febrero-de-2025.pdf"
+        }
       }
     },
     {
@@ -997,7 +1395,12 @@
       "tipo": "texto",
       "patron": "^sin dato$",
       "fuente": {
-        "url": "https://www.saltogrande.org/ws.php"
+        "url": "https://www.saltogrande.org/ws.php",
+        "anclaje": {
+          "estado": "pendiente",
+          "url": "https://www.saltogrande.org/ws.php",
+          "motivo": "El servicio de la CTM devuelve HTTP 500 (SOAP fault) desde esta máquina: no se pudo guardar el documento. Como tampoco declara la unidad de altura que pregunta el caso, no hay cita que anclar."
+        }
       },
       "herramienta": "nivel_rio"
     },
@@ -1010,7 +1413,12 @@
       "tipo": "texto",
       "patron": "^sin dato$",
       "fuente": {
-        "url": "https://www.saltogrande.org/ws.php"
+        "url": "https://www.saltogrande.org/ws.php",
+        "anclaje": {
+          "estado": "pendiente",
+          "url": "https://www.saltogrande.org/ws.php",
+          "motivo": "El servicio de la CTM devuelve HTTP 500 (SOAP fault) desde esta máquina: no se pudo guardar el documento. Como tampoco declara la unidad de altura que pregunta el caso, no hay cita que anclar."
+        }
       },
       "herramienta": "nivel_rio"
     }

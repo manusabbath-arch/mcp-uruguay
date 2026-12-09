@@ -261,13 +261,17 @@ Los años con pocas lecturas se excluyen y se listan. La primera consulta puede 
 
 Altura (H, en metros) o caudal (Q, en m³/s) del río Uruguay en las escalas de Prefectura Naval
 Argentina que publica el sistema de alerta del INA: Concordia (frente a Salto, desde 1931) y Salto
-Grande Arriba y Abajo (la represa). Con los niveles de alerta, evacuación y aguas bajas de la escala.
+Grande Arriba y Abajo (la represa). Con H trae los niveles de alerta, evacuación y aguas bajas (m).
 
-`desde`/`hasta` AAAA-MM-DD, por defecto los últimos 30 días. Hasta 400 días devuelve un punto por
-día; más largo, uno por mes (la serie entera cabe en un pedido). Leer `dias_de_atraso` antes de
-decir "hoy": el caudal de Concordia viene con meses de atraso en la fuente, y el dato del día se
-carga por la tarde. Para la estación Salto de la CTM y el río comparado con otros años, usar
-nivel_rio y nivel_rio_comparado.
+`desde`/`hasta` AAAA-MM-DD, por defecto los últimos 30 días. `agregacion`: diaria, mensual, anual o
+decadal; vacía, diaria hasta 400 días, mensual hasta 30 años y anual más allá. Una respuesta
+demasiado grande se rechaza diciendo cuál pedir. Cada punto trae mínimo y máximo de las lecturas y la
+media de las medias diarias. `cobertura` lista los huecos y los días con dato por período (por mes si
+es diaria); no se rellena nada. La cadencia no es fija y la fuente no declara unidades. `calidad`
+marca lecturas (rango, plano) sin descartarlas; no prueba saltos, que bajo la represa son operación.
+`nota` trae solo las advertencias de la consulta. Leer `dias_de_atraso` antes de decir "hoy": el
+caudal de Concordia viene con meses de atraso. Las alturas no son comparables con las de la estación
+Salto de la CTM (nivel_rio, nivel_rio_comparado).
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -275,6 +279,7 @@ nivel_rio y nivel_rio_comparado.
 | `variable` | `string` | no |
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
+| `agregacion` | `string` | no |
 
 ## `observaciones_inumet` — Observaciones horarias de INUMET, por día local
 
@@ -393,8 +398,8 @@ para pasar de una dirección a su departamento.
 
 ## `validar_documento` — Validar RUT o cédula uruguaya
 
-Valida el dígito verificador de un RUT (12 dígitos) o una cédula de identidad (8 dígitos) de
-Uruguay. Acepta puntos, guiones y comas. No consulta a DGI: es validez aritmética.
+Valida el DV de RUT o CI. Admite puntos, guiones y comas internos; rechaza signo negativo inicial.
+`normalizado`: texto o `null` si no hay dígitos. No consulta DGI.
 
 | parametro | tipo | obligatorio |
 |---|---|---|

@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace as NS
 
+import anyio
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))
@@ -233,6 +234,130 @@ async def test_en_el_modo_con_pedir_el_lector_igual_no_lee_el_recurso():
     assert cliente.pedidos[1]["messages"][-1]["content"][0]["is_error"] is True
 
 
+# --- La API que falla: plazo, reintentos y fila de error ---------------------------------------------
+
+
+class ErrorDeApi(Exception):
+    """Imita `anthropic.APIStatusError`: el error de estado trae su código HTTP."""
+
+    def __init__(self, codigo, mensaje="la API dijo que no"):
+        super().__init__(mensaje)
+        self.status_code = codigo
+
+
+class ClienteQueFalla:
+    """Imita `AsyncAnthropic().messages.create` y falla siempre con el error dado."""
+
+    def __init__(self, error):
+        self.error, self.intentos, self.messages = error, 0, self
+
+    async def create(self, **kwargs):
+        self.intentos += 1
+        raise self.error
+
+
+class ClienteQueSeCuelga:
+    """Como el anterior, pero la llamada tarda una eternidad: es lo que corta el plazo.
+
+    Tarda lo que se le pida y después se cae: en la vida real no vuelve nunca, pero así el
+    test termina y falla por el motivo, en vez de colgarse.
+    """
+
+    def __init__(self, segundos=2.0):
+        self.segundos, self.intentos, self.messages = segundos, 0, self
+
+    async def create(self, **kwargs):
+        self.intentos += 1
+        await anyio.sleep(self.segundos)
+        raise ConnectionError("la llamada no volvió nunca")
+
+
+async def test_un_4xx_no_se_reintenta_y_queda_la_fila_del_error():
+    """Un 429 no mejora por insistir: se pierde el tiempo y se gasta la cuota."""
+    cliente = ClienteQueFalla(ErrorDeApi(429))
+    p = next(q for q in evaluar.cargar() if q["id"] == "ipca-brasil-2024")
+    (fila,) = await evaluar.correr(cliente, [p], ["sin"])
+    assert cliente.intentos == 1, "un 4xx no se reintenta"
+    assert fila["motivo_fin"] == "error_429"
+    assert (fila["correcta"], fila["motivo"]) == (False, "error_429")
+    # La fila cuenta como fallo, no como acierto ni como excepción: el resumen no se rompe.
+    assert "| sin | **todas** | 0/1 (0%)" in evaluar.resumen([fila])
+
+
+async def test_un_400_tampoco_se_reintenta():
+    cliente = ClienteQueFalla(ErrorDeApi(400))
+    texto, m = await evaluar.preguntar(cliente, "?")
+    assert cliente.intentos == 1
+    assert m["motivo_fin"] == "error_400"
+    assert texto == ""
+
+
+async def test_un_5xx_se_reintenta_y_al_final_queda_la_fila_del_error(monkeypatch):
+    """Un 5xx sí es transitorio: se reintenta y, si no se levanta, la corrida sigue."""
+    monkeypatch.setattr(evaluar, "ESPERA_REINTENTO", 0)
+    cliente = ClienteQueFalla(ErrorDeApi(500))
+    p = next(q for q in evaluar.cargar() if q["id"] == "ipca-brasil-2024")
+    (fila,) = await evaluar.correr(cliente, [p], ["sin"])
+    assert cliente.intentos == evaluar.REINTENTOS + 1
+    assert fila["motivo_fin"] == "error_500"
+    assert fila["correcta"] is False
+
+
+async def test_un_plazo_agotado_no_mata_la_corrida(monkeypatch):
+    """Sin plazo, una API que no contesta deja la corrida colgada hasta que muere el proceso."""
+    monkeypatch.setattr(evaluar, "TIMEOUT_LLAMADA", 0.2)
+    monkeypatch.setattr(evaluar, "ESPERA_REINTENTO", 0)
+    cliente = ClienteQueSeCuelga(segundos=2.0)
+    p = next(q for q in evaluar.cargar() if q["id"] == "ipca-brasil-2024")
+    (fila,) = await evaluar.correr(cliente, [p], ["sin"])
+    assert fila["motivo_fin"] == "error_timeout"
+    assert fila["correcta"] is False
+    # El plazo cortó la llamada: no esperó a que la API devolviera.
+    assert cliente.intentos == 1
+    # El detalle dice qué pasó, aunque el `TimeoutError` no traiga mensaje.
+    assert fila["error_llamada"]
+
+
+async def test_un_error_de_la_api_no_corta_la_corrida():
+    """La pregunta que falla no puede tirar abajo las que vienen después."""
+
+    class ClienteMixto(ClienteFalso):
+        async def create(self, **kwargs):
+            if not self.pedidos:
+                self.pedidos.append({**kwargs, "messages": list(kwargs["messages"])})
+                raise ErrorDeApi(400)
+            return await super().create(**kwargs)
+
+    cliente = ClienteMixto([_respuesta([NS(type="text", text="RESPUESTA: valida")], "end_turn")])
+    preguntas = [q for q in evaluar.cargar() if q["id"] in ("ipca-brasil-2024", "cedula-valida")]
+    filas = await evaluar.correr(cliente, preguntas, ["sin"])
+    assert [f["motivo_fin"] for f in filas] == ["error_400", "end_turn"]
+    assert [f["correcta"] for f in filas] == [False, True]
+
+
+def test_el_cliente_se_crea_con_plazo_y_sin_reintentos_del_sdk():
+    """El SDK por defecto espera 600 s y reintenta el 429: los dos hay que ponérselos a mano."""
+    creado = {}
+
+    class AnthropicFalso:
+        def __init__(self, **kwargs):
+            creado.update(kwargs)
+
+    evaluar._crear_cliente(NS(AsyncAnthropic=AnthropicFalso))
+    assert creado["timeout"] == evaluar.TIMEOUT_LLAMADA
+    assert creado["max_retries"] == 0
+
+
+def test_un_4xx_no_se_reintenta_segunn_el_codigo():
+    assert not evaluar._es_reintentable(ErrorDeApi(400))
+    assert not evaluar._es_reintentable(ErrorDeApi(401))
+    assert not evaluar._es_reintentable(ErrorDeApi(429))
+    assert evaluar._es_reintentable(ErrorDeApi(500))
+    assert evaluar._es_reintentable(ErrorDeApi(503))
+    # Sin código HTTP (se cayó la conexión) es transitorio: se reintenta.
+    assert evaluar._es_reintentable(ConnectionError("se cortó"))
+
+
 def test_un_modo_mal_escrito_no_corre_como_sin_servidor(capsys):
     """Antes, cualquier modo distinto de `con` se corría sin el servidor, y se pagaba igual."""
     with pytest.raises(SystemExit) as salida:
@@ -245,7 +370,7 @@ def test_un_modelo_con_dos_puntos_o_barra_guarda_el_detalle(tmp_path, monkeypatc
     """`deepseek-v4.1-flash:cloud`: en Windows el `:` dejaba un archivo vacío y el detalle se perdía."""
     import json
 
-    falso = NS(AsyncAnthropic=lambda: ClienteFalso([_fin()]))
+    falso = NS(AsyncAnthropic=lambda **kwargs: ClienteFalso([_fin()]))
     monkeypatch.setitem(sys.modules, "anthropic", falso)
     argumentos = ["--id", "ipca-brasil-2024", "--conjunto", "todos", "--modo", "sin"]
     assert evaluar.main([*argumentos, "--modelo", "org/modelo:cloud", "--salida", str(tmp_path)]) == 0

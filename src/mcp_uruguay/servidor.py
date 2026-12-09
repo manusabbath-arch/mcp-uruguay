@@ -41,6 +41,11 @@ _HERRAMIENTAS_PILOTO = {"nivel_rio", "clima", "calidad_agua", "buscar_datasets_c
 _cupos_piloto = anyio.CapacityLimiter(2)
 _turnos_piloto = {nombre: anyio.Lock() for nombre in _HERRAMIENTAS_PILOTO}
 
+#: True cuando el proceso corre via `--remoto` (M8, streamable-http). `diagnostico()` lo usa para
+#: no devolver la ruta de disco del servidor a un llamador de internet. `main()` es quien lo pone
+#: en True antes de arrancar; en stdio queda en False siempre.
+EN_REMOTO = False
+
 EN_RED = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=True)
 LOCAL = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
 
@@ -56,17 +61,20 @@ def _codigo_http(error: BaseException) -> Optional[int]:
     return None
 
 
-def motivo_de_red(nombre: str, error: Exception) -> str:
+def motivo_de_red(nombre: str, error: Exception, con_detalle: bool = True) -> str:
     """Qué decirle a quien llamó cuando la fuente no respondió.
 
     Un 4xx es un rechazo: esperar no lo arregla, y decir «probar más tarde» manda al agente a
     reintentar en vano. Si la herramienta está en `guias.CAIDAS`, el motivo conocido va en el mensaje.
+    `con_detalle=False` omite el texto del error: lo usa el piloto HTTP, donde ese texto (una ruta de
+    disco dentro de un `OSError` de la caché, p. ej.) no se le muestra a un llamador de internet.
     """
     codigo = _codigo_http(error)
+    detalle = f": {error}" if con_detalle else ""
     if codigo is not None and 400 <= codigo < 500:
-        texto = f"La fuente rechazó el pedido: {error}. No se arregla reintentando."
+        texto = f"La fuente rechazó el pedido{detalle}. No se arregla reintentando."
     else:
-        texto = f"No se pudo consultar la fuente: {error}. Probar de nuevo más tarde."
+        texto = f"No se pudo consultar la fuente{detalle}. Probar de nuevo más tarde."
     conocido = guias.CAIDAS.get(nombre)
     return f"{texto} Estado conocido de esta fuente: {conocido}" if conocido else texto
 
@@ -209,7 +217,19 @@ def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
                 async with _turnos_piloto[funcion.__name__], _cupos_piloto:
                     try:
                         return await envuelta(*args, ctx=ctx, **kwargs)
-                    except ToolError:
+                    except ToolError as e:
+                        causa = e.__cause__
+                        if isinstance(causa, ValueError):
+                            # Un argumento o pedido inválido (hallazgo 2): el mismo motivo que por stdio.
+                            # Los `ValueError` de los lectores están escritos para quien llama y no
+                            # llevan rutas locales; quien lo recibe no reintenta: cambia el pedido.
+                            raise ToolError(str(causa)) from None
+                        if isinstance(causa, (OSError, http.client.HTTPException)):
+                            # La fuente no respondió: la clase y el consejo («reintentar más tarde»
+                            # para un 5xx, «no se arregla reintentando» para un 4xx) sobreviven, pero no
+                            # el texto del error, que por HTTP puede traer una ruta local del disco.
+                            raise ToolError(motivo_de_red(funcion.__name__, causa, con_detalle=False)) from None
+                        # Un `ToolError` sin causa reconocida: ni el detalle ni la clase se publican.
                         raise ToolError("La consulta no pudo completarse. Revisa los argumentos o la fuente.") from None
 
             en_piloto.__signature__ = envuelta.__signature__  # type: ignore[attr-defined]
@@ -350,17 +370,22 @@ def nivel_rio_ina(
     variable: Literal["H", "Q"] = "H",
     desde: str = "",
     hasta: str = "",
+    agregacion: Literal["", "diaria", "mensual", "anual", "decadal"] = "",
 ) -> h.NivelRioIna:
     """Altura (H, en metros) o caudal (Q, en m³/s) del río Uruguay en las escalas de Prefectura Naval
     Argentina que publica el sistema de alerta del INA: Concordia (frente a Salto, desde 1931) y Salto
-    Grande Arriba y Abajo (la represa). Con los niveles de alerta, evacuación y aguas bajas de la escala.
+    Grande Arriba y Abajo (la represa). Con H trae los niveles de alerta, evacuación y aguas bajas (m).
 
-    `desde`/`hasta` AAAA-MM-DD, por defecto los últimos 30 días. Hasta 400 días devuelve un punto por
-    día; más largo, uno por mes (la serie entera cabe en un pedido). Leer `dias_de_atraso` antes de
-    decir "hoy": el caudal de Concordia viene con meses de atraso en la fuente, y el dato del día se
-    carga por la tarde. Para la estación Salto de la CTM y el río comparado con otros años, usar
-    nivel_rio y nivel_rio_comparado."""
-    return h.nivel_rio_ina(escala, variable, desde, hasta)
+    `desde`/`hasta` AAAA-MM-DD, por defecto los últimos 30 días. `agregacion`: diaria, mensual, anual o
+    decadal; vacía, diaria hasta 400 días, mensual hasta 30 años y anual más allá. Una respuesta
+    demasiado grande se rechaza diciendo cuál pedir. Cada punto trae mínimo y máximo de las lecturas y la
+    media de las medias diarias. `cobertura` lista los huecos y los días con dato por período (por mes si
+    es diaria); no se rellena nada. La cadencia no es fija y la fuente no declara unidades. `calidad`
+    marca lecturas (rango, plano) sin descartarlas; no prueba saltos, que bajo la represa son operación.
+    `nota` trae solo las advertencias de la consulta. Leer `dias_de_atraso` antes de decir "hoy": el
+    caudal de Concordia viene con meses de atraso. Las alturas no son comparables con las de la estación
+    Salto de la CTM (nivel_rio, nivel_rio_comparado)."""
+    return h.nivel_rio_ina(escala, variable, desde, hasta, agregacion=agregacion)
 
 
 @herramienta("Calidad del agua potable de OSE por localidad", EN_RED)
@@ -483,8 +508,8 @@ def proyectos_parlamento(
 
 @herramienta("Validar RUT o cédula uruguaya", LOCAL)
 def validar_documento(numero: str, tipo: Literal["rut", "ci"]) -> h.Validacion:
-    """Valida el dígito verificador de un RUT (12 dígitos) o una cédula de identidad (8 dígitos) de
-    Uruguay. Acepta puntos, guiones y comas. No consulta a DGI: es validez aritmética."""
+    """Valida el DV de RUT o CI. Admite puntos, guiones y comas internos; rechaza signo negativo inicial.
+    `normalizado`: texto o `null` si no hay dígitos. No consulta DGI."""
     return h.validar_documento(numero, tipo)
 
 
@@ -550,7 +575,7 @@ def diagnostico() -> h.Diagnostico:
     """Que archivo de cada fuente esta cacheado en esta maquina, de cuando es la copia que se esta
     usando, y cuanto pesa. Sirve para saber si un numero viejo viene de una copia vieja.
     No sale a la red."""
-    return h.diagnostico()
+    return h.diagnostico(remoto=EN_REMOTO)
 
 
 for _nombre, (_funcion, _titulo) in guias.PROMPTS.items():
@@ -567,7 +592,9 @@ for _uri, (_funcion, _titulo, _descripcion) in guias.RECURSOS.items():
 
 
 def main() -> None:
-    """Sin argumentos corre el servidor por stdio. `--precalentar` baja la caché y termina."""
+    """Sin argumentos corre el servidor por stdio. `--precalentar` baja la caché y termina.
+    `--remoto` corre streamable-http (M8): ver docs/2026-11-18-plan-http.md antes de usarlo en
+    producción."""
     import sys
 
     # Validar TLS con el almacén de certificados del sistema, no con el que trae Python. En Windows
@@ -588,6 +615,8 @@ def main() -> None:
 
         raise SystemExit(precalentar())
     if "--remoto" in sys.argv[1:]:
+        global EN_REMOTO
+        EN_REMOTO = True
         from mcp_uruguay.remoto import ejecutar_remoto
 
         ejecutar_remoto(servidor_piloto)

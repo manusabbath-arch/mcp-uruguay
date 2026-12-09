@@ -189,12 +189,64 @@ async def test_diagnostico_muestra_lo_que_hay_y_de_cuando(monkeypatch, tmp_path)
 
 
 @pytest.mark.red
-async def test_clima_sin_fechas_no_rompe():
-    """Sale a internet: baja la serie de INIA (unos 57 archivos). Por eso va con `-m red`."""
+async def test_clima_en_vivo_trae_datos_reales_o_el_error_de_red():
+    """Sale a internet: baja la serie de INIA (unos 57 archivos). Por eso va con `-m red`.
+
+    La aserción vieja (`not is_error or "No se pudo consultar" in ...`) pasaba aunque la
+    herramienta fallara siempre: éxito y fracaso cumplían lo mismo. Ahora, si la fuente
+    contesta, la respuesta tiene que traer contenido real: la tendencia con su período y
+    al menos un día medido, y el rango, días con su fecha. Si la red no acompaña, lo que
+    llega es el error de red con su motivo.
+    """
     async with Client(servidor) as c:
         r = await c.call_tool("clima", {})
-    # no se afirma el valor (depende de internet): se afirma que contesta y que no explota
-    assert not r.is_error or "No se pudo consultar" in r.content[0].text
+        if r.is_error:
+            assert "No se pudo consultar" in r.content[0].text
+        else:
+            datos = r.structured_content
+            assert datos["dias"] >= 1, "la tendencia sobre la serie completa no puede venir con cero días"
+            assert datos["periodo"], "sin período no hay forma de citar la cobertura de la serie"
+        r = await c.call_tool("clima", {"desde": "2025-06-01", "hasta": "2025-06-07"})
+        if r.is_error:
+            assert "No se pudo consultar" in r.content[0].text
+        else:
+            dias = r.structured_content["dias"]
+            assert dias, "un rango dentro de la serie no puede volver sin días"
+            assert all("fecha" in d for d in dias), "cada día del clima lleva su fecha"
+
+
+async def test_clima_con_una_fuente_vacia_no_inventa_un_exito(monkeypatch):
+    """Sin red: la fuente entrega sus archivos sin una sola fila de datos.
+
+    Un éxito con `dias` vacío o en cero sería inventar una serie que no existe: la herramienta
+    tiene que rechazar. Esta es la rotura que la aserción vieja del test en vivo no podía atrapar.
+    """
+    from uydatos import inia
+
+    def pronostico_vacio(carpeta):
+        (carpeta / "ppt_tmax_tmin_sg_2026.csv").write_text(
+            "fecha,temperaturaMaxima,temperaturaMinima,pluviometro\n", encoding="utf-8"
+        )
+        return []
+
+    monkeypatch.setattr(inia, "descargar", pronostico_vacio)
+    async with Client(servidor) as c:
+        r = await c.call_tool("clima", {})
+    assert r.is_error, "un pronóstico vacío no es un éxito sin días: tiene que volver un rechazo con motivo"
+
+
+async def test_clima_con_la_fuente_caida_vuelve_el_error_de_red(monkeypatch):
+    """Sin red: la fuente no responde y el error es el de red («No se pudo consultar»), no uno genérico."""
+    from uydatos import inia
+
+    def caida(carpeta):
+        raise OSError("sin red (simulado en el test)")
+
+    monkeypatch.setattr(inia, "descargar", caida)
+    async with Client(servidor) as c:
+        r = await c.call_tool("clima", {})
+    assert r.is_error
+    assert "No se pudo consultar" in r.content[0].text
 
 
 async def test_clima_con_una_sola_fecha_lo_dice():
@@ -243,6 +295,56 @@ async def test_una_copia_vencida_servida_lo_dice_en_la_respuesta(monkeypatch, ca
     assert datos["copia_vencida"] is True
     assert "No se pudo refrescar" in datos["aviso"] and "2026-08-15" in datos["aviso"]
     assert datos["valor_en_pesos"] == 40.0  # el dato sigue llegando
+
+
+async def test_un_mes_en_curso_vacio_no_reemplaza_cotizaciones_validas(monkeypatch, cache_temporal):
+    import os
+    import time
+    from datetime import date, datetime
+
+    from conftest import BcuFalso
+    from uydatos import bcu
+
+    from mcp_uruguay import cache
+
+    hoy = date(2026, 10, 9)
+    inicio = hoy.replace(day=1)
+    monkeypatch.setattr(cache, "ahora", lambda: datetime(2026, 10, 9, 12, tzinfo=cache._zona()))
+    monkeypatch.setattr(bcu, "descargar", BcuFalso(hasta=hoy))
+    esperada, _ = cache.bcu_serie(2225, inicio, hoy, hoy=hoy)
+    assert len(esperada) == 7 and esperada[hoy] == 40.0
+    ruta = cache_temporal / "bcu" / "2225_2026-10.xml"
+    t = time.time() - 4 * cache.HORA
+    os.utime(ruta, (t, t))
+    anteriores = ruta.read_bytes()
+    mtime = ruta.stat().st_mtime_ns
+    sello = cache.sello(ruta)
+    vacio = BcuFalso(hasta=date(2026, 9, 30))
+    monkeypatch.setattr(bcu, "descargar", vacio)
+    pedido = {"moneda": "USD", "fecha": hoy.isoformat()}
+    async with Client(servidor) as c:
+        r = await c.call_tool("cotizacion", pedido)
+        assert not r.is_error
+        datos = r.structured_content
+        assert datos["valor_en_pesos"] == 40.0
+        assert datos["fecha_cotizacion"] == hoy.isoformat()
+        assert datos["copia_vencida"] is True
+        assert sello in datos["aviso"]
+        assert datos["bajado"] == sello
+        assert ruta.read_bytes() == anteriores
+        assert ruta.stat().st_mtime_ns == mtime
+        assert bcu.leer_crudo(ruta, 2225) == esperada
+        assert vacio.bajadas == ["2026-10"]
+        assert not list(ruta.parent.glob(".nuevo-*"))
+
+        recuperada = BcuFalso(valor=lambda _: 41.0, hasta=hoy)
+        monkeypatch.setattr(bcu, "descargar", recuperada)
+        r = await c.call_tool("cotizacion", pedido)
+        assert not r.is_error
+        assert r.structured_content["valor_en_pesos"] == 41.0
+        assert "copia_vencida" not in r.structured_content
+        assert recuperada.bajadas == ["2026-10"]
+        assert ruta.stat().st_mtime_ns > mtime
 
 
 async def test_una_respuesta_normal_no_trae_aviso(monkeypatch):

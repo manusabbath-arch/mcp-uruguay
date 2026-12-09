@@ -64,9 +64,16 @@ class TestMesesYHuecosIna:
         InaFalso(monkeypatch)
         r = h.nivel_rio_ina("Concordia", "Q", "1991-03-10", "1992-06-15", hoy=HOY)
         puntos = {p["periodo"]: p for p in r["puntos"]}
-        assert puntos["1991-03"]["completo"] is False and puntos["1991-03"]["dias"] == 22
-        assert puntos["1992-06"]["completo"] is False and puntos["1992-06"]["dias"] == 15
-        assert puntos["1991-04"]["completo"] is True and puntos["1991-04"]["dias"] == 30
+        assert puntos["1991-03"]["completo"] is False and puntos["1992-06"]["completo"] is False
+        assert puntos["1991-04"]["completo"] is True
+        # `pocos_dias` no lo ve: dentro del rango, junio de 1992 tiene dato en 15 de 15 días pedidos.
+        assert "pocos_dias" not in puntos["1992-06"]
+        assert "1991-03" in r["nota"] and "completo" in r["nota"]
+
+    def test_un_anio_cortado_tampoco(self, monkeypatch):
+        InaFalso(monkeypatch)
+        r = h.nivel_rio_ina("Concordia", "Q", "1991-03-10", "1992-06-15", hoy=HOY, agregacion="anual")
+        assert [(p["periodo"], p["completo"]) for p in r["puntos"]] == [("1991", False), ("1992", False)]
 
     def test_el_mes_en_curso_no_esta_completo(self, monkeypatch):
         InaFalso(monkeypatch, ultimo=HOY)
@@ -91,7 +98,7 @@ class TestMesesYHuecosIna:
         monkeypatch.setattr(red, "bajar", con_hueco)
         r = h.nivel_rio_ina("Concordia", "H", "2026-10-01", "2026-10-27", hoy=date(2026, 10, 27))
         c = r["cobertura"]
-        assert (c["dias_pedidos"], c["dias_con_lecturas"]) == (27, 12)
+        assert (c["dias_pedidos"], c["dias_con_dato"]) == (27, 12)
         assert c["huecos"] == [{"desde": "2026-10-10", "hasta": "2026-10-24", "dias": 15}]
 
     def test_sin_huecos_la_lista_va_vacia(self, monkeypatch):

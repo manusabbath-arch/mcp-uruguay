@@ -1,57 +1,128 @@
 # Cambios
 
-## 0.18.3 — 2026-12-08
+## 0.20.0 — 2026-12-08
 
-Segunda ronda del informe «Pruebas de fallo» (invariantes y casos límite). Casos en
-`tests/test_pruebas_de_fallo_2.py`, en rojo antes del arreglo.
+Correcciones de los informes «Pruebas de fallo del MCP» (dos rondas, 08/12/2026): casos que respondían
+sin error con un número equivocado, una lista vacía o un error sin motivo. Cada caso es un test en
+`tests/test_pruebas_de_fallo.py` y `tests/test_pruebas_de_fallo_2.py`, en rojo antes del arreglo. La
+media mensual por días de `nivel_rio_ina` y el rechazo estructurado de `validar_documento`, que esos
+informes también pedían, ya llegaron en 0.19.0.
 
-- **El texto de cada respuesta va en JSON sin sangría.** Es lo que lee el modelo: la serie entera del
-  caudal de Concordia (776 meses) pasa de 138 KB a 86 KB (−38 %). El contenido estructurado no cambia.
-- **`localidad` marca las 19 capitales departamentales.** El campo `capital` de la capa del INE marca 13:
-  Artigas, Durazno, Maldonado, Melo, Rivera y Tacuarembó venían en false. Sale ahora de una lista fija.
-- **`nivel_rio_ina` en meses trae `dias` y `completo`.** Un mes que el rango corta (o el mes en curso) va
-  con `completo: false`: junio de 1992 hasta el 15 da 23.829 m³/s y el mes entero 17.646.
-- **`nivel_rio_ina` trae `cobertura`**: días pedidos, días con lecturas y los diez huecos más largos.
-  Medido en el caudal de Concordia: 1961-1970 y 2009 no tienen ninguna lectura.
-- **`pesos_constantes` y `variacion_real` bajan y citan solo los meses que usan.** Comparar enero de
-  2020 con octubre de 2026 bajaba los 82 meses intermedios y los listaba en `procedencia` (~14 KB);
-  ahora son dos archivos. El resultado no cambia ($1.000 de enero de 2020 = $1.526,38 de octubre de 2026).
-- Las lecturas repetidas del mismo día (297 días del caudal de Concordia, 211 de ellos en 2013, con el
-  mismo valor a las 07:00 y a las 15:00) ya no pesan doble: desde 0.18.2 el mes promedia medias diarias.
+Cambios de comportamiento:
 
-## 0.18.2 — 2026-12-08
+- **`cantidad` fuera de rango se rechaza** con el rango (`localidad`, `leyes`, `proyectos_parlamento`,
+  `asistencia_parlamentaria`, `pedidos_de_informes`, `compras_estado`, `estaciones_cercanas`,
+  `buscar_indicador_social`) en vez de cambiarse a 1 o al tope sin avisar; `minimo_citaciones` negativo
+  también («al menos -10 citaciones»). Quien pasaba `cantidad=200` recibe ahora un error.
+- **El texto de cada respuesta va en JSON sin sangría.** Es lo que lee el modelo: la sangría era el 38 %
+  de una respuesta larga. El contenido estructurado no cambia, y el tope de tamaño de `nivel_rio_ina`
+  se mide ahora sobre ese texto compacto (el mismo costo de contexto admite más puntos).
 
-Correcciones del informe «Pruebas de fallo del MCP» (08/12/2026): casos que respondían sin error con
-un número equivocado, una lista vacía o un error sin texto. Cada caso es un test en
-`tests/test_pruebas_de_fallo.py`, en rojo antes del arreglo.
+Arreglos:
 
-- **`nivel_rio_ina` en rangos largos promedia el mes por día, no por lectura.** En las crecidas el INA
-  carga más lecturas por día (hasta 8 en enero de 2016) y esos días pesaban de más: el informe midió
-  enero de 2016 en Concordia un 27,9 % arriba (15.748 contra 12.317 m³/s). Mínimo, máximo y
-  `lecturas` siguen sobre las lecturas crudas; la nota dice cómo se promedia.
-- **`nivel_rio_ina` mide el atraso contra el fin del período pedido**, no contra hoy: una consulta
-  histórica avisaba «miles de días de atraso». Si al período le faltan días al final, lo avisa así.
 - **`observaciones_inumet` rechaza `suma` fuera de la lluvia** (sumaba temperaturas: 641,2 °C).
-- **`estaciones_cercanas` valida coordenadas y `cantidad`** (lat=999 devolvía una estación a 5.522 km).
+- **`estaciones_cercanas` valida coordenadas** (lat=999 devolvía una estación a 5.522 km).
 - **`variacion_real` exige `monto_inicial` positivo, `monto_final` no negativo y meses en orden**
   (devolvía una variación real de -207 %).
 - **`ubicar_punto` rechaza un punto a más de 400 km de Uruguay** (Madrid daba Rivera a 9.552 km) y,
   si con latitud y longitud cruzadas el punto cae en Uruguay, lo sugiere.
 - **Rango invertido = error con motivo** en `cotizacion_mensual`, `ipc_argentina`, `ipca_brasil`,
-  `clima` y `leyes` (devolvían una lista vacía, que se lee como «no hay datos»). La validación corre
-  antes de bajar nada.
-- **`validar_documento` con letras o vacío responde** `valido: false`, `normalizado: null` y una nota
-  con el formato esperado. Antes el esquema declaraba `normalizado` como texto y el cliente recibía
-  «Error executing tool» sin motivo.
-- **`cantidad` fuera de rango se rechaza** con el rango (`localidad`, `leyes`, `proyectos_parlamento`,
-  `asistencia_parlamentaria`, `pedidos_de_informes`, `compras_estado`, `estaciones_cercanas`,
-  `buscar_indicador_social`) en vez de cambiarse a 1 o al tope sin avisar; `minimo_citaciones` negativo
-  también («al menos -10 citaciones»).
+  `clima` y `leyes` (devolvían una lista vacía, que se lee como «no hay datos»), antes de bajar nada.
 - **`combustible_ancap` con un mes sin publicar** responde error con el último mes de la serie, en vez
   de una lista vacía; `mes` sin `anio` se rechaza.
-- **`compras_estado` de un año futuro** ya no dice «la ARCE publica de 2002 a 2026» cuando 2026 no
-  está publicado; `cotizacion` y `nivel_rio_comparado` citan en el error la fecha pedida, no la de
-  inicio de la ventana.
+- **`compras_estado` de un año futuro** ya no dice «la ARCE publica de 2002 a 2026» cuando 2026 no está
+  publicado; `cotizacion` y `nivel_rio_comparado` citan en el error la fecha pedida.
+- **`validar_documento` sin dígitos** explica en la nota el formato esperado.
+- **`localidad` marca las 19 capitales departamentales.** El campo `capital` de la capa del INE marca 13:
+  Artigas, Durazno, Maldonado, Melo, Rivera y Tacuarembó venían en false. Sale de una lista fija.
+- **`nivel_rio_ina`: cada mes, año o década trae `completo`.** Un período que el rango corta, o el que
+  está en curso, va con `completo: false` y una advertencia: junio de 1992 pedido hasta el 15 da
+  23.829 m³/s y el mes entero 17.646, y `pocos_dias` no lo marca (tiene dato en 15 de los 15 días pedidos).
+- **`pesos_constantes` y `variacion_real` bajan y citan solo los meses que usan.** Comparar enero de 2020
+  con octubre de 2026 bajaba los 82 meses intermedios y los listaba en `procedencia` (~14 KB); ahora son
+  dos archivos. El resultado no cambia ($1.000 de enero de 2020 = $1.526,38 de octubre de 2026).
+
+## 0.19.0 — 2026-12-08
+
+- **Cambia la forma de `nivel_rio_ina`** (ver abajo): cada umbral de `niveles` es `{valor, unidad}` y
+  llega el parámetro `agregacion`. Quien leía `niveles` como números tiene que adaptarse.
+- **`validar_documento` rechaza con respuesta estructurada** (`valido: false` y su `estado`) en vez de
+  fallar: `normalizado` es texto si hay dígitos (aunque el verificador sea incorrecto) o `null` si no los
+  hay, un signo negativo inicial se rechaza y `0.0` es «vacío o cero». Requiere `uydatos>=0.21.1,<0.22`
+  (antes `0.21.0`, que aceptaba esos casos).
+- **Arreglo: el BCU del mes en curso no pierde cotizaciones ante un refresco vacío concurrente.** Si
+  otro proceso comparte la caché y la fuente responde sin publicaciones, el vacío se guarda aparte
+  (`*.sin-datos.xml`) y la copia legible tiene prioridad aunque esté vencida: se avisa `copia_vencida`
+  y se vuelve a consultar en el pedido siguiente. Todos los escritores de una caché compartida tienen
+  que usar esta versión.
+- **Arreglo (Windows): la caché de OSE ya no falla cuando dos clientes publican a la vez.** El índice de
+  localidades y la copia de calidad de agua con su ficha de origen se publicaban con un reemplazo sin
+  reintentos, y en Windows el segundo cliente recibía `PermissionError: Access is denied` mientras el
+  primero reemplazaba el mismo archivo. Ahora pasan por el mismo reemplazo con reintentos que usa el
+  resto de la caché.
+- **Evaluación anclada a su fuente**: cada caso guarda el documento tal como se bajó en
+  `evals/fuentes/` con su sha256, y la cita pasa a ser un texto literal que se comprueba contra el
+  archivo (`python evals/anclajes.py`, sin red).
+- **El piloto HTTP conserva la clase del error (hallazgo 2 de la auditoría de `--remoto`).** Por HTTP
+  todo `ToolError` salía con el mismo mensaje genérico: un argumento inválido y una fuente caída se
+  veían igual, y se perdía el consejo de reintentar o no. Ahora la causa decide la clase: un
+  `ValueError` pasa su motivo tal cual (los de los lectores están escritos para quien llama y no
+  llevan rutas locales), y un error de red conserva la clase y el consejo — «no se arregla
+  reintentando» para un 4xx, «probar de nuevo más tarde» para el resto — pero sin el texto crudo del
+  error, que por HTTP puede traer una ruta local del disco del servidor. Un `ToolError` sin causa
+  reconocida sigue saliendo con el mensaje genérico.
+- **`nivel_rio_ina`: la media de un período es la media de las medias diarias.** Antes era la de todas las
+  lecturas, y los días de crecida (medidos más seguido) pesaban de más: las medias mensuales cambian.
+- **`nivel_rio_ina` declara la cobertura**: bloque `cobertura` con los huecos y los días con dato por
+  período; `pocos_dias` marca los períodos con dato en menos de la mitad de sus días. No se rellena nada.
+- **Cambia la forma de `niveles`**: cada umbral es `{valor, unidad}` (antes un número); con caudal (`Q`)
+  van en null, porque son alturas en metros.
+- **Nuevo parámetro `agregacion`** (diaria, mensual, anual, decadal). Sin él, los rangos de más de 30 años
+  pasan a ser anuales (antes mensuales). Sobre 90.000 caracteres se rechaza diciendo qué agregación pedir.
+- **`nota` trae solo las advertencias de la consulta** (puede venir vacía); la explicación general pasó a
+  la descripción de la herramienta.
+- **La evaluación no se cuelga ni se corta cuando la API falla.** Cada llamada tiene un plazo de 5
+  minutos (el del SDK eran 10, y sin límite la corrida quedaba colgada hasta que el proceso moría);
+  los reintentos del SDK, que repiten también el 429 y el 409, quedan desactivados y los hace el
+  script, que solo repite un 5xx o una conexión caída: un 4xx no se reintenta nunca. Si la llamada
+  falla, la pregunta queda en la tabla como fallida con su motivo (`error_429`, `error_timeout`...) y
+  la corrida sigue con la siguiente; antes la excepción tiraba abajo toda la corrida y se perdían
+  las preguntas que ya habían salido.
+- **Guarda de datos personales en lo versionado**: `tests/test_privacidad.py` caza correos y números
+  de documento (cédula y RUT) con dígito verificador válido en los archivos que git tiene versionados.
+  El hallazgo dice archivo, línea y clase, nunca el valor: la salida de un CI público no puede ser el
+  lugar donde se publica el dato que se acaba de encontrar. El allowlist es corto y solo trae los
+  ejemplos sintéticos que el repo ya publica a propósito, cada uno con su origen; lo que no se pudo
+  confirmar como sintético queda contado como pendiente para que una persona lo revise. Los documentos
+  de terceros que la evaluación guarda byte a byte en `evals/fuentes/` (contactos que las propias fuentes
+  publican, números que cierran el verificador por azar) entran en un registro aparte, `TERCEROS`, con
+  conteo exacto por archivo y clase: una página nueva o una cuenta que sube falla.
+- **`--remoto` endurecido con lo que faltaba de la serie 0.15.0 (M8)**: el limitador por IP ya no crece
+  sin tope (a lo sumo 10.000 cubetas; al llegar al tope se podan primero las vencidas y después las
+  menos usadas), el encabezado `Host` se valida contra `localhost`, `MCP_URUGUAY_HTTP_HOST` y
+  `MCP_URUGUAY_HTTP_HOSTS_EXTRA` (el resto responde **421** sin gastar el límite de nadie; la misma
+  lista se le pasa al SDK para su protección contra DNS rebinding en `/mcp`), un valor inválido en
+  `MCP_URUGUAY_HTTP_PORT`, `MCP_URUGUAY_RATE_LIMIT_POR_MIN` o `MCP_URUGUAY_RATE_LIMIT_RAFAGA` falla al
+  arrancar nombrando la variable, su valor y su por defecto, y `uvicorn` corre con
+  `proxy_headers=False` (la IP de la que se lee `X-Forwarded-For` la decide el limitador, y solo si el
+  proxy es local: dejándolo activo cualquiera inventaría su IP por encabezado). `/health` responde sin
+  gastar el límite, con duraciones de los pedidos MCP en el log.
+- **En modo remoto `diagnostico` oculta la carpeta de la caché** (`diagnostico(remoto=True)`): en stdio
+  la ruta ayuda a depurar; por HTTP expondría el usuario del servidor sin ganancia para quien pregunta.
+- **Tests offline dedicados para `monedas`, `combustibles`, `sinred` y `comun`** (71 nuevos: 22 + 49,
+  con fixtures sembradas en la forma real de cada fuente) y **probes de robustez S1/S3** que fijan el
+  temporal único por bajada (R1) y el `Host` permitido: se habían probado online una vez por semana
+  (`-m red`); ahora sus caminos, mensajes y casos límite quedan fijados en cada corrida de CI.
+- **La suite de red (`-m red`) afloja sus números: los períodos cerrados llevan el valor exacto y las
+  fuentes que crecen se cuentan contra el archivo.** Antes `cotizacion` aceptaba cualquier valor
+  entre 30 y 60, `clima_tendencia` cualquier total mayor a 20.000 y el Parlamento venía con un
+  `xfail` **estricto** sobre una prueba que ahora pasa: la corrida quedaba roja por `XPASS(strict)`.
+  Ahora un mes ya publicado del BCU, un trimestre viejo de la OSE o el día de una estación que ya pasó
+  se comparan con su valor exacto (si cambia, cambió la fuente y hay que mirarla), y lo que crece
+  (INIA, INA, las asistencias del Parlamento en curso, el ZIP de la ARCE, ANCAP) se cuenta contra las
+  filas del archivo que bajó el servidor. El `xfail` del Parlamento queda solo para `leyes` —que es
+  intermitente, no está caído— y sin `strict`, para que la fuente conteste un día sin poner la
+  corrida en rojo.
 
 ## 0.18.1 — 2026-11-28
 

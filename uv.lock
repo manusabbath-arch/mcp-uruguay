@@ -393,7 +393,7 @@ wheels = [
 
 [[package]]
 name = "mcp-uruguay"
-version = "0.18.3"
+version = "0.20.0"
 source = { editable = "." }
 dependencies = [
     { name = "mcp" },
@@ -411,6 +411,11 @@ test = [
     { name = "pytest" },
 ]
 
+[package.dev-dependencies]
+dev = [
+    { name = "pypdf" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "mcp", specifier = ">=2.3,<3" },
@@ -419,9 +424,12 @@ requires-dist = [
     { name = "truststore", specifier = ">=0.10" },
     { name = "typing-extensions", specifier = ">=4.7" },
     { name = "uvicorn", marker = "extra == 'remoto'", specifier = ">=0.54" },
-    { name = "uydatos", extras = ["hojas"], specifier = ">=0.21.0,<0.22" },
+    { name = "uydatos", extras = ["hojas"], specifier = ">=0.21.1,<0.22" },
 ]
 provides-extras = ["remoto", "test"]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pypdf", specifier = ">=6" }]
 
 [[package]]
 name = "openpyxl"
@@ -660,6 +668,18 @@ wheels = [
 [package.optional-dependencies]
 crypto = [
     { name = "cryptography" },
+]
+
+[[package]]
+name = "pypdf"
+version = "7.3.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "typing-extensions", marker = "python_full_version < '3.11'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/e5/d0/f3a47dbd3f5b0cb678f4b58f0ee38e44eb168b0a9f0e1b462fa946be5a43/pypdf-7.3.1.tar.gz", hash = "sha256:b4ff1c72c540a8491e7bab197e34eb4f21db5d92e4c962a66b1cf4abf336e234", size = 7289174, upload-time = "2026-12-08T10:34:01.965Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/0c/27/855f823c6d03844599493065fe6128070150f623bd009eb1cb6c5aa9f7b3/pypdf-7.3.1-py3-none-any.whl", hash = "sha256:2068a8b29c28e498eb1c1fe531c53ef8f9be323252cb42fb9b3d1d3190ea91c3", size = 437077, upload-time = "2026-12-08T10:34:00.251Z" },
 ]
 
 [[package]]
@@ -1138,11 +1158,11 @@ wheels = [
 
 [[package]]
 name = "uydatos"
-version = "0.21.0"
+version = "0.21.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/b3/fe/c5466c22046fa477d5976970cb6f6168e7634a7aea19cd91499a3c3fb3af/uydatos-0.21.0.tar.gz", hash = "sha256:02c0a52c872d839d8d6e58be1f62de96ce4b9785c3864898ab40e661a6491dcc", size = 198169, upload-time = "2026-11-28T04:10:58.478Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/14/7c/badcc32fc2aad3d8edf108b847982627f06244b5f5c86bfae113a122630f/uydatos-0.21.1.tar.gz", hash = "sha256:78711d29787d1d396cadfe1cd4615b6c2579f28060b59607f052a75f1a30dc27", size = 199369, upload-time = "2026-12-05T04:42:17.153Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/44/12/9dff5b99294f8f0c9e6be898ab44b414a9df835aae33b4743dd06b2aa3aa/uydatos-0.21.0-py3-none-any.whl", hash = "sha256:e35eaf310e3ea6d73cddd3a960f748ce197e3f6c0ca68d94dd0495c1135a729b", size = 156218, upload-time = "2026-11-28T04:10:57.335Z" },
+    { url = "https://files.pythonhosted.org/packages/98/cb/aee78be385c3eb069192b60038a14cddce3616e183be30c5a09c05af1aff/uydatos-0.21.1-py3-none-any.whl", hash = "sha256:a43a0edba5973f02942bfd6fc4e3f34a0f73cdf7435ee68eb037cfb63688f7cf", size = 157044, upload-time = "2026-12-05T04:42:16.219Z" },
 ]
 
 [package.optional-dependencies]

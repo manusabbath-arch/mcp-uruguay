@@ -81,8 +81,40 @@ recurso, correr `guiado` antes y después del cambio.
 
    Lo que no encuentra queda para revisar a mano: el script no adivina.
 2. **Revisar las preguntas que caducan.** `trampa-caudal-concordia-hoy` depende de que la fuente siga
-   atrasada.
+   atrasada: su ancla muestra que la serie llega al 15/07/2026, así que la fuente ya se puso al día y
+   la pregunta de «hoy» ya no aplica. El caso queda marcado con `vigencia: dated` y hay que rehacerlo
+   o sacarlo antes de publicar el número.
 3. **Correr el conjunto reservado al menos tres veces** (`--repeticiones 3`). Una corrida sola tiene ruido.
+
+## El anclaje a la fuente
+
+`confirmar.py` comprueba la cifra contra la página viva, y eso depende del día: la página cambia, se
+cae o bloquea, y el resultado no se puede repetir. El anclaje resuelve lo mismo sin red: cada
+documento fuente queda **guardado** en `evals/fuentes/`, con su `sha256` en el caso, y la cita pasa
+a ser un texto **literal** de ese documento. El verificador lo busca dentro del archivo guardado y
+falla si no está:
+
+```sh
+uv run python evals/anclajes.py    # informa; sale con 1 si hay un ancla rota
+```
+
+Cada fuente dice en qué estado está:
+
+| estado | qué significa |
+|---|---|
+| `anclada` | el documento está guardado y su cita literal se comprueba contra él |
+| `pendiente` | la fuente existe pero no se pudo bajar (la red, el WAF); se dice por qué |
+| `sin_documento` | lo que se espera sale de una regla o de un cálculo, no de un documento |
+
+Un caso con documento guardado tiene que estar anclado a él: el test `tests/test_anclajes.py` lo
+comprueba, sin salir a internet. Para agregar un caso: bajar el documento a `evals/fuentes/`, poner
+`anclaje.estado`, `anclaje.archivo`, `anclaje.sha256` y `anclaje.literal` (un texto que esté en el
+documento), y el test dice si el literal está o no.
+
+Las fuentes se guardan byte a byte como las sirvió el sitio: por eso `evals/fuentes/**` está
+marcado `-text` en `.gitattributes`, para que Git no normalice los finales de línea y el `sha256`
+siga siendo el del archivo que se bajó.
+
 
 ## Cómo correrla
 
@@ -108,11 +140,23 @@ El modelo por defecto es `claude-opus-5-5` con esfuerzo `medium` (`--modelo` y `
 cambian). Un `refusal` cuenta como fallo y queda registrado. **No se usa el respaldo automático a otro
 modelo** (`fallbacks`), para que el número sea de un solo modelo.
 
+### Cuando la API falla
+
+Cada llamada a la API tiene un plazo (5 minutos) y no se reintenta sola: los reintentos del SDK
+repite también el 429 y el 409, que son los que no se arreglan insistiendo, así que los desactiva y
+los hace el script, que solo repite un 5xx o una conexión caída. Un 4xx no se repite nunca.
+
+Si la llamada falla, la corrida **no se corta**: la pregunta queda en la tabla como fallida, con el
+motivo en `motivo_fin` (`error_429`, `error_500`, `error_timeout`...), y el script sigue con la
+siguiente. Antes, una excepción de la API tiraba abajo toda la corrida y se perdían las preguntas que
+ya habían salido.
+
 ### Cuánto cuesta (estimado, sin medir)
 
-Las 31 herramientas ocupan unos 7.400 tokens y viajan en cada turno. Con `claude-opus-5-5` (US$ 4 por
-millón de tokens de entrada y US$ 20 por millón de salida), y antes de descontar la caché de prompts que
-el script activa:
+Las 33 herramientas viajan en cada turno. La estimación de unos 7.400 tokens y los costos de abajo
+se calcularon para 31 herramientas y quedan pendientes de re-medir. Con `claude-opus-5-5` (US$ 4 por
+millón de tokens de entrada y US$ 20 por millón de salida), y antes de descontar la caché de prompts
+que el script activa:
 
 - **con el servidor**: unos 4 turnos de unos 11.000 tokens de entrada y unos 3.000 de salida, alrededor
   de **US$ 0,25 por pregunta**;
@@ -126,5 +170,8 @@ una pregunta con `--id` y mirar los tokens del detalle.
 
 1. Debe ser una pregunta que alguien haría de verdad, no una instrucción de qué herramienta usar.
 2. La cifra debe salir de la fuente oficial, con `url` y `cita`. Si no hay fuente, la pregunta no entra.
-3. Al conjunto `reservado` va más o menos una de cada tres.
-4. `tests/test_evals.py` comprueba que esté completa y que las herramientas que nombra existan.
+3. La fuente queda **anclada**: se guarda el documento en `evals/fuentes/` y se anota su `sha256` y
+   un literal que esté en él (ver «El anclaje a la fuente»).
+4. Al conjunto `reservado` va más o menos una de cada tres.
+5. `tests/test_evals.py` comprueba que esté completa y que las herramientas que nombra existan.
+6. `tests/test_anclajes.py` comprueba que el ancla esté bien, sin salir a internet.
