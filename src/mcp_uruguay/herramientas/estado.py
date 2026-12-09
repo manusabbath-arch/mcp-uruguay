@@ -17,15 +17,15 @@ from mcp_uruguay.herramientas.comun import _cantidad, _fecha, _orden, _sin_tilde
 
 FUENTE_COMPRAS = "ARCE, compras del Estado en OCDS (dataset arce-datos-historicos-de-compras)"
 
-#: La nota de `compras_estado`. Vive acá y no dentro del `return` para poder probarla: la frase sobre
-#: qué fecha se usa para convertir decía «día de la adjudicación», y `uydatos` usa la del registro
-#: publicado, que en el caso medido fue 27/02/2025 para una adjudicación del 21/01/2025.
+#: La nota de `compras_estado`. Vive acá y no dentro del `return` para poder probarla: la fecha con
+#: la que se convierte no es evidente, y las dos fechas del archivo no son lo mismo.
 NOTA_COMPRAS = (
     "Adjudicaciones activas del año (los llamados, las anulaciones y las adjudicaciones canceladas, "
     "fallidas o pendientes no son gasto). Importe = cantidad × precio unitario; cada moneda (dólar y real "
-    "billete) se lleva a pesos con la cotización del BCU de la fecha del registro en el archivo de la "
-    "ARCE, que es la de publicación de la adjudicación y puede ser posterior a la de adjudicación "
-    "(medido: 21/01/2025 adjudicada, 27/02/2025 publicada). sin_moneda son "
+    "billete) se lleva a pesos con la cotización del BCU del día de la adjudicación cuando el archivo "
+    "trae esa fecha (`awards[].date`); si no la trae, con la del registro publicado, que puede ser "
+    "posterior (medido: 21/01/2025 adjudicada, 27/02/2025 publicada; 3,1 % de diferencia en el "
+    "importe). sin_moneda son "
     "ítems sin moneda declarada, que no se suman. `aviso` salta cuando, entre al menos 20 ítems, uno solo "
     "pasa del 20% del total. La modalidad (compra directa, licitación…) sale del llamado; unas dos de "
     "cada tres adjudicaciones no lo tienen en el archivo y van en sin_modalidad, nunca como compra "
@@ -325,6 +325,12 @@ def _compactar_adjudicaciones(adjudicaciones: Iterable[dict]) -> list[dict]:
             {
                 "ocid": a["ocid"],
                 "fecha": fechas.setdefault(a["fecha"], a["fecha"]),
+                # La del award, si el lector la trae (uydatos >= 0.21.4): convertir con ella es lo
+                # correcto, porque es el día del precio. Con lectores anteriores queda en None y se
+                # usa `fecha`, que es la del registro publicado.
+                "fecha_adjudicacion": fechas.setdefault(a["fecha_adjudicacion"], a["fecha_adjudicacion"])
+                if a.get("fecha_adjudicacion")
+                else None,
                 "comprador": comp,
                 "proveedor": None if a["proveedor"] is None else _PROVEEDOR_OMITIDO,
                 "estado": texto(a["estado"]),
@@ -344,6 +350,17 @@ def _compactar_adjudicaciones(adjudicaciones: Iterable[dict]) -> list[dict]:
             }
         )
     return out
+
+
+def _fecha_cotizacion(a: dict) -> date:
+    """La fecha con la que se convierte un importe: la de adjudicación si el archivo la trae.
+
+    `fecha` es la del registro publicado y `fecha_adjudicacion` la del award, que es el día del
+    precio. No siempre coinciden: medido el 09/12/2026, cinco ambulancias del Ejército se adjudicaron
+    el 21/01/2025 y su registro se publicó el 27/02/2025; con una fecha u otra el importe cambia
+    3,1 %. Con lectores de `uydatos` que no exponen `fecha_adjudicacion`, queda `fecha`.
+    """
+    return a.get("fecha_adjudicacion") or a["fecha"]
 
 
 def _compras(anio: int) -> tuple[list[dict], str]:
@@ -431,8 +448,8 @@ def compras_estado(
     monedas = {i["moneda"] for _, _, i in elegidos if i["moneda"] != "UYU"}
     series: dict[int, dict] = {}
     if monedas and elegidos:
-        desde = min(a["fecha"] for a, _, _ in elegidos)
-        hasta = min(max(a["fecha"] for a, _, _ in elegidos), hoy_)
+        desde = min(_fecha_cotizacion(a) for a, _, _ in elegidos)
+        hasta = min(max(_fecha_cotizacion(a) for a, _, _ in elegidos), hoy_)
         for m in monedas:
             codigo = compras.BCU_POR_MONEDA.get(m)
             if codigo:
@@ -446,7 +463,7 @@ def compras_estado(
     por_org: dict[str, dict] = {}
     con_pesos = []
     for a, comp, i in elegidos:
-        c = compras.convertir({i["moneda"]: i["importe"]}, a["fecha"], cotizar)
+        c = compras.convertir({i["moneda"]: i["importe"]}, _fecha_cotizacion(a), cotizar)
         for m, v in c["sin_convertir"].items():
             sin_convertir[m] = round(sin_convertir.get(m, 0.0) + v, 2)
         if c["sin_convertir"]:

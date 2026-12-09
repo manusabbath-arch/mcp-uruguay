@@ -182,14 +182,24 @@ def test_compras_de_un_anio_futuro_no_contradice_la_lista_real(monkeypatch):
     assert "futuro" in str(e.value) and "a 2026" not in str(e.value)
 
 
-def test_la_nota_de_compras_no_promete_una_fecha_que_no_usa():
-    """La nota decía «día de la adjudicación»; la conversión usa la fecha del registro publicado
-    (medido: adjudicada el 21/01/2025, publicada el 27/02/2025). `uydatos` todavía no expone la
-    fecha de adjudicación, así que la nota tiene que decir cuál se usa."""
+def test_la_nota_de_compras_dice_con_que_fecha_convierte():
+    """Las dos fechas del archivo no son lo mismo: medido, 21/01/2025 adjudicada y 27/02/2025
+    publicada, con 3,1 % de diferencia en el importe. La nota tiene que decir cuál se usa."""
     from mcp_uruguay.herramientas.estado import NOTA_COMPRAS
 
-    assert "publicación de la adjudicación" in NOTA_COMPRAS
-    assert "del día de la adjudicación" not in NOTA_COMPRAS
+    assert "día de la adjudicación" in NOTA_COMPRAS
+    assert "registro publicado" in NOTA_COMPRAS
+
+
+def test_la_conversion_usa_la_fecha_de_la_adjudicacion_cuando_esta():
+    """Con un `uydatos` que todavía no trae `fecha_adjudicacion` (la clave no está), sigue `fecha`."""
+    from datetime import date
+
+    from mcp_uruguay.herramientas.estado import _fecha_cotizacion
+
+    assert _fecha_cotizacion({"fecha": date(2025, 2, 27), "fecha_adjudicacion": date(2025, 1, 21)}) == date(2025, 1, 21)
+    assert _fecha_cotizacion({"fecha": date(2025, 2, 27), "fecha_adjudicacion": None}) == date(2025, 2, 27)
+    assert _fecha_cotizacion({"fecha": date(2025, 2, 27)}) == date(2025, 2, 27)
 
 
 # --- Menores ----------------------------------------------------------------------------------------
