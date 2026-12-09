@@ -45,3 +45,17 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
     tools = anyio.run(_definiciones)
     con_sangria = [t.name for t in tools if any(linea.startswith(" ") for linea in (t.description or "").splitlines())]
     assert not con_sangria, con_sangria
+
+
+#: El `tools/list` completo, como lo cuenta el informe de fallas (114.000 el 08/12/2026). El 09/12/2026
+#: eran 116.914, de los cuales 85.595 eran esquemas de salida. Publicarlos sin los `title` de cada campo,
+#: con `procedencia` como lista de objetos y sin las definiciones que ningún `$ref` usa los dejó en
+#: 48.452, y la lista completa en 79.771.
+TOPE_LISTA_COMPLETA = 79_771
+
+
+def test_la_lista_completa_no_crece_sin_decidirlo():
+    """`tools/list` viaja en cada sesión y es lo que más pesa: 85.595 de los 116.914 eran salidas."""
+    tools = anyio.run(_definiciones)
+    completo = sum(len(json.dumps(t.model_dump(exclude_none=True), ensure_ascii=False)) for t in tools)
+    assert completo <= TOPE_LISTA_COMPLETA, f"{completo} caracteres de tools/list (tope {TOPE_LISTA_COMPLETA})"

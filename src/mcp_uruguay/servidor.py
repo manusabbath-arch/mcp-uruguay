@@ -171,25 +171,95 @@ async def _latido(ctx: Context, nombre: str) -> None:
             return
 
 
-def _rechazar_desconocidos(servidor: MCPServer, nombre: str) -> None:
-    """Hace que un argumento que la herramienta no declara sea un error y no un silencio.
+def _sin_titulos(esquema: Any) -> Any:
+    """El esquema sin los `title` que pydantic pone en cada campo.
 
-    El SDK arma un modelo pydantic con la firma y lo valida con `extra="ignore"`: una consulta
-    escrita para otra versión (`agregacion`, `cantidad`) recibía la respuesta de los valores por
-    defecto, sin avisar (informe de fallas, 08/12/2026: la versión vieja ignoró `agregacion` y
-    devolvió 135.000 caracteres). Se pasa a `forbid` y se republica el esquema de entrada con
-    `additionalProperties: false`, para que el cliente lo sepa antes de llamar.
+    No son contrato —JSON Schema los declara opcionales— y son 19.653 de los 85.595 caracteres que
+    pesan los esquemas de salida (medido el 09/12/2026, 900 títulos). El nombre del campo ya está en
+    la clave; el título es su versión legible.
+    """
+    if isinstance(esquema, dict):
+        return {clave: _sin_titulos(valor) for clave, valor in esquema.items() if clave != "title"}
+    if isinstance(esquema, list):
+        return [_sin_titulos(valor) for valor in esquema]
+    return esquema
 
-    Es introspección del SDK (`_tool_manager`, `fn_metadata.arg_model`): si cambia, el test de
-    argumentos desconocidos falla con un motivo legible, no en silencio.
+
+def _resumir_procedencia(esquema: dict) -> dict:
+    """`procedencia` queda como una lista de objetos, sin declarar cada campo de la copia.
+
+    Son los metadatos de la copia que respaldó la respuesta, no el resultado: el modelo no los
+    necesita para leer el dato. `CopiaUsada` viaja en los 33 esquemas y ocupa 16.718 caracteres del
+    total (medido el 09/12/2026). La clave sigue declarada, así que el SDK no la descarta de la
+    respuesta; lo que se achica es la definición publicada.
+    """
+    propiedades = esquema.get("properties")
+    if not isinstance(propiedades, dict) or "procedencia" not in propiedades:
+        return esquema
+    return {
+        **esquema,
+        "properties": {**propiedades, "procedencia": {"type": "array", "items": {"type": "object"}}},
+    }
+
+
+def _podar_defs(esquema: dict) -> dict:
+    """Deja en `$defs` solo las definiciones que algún `$ref` usa, y las que esas usan."""
+    defs = esquema.get("$defs")
+    if not isinstance(defs, dict):
+        return esquema
+
+    def referencias(nodo: Any) -> set[str]:
+        vistas: set[str] = set()
+        pila = [nodo]
+        while pila:
+            actual = pila.pop()
+            if isinstance(actual, dict):
+                referencia = actual.get("$ref")
+                if isinstance(referencia, str) and referencia.startswith("#/$defs/"):
+                    vistas.add(referencia.removeprefix("#/$defs/"))
+                pila.extend(actual.values())
+            elif isinstance(actual, list):
+                pila.extend(actual)
+        return vistas
+
+    usados = referencias({clave: valor for clave, valor in esquema.items() if clave != "$defs"})
+    while True:
+        siguientes = usados | {nombre for usado in usados if usado in defs for nombre in referencias(defs[usado])}
+        if siguientes == usados:
+            break
+        usados = siguientes
+    restantes = {nombre: definicion for nombre, definicion in defs.items() if nombre in usados}
+    podado = {**esquema, "$defs": restantes} if restantes else {k: v for k, v in esquema.items() if k != "$defs"}
+    return podado
+
+
+def _publicar_esquemas(servidor: MCPServer, nombre: str) -> None:
+    """Ajusta lo que el servidor publica de cada herramienta: entrada estricta y salida liviana.
+
+    Entrada: el SDK arma un modelo pydantic con la firma y lo valida con `extra="ignore"`. Una
+    consulta escrita para otra versión (`agregacion`, `cantidad`) recibía la respuesta de los valores
+    por defecto sin avisar (informe de fallas, 08/12/2026). Se pasa a `forbid` y se republica el
+    esquema con `additionalProperties: false`, para que el cliente lo sepa antes de llamar.
+
+    Salida: el `tools/list` pesa 116.914 caracteres y 85.595 son esquemas de salida, de los cuales
+    19.653 son títulos y 16.718 la definición de `procedencia` repetida en cada herramienta. Se
+    publican sin títulos, con `procedencia` como lista de objetos y sin las definiciones que ningún
+    `$ref` usa. Las claves y los tipos de cada resultado siguen declarados: el modelo sigue sin
+    poder inventar un campo.
+
+    Es introspección del SDK (`_tool_manager`, `fn_metadata`): si cambia, los tests de argumentos
+    desconocidos y de esquemas de salida fallan con un motivo legible, no en silencio.
     """
     registro = servidor._tool_manager.get_tool(nombre)
     if registro is None:  # el piloto registra un subconjunto
         return
-    esquema = registro.fn_metadata.arg_model
-    esquema.model_config["extra"] = "forbid"
-    esquema.model_rebuild(force=True)
-    registro.parameters = esquema.model_json_schema(by_alias=True)
+    entrada = registro.fn_metadata.arg_model
+    entrada.model_config["extra"] = "forbid"
+    entrada.model_rebuild(force=True)
+    registro.parameters = entrada.model_json_schema(by_alias=True)
+    salida = registro.fn_metadata.output_schema
+    if isinstance(salida, dict):
+        registro.fn_metadata.output_schema = _podar_defs(_resumir_procedencia(_sin_titulos(salida)))
 
 
 def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
@@ -275,9 +345,9 @@ def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
             en_piloto.__signature__ = envuelta.__signature__  # type: ignore[attr-defined]
             en_piloto.__annotations__ = envuelta.__annotations__
             servidor_piloto.tool(**opciones)(en_piloto)
-            _rechazar_desconocidos(servidor_piloto, funcion.__name__)
+            _publicar_esquemas(servidor_piloto, funcion.__name__)
         registrada = servidor.tool(**opciones)(envuelta)
-        _rechazar_desconocidos(servidor, funcion.__name__)
+        _publicar_esquemas(servidor, funcion.__name__)
         return registrada
 
     return decorar

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from mcp import Client
 
@@ -89,6 +91,40 @@ async def test_el_esquema_de_entrada_avisa_que_no_hay_argumentos_extra():
         herramientas = (await c.list_tools()).tools
     sin_cierre = [t.name for t in herramientas if t.input_schema.get("additionalProperties") is not False]
     assert not sin_cierre, sin_cierre
+
+
+async def test_los_esquemas_de_salida_no_llevan_titulos_ni_definiciones_sueltas():
+    """Los `title` de cada campo y la definición de `procedencia` repetida eran 37.143 caracteres de los
+    `tools/list`, medidos el 09/12/2026. Las claves y los tipos siguen declarados."""
+    async with Client(servidor) as c:
+        herramientas = (await c.list_tools()).tools
+
+    def titulos(nodo) -> int:
+        if isinstance(nodo, dict):
+            return (1 if "title" in nodo else 0) + sum(titulos(v) for v in nodo.values())
+        if isinstance(nodo, list):
+            return sum(titulos(v) for v in nodo)
+        return 0
+
+    con_titulo = [t.name for t in herramientas if titulos(t.output_schema or {})]
+    assert not con_titulo, con_titulo
+    for t in herramientas:
+        if not t.output_schema:
+            continue
+        definidos = set((t.output_schema.get("$defs") or {}).keys())
+        citados = json.dumps(t.output_schema).count('"$ref": "#/$defs/')
+        assert len(definidos) <= citados, f"{t.name}: {sorted(definidos)} sin uso"
+
+
+async def test_los_esquemas_de_salida_siguen_declarando_las_claves_del_resultado():
+    """Achicar no es borrar: el modelo tiene que seguir viendo qué campos devuelve cada herramienta."""
+    async with Client(servidor) as c:
+        esquemas = {t.name: t.output_schema or {} for t in (await c.list_tools()).tools}
+    assert "total_pesos" in esquemas["compras_estado"]["properties"]
+    assert "puntos" in esquemas["nivel_rio_ina"]["properties"]
+    assert "dias_de_atraso" in esquemas["nivel_rio_ina"]["properties"]
+    procedencia = esquemas["nivel_rio"]["properties"]["procedencia"]
+    assert procedencia == {"type": "array", "items": {"type": "object"}}
 
 
 def _rechazo(codigo: int) -> OSError:
