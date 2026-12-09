@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import Callable, Iterator, Optional, TypeVar
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from typing_extensions import TypedDict
+from typing_extensions import NotRequired, TypedDict
 from uydatos import bcu, procedencia, salto_grande
 
 T = TypeVar("T")
@@ -53,15 +53,35 @@ class CopiaUsada(TypedDict):
     bytes: int
 
 
+class BloqueProcedencia(TypedDict):
+    """Un bloque del contrato de procedencia (`mcp_uruguay.contrato`): una fuente de la respuesta.
+
+    Un campo que no se conoce va en `None` y su motivo en `faltantes`. Cuando el bloque describe una
+    copia del disco, trae además los campos de `CopiaUsada`, que ya recibían los clientes.
+    """
+
+    fuente: str
+    url: Optional[str]
+    periodo: Optional[str]
+    publicado: Optional[str]
+    descargado: Optional[str]
+    licencia: Optional[str]
+    faltantes: dict[str, str]
+    archivo: NotRequired[str]
+    sha256: NotRequired[str]
+    bajado: NotRequired[str]
+    bytes: NotRequired[int]
+
+
 class Procedencia(TypedDict, total=False):
-    """Lo que el servidor agrega a la respuesta: las copias que se leyeron para armarla.
+    """Lo que el servidor agrega a la respuesta: de dónde sale cada dato, en la forma de `contrato`.
 
     Va en la salida y no en las definiciones de las herramientas: el trinquete de
     `tests/test_presupuesto_herramientas.py` no se mueve. Los tipos de respuesta de las herramientas
     heredan de acá, porque el SDK descarta las claves que el esquema declarado no tiene.
     """
 
-    procedencia: list[CopiaUsada]
+    procedencia: list[BloqueProcedencia]
 
 
 HORA = 3600

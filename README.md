@@ -85,15 +85,45 @@ Cada respuesta trae dos campos para citar el dato:
 Si para responder hubo que usar una copia que ya debía refrescarse y la fuente no respondió, la respuesta
 trae además `copia_vencida: true` y un `aviso`: el dato puede estar desactualizado.
 
-Y las herramientas que leen un archivo de la caché agregan `procedencia`: por cada copia que se usó, su
-`archivo` (relativo a la caché), `sha256`, `bajado`, `bytes` y la `url` cuando se conoce. Con eso el número
-se verifica contra los bytes exactos que leyó el servidor, sin tener que creerle.
+Y **todas** las herramientas agregan `procedencia`, una lista de bloques con la misma forma:
+
+- `fuente`: la institución que publica el dato.
+- `url`: una URL que permite repetir la consulta.
+- `periodo`: el período que cubre el dato devuelto (`2026-01/2026-03`; un solo valor si es uno).
+- `publicado`: cuándo lo publicó la fuente.
+- `descargado`: cuándo se bajó la copia que se usó, en hora de Uruguay.
+- `licencia`: la licencia que declara la fuente.
+- `faltantes`: `{campo: motivo}` de cada campo que quedó en `null`.
+
+Lo que no se conoce es `null` y su motivo está en `faltantes`: nunca una cadena vacía, nunca una URL o una
+licencia supuesta. Si intervienen varias fuentes, hay bloques de cada una. Cuando la herramienta leyó
+copias del disco, cada copia es un bloque que además trae su `archivo` (relativo a la caché), `sha256`,
+`bajado` y `bytes`: con eso el número se verifica contra los bytes exactos que leyó el servidor, sin tener
+que creerle. Una consulta en vivo o un cálculo local trae un solo bloque, sin esos cuatro campos.
 
 ```json
 "procedencia": [
-  {"archivo": "bcu/2225_2026-10.xml", "url": null, "sha256": "9f2c…", "bajado": "2026-10-09T20:45-03:00", "bytes": 41233}
+  {
+    "fuente": "Banco Central del Uruguay (BCU), cotizaciones",
+    "url": null,
+    "periodo": "2026-10-02",
+    "publicado": null,
+    "descargado": "2026-10-09T20:45-03:00",
+    "licencia": null,
+    "faltantes": {
+      "url": "el BCU se consulta por un web service SOAP (POST) en cotizaciones.bcu.gub.uy; no hay URL GET que repita la consulta",
+      "publicado": "la fuente no informa su fecha de publicación en lo que este servidor lee",
+      "licencia": "la fuente no declara una licencia en lo que este servidor lee; no se supone ninguna"
+    },
+    "archivo": "bcu/2225_2026-10.xml", "sha256": "9f2c…", "bajado": "2026-10-09T20:45-03:00", "bytes": 41233
+  }
 ]
 ```
+
+`descargado` y `bajado` valen lo mismo en un bloque con copia. Las licencias que se declaran son las que
+el catálogo informa de cada dataset (medidas el 2026-12-09): «Licencia de DAG de Uruguay» en los datasets de
+catalogodatos.gub.uy y «Licencia de Datos Abiertos - Uruguay» en el de OSE. El resto de las fuentes no
+declara una en lo que el servidor lee, y se informa así.
 
 ```json
 {

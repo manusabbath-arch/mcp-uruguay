@@ -51,7 +51,9 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: eran 116.914, de los cuales 85.595 eran esquemas de salida. Publicarlos sin los `title` de cada campo,
 #: con `procedencia` como lista de objetos y sin las definiciones que ningún `$ref` usa los dejó en
 #: 48.452, y la lista completa en 79.771.
-TOPE_LISTA_COMPLETA = 79_771
+#: 2026-12-09: 80.212 (+441) al unir el contrato de procedencia: siete herramientas sin copias en disco
+#: (`semana`, `feriados`, `validar_documento`...) pasan a declarar `procedencia` en su salida.
+TOPE_LISTA_COMPLETA = 80_212
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

@@ -14,7 +14,7 @@ from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
-from mcp_uruguay import __version__, cache, guias
+from mcp_uruguay import __version__, cache, contrato, guias
 from mcp_uruguay import herramientas as h
 
 INSTRUCCIONES = """\
@@ -120,16 +120,19 @@ def _con_aviso_de_copia(resultado: Any, vencidas: list[str]) -> Any:
     return {**resultado, "copia_vencida": True, "aviso": aviso}
 
 
-def _con_procedencia(resultado: Any, leidas: list[cache.CopiaUsada]) -> Any:
-    """Agrega `procedencia`: qué copias del disco respaldan los números de esta respuesta.
+def _con_procedencia(
+    herramienta: str, argumentos: dict[str, Any], resultado: Any, leidas: list[cache.CopiaUsada]
+) -> Any:
+    """Agrega `procedencia`: de dónde sale cada dato de esta respuesta, con la forma de `contrato`.
 
     Va acá y no en cada herramienta: una sola forma para todas, y el campo viaja en la salida (el
-    trinquete de las definiciones no se mueve). Sin copias leídas no se agrega nada: una lista vacía
-    en cada respuesta es ruido.
+    trinquete de las definiciones no se mueve). Toda respuesta con un diccionario lleva al menos un bloque:
+    una fuente sin copias en el disco (una consulta en vivo, un cálculo) se cita igual, y lo que no se
+    sabe de ella se declara en `faltantes`.
     """
-    if not leidas or not isinstance(resultado, dict):
+    if not isinstance(resultado, dict):
         return resultado
-    return {**resultado, "procedencia": leidas}
+    return {**resultado, "procedencia": contrato.completar(herramienta, resultado, argumentos, leidas)}
 
 
 def _compacta(resultado: Any) -> Any:
@@ -276,7 +279,8 @@ def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
             try:
                 with cache.vigilar_copias() as vencidas, cache.vigilar_procedencia() as leidas:
                     resultado = funcion(*args, **kwargs)
-                return _con_procedencia(_con_aviso_de_copia(resultado, vencidas), leidas)
+                argumentos = inspect.signature(funcion).bind_partial(*args, **kwargs).arguments
+                return _con_procedencia(funcion.__name__, argumentos, _con_aviso_de_copia(resultado, vencidas), leidas)
             except ValueError as e:
                 raise ToolError(str(e)) from e
             except (OSError, http.client.HTTPException) as e:

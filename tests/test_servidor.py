@@ -540,11 +540,15 @@ async def test_la_respuesta_lleva_el_sha256_de_la_copia_que_la_respalda(monkeypa
     assert copia["bytes"] == (tmp_path / "ancap.csv").stat().st_size
 
 
-async def test_una_herramienta_sin_cache_no_lleva_procedencia():
-    """La geocodificación no lee copias del disco: un bloque vacío sería ruido en cada respuesta."""
+async def test_una_herramienta_sin_cache_declara_que_no_descarga_nada():
+    """Un cálculo local también cita su procedencia: sin copias del disco, un solo bloque que declara
+    lo que falta (no hay descarga, URL ni licencia) en vez de omitir el campo."""
     async with Client(servidor) as c:
         r = await c.call_tool("validar_documento", {"numero": "1.234.567-2", "tipo": "ci"})
-    assert not r.is_error and "procedencia" not in r.structured_content
+    assert not r.is_error
+    (bloque,) = r.structured_content["procedencia"]
+    assert "archivo" not in bloque and "sha256" not in bloque
+    assert bloque["descargado"] is None and set(bloque["faltantes"]) >= {"descargado", "url", "licencia"}
 
 
 async def test_los_esquemas_declarados_anuncian_la_procedencia():
@@ -581,7 +585,8 @@ async def test_los_esquemas_declarados_anuncian_la_procedencia():
     ]
     sin_procedencia = sorted(n for n in con_cache if "procedencia" not in esquemas[n].get("properties", {}))
     assert not sin_procedencia, f"estos esquemas no declaran procedencia: {sin_procedencia}"
-    assert "procedencia" not in esquemas["validar_documento"]["properties"]
+    # el contrato de procedencia cubre las 33 herramientas, también las que no leen copias del disco
+    assert "procedencia" in esquemas["validar_documento"]["properties"]
 
 
 def test_la_copia_vencida_no_borra_el_aviso_propio_de_la_herramienta():

@@ -27,7 +27,7 @@ FUENTE_OBSERVATORIO = "MIDES, Observatorio Social: página de cada indicador en 
 FUENTE_URSEA = "URSEA (PPI y componentes) y ANCAP (precio ex planta), catálogo de datos abiertos"
 
 
-class Validacion(TypedDict):
+class Validacion(cache.Procedencia, TypedDict):
     """La respuesta de `validar_documento()`."""
 
     tipo: str
@@ -47,7 +47,7 @@ class FeriadoTyped(TypedDict):
     trasladado: bool
 
 
-class SemanaTyped(TypedDict):
+class SemanaTyped(cache.Procedencia, TypedDict):
     """La respuesta de `semana()`. Se llama asi para no chocar con el modulo `uydatos.semanas`."""
 
     etiqueta: str
@@ -59,7 +59,7 @@ class SemanaTyped(TypedDict):
     nota: str
 
 
-class Geocodificacion(TypedDict):
+class Geocodificacion(cache.Procedencia, TypedDict):
     """La respuesta de `geocodificar_direccion()`. Sin coordenada, `lat`/`lon` van en None."""
 
     direccion: str
@@ -87,7 +87,7 @@ class Recurso(TypedDict):
     modificado: str
 
 
-class RecursosCatalogo(TypedDict):
+class RecursosCatalogo(cache.Procedencia, TypedDict):
     """La respuesta de `recursos_catalogo()`."""
 
     dataset: str
@@ -205,7 +205,7 @@ class FuenteCache(TypedDict):
     nota: str
 
 
-class Diagnostico(TypedDict):
+class Diagnostico(cache.Procedencia, TypedDict):
     """La respuesta de `diagnostico()`."""
 
     version: str
@@ -284,7 +284,7 @@ class DiasHabilesTyped(TypedDict):
     sin_feriados_pagos: int
 
 
-class Feriados(TypedDict):
+class Feriados(cache.Procedencia, TypedDict):
     """La respuesta de `feriados()`: la lista de un año, o los días hábiles de un rango."""
 
     anio: Optional[int]
@@ -375,7 +375,7 @@ class DatasetCatalogo(TypedDict):
     url: str
 
 
-class BusquedaCatalogo(TypedDict):
+class BusquedaCatalogo(cache.Procedencia, TypedDict):
     datasets: list[DatasetCatalogo]
     total: int
     pagina: int
