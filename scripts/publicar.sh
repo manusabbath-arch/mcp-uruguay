@@ -25,14 +25,16 @@ fi
 [ "$(jq -r .version server.json)" = "$version" ] || { echo "server.json .version no es $version"; exit 1; }
 [ "$(jq -r '.packages[0].version' server.json)" = "$version" ] || { echo "server.json packages[0].version no es $version"; exit 1; }
 
-# Las notas son la sección del CHANGELOG, sin el título.
+# Las notas son la sección del CHANGELOG, sin el título. El separador del título pasó de guion
+# largo a guion simple en la 0.20: se acepta cualquier encabezado que empiece con «## <versión> », y así este
+# script vuelve a servir (medido el 2026-12-09: fallaba con «no tiene notas para 0.22.0»).
 notas=$(awk -v v="$version" '
-  index($0, "## " v " — ") == 1 { adentro = 1; next }
+  index($0, "## " v " ") == 1 { adentro = 1; next }
   adentro && /^## / { exit }
   adentro { print }
 ' CHANGELOG.md)
 [ -n "$(echo "$notas" | tr -d '[:space:]')" ] || { echo "CHANGELOG.md no tiene notas para $version"; exit 1; }
-titulo="$version — $(echo "$notas" | grep -m1 -o '\*\*[^*]*\*\*' | tr -d '*' || true)"
+titulo="mcp-uruguay $version"  # como se llamaron todas las Releases publicadas
 
 uvx ruff check src tests scripts
 uvx ruff format --check src tests scripts

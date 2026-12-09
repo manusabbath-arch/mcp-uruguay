@@ -20,6 +20,20 @@ from mcp_uruguay.herramientas.agua import (  # noqa: F401
     TrimestreAgua,
     calidad_agua,
 )
+from mcp_uruguay.herramientas.alquileres import (  # noqa: F401
+    FUENTE_IMPO,
+    FUENTE_IPC,
+    AjusteAlquiler,
+    ajuste_alquiler,
+)
+from mcp_uruguay.herramientas.ambiente import (  # noqa: F401
+    FUENTE_AVISOS,
+    FUENTE_DINAGUA,
+    AvisosInumet,
+    RiosDelPais,
+    avisos_inumet,
+    rios_del_pais,
+)
 from mcp_uruguay.herramientas.combustibles import (  # noqa: F401
     FUENTE_ANCAP,
     FUENTE_ANCAP_VENTAS,
@@ -69,6 +83,17 @@ from mcp_uruguay.herramientas.estado import (  # noqa: F401
     pedidos_de_informes,
     proyectos_parlamento,
     resultados_electorales,
+)
+from mcp_uruguay.herramientas.impuestos import (  # noqa: F401
+    FUENTE_BPS,
+    FUENTE_DGI,
+    FUENTE_DIEA,
+    PrecioTierra,
+    ValorBps,
+    VencimientosDgi,
+    precio_tierra,
+    valor_bps,
+    vencimientos_dgi,
 )
 from mcp_uruguay.herramientas.monedas import (  # noqa: F401
     FUENTE_BCU,

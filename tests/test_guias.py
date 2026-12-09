@@ -50,6 +50,45 @@ async def test_las_instrucciones_del_servidor_nombran_el_recurso_de_trampas():
         instrucciones = cliente.instructions or ""
     assert "uru://trampas" in instrucciones
     assert "uru://trampas" in guias.RECURSOS
+    assert "uru://elegir" in instrucciones
+    assert "uru://elegir" in guias.RECURSOS
+
+
+async def test_las_instrucciones_dicen_la_version_del_servidor():
+    """Nadie se entera de que corre una copia vieja si el servidor no lo dice al conectarse."""
+    from mcp_uruguay import __version__
+
+    async with Client(servidor) as cliente:
+        instrucciones = cliente.instructions or ""
+    assert __version__ in instrucciones
+
+
+async def test_las_guias_de_referencia_nombran_herramientas_reales():
+    """`uru://elegir` y `uru://tamano` son una tabla de decisión: una herramienta que ya no existe
+    manda a quien la lee a un nombre que el servidor no tiene."""
+    reales = await _herramientas()
+    nombradas = {herramienta for herramienta, _ in guias.ELEGIR.values()} | set(guias.TAMANO) | set(guias.LENTAS)
+    assert nombradas <= reales, nombradas - reales
+
+
+def test_el_glosario_trae_los_terminos_que_mas_se_confunden():
+    texto = guias.RECURSOS["uru://glosario"][0]()
+    for termino in ("Unidad Indexada", "IPC", "Ex planta", "Paridad", "caudal", "Votos observados", "Null"):
+        assert termino in texto, termino
+
+
+def test_la_constancia_pide_los_campos_que_la_respuesta_trae():
+    """La constancia no agrega datos: los copia. Si el flujo deja de nombrarlos, alguien la arma
+    con la mitad y el número queda sin respaldo."""
+    texto = guias.PROMPTS["constancia_de_consulta"][0]()
+    for campo in ("fuente", "bajado", "procedencia", "sha256", "copia_vencida", "version"):
+        assert campo in texto, campo
+    assert "no es oficial" in texto
+
+
+def test_el_recurso_de_citar_manda_a_la_constancia_para_un_expediente():
+    texto = guias.RECURSOS["uru://citar"][0]()
+    assert "constancia_de_consulta" in texto and "sha256" in texto
 
 
 async def test_el_recurso_de_trampas_dice_que_fuentes_no_responden(monkeypatch):
@@ -74,6 +113,29 @@ FLUJOS = {
         {"monto_inicial": 100.0, "mes_inicial": "2025-01", "monto_final": 110.0, "mes_final": "2026-01"},
         {"variacion_real"},
     ),
+    "ficha_de_un_departamento": (
+        {},
+        {"localidad", "buscar_indicador_social", "indicador_social", "resultados_electorales", "calidad_agua"},
+    ),
+    "de_una_direccion_a_sus_datos": (
+        {"direccion": "Artigas 1234", "localidad": "Salto"},
+        {"geocodificar_direccion", "ubicar_punto", "estaciones_cercanas"},
+    ),
+    "el_rio_en_perspectiva": ({}, {"nivel_rio_ina", "nivel_rio"}),
+    "un_monto_en_la_region": (
+        {"monto": 1000.0, "mes_inicial": "2020-01", "mes_final": "2024-01"},
+        {"variacion_real", "cotizacion"},
+    ),
+    "un_tema_en_el_parlamento": (
+        {"tema": "riego"},
+        {"proyectos_parlamento", "leyes", "pedidos_de_informes"},
+    ),
+    "verificar_una_cifra": (
+        {"afirmacion": "la pobreza fue de 10,1% en 2023"},
+        {"buscar_datasets_catalogo"},
+    ),
+    "dias_habiles_de_un_plazo": ({"desde": "2026-01-01", "hasta": "2026-01-31"}, {"feriados", "semana"}),
+    "constancia_de_consulta": ({}, {"diagnostico"}),
     "escribania": (
         {"fecha_firma": "2026-09-04", "monto_usd": "120000"},
         {"validar_documento", "cotizacion", "feriados", "geocodificar_direccion", "leyes"},
@@ -157,3 +219,30 @@ async def test_el_recurso_de_fuentes_trae_todas_las_fuentes_del_servidor():
 def test_sin_caidas_el_recurso_no_anuncia_fuentes_caidas(monkeypatch):
     monkeypatch.setattr(guias, "CAIDAS", {})
     assert "Fuentes que hoy no responden" not in guias.trampas()
+
+
+def test_vecinos_dice_lo_que_respondio_y_lo_que_no():
+    """`uru://vecinos` enlaza lo que se midió el 09/12/2026 y no promete lo que no contesta."""
+    texto = guias.RECURSOS["uru://vecinos"][0]()
+    assert "https://mcp.okfn.org/docs/es/catalogs/uruguay/" in texto
+    assert "https://github.com/okfn/mcp-datos-uruguay-ben" in texto
+    assert "https://api.worldbank.org/v2/country/UY/indicator/NY.GDP.MKTP.CD" in texto
+    assert "https://statistics.cepal.org/portal/cepalstat/" in texto
+    assert "403" in texto and "dataservices.imf.org" in texto  # el FMI no se enlaza: se dice por qué
+    assert "no se enlaza" in texto
+    assert "captura diaria propia" in texto  # ADME y UTE
+    assert "no hay herramienta de energía" in texto
+    assert "procedencia" in texto and "diagnostico" in texto
+
+
+def test_vecinos_no_promete_una_api_de_cepalstat():
+    texto = guias.RECURSOS["uru://vecinos"][0]()
+    cepal = next(linea for linea in texto.splitlines() if "CEPALSTAT" in linea)
+    assert "portal" in cepal.lower() and "no se verificó una API" in texto
+
+
+async def test_el_cliente_lee_vecinos():
+    async with Client(servidor) as cliente:
+        leido = (await cliente.read_resource("uru://vecinos")).contents[0].text
+    assert leido.startswith("Otros servidores y APIs")
+    assert len(leido) > 800

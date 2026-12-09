@@ -100,6 +100,36 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"puntos": [{"periodo": "2026-11-01"}, {"periodo": "2026-11-30"}], "serie_id": 29, "bajado": BAJADO},
         ["ina/serie_29_2026-11-01_2026-11-30.csv"],
     ),
+    "precio_tierra": (
+        {"tipo": "arrendamientos", "departamento": "Soriano"},
+        {"tipo": "arrendamientos", "anios": [{"anio": 2024}, {"anio": 2025}], "bajado": BAJADO},
+        ["diea/arrendamientos.xlsx"],
+    ),
+    "valor_bps": (
+        {"indicador": "salario_minimo", "mes": "2026-11"},
+        {"mes": "2026-11", "vigente": {"vigencia": "2026-07"}, "bajado": BAJADO},
+        ["bps/valores_21.html"],
+    ),
+    "vencimientos_dgi": (
+        {"mes": "2026-12", "grupo": "cede"},
+        {"anio": 2026, "vencimiento": {"mes": "2026-12"}, "bajado": BAJADO},
+        ["dgi/vencimientos.html"],
+    ),
+    "ajuste_alquiler": (
+        {"monto": 30000, "desde": "2025-11", "hasta": "2026-11"},
+        {"indice": "cra", "desde": "2025-11", "hasta": "2026-11", "bajado": BAJADO},
+        ["impo/valores.html"],
+    ),
+    "avisos_inumet": (
+        {},
+        {"avisos": [{"emitido": "2026-12-09"}], "bajado": BAJADO},
+        ["inumet_avisos/avisos.json"],
+    ),
+    "rios_del_pais": (
+        {"buscar": "paso de los toros"},
+        {"variable": "nivel", "ventana": {"desde": "2026-12-04", "hasta": "2026-12-09"}, "bajado": BAJADO},
+        ["dinagua/datos.json"],
+    ),
     "calidad_agua": (
         {"localidad": "Salto"},
         {"trimestres": [{"trimestre": "2023-T1"}, {"trimestre": "2023-T4"}], "bajado": BAJADO},
@@ -208,7 +238,7 @@ async def test_las_muestras_cubren_las_herramientas_registradas():
     async with Client(servidor) as c:
         registradas = {t.name for t in (await c.list_tools()).tools}
     assert registradas == set(MUESTRAS) == set(contrato.ESPECIFICACIONES)
-    assert len(registradas) == 33
+    assert len(registradas) == 39
 
 
 @pytest.mark.parametrize("nombre", sorted(MUESTRAS))
@@ -333,16 +363,16 @@ async def test_el_cliente_ve_los_campos_nuevos_de_una_herramienta_con_copia(monk
     assert e["descargado"] == e["bajado"] == cache.sello(tmp_path / "ancap.csv")
 
 
-async def test_todos_los_esquemas_declaran_la_procedencia_completa():
-    """El SDK descarta las claves que el esquema de salida no declara: sin esto no llegarían al cliente."""
+async def test_todos_los_esquemas_declaran_la_procedencia():
+    """El SDK descarta las claves de primer nivel que el esquema de salida no declara: `procedencia` tiene que
+    estar en los 33. Sus campos no se declaran uno por uno —el esquema la publica como lista de objetos para
+    que `tools/list` no repita la definición en cada herramienta (`servidor._resumir_procedencia`)— y llegan
+    igual: lo prueban `test_el_cliente_ve_los_campos_nuevos_de_una_herramienta_con_copia` y
+    `test_las_herramientas_sin_red_traen_procedencia_en_la_respuesta_real`."""
     async with Client(servidor) as c:
         esquemas = {t.name: t.output_schema or {} for t in (await c.list_tools()).tools}
     assert set(esquemas) == set(MUESTRAS)
     for nombre, esquema in esquemas.items():
         propiedades = esquema.get("properties", {})
         assert "procedencia" in propiedades, f"{nombre}: el esquema no declara procedencia"
-        definiciones = esquema.get("$defs", {})
-        item = propiedades["procedencia"]["items"]
-        item = definiciones[item["$ref"].rsplit("/", 1)[-1]] if "$ref" in item else item
-        for campo in ("fuente", *CAMPOS, "faltantes"):
-            assert campo in item["properties"], f"{nombre}: el esquema de procedencia no declara {campo}"
+        assert propiedades["procedencia"].get("type") == "array", f"{nombre}: procedencia no es una lista"

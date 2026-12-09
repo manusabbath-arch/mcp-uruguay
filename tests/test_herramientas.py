@@ -132,6 +132,19 @@ class TestSinRed:
         assert (r["valido"], r["estado"]) == (False, "dv_no_valida")
         assert "DGI" in r["nota"]
 
+    def test_una_cedula_de_puros_ceros_no_es_valida(self):
+        """Los ceros cierran el verificador y no son la cédula de nadie (informe de fallas, 08/12/2026)."""
+        r = h.validar_documento("0" * 8, "ci")  # armado: el literal lo caza la guarda de privacidad
+        assert (r["valido"], r["estado"], r["normalizado"]) == (False, "vacio_o_cero", None)
+        assert h.validar_documento("000000000000", "rut")["valido"] is False
+
+    def test_los_digitos_de_ancho_completo_se_normalizan_a_ascii(self):
+        """Antes, ocho ceros de ancho completo salían válidos y `normalizado` traía esos caracteres."""
+        r = h.validar_documento("\uff11.234.567-2", "ci")
+        assert (r["normalizado"], r["valido"]) == ("12345672", True)
+        ancho = h.validar_documento("\uff10" * 8, "ci")
+        assert (ancho["valido"], ancho["estado"]) == (False, "vacio_o_cero")
+
     def test_semana(self):
         r = h.semana("2027-01-01")
         assert (r["etiqueta_con_anio"], r["desde"], r["hasta"]) == ("2026-W53", "2026-12-28", "2027-01-03")

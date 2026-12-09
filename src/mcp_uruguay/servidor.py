@@ -5,16 +5,19 @@ from __future__ import annotations
 import functools
 import http.client
 import inspect
+import json
 import time
-from typing import Any, Callable, Literal, Optional
+from typing import Annotated, Any, Callable, Literal, Optional
 
 import anyio
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from mcp.types import ToolAnnotations
+from mcp.types import CallToolResult, TextContent, ToolAnnotations
+from pydantic import Field
 
 from mcp_uruguay import __version__, cache, contrato, guias
 from mcp_uruguay import herramientas as h
+from mcp_uruguay import superficie as sup
 
 INSTRUCCIONES = """\
 Datos públicos de Uruguay y la región, leídos de la fuente primaria.
@@ -24,7 +27,32 @@ número. Los lectores rechazan en vez de arreglar: un error con motivo es prefer
 plausible pero falso. Los índices de precios se devuelven como índices, no como inflación.
 Un null es "sin dato", nunca cero.
 Antes de citar una cifra, si podés leer recursos, consultá `uru://trampas`: qué desconfiar de cada
-herramienta y qué fuentes hoy no responden."""
+herramienta y qué fuentes hoy no responden.
+
+Elegir bien la herramienta:
+- Río hoy: `nivel_rio`. Contra otros años: `nivel_rio_comparado`. Historia larga o alertas: `nivel_rio_ina`.
+  Otros ríos, embalses: `rios_del_pais`. Avisos meteorológicos: `avisos_inumet`.
+- A cuánto se arrienda o se vende una hectárea: `precio_tierra`.
+- Salario mínimo o BPC de un mes: `valor_bps`.
+- Cuándo vence un impuesto: `vencimientos_dgi`.
+- Ajustar un alquiler: `ajuste_alquiler` (CRA, IPC, UR o URA); no usa el dólar ni `pesos_constantes`.
+- Clima de Salto con historia: `clima`. Otras ciudades o viento, humedad y presión: `observaciones_inumet`.
+- Dólar de un día: `cotizacion`. Montos de otra fecha a pesos de hoy: `pesos_constantes`, no el dólar.
+- Precio al público: `combustible_ancap`. Contra importar: `paridad_combustibles` (sin impuestos).
+- Población: citar `poblacion_oficial_2023`. Dirección: `geocodificar_direccion` y después `ubicar_punto`.
+Pedí el rango más corto y la agregación más gruesa que respondan la pregunta. Si podés leer recursos,
+`uru://elegir` tiene el detalle, `uru://tamano` qué rango pedir, `uru://sin-dato` qué significa cada
+forma de «no hay» y `uru://citar` cómo citar valor, fuente y fechas. Con `uru://trampas` alcanza si no
+hay espacio para más. Para lo que este servidor no cubre (energía, macro, lo horario), `uru://vecinos` dice
+qué otro servidor o API usar; no se copia."""
+
+# La versión va en las instrucciones y no solo en el manifiesto: un cliente que quedó en una copia
+# vieja no tiene otra forma de notarlo (en las pruebas de diciembre, Claude siguió usando la 0.18
+# después de publicada la 0.19).
+INSTRUCCIONES += (
+    f"\nEste servidor es la versión {__version__}: si un número no cierra, `diagnostico` dice de cuándo es "
+    "la copia de cada fuente y hasta qué fecha llega el dato cuando el nombre del archivo lo dice."
+)
 
 servidor = MCPServer(name="mcp-uruguay", version=__version__, instructions=INSTRUCCIONES)
 
@@ -115,6 +143,19 @@ def _con_procedencia(
     return {**resultado, "procedencia": contrato.completar(herramienta, resultado, argumentos, leidas)}
 
 
+def _compacta(resultado: Any) -> Any:
+    """La respuesta con el texto en JSON sin sangría y el mismo contenido estructurado.
+
+    El SDK arma el texto con `indent=2`: la sangría y los saltos eran el 38 % de una respuesta larga
+    (caudal mensual de la serie entera: 104 KB contra 65 KB, medido el 08/12/2026), y ese texto es lo que
+    lee el modelo. El contenido estructurado sale del mismo texto, así que los dos dicen lo mismo.
+    """
+    if not isinstance(resultado, dict):
+        return resultado
+    texto = json.dumps(resultado, ensure_ascii=False, separators=(",", ":"), default=str)
+    return CallToolResult(content=[TextContent(type="text", text=texto)], structured_content=json.loads(texto))
+
+
 #: Cada cuántos segundos una herramienta lenta avisa que sigue trabajando. Con la caché fría una
 #: primera llamada tarda de 40 a 75 s (`leyes`, `compras_estado`, `clima`) y muchos clientes cortan
 #: cerca de los 60 s: sin ningún aviso en ese rato, no hay forma de distinguirla de una colgada.
@@ -139,6 +180,102 @@ async def _latido(ctx: Context, nombre: str) -> None:
             )
         except Exception:  # un cliente que cerró o no entiende el aviso no es un error de la herramienta
             return
+
+
+def _sin_titulos(esquema: Any) -> Any:
+    """El esquema sin los `title` que pydantic pone en cada campo.
+
+    No son contrato —JSON Schema los declara opcionales— y son 19.653 de los 85.595 caracteres que
+    pesan los esquemas de salida (medido el 09/12/2026, 900 títulos). El nombre del campo ya está en
+    la clave; el título es su versión legible.
+    """
+    if isinstance(esquema, dict):
+        return {clave: _sin_titulos(valor) for clave, valor in esquema.items() if clave != "title"}
+    if isinstance(esquema, list):
+        return [_sin_titulos(valor) for valor in esquema]
+    return esquema
+
+
+def _resumir_procedencia(esquema: dict) -> dict:
+    """`procedencia` queda como una lista de objetos, sin declarar cada campo de la copia.
+
+    Son los metadatos de la copia que respaldó la respuesta, no el resultado: el modelo no los
+    necesita para leer el dato. `CopiaUsada` viaja en los 33 esquemas y ocupa 16.718 caracteres del
+    total (medido el 09/12/2026). La clave sigue declarada, así que el SDK no la descarta de la
+    respuesta; lo que se achica es la definición publicada.
+    """
+    propiedades = esquema.get("properties")
+    if not isinstance(propiedades, dict) or "procedencia" not in propiedades:
+        return esquema
+    return {
+        **esquema,
+        "properties": {**propiedades, "procedencia": {"type": "array", "items": {"type": "object"}}},
+    }
+
+
+def _podar_defs(esquema: dict) -> dict:
+    """Deja en `$defs` solo las definiciones que algún `$ref` usa, y las que esas usan."""
+    defs = esquema.get("$defs")
+    if not isinstance(defs, dict):
+        return esquema
+
+    def referencias(nodo: Any) -> set[str]:
+        vistas: set[str] = set()
+        pila = [nodo]
+        while pila:
+            actual = pila.pop()
+            if isinstance(actual, dict):
+                referencia = actual.get("$ref")
+                if isinstance(referencia, str) and referencia.startswith("#/$defs/"):
+                    vistas.add(referencia.removeprefix("#/$defs/"))
+                pila.extend(actual.values())
+            elif isinstance(actual, list):
+                pila.extend(actual)
+        return vistas
+
+    usados = referencias({clave: valor for clave, valor in esquema.items() if clave != "$defs"})
+    while True:
+        siguientes = usados | {nombre for usado in usados if usado in defs for nombre in referencias(defs[usado])}
+        if siguientes == usados:
+            break
+        usados = siguientes
+    restantes = {nombre: definicion for nombre, definicion in defs.items() if nombre in usados}
+    podado = {**esquema, "$defs": restantes} if restantes else {k: v for k, v in esquema.items() if k != "$defs"}
+    return podado
+
+
+def _publicar_esquemas(servidor: MCPServer, nombre: str) -> None:
+    """Ajusta lo que el servidor publica de cada herramienta: entrada estricta y salida liviana.
+
+    Entrada: el SDK arma un modelo pydantic con la firma y lo valida con `extra="ignore"`. Una
+    consulta escrita para otra versión (`agregacion`, `cantidad`) recibía la respuesta de los valores
+    por defecto sin avisar (informe de fallas, 08/12/2026). Se pasa a `forbid` y se republica el
+    esquema con `additionalProperties: false`, para que el cliente lo sepa antes de llamar.
+
+    Salida: el `tools/list` pesa 116.914 caracteres y 85.595 son esquemas de salida, de los cuales
+    19.653 son títulos y 16.718 la definición de `procedencia` repetida en cada herramienta. Se
+    publican sin títulos, con `procedencia` como lista de objetos y sin las definiciones que ningún
+    `$ref` usa. Las claves y los tipos de cada resultado siguen declarados: el modelo sigue sin
+    poder inventar un campo.
+
+    Es introspección del SDK (`_tool_manager`, `fn_metadata`): si cambia, los tests de argumentos
+    desconocidos y de esquemas de salida fallan con un motivo legible, no en silencio.
+    """
+    registro = servidor._tool_manager.get_tool(nombre)
+    if registro is None:  # el piloto registra un subconjunto
+        return
+    entrada = registro.fn_metadata.arg_model
+    entrada.model_config["extra"] = "forbid"
+    entrada.model_rebuild(force=True)
+    registro.parameters = entrada.model_json_schema(by_alias=True)
+    salida = registro.fn_metadata.output_schema
+    if isinstance(salida, dict):
+        registro.fn_metadata.output_schema = _podar_defs(_resumir_procedencia(_sin_titulos(salida)))
+
+
+#: nombre -> (función ya envuelta, opciones de registro): lo que `construir_servidor` necesita para publicar
+#: las mismas herramientas en otro servidor con otra superficie, sin escribirlas dos veces.
+_ENTRADAS: dict[str, tuple[Callable, dict[str, Any]]] = {}
 
 
 def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
@@ -178,7 +315,7 @@ def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
                     grupo.cancel_scope.cancel()
             if error is not None:
                 raise error
-            return resultado
+            return _compacta(resultado)
 
         # El SDK inyecta el `Context` según la firma: la función registrada lo declara, y el esquema
         # de entrada de la herramienta no lo incluye.
@@ -225,9 +362,18 @@ def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
             en_piloto.__signature__ = envuelta.__signature__  # type: ignore[attr-defined]
             en_piloto.__annotations__ = envuelta.__annotations__
             servidor_piloto.tool(**opciones)(en_piloto)
-        return servidor.tool(**opciones)(envuelta)
+            _publicar_esquemas(servidor_piloto, funcion.__name__)
+        registrada = servidor.tool(**opciones)(envuelta)
+        _publicar_esquemas(servidor, funcion.__name__)
+        _ENTRADAS[funcion.__name__] = (envuelta, opciones)
+        return registrada
 
     return decorar
+
+
+#: The enum is published in the schema but not enforced by the SDK validator, so an unknown series reaches
+#: the tool and is rejected with the server's own reason in Spanish.
+SerieDolarPublicada = Annotated[str, Field(json_schema_extra={"enum": ["billete", "cable", "promedio_fondo"]})]
 
 
 @herramienta("Cotización del BCU de un día", EN_RED)
@@ -235,7 +381,7 @@ def cotizacion(
     moneda: Literal["USD", "UI", "ARS", "BRL"],
     fecha: str,
     hacia_atras: bool = False,
-    serie_dolar: Literal["billete", "cable", "promedio_fondo"] = "billete",
+    serie_dolar: SerieDolarPublicada = "billete",
 ) -> h.Cotizacion:
     """Cotización oficial del Banco Central del Uruguay, en pesos uruguayos, para una fecha AAAA-MM-DD.
 
@@ -251,7 +397,7 @@ def cotizacion_mensual(
     moneda: Literal["USD", "UI", "ARS", "BRL"],
     desde: str,
     hasta: str,
-    serie_dolar: Literal["billete", "cable", "promedio_fondo"] = "billete",
+    serie_dolar: SerieDolarPublicada = "billete",
 ) -> h.CotizacionMensual:
     """Promedio mensual de una cotización del BCU entre dos meses AAAA-MM (hasta 240 meses), con la
     cantidad de días publicados de cada mes. El mes en curso viene marcado como incompleto. `serie_dolar` como
@@ -388,6 +534,85 @@ def nivel_rio_ina(
     caudal de Concordia viene con meses de atraso. Las alturas no son comparables con las de la estación
     Salto de la CTM (nivel_rio, nivel_rio_comparado)."""
     return h.nivel_rio_ina(escala, variable, desde, hasta, agregacion=agregacion)
+
+
+@herramienta("Avisos meteorológicos vigentes de INUMET", EN_RED)
+def avisos_inumet() -> h.AvisosInumet:
+    """Los avisos meteorológicos que INUMET publica ahora (tormentas, viento, calor, frío), con fecha de
+    emisión, vencimiento, si siguen vigentes y el texto. Sin histórico. Una lista vacía es lo que publica el
+    sitio, no una garantía de buen tiempo; no reemplaza el aviso oficial."""
+    return h.avisos_inumet()
+
+
+@herramienta("Nivel, caudal y embalses de los ríos de todo el país (DINAGUA)", EN_RED)
+def rios_del_pais(
+    variable: Literal["nivel", "caudal", "reservas"] = "nivel",
+    buscar: str = "",
+    lat: Optional[float] = None,
+    lon: Optional[float] = None,
+    proveedor: str = "",
+    cantidad: int = 10,
+) -> h.RiosDelPais:
+    """Altura (m) o caudal (m³/s) de más de cien estaciones de ríos de todo el país (Negro, Santa Lucía,
+    Cuareim, Tacuarembó, Yí, Uruguay...) y las reservas de agua de OSE, del Observatorio Hidrológico de
+    DINAGUA. Pasar `buscar` (parte del lugar, por ejemplo «paso de los toros»; las estaciones no se llaman
+    como su río), `lat` y `lon` (las más cercanas) o `proveedor`. Trae unos 6 días: la última lectura con
+    su atraso, la variación en 24 horas y el resumen por día; no hay historia. La altura no es comparable
+    entre estaciones. Con `variable` reservas solo se filtra por `buscar`. Para el río Uruguay en Salto,
+    nivel_rio; para historia larga, nivel_rio_ina."""
+    return h.rios_del_pais(variable, buscar, lat, lon, proveedor, cantidad)
+
+
+@herramienta("Ajuste de un alquiler entre dos meses (CRA, IPC, UR o URA)", EN_RED)
+def ajuste_alquiler(
+    monto: float, desde: str, hasta: str, indice: Literal["cra", "ipc", "ur", "ura"] = "cra"
+) -> h.AjusteAlquiler:
+    """Cuánto queda un alquiler de `monto` pesos al ajustarlo de `desde` a `hasta` (AAAA-MM) por el `indice`
+    del contrato: cra (el coeficiente que IMPO publica para el mes del ajuste; `desde` va doce meses antes),
+    ipc (INE, cociente de los dos meses), ur o ura (cociente de sus valores). Devuelve factor, monto ajustado,
+    los valores usados con su decreto y la fórmula. No elige el índice ni los meses del contrato: aplica los
+    que se piden. Un mes sin publicar o con un typo de la fuente se rechaza diciendo cuál; no se estima."""
+    return h.ajuste_alquiler(monto, desde, hasta, indice)
+
+
+@herramienta("Precio de la tierra: arrendamientos y compraventas por departamento (DIEA)", EN_RED)
+def precio_tierra(
+    tipo: Literal["arrendamientos", "compraventas"] = "arrendamientos",
+    departamento: str = "",
+    desde: int = 0,
+    hasta: int = 0,
+) -> h.PrecioTierra:
+    """Precio de la tierra de uso agropecuario por año, de todo el país o de un `departamento`, según DIEA-MGAP
+    (operaciones de 10 o más hectáreas inscriptas en la DGR): contratos, hectáreas, monto en USD y precio por
+    hectárea (al año en arrendamientos; en compraventas, el de la operación). `desde` y `hasta` son años (por
+    defecto, los últimos diez). Montevideo no tiene arrendamientos. Dólares corrientes, no constantes; un año
+    sin dato no es cero. El precio es el monto total sobre la superficie total, como lo publica el MGAP."""
+    return h.precio_tierra(tipo, departamento, desde, hasta)
+
+
+@herramienta("Salario mínimo, BPC, BFC o UR vigentes en un mes (BPS)", EN_RED)
+def valor_bps(
+    indicador: Literal["salario_minimo", "bpc", "bfc", "ur"] = "salario_minimo", mes: str = "", desde: str = ""
+) -> h.ValorBps:
+    """El valor del `indicador` vigente en `mes` (AAAA-MM, por defecto el actual) según el BPS: salario mínimo
+    nacional (desde 1992), BPC (desde 2005), UR (desde 1993) o BFC. `vigente` trae el valor y el mes desde el que
+    rige; con `desde` (AAAA-MM) trae además cada cambio entre `desde` y `mes`. Antes de 1993 los valores están en
+    N$ (nuevos pesos) y no se convierten. Un mes futuro se rechaza. La UR del BPS y la de IMPO difieren en 8 meses
+    y no se decide cuál vale."""
+    return h.valor_bps(indicador, mes, desde)
+
+
+@herramienta("Vencimientos de la DGI: fecha de un mes para CEDE, NO CEDE o entes", EN_RED)
+def vencimientos_dgi(
+    mes: str = "", grupo: Literal["entes", "cede", "no_cede"] = "no_cede", ordinal: int = 0
+) -> h.VencimientosDgi:
+    """Cuándo vence una obligación según el calendario general de la DGI. Con `mes` (AAAA-MM, por defecto el
+    actual) y `grupo` (cede, no_cede o entes autónomos) devuelve la fecha del vencimiento de ese mes, los días
+    que faltan y la resolución si está prorrogada. Con `ordinal` (1 a 28) devuelve ese ordinal entero: IVA
+    mínimo, IRPF, IMESI, enseñanza primaria, etc., con sus tablas y notas. El mes es el del vencimiento, no
+    el del período, y la página no dice a qué períodos corresponde cada columna: eso lo fija la norma del
+    impuesto. Rangos y cuotas salen como texto. No reemplaza la consulta a la DGI."""
+    return h.vencimientos_dgi(mes, grupo, ordinal)
 
 
 @herramienta("Calidad del agua potable de OSE por localidad", EN_RED)
@@ -574,23 +799,154 @@ def recursos_catalogo(dataset: str) -> h.RecursosCatalogo:
 
 @herramienta("Que copia de cada fuente se esta usando", LOCAL)
 def diagnostico() -> h.Diagnostico:
-    """Que archivo de cada fuente esta cacheado en esta maquina, de cuando es la copia que se esta
-    usando, y cuanto pesa. Sirve para saber si un numero viejo viene de una copia vieja.
-    No sale a la red."""
+    """Que copia de cada fuente esta cacheada en esta maquina, agrupada por fuente: de cuando es, cuanto
+    pesa y hasta que fecha llega el dato cuando el nombre del archivo lo dice (el mes del BCU). En el resto
+    `ultimo_dato` va en null con el motivo: la fecha de la copia no es la del dato. Trae la `version` del
+    servidor. Sirve para saber si un numero viejo viene de una copia vieja. No sale a la red."""
     return h.diagnostico(remoto=EN_REMOTO)
 
 
-for _nombre, (_funcion, _titulo) in guias.PROMPTS.items():
-    servidor.prompt(name=_nombre, title=_titulo, description=(_funcion.__doc__ or "").strip())(_funcion)
+def _registrar_guias(destino: MCPServer) -> None:
+    """Los flujos (prompts) y las referencias (recursos): se publican igual en toda superficie."""
+    for nombre, (funcion, titulo) in guias.PROMPTS.items():
+        destino.prompt(name=nombre, title=titulo, description=(funcion.__doc__ or "").strip())(funcion)
+    for uri, (funcion, titulo, descripcion) in guias.RECURSOS.items():
+        destino.resource(
+            uri,
+            name=uri.removeprefix("uru://").replace("/", "-"),
+            title=titulo,
+            description=descripcion,
+            mime_type="text/markdown",
+        )(funcion)
 
-for _uri, (_funcion, _titulo, _descripcion) in guias.RECURSOS.items():
-    servidor.resource(
-        _uri,
-        name=_uri.removeprefix("uru://").replace("/", "-"),
-        title=_titulo,
-        description=_descripcion,
-        mime_type="text/markdown",
-    )(_funcion)
+
+_registrar_guias(servidor)
+
+INSTRUCCIONES_NUCLEO = INSTRUCCIONES + (
+    "\n\nSuperficie `nucleo`: acá se publican solo las herramientas más usadas. Para cualquier otra, "
+    "`buscar_herramientas` dice cuál es y qué argumentos lleva, y `usar_herramienta` la ejecuta con la misma "
+    "validación, la misma procedencia y los mismos avisos que si estuviera publicada."
+)
+
+_MAX_BUSQUEDA = 10
+
+
+def _modulo_de(nombre: str) -> str:
+    """El módulo de una herramienta; las que no están en el catálogo (`--caru`) son de `otros`."""
+    return sup.CATALOGO.get(nombre, ("otros", ""))[0]
+
+
+def _primer_parrafo(texto: str, tope: int = 420) -> str:
+    parrafo = " ".join((texto or "").strip().split("\n\n")[0].split())
+    return parrafo if len(parrafo) <= tope else parrafo[: tope - 1].rstrip() + "…"
+
+
+def _ficha(nombre: str) -> str:
+    """El texto sobre el que se busca una herramienta: nombre y título (dos veces), palabras clave y lo que hace."""
+    herr = servidor._tool_manager.get_tool(nombre)
+    titulo = (herr.title if herr else "") or ""
+    descripcion = _primer_parrafo(herr.description if herr else "")
+    palabras = sup.CATALOGO.get(nombre, ("", ""))[1]
+    return f"{nombre} {nombre} {titulo} {titulo} {palabras} {descripcion}"
+
+
+def _registrar_meta(destino: MCPServer, habilitadas: frozenset[str], visibles: frozenset[str]) -> None:
+    """`buscar_herramientas` y `usar_herramienta`: el resto del catálogo sin sumarlo a `tools/list`.
+
+    `usar_herramienta` no reimplementa nada: llama a la herramienta registrada en `servidor`, así que la
+    validación de argumentos (los desconocidos se rechazan), la procedencia, el aviso de copia vencida y el
+    texto compacto son los mismos que si se la llamara directo.
+    """
+    fichas = {nombre: _ficha(nombre) for nombre in sorted(habilitadas)}
+    modulos = sorted({_modulo_de(n) for n in habilitadas})
+
+    def buscar_herramientas(consulta: str = "", modulo: str = "", cantidad: int = 5) -> dict[str, Any]:
+        """Encuentra la herramienta que responde una pregunta, con su descripción y sus argumentos, para llamarla
+        con `usar_herramienta`. `consulta` en castellano (por ejemplo «cuánto sale la nafta» o «feriados de
+        carnaval»); `modulo` acota a uno. Sin consulta, lista todas por módulo. Sin red."""
+        if modulo and modulo not in modulos:
+            raise ToolError(f"modulo {modulo!r}: los de esta instancia son {', '.join(modulos)}")
+        if not 1 <= cantidad <= _MAX_BUSQUEDA:
+            raise ToolError(f"cantidad: de 1 a {_MAX_BUSQUEDA}; llegó {cantidad}")
+        alcance = [n for n in fichas if not modulo or _modulo_de(n) == modulo]
+        if not consulta.strip():
+            por_modulo: dict[str, list[str]] = {}
+            for n in alcance:
+                por_modulo.setdefault(_modulo_de(n), []).append(n)
+            return {"modulos": por_modulo, "total": len(alcance)}
+        encontradas = []
+        for nombre, puntaje in sup.buscar(consulta, fichas, limite=cantidad, permitidas=alcance):
+            herr = servidor._tool_manager.get_tool(nombre)
+            encontradas.append(
+                {
+                    "nombre": nombre,
+                    "modulo": _modulo_de(nombre),
+                    "titulo": (herr.title if herr else "") or "",
+                    "publicada": nombre in visibles,
+                    "descripcion": _primer_parrafo(herr.description if herr else ""),
+                    "argumentos": _sin_titulos(herr.parameters) if herr else {},
+                    "puntaje": puntaje,
+                }
+            )
+        return {
+            "consulta": consulta,
+            "encontradas": encontradas,
+            "nota": "Las no publicadas se llaman con `usar_herramienta(nombre, argumentos)`.",
+        }
+
+    async def usar_herramienta(nombre: str, argumentos: Optional[dict[str, Any]] = None, *, ctx: Context) -> Any:
+        """Ejecuta una herramienta del catálogo por su nombre y devuelve lo mismo que devolvería publicada: sus
+        campos, `fuente`, `bajado`, `procedencia` y avisos. Los argumentos se validan: uno que la herramienta no
+        declara es un error. Buscar el nombre y los argumentos con `buscar_herramientas`."""
+        if nombre not in habilitadas:
+            parecidas = [n for n, _ in sup.buscar(nombre, fichas, limite=3)]
+            raise ToolError(
+                f"herramienta {nombre!r}: no existe en esta instancia. Parecidas: {parecidas or 'ninguna'}. "
+                "Buscarla con buscar_herramientas."
+            )
+        return await servidor.call_tool(nombre, argumentos or {}, ctx)
+
+    destino.tool(name="buscar_herramientas", title="Buscar una herramienta por lo que se necesita", annotations=LOCAL)(
+        buscar_herramientas
+    )
+    _publicar_esquemas(destino, "buscar_herramientas")
+    # Sin esquema de salida: devuelve tal cual el resultado de la herramienta llamada, que ya trae el suyo.
+    destino.tool(
+        name="usar_herramienta",
+        title="Ejecutar una herramienta del catálogo",
+        annotations=EN_RED,
+        structured_output=False,
+    )(usar_herramienta)
+    _publicar_esquemas(destino, "usar_herramienta")
+
+
+def construir_servidor(superficie: str = "completa", modulos: Optional[frozenset[str]] = None) -> MCPServer:
+    """Un servidor con la superficie pedida; las herramientas son las mismas que las de `servidor`.
+
+    `completa` publica cada herramienta habilitada. `nucleo` publica las más usadas (`sup.NUCLEO`) y suma
+    `buscar_herramientas` y `usar_herramienta` para llegar al resto. `modulos` deja solo esos módulos en las dos.
+    """
+    if superficie not in sup.SUPERFICIES:
+        raise ValueError(f"superficie {superficie!r}: las que hay son {', '.join(sup.SUPERFICIES)}")
+    habilitadas = frozenset(n for n in _ENTRADAS if modulos is None or _modulo_de(n) in modulos)
+    if superficie == "completa":
+        visibles = habilitadas
+    else:
+        visibles = frozenset(n for n in sup.NUCLEO if n in habilitadas)
+    nuevo = MCPServer(
+        name="mcp-uruguay",
+        version=__version__,
+        instructions=INSTRUCCIONES if superficie == "completa" else INSTRUCCIONES_NUCLEO,
+    )
+    for nombre in _ENTRADAS:
+        if nombre in visibles:
+            envuelta, opciones = _ENTRADAS[nombre]
+            nuevo.tool(**opciones)(envuelta)
+            _publicar_esquemas(nuevo, nombre)
+    if superficie == "nucleo":
+        _registrar_meta(nuevo, habilitadas, visibles)
+    _registrar_guias(nuevo)
+    return nuevo
 
 
 def main() -> None:
@@ -623,11 +979,15 @@ def main() -> None:
 
         ejecutar_remoto(servidor_piloto)
         return
+    superficie, modulos = sup.superficie_del_entorno()
     if "--caru" in sys.argv[1:]:
         from mcp_uruguay.caru import registrar
 
         registrar(herramienta, EN_RED)
-    servidor.run()
+    if superficie == "completa" and modulos is None:
+        servidor.run()  # lo de siempre: el mismo objeto que importan los tests y la documentación
+    else:
+        construir_servidor(superficie, modulos).run()
 
 
 if __name__ == "__main__":

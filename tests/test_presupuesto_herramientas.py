@@ -19,10 +19,19 @@ from mcp_uruguay.servidor import servidor
 # modelo sepa que `buscar` trae precios de referencia; el resto se ganó reescribiendo la descripción).
 # 2026-12-08: 21.636 (+552) con `agregacion` en `nivel_rio_ina` y su explicación en la descripción, que antes
 # viajaba como `nota` en cada respuesta.
-# 2026-12-09: 22.016 (+380) con `serie_dolar` en `cotizacion` y `cotizacion_mensual`: sin el enum en el
+# 2026-12-09: 22.648 (+1.012) con `additionalProperties: false` en los 33 esquemas de entrada: la herramienta
+# rechaza un argumento que no declara y el cliente lo ve antes de llamar (informe de fallas, 08/12/2026).
+# 2026-12-09: 22.847 (+199) con `fuentes` en `diagnostico`: por fuente, de cuándo es la copia y hasta qué fecha
+# llega el dato cuando el disco lo dice, más la versión del servidor.
+# 2026-12-09: 24.472 (+1.625) con `avisos_inumet` y `rios_del_pais`: dos herramientas nuevas, 35 en total.
+# 2026-12-09: 25.379 (+907) con `ajuste_alquiler`: 36 herramientas.
+# 2026-12-09: 26.309 (+930) con `vencimientos_dgi`: 37 herramientas.
+# 2026-12-09: 27.117 (+808) con `valor_bps`: 38 herramientas.
+# 2026-12-09: 28.058 (+941) con `precio_tierra`: 39 herramientas.
+# 2026-12-09: 28.449 (+391) con `serie_dolar` en `cotizacion` y `cotizacion_mensual`: sin el enum en el
 # esquema, un modelo no puede saber qué series del dólar existen.
-TOPE_CARACTERES = 22_016
-TOPE_HERRAMIENTAS = 33
+TOPE_CARACTERES = 28_449
+TOPE_HERRAMIENTAS = 39
 
 
 async def _definiciones():
@@ -43,3 +52,27 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
     tools = anyio.run(_definiciones)
     con_sangria = [t.name for t in tools if any(linea.startswith(" ") for linea in (t.description or "").splitlines())]
     assert not con_sangria, con_sangria
+
+
+#: El `tools/list` completo, como lo cuenta el informe de fallas (114.000 el 08/12/2026). El 09/12/2026
+#: eran 116.914, de los cuales 85.595 eran esquemas de salida. Publicarlos sin los `title` de cada campo,
+#: con `procedencia` como lista de objetos y sin las definiciones que ningún `$ref` usa los dejó en
+#: 48.452, y la lista completa en 79.771.
+#: 2026-12-09: 80.212 (+441) al unir el contrato de procedencia: siete herramientas sin copias en disco
+#: (`semana`, `feriados`, `validar_documento`...) pasan a declarar `procedencia` en su salida.
+#: 2026-12-09: 86.362 (+6.150) con `avisos_inumet` y `rios_del_pais`: son fuentes que antes no se leían
+#: (ríos Negro y Santa Lucía, embalses, avisos) y la salida de los ríos trae estaciones, días y reservas.
+#: 2026-12-09: 88.648 (+2.286) con `ajuste_alquiler`: una herramienta para el CRA, el IPC, la UR y la URA, en vez de
+#: cuatro; su salida trae los dos valores usados con su decreto.
+#: 2026-12-09: 92.016 (+3.368) con `vencimientos_dgi`: la salida lleva un ordinal entero (tablas, filas y celdas).
+#: 2026-12-09: 93.885 (+1.869) con `valor_bps`: salario mínimo, BPC, BFC y UR en una herramienta.
+#: 2026-12-09: 96.164 (+2.279) con `precio_tierra`: serie anual de contratos, hectáreas, monto y precio.
+#: 2026-12-09: 96.557 (+393) con `serie_dolar` en `cotizacion` y `cotizacion_mensual`.
+TOPE_LISTA_COMPLETA = 96_557
+
+
+def test_la_lista_completa_no_crece_sin_decidirlo():
+    """`tools/list` viaja en cada sesión y es lo que más pesa: 85.595 de los 116.914 eran salidas."""
+    tools = anyio.run(_definiciones)
+    completo = sum(len(json.dumps(t.model_dump(exclude_none=True), ensure_ascii=False)) for t in tools)
+    assert completo <= TOPE_LISTA_COMPLETA, f"{completo} caracteres de tools/list (tope {TOPE_LISTA_COMPLETA})"

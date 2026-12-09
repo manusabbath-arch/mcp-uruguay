@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "mcp-uruguay",
   "display_name": "Uruguay: datos públicos",
-  "version": "0.19.0",
+  "version": "0.22.0",
   "description": "Datos públicos de Uruguay y la región, de la fuente primaria y con la fecha de la copia: BCU, ANCAP, INIA, INUMET, el río Uruguay, OSE, Corte Electoral, Parlamento, compras del Estado.",
   "long_description": "Servidor MCP construido sobre [uydatos](https://github.com/manusabbath-arch/uy-datos-abiertos), lectores estrictos que **rechazan en vez de arreglar**: ante un dato que no cumple, devuelven el motivo y no un número plausible pero falso. Cada respuesta trae `fuente` y `bajado` para citar el dato. Es de solo lectura y no es un servicio oficial: si una cifra no coincide con la del organismo, vale la del organismo.",
   "author": {
@@ -85,6 +85,30 @@
     {
       "name": "nivel_rio_ina",
       "description": "Nivel y caudal del río Uruguay en las escalas de Prefectura (INA)"
+    },
+    {
+      "name": "avisos_inumet",
+      "description": "Avisos meteorológicos vigentes de INUMET"
+    },
+    {
+      "name": "rios_del_pais",
+      "description": "Nivel, caudal y embalses de los ríos de todo el país (DINAGUA)"
+    },
+    {
+      "name": "ajuste_alquiler",
+      "description": "Ajuste de un alquiler entre dos meses (CRA, IPC, UR o URA)"
+    },
+    {
+      "name": "precio_tierra",
+      "description": "Precio de la tierra: arrendamientos y compraventas por departamento (DIEA)"
+    },
+    {
+      "name": "valor_bps",
+      "description": "Salario mínimo, BPC, BFC o UR vigentes en un mes (BPS)"
+    },
+    {
+      "name": "vencimientos_dgi",
+      "description": "Vencimientos de la DGI: fecha de un mes para CEDE, NO CEDE o entes"
     },
     {
       "name": "calidad_agua",

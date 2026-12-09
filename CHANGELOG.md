@@ -2,6 +2,15 @@
 
 ## Sin publicar
 
+- **Recurso nuevo `uru://vecinos`: a qué otro servidor o API ir para lo que este no cubre.** Fase D del plan: federar
+  en vez de copiar. Documenta, medido el 09/12/2026, el servidor MCP de la Open Knowledge Foundation sobre el Balance
+  Energético Nacional del MIEM (matriz eléctrica, potencia instalada, emisión de la red, consumo, importaciones,
+  emisiones por sector), la API del Banco Mundial para lo macro (con el indicador del PIB como ejemplo y su propio
+  `lastupdated`), el portal de CEPALSTAT, y por qué **no** se enlaza al FMI: su DataMapper contestó 403 a un pedido
+  programático y el host SDMX no resolvió. Dice también que lo horario de ADME y UTE no se sirve y por qué (UTE
+  publica 24 horas), y que una cifra de un vecino se cita con la fuente del vecino. Las instrucciones del servidor y
+  el README lo nombran.
+  **Compatibilidad:** recurso nuevo; ninguna herramienta cambia.
 - **Series del dólar en `cotizacion` y `cotizacion_mensual`.** Parámetro opcional `serie_dolar`:
   `billete` (por defecto), `cable` o `promedio_fondo`. Sin el parámetro la respuesta no cambia;
   `nombre_bcu` nombra la serie usada. Una serie desconocida, o elegida con otra moneda que USD, es
@@ -21,6 +30,43 @@
 - **Guía para escribanías.** Se documentan precisión y UI mensual, ambigüedad de direcciones,
   límites del calendario de días hábiles, cobertura de leyes y controles registrales pendientes.
 
+## 0.22.0 - 2026-12-09
+
+- **Seis herramientas nuevas, 39 en total, sobre lectores nuevos de `uydatos` 0.22.0:** `ajuste_alquiler`,
+  `vencimientos_dgi`, `valor_bps`, `precio_tierra`, `rios_del_pais` y `avisos_inumet`. Cada una rechaza en lugar de arreglar,
+  cita su fuente y declara en su descripción lo que la fuente no dice.
+  - `ajuste_alquiler`: cuánto queda un alquiler entre dos meses por CRA (el coeficiente de IMPO; exige doce meses), IPC
+    (INE), UR o URA. Devuelve el factor, el monto ajustado, los valores con su decreto y la fórmula; no elige el índice ni los
+    meses del contrato. Rechaza un mes sin publicar, un error de tipeo de la fuente (nombra el mes) y un cruce de los nuevos
+    pesos de antes de 1993.
+  - `vencimientos_dgi`: la fecha de un mes para CEDE, NO CEDE o entes autónomos, con los días que faltan y la resolución si
+    está prorrogada, o un ordinal entero del calendario (IVA mínimo, IRPF, IMESI...). El mes es el del vencimiento, no el del
+    período.
+  - `valor_bps`: el salario mínimo, la BPC, la BFC o la UR vigentes en un mes según el BPS, con cada cambio desde otro mes.
+  - `precio_tierra`: arrendamientos o compraventas de campos de 10 o más hectáreas por año, del país o de un departamento
+    (contratos, hectáreas, monto y precio por hectárea). Montevideo no tiene arrendamientos.
+  - `rios_del_pais`: nivel o caudal de más de cien estaciones de los ríos del país y las reservas de OSE (unos 6 días, sin
+    historia; la altura no es comparable entre estaciones).
+  - `avisos_inumet`: los avisos meteorológicos vigentes de INUMET, sin deducir zonas ni umbrales.
+  `tools/list` completo pasa de 80.212 a 96.164 caracteres; los clientes que difieren herramientas no lo notan, y con
+  `MCP_URUGUAY_SUPERFICIE=nucleo` las nuevas se encuentran con `buscar_herramientas` sin crecer la lista. El tope de
+  definiciones (`tests/test_presupuesto_herramientas.py`) se subió a propósito en cada commit.
+  **Compatibilidad:** solo se agregan herramientas; ninguna existente cambia.
+- **Requiere `uydatos` 0.22.0** (`>=0.22.0,<0.23`): trae los lectores de las herramientas nuevas.
+- **Módulos nuevos en `herramientas/`:** `ambiente`, `alquileres` e `impuestos`, y los módulos de superficie `impuestos`
+  (`MCP_URUGUAY_MODULOS`).
+
+- **Superficie configurable: `MCP_URUGUAY_SUPERFICIE` y `MCP_URUGUAY_MODULOS`.** Las 33 herramientas pesan
+  80.212 caracteres en cada `tools/list`; los clientes con búsqueda propia las difieren solos, los simples
+  no. `completa` (por defecto) es lo de siempre. `nucleo` publica las 12 de uso más frecuente y dos
+  herramientas nuevas, `buscar_herramientas` (BM25 en castellano, sin tildes ni modelo) y
+  `usar_herramienta` (llama a la herramienta registrada: misma validación, procedencia y avisos): 14
+  herramientas y 29.957 caracteres, −63 %. `MCP_URUGUAY_MODULOS` deja solo los módulos pedidos
+  (`moneda`, `combustibles`, `clima`, `rio`, `agua`, `territorio`, `estado`, `parlamento`, `utilidades`,
+  `indicadores`, `catalogo`, `sistema`). Un valor mal escrito corta el arranque nombrando la variable.
+  Medido contra las 15 preguntas de `uru://elegir`: la herramienta correcta sale primera 15 de 15 veces.
+  **Compatibilidad:** sin las variables no cambia nada; `servidor` y la documentación generada siguen
+  siendo la superficie completa.
 - **Contrato de procedencia uniforme: las 33 herramientas citan de dónde sale su dato.** `procedencia`
   pasa a tener en cada bloque `fuente`, `url`, `periodo`, `publicado`, `descargado`, `licencia` y
   `faltantes` (`{campo: motivo}` de lo que quedó en `null`). Solo se agregan campos: `archivo`, `sha256`,
@@ -30,6 +76,96 @@
   traen un bloque sin `archivo`, `sha256`, `bajado` ni `bytes`; quien lea `procedencia[i].archivo` sin
   mirar si existe tiene que adaptarse. Los datos que una fuente no declara van en `null` con su motivo,
   sin inventar URL ni licencia. Ver `mcp_uruguay/contrato.py`.
+  El esquema publicado sigue declarando `procedencia` como lista de objetos (sin repetir cada campo en
+  las 33 herramientas): los campos llegan en la respuesta igual.
+
+## 0.21.0 - 2026-12-09
+
+Cambios de comportamiento:
+
+- **Un argumento que la herramienta no declara es un error que lo nombra.** El SDK validaba con
+  `extra="ignore"`: una consulta escrita para otra versión (`agregacion`, `cantidad`) recibía la
+  respuesta de los valores por defecto, indistinguible de la correcta. Los 33 esquemas de entrada
+  publican `additionalProperties: false`.
+- **`nivel_rio_ina` rechaza pasado 40.000 caracteres** (antes 90.000, medido con el JSON indentado
+  que ya no se usa). El mensual 1990-2026 son 51.934 y se rechaza diciendo que pida `anual`; el
+  decadal de la serie entera son 6.270.
+- **`validar_documento` normaliza los dígitos de ancho completo (NFKC) y rechaza el documento de
+  puros ceros**, que cerraba el verificador sin ser de nadie.
+- **Remoto: `GET`, `DELETE` y `PUT` a `/mcp` responden 405** con `Allow: POST`. Un GET abría un flujo
+  SSE que no termina; con 40 abiertas el servidor seguía respondiendo pero cada una ocupaba un socket.
+- **`compras_estado` convierte con la fecha de adjudicación cuando el lector la trae**
+  (`fecha_adjudicacion`, `uydatos` 0.21.4) y, si no, con la del registro publicado. Medido sobre
+  2025: $30.293.638,62 contra $29.360.812,84, el 3,1 % que el informe midió a mano. La nota de la
+  respuesta dice con cuál convierte.
+
+Nuevo:
+
+- **Ocho flujos más** (13 en total): ficha de un departamento, de una dirección a sus datos, el río
+  por década, poder de compra regional, un tema en el Parlamento, verificar una cifra, días hábiles
+  de un plazo y la **constancia de una consulta para un expediente**. Cada uno se genera además como
+  Agent Skill en `skills/`.
+- **Cinco referencias más** (9 en total): `uru://elegir`, `uru://tamano`, `uru://sin-dato`,
+  `uru://citar` y `uru://glosario`. Las instrucciones del servidor llevan el mapa de decisión mínimo.
+- **`diagnostico` agrupa por fuente**: cuántos archivos, de cuándo la copia más nueva, cuántos días
+  pasaron, `ultimo_dato` cuando el nombre del archivo lo dice (hoy, el mes del BCU) y `version` del
+  servidor. La versión también va en las instrucciones, para notar una copia vieja.
+- **`docs/estabilidad.md`**: qué es contrato entre versiones, qué sube la versión mayor, el margen de
+  una versión menor antes de quitar un parámetro y por qué un argumento desconocido es un error.
+
+Rendimiento:
+
+- **La lista de herramientas baja de 116.914 a 79.771 caracteres** (los esquemas de salida, de 85.595
+  a 48.452): se publican sin los `title` de cada campo, con `procedencia` como lista de objetos y sin
+  las definiciones que ningún `$ref` usa. Las claves y los tipos de cada resultado siguen declarados.
+
+Arreglos:
+
+- **README del modo remoto**: decía que `diagnostico` ocultaba la carpeta de la caché y `diagnostico`
+  no se publica en remoto. Ahora dice las cinco herramientas que se publican y que no hay prompts ni
+  recursos.
+
+## 0.20.0 - 2026-12-08
+
+Correcciones de los informes «Pruebas de fallo del MCP» (dos rondas, 08/12/2026): casos que respondían
+sin error con un número equivocado, una lista vacía o un error sin motivo. Cada caso es un test en
+`tests/test_pruebas_de_fallo.py` y `tests/test_pruebas_de_fallo_2.py`, en rojo antes del arreglo. La
+media mensual por días de `nivel_rio_ina` y el rechazo estructurado de `validar_documento`, que esos
+informes también pedían, ya llegaron en 0.19.0.
+
+Cambios de comportamiento:
+
+- **`cantidad` fuera de rango se rechaza** con el rango (`localidad`, `leyes`, `proyectos_parlamento`,
+  `asistencia_parlamentaria`, `pedidos_de_informes`, `compras_estado`, `estaciones_cercanas`,
+  `buscar_indicador_social`) en vez de cambiarse a 1 o al tope sin avisar; `minimo_citaciones` negativo
+  también («al menos -10 citaciones»). Quien pasaba `cantidad=200` recibe ahora un error.
+- **El texto de cada respuesta va en JSON sin sangría.** Es lo que lee el modelo: la sangría era el 38 %
+  de una respuesta larga. El contenido estructurado no cambia, y el tope de tamaño de `nivel_rio_ina`
+  se mide ahora sobre ese texto compacto (el mismo costo de contexto admite más puntos).
+
+Arreglos:
+
+- **`observaciones_inumet` rechaza `suma` fuera de la lluvia** (sumaba temperaturas: 641,2 °C).
+- **`estaciones_cercanas` valida coordenadas** (lat=999 devolvía una estación a 5.522 km).
+- **`variacion_real` exige `monto_inicial` positivo, `monto_final` no negativo y meses en orden**
+  (devolvía una variación real de -207 %).
+- **`ubicar_punto` rechaza un punto a más de 400 km de Uruguay** (Madrid daba Rivera a 9.552 km) y,
+  si con latitud y longitud cruzadas el punto cae en Uruguay, lo sugiere.
+- **Rango invertido = error con motivo** en `cotizacion_mensual`, `ipc_argentina`, `ipca_brasil`,
+  `clima` y `leyes` (devolvían una lista vacía, que se lee como «no hay datos»), antes de bajar nada.
+- **`combustible_ancap` con un mes sin publicar** responde error con el último mes de la serie, en vez
+  de una lista vacía; `mes` sin `anio` se rechaza.
+- **`compras_estado` de un año futuro** ya no dice «la ARCE publica de 2002 a 2026» cuando 2026 no está
+  publicado; `cotizacion` y `nivel_rio_comparado` citan en el error la fecha pedida.
+- **`validar_documento` sin dígitos** explica en la nota el formato esperado.
+- **`localidad` marca las 19 capitales departamentales.** El campo `capital` de la capa del INE marca 13:
+  Artigas, Durazno, Maldonado, Melo, Rivera y Tacuarembó venían en false. Sale de una lista fija.
+- **`nivel_rio_ina`: cada mes, año o década trae `completo`.** Un período que el rango corta, o el que
+  está en curso, va con `completo: false` y una advertencia: junio de 1992 pedido hasta el 15 da
+  23.829 m³/s y el mes entero 17.646, y `pocos_dias` no lo marca (tiene dato en 15 de los 15 días pedidos).
+- **`pesos_constantes` y `variacion_real` bajan y citan solo los meses que usan.** Comparar enero de 2020
+  con octubre de 2026 bajaba los 82 meses intermedios y los listaba en `procedencia` (~14 KB); ahora son
+  dos archivos. El resultado no cambia ($1.000 de enero de 2020 = $1.526,38 de octubre de 2026).
 
 ## 0.19.0 — 2026-12-08
 

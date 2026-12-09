@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from mcp import Client
 
@@ -24,6 +26,12 @@ ESPERADAS = {
     "nivel_rio",
     "nivel_rio_comparado",
     "nivel_rio_ina",
+    "rios_del_pais",
+    "ajuste_alquiler",
+    "vencimientos_dgi",
+    "valor_bps",
+    "precio_tierra",
+    "avisos_inumet",
     "variacion_real",
     "validar_documento",
     "geocodificar_direccion",
@@ -72,6 +80,57 @@ async def test_un_error_vuelve_como_error_con_el_motivo():
         r = await c.call_tool("semana", {"fecha": "09/10/2026"})
     assert r.is_error
     assert "AAAA-MM-DD" in r.content[0].text
+
+
+async def test_un_argumento_que_la_herramienta_no_declara_es_un_error():
+    """El SDK valida con `extra="ignore"`: una consulta escrita para otra versión recibía la
+    respuesta por defecto sin avisar (informe de fallas, 08/12/2026)."""
+    async with Client(servidor) as c:
+        r = await c.call_tool("semana", {"fecha": "2026-10-09", "agregacion": "anual"})
+    assert r.is_error
+    assert "agregacion" in r.content[0].text
+
+
+async def test_el_esquema_de_entrada_avisa_que_no_hay_argumentos_extra():
+    """El rechazo también se publica: el cliente lo ve antes de llamar."""
+    async with Client(servidor) as c:
+        herramientas = (await c.list_tools()).tools
+    sin_cierre = [t.name for t in herramientas if t.input_schema.get("additionalProperties") is not False]
+    assert not sin_cierre, sin_cierre
+
+
+async def test_los_esquemas_de_salida_no_llevan_titulos_ni_definiciones_sueltas():
+    """Los `title` de cada campo y la definición de `procedencia` repetida eran 37.143 caracteres de los
+    `tools/list`, medidos el 09/12/2026. Las claves y los tipos siguen declarados."""
+    async with Client(servidor) as c:
+        herramientas = (await c.list_tools()).tools
+
+    def titulos(nodo) -> int:
+        if isinstance(nodo, dict):
+            return (1 if "title" in nodo else 0) + sum(titulos(v) for v in nodo.values())
+        if isinstance(nodo, list):
+            return sum(titulos(v) for v in nodo)
+        return 0
+
+    con_titulo = [t.name for t in herramientas if titulos(t.output_schema or {})]
+    assert not con_titulo, con_titulo
+    for t in herramientas:
+        if not t.output_schema:
+            continue
+        definidos = set((t.output_schema.get("$defs") or {}).keys())
+        citados = json.dumps(t.output_schema).count('"$ref": "#/$defs/')
+        assert len(definidos) <= citados, f"{t.name}: {sorted(definidos)} sin uso"
+
+
+async def test_los_esquemas_de_salida_siguen_declarando_las_claves_del_resultado():
+    """Achicar no es borrar: el modelo tiene que seguir viendo qué campos devuelve cada herramienta."""
+    async with Client(servidor) as c:
+        esquemas = {t.name: t.output_schema or {} for t in (await c.list_tools()).tools}
+    assert "total_pesos" in esquemas["compras_estado"]["properties"]
+    assert "puntos" in esquemas["nivel_rio_ina"]["properties"]
+    assert "dias_de_atraso" in esquemas["nivel_rio_ina"]["properties"]
+    procedencia = esquemas["nivel_rio"]["properties"]["procedencia"]
+    assert procedencia == {"type": "array", "items": {"type": "object"}}
 
 
 def _rechazo(codigo: int) -> OSError:
@@ -169,6 +228,30 @@ async def test_diagnostico_sin_cache_no_falla(monkeypatch, tmp_path):
         r = await c.call_tool("diagnostico", {})
     assert not r.is_error
     assert r.structured_content["archivos"] == []
+
+
+async def test_diagnostico_agrupa_por_fuente_y_solo_fecha_el_dato_que_sabe(monkeypatch, tmp_path):
+    """`ultimo_dato` se llena solo cuando el disco lo dice: el mes del BCU va en el nombre del archivo.
+    La fecha de la copia no es la fecha del dato (el archivo de ANCAP puede ser de hoy y terminar
+    dos meses antes), así que en el resto va `null` con el motivo."""
+    monkeypatch.setenv("MCP_URUGUAY_CACHE", str(tmp_path))
+    (tmp_path / "bcu").mkdir()
+    (tmp_path / "bcu" / "2225_2026-09.xml").write_bytes(b"<x/>")
+    (tmp_path / "bcu" / "2225_2026-10.xml").write_bytes(b"<x/>")
+    (tmp_path / "ina").mkdir()
+    (tmp_path / "ina" / "serie_79_2024-01.xml").write_bytes(b"<x/>")  # el nombre no es del BCU
+    (tmp_path / "ancap.csv").write_bytes(b"a,b\n")
+    async with Client(servidor) as c:
+        r = await c.call_tool("diagnostico", {})
+    datos = r.structured_content
+    assert datos["version"]
+    fuentes = {f["fuente"]: f for f in datos["fuentes"]}
+    assert (fuentes["bcu"]["archivos"], fuentes["bcu"]["ultimo_dato"]) == (2, "2026-10")
+    assert fuentes["bcu"]["bytes"] == 8 and "nombre del archivo" in fuentes["bcu"]["nota"]
+    assert fuentes["ina"]["ultimo_dato"] is None
+    assert (fuentes["ancap"]["archivos"], fuentes["ancap"]["ultimo_dato"]) == (1, None)
+    assert "no dice" in fuentes["ancap"]["nota"]
+    assert all(f["dias_desde_la_copia"] >= 0 for f in datos["fuentes"])
 
 
 async def test_diagnostico_muestra_lo_que_hay_y_de_cuando(monkeypatch, tmp_path):
@@ -493,6 +576,12 @@ async def test_los_esquemas_declarados_anuncian_la_procedencia():
         "nivel_rio",
         "nivel_rio_comparado",
         "nivel_rio_ina",
+        "rios_del_pais",
+        "ajuste_alquiler",
+        "vencimientos_dgi",
+        "valor_bps",
+        "precio_tierra",
+        "avisos_inumet",
         "calidad_agua",
         "variacion_real",
         "ubicar_punto",

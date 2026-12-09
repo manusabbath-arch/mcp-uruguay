@@ -4,6 +4,21 @@
 `python -m mcp_uruguay.documentar`, y `tests/test_docs.py` falla si quedo viejo.
 
 
+## `ajuste_alquiler` — Ajuste de un alquiler entre dos meses (CRA, IPC, UR o URA)
+
+Cuánto queda un alquiler de `monto` pesos al ajustarlo de `desde` a `hasta` (AAAA-MM) por el `indice`
+del contrato: cra (el coeficiente que IMPO publica para el mes del ajuste; `desde` va doce meses antes),
+ipc (INE, cociente de los dos meses), ur o ura (cociente de sus valores). Devuelve factor, monto ajustado,
+los valores usados con su decreto y la fórmula. No elige el índice ni los meses del contrato: aplica los
+que se piden. Un mes sin publicar o con un typo de la fuente se rechaza diciendo cuál; no se estima.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `monto` | `number` | si |
+| `desde` | `string` | si |
+| `hasta` | `string` | si |
+| `indice` | `string` | no |
+
 ## `asistencia_parlamentaria` — Asistencia de legisladores (Parlamento)
 
 Asistencia a sesiones del Senado o de Diputados en una legislatura (46 a 50, la actual): menor y mayor
@@ -17,6 +32,14 @@ y las filas que contienen `nombre`. Avisa de nombres repetidos, que pueden ser h
 | `nombre` | `string` | no |
 | `minimo_citaciones` | `integer` | no |
 | `cantidad` | `integer` | no |
+
+## `avisos_inumet` — Avisos meteorológicos vigentes de INUMET
+
+Los avisos meteorológicos que INUMET publica ahora (tormentas, viento, calor, frío), con fecha de
+emisión, vencimiento, si siguen vigentes y el texto. Sin histórico. Una lista vacía es lo que publica el
+sitio, no una garantía de buen tiempo; no reemplaza el aviso oficial.
+
+_Sin parametros._
 
 ## `buscar_datasets_catalogo` — Buscar datasets del catalogo de Uruguay
 
@@ -133,9 +156,10 @@ en cotizacion.
 
 ## `diagnostico` — Que copia de cada fuente se esta usando
 
-Que archivo de cada fuente esta cacheado en esta maquina, de cuando es la copia que se esta
-usando, y cuanto pesa. Sirve para saber si un numero viejo viene de una copia vieja.
-No sale a la red.
+Que copia de cada fuente esta cacheada en esta maquina, agrupada por fuente: de cuando es, cuanto
+pesa y hasta que fecha llega el dato cuando el nombre del archivo lo dice (el mes del BCU). En el resto
+`ultimo_dato` va en null con el motivo: la fecha de la copia no es la del dato. Trae la `version` del
+servidor. Sirve para saber si un numero viejo viene de una copia vieja. No sale a la red.
 
 _Sin parametros._
 
@@ -345,6 +369,21 @@ Sirve para comparar en términos reales pesos de fechas distintas.
 | `montos` | `object` | si |
 | `base` | `string` | si |
 
+## `precio_tierra` — Precio de la tierra: arrendamientos y compraventas por departamento (DIEA)
+
+Precio de la tierra de uso agropecuario por año, de todo el país o de un `departamento`, según DIEA-MGAP
+(operaciones de 10 o más hectáreas inscriptas en la DGR): contratos, hectáreas, monto en USD y precio por
+hectárea (al año en arrendamientos; en compraventas, el de la operación). `desde` y `hasta` son años (por
+defecto, los últimos diez). Montevideo no tiene arrendamientos. Dólares corrientes, no constantes; un año
+sin dato no es cero. El precio es el monto total sobre la superficie total, como lo publica el MGAP.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `tipo` | `string` | no |
+| `departamento` | `string` | no |
+| `desde` | `integer` | no |
+| `hasta` | `integer` | no |
+
 ## `proyectos_parlamento` — Proyectos entrados al Parlamento
 
 Proyectos entrados al Parlamento desde 1985 (legislaturas 42 a 50), por texto del título, legislatura o
@@ -379,6 +418,25 @@ escrutan en mesas especiales sin localidad. Los porcentajes son sobre los votos 
 | `eleccion` | `string` | si |
 | `departamento` | `string` | no |
 
+## `rios_del_pais` — Nivel, caudal y embalses de los ríos de todo el país (DINAGUA)
+
+Altura (m) o caudal (m³/s) de más de cien estaciones de ríos de todo el país (Negro, Santa Lucía,
+Cuareim, Tacuarembó, Yí, Uruguay...) y las reservas de agua de OSE, del Observatorio Hidrológico de
+DINAGUA. Pasar `buscar` (parte del lugar, por ejemplo «paso de los toros»; las estaciones no se llaman
+como su río), `lat` y `lon` (las más cercanas) o `proveedor`. Trae unos 6 días: la última lectura con
+su atraso, la variación en 24 horas y el resumen por día; no hay historia. La altura no es comparable
+entre estaciones. Con `variable` reservas solo se filtra por `buscar`. Para el río Uruguay en Salto,
+nivel_rio; para historia larga, nivel_rio_ina.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `variable` | `string` | no |
+| `buscar` | `string` | no |
+| `lat` | `number | null` | no |
+| `lon` | `number | null` | no |
+| `proveedor` | `string` | no |
+| `cantidad` | `integer` | no |
+
 ## `semana` — Semana ISO de una fecha
 
 Semana ISO 8601 (W1, W2...) de una fecha AAAA-MM-DD, con su lunes y su domingo.
@@ -410,6 +468,20 @@ Valida el DV de RUT o CI. Admite puntos, guiones y comas internos; rechaza signo
 | `numero` | `string` | si |
 | `tipo` | `string` | si |
 
+## `valor_bps` — Salario mínimo, BPC, BFC o UR vigentes en un mes (BPS)
+
+El valor del `indicador` vigente en `mes` (AAAA-MM, por defecto el actual) según el BPS: salario mínimo
+nacional (desde 1992), BPC (desde 2005), UR (desde 1993) o BFC. `vigente` trae el valor y el mes desde el que
+rige; con `desde` (AAAA-MM) trae además cada cambio entre `desde` y `mes`. Antes de 1993 los valores están en
+N$ (nuevos pesos) y no se convierten. Un mes futuro se rechaza. La UR del BPS y la de IMPO difieren en 8 meses
+y no se decide cuál vale.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `indicador` | `string` | no |
+| `mes` | `string` | no |
+| `desde` | `string` | no |
+
 ## `variacion_real` — Variación real descontando la inflación
 
 Cuánto cambió un monto entre dos meses (AAAA-MM) en términos nominales y reales: ventas, precios,
@@ -424,6 +496,21 @@ la variación real y cuánto valdría el monto inicial en moneda del mes final.
 | `monto_final` | `number` | si |
 | `mes_final` | `string` | si |
 | `indice` | `string` | no |
+
+## `vencimientos_dgi` — Vencimientos de la DGI: fecha de un mes para CEDE, NO CEDE o entes
+
+Cuándo vence una obligación según el calendario general de la DGI. Con `mes` (AAAA-MM, por defecto el
+actual) y `grupo` (cede, no_cede o entes autónomos) devuelve la fecha del vencimiento de ese mes, los días
+que faltan y la resolución si está prorrogada. Con `ordinal` (1 a 28) devuelve ese ordinal entero: IVA
+mínimo, IRPF, IMESI, enseñanza primaria, etc., con sus tablas y notas. El mes es el del vencimiento, no
+el del período, y la página no dice a qué períodos corresponde cada columna: eso lo fija la norma del
+impuesto. Rangos y cuotas salen como texto. No reemplaza la consulta a la DGI.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `mes` | `string` | no |
+| `grupo` | `string` | no |
+| `ordinal` | `integer` | no |
 
 ## `ventas_combustible` — Ventas de combustibles de ANCAP
 

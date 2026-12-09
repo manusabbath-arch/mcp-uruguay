@@ -43,6 +43,12 @@ fuente. Este lee el archivo primario, declara sus trampas medidas y devuelve cad
 | `nivel_rio` | Altura del río en una estación de la cuenca del río Uruguay, por día, y cuánto subió o bajó | CTM Salto Grande |
 | `nivel_rio_comparado` | ¿El río está alto o bajo para la época? Contra los mismos días de cada año desde 2017 | CTM Salto Grande |
 | `nivel_rio_ina` | Altura o caudal del río Uruguay en las escalas de Prefectura (Concordia desde 1931, Salto Grande Arriba y Abajo), con los niveles de alerta, cuántos días de atraso trae el dato y marcas de calidad de las lecturas crudas (rango, plano) | INA (Argentina) |
+| `precio_tierra` | Arrendamientos o compraventas de campos por año, de todo el país o de un departamento: contratos, hectáreas, monto en USD y precio por hectárea (de operaciones de 10 o más hectáreas) | MGAP-DIEA |
+| `valor_bps` | El salario mínimo nacional, la BPC, la BFC o la UR vigentes en un mes según el BPS (con cada cambio desde otro mes), con los nuevos pesos de antes de 1993 declarados | BPS |
+| `vencimientos_dgi` | Cuándo vence una obligación según el calendario general de la DGI: la fecha de un mes para CEDE, NO CEDE o entes, con los días que faltan y la resolución si está prorrogada, o un ordinal entero (IVA mínimo, IRPF, IMESI...) | DGI |
+| `ajuste_alquiler` | Cuánto queda un alquiler al ajustarlo entre dos meses por CRA, IPC, UR o URA, con los valores usados y su decreto; no elige el índice del contrato | IMPO, INE |
+| `rios_del_pais` | Altura o caudal de más de cien estaciones de ríos de todo el país (Negro, Santa Lucía, Cuareim, Tacuarembó, Yí) y las reservas de agua de OSE; unos 6 días, sin historia | DINAGUA (Ministerio de Ambiente) |
+| `avisos_inumet` | Los avisos meteorológicos que INUMET publica ahora, con emisión, vencimiento y texto | INUMET |
 | `estaciones_cercanas` | Estaciones hidrometeorológicas de la cuenca del río Uruguay cerca de un punto | CTM Salto Grande |
 | `geocodificar_direccion` | Coordenadas de una dirección o esquina, con su calidad; descarta otra calle o el centro de la localidad | IDE.uy |
 | `ubicar_punto` | En qué departamento y localidad cae un punto, con la población 2023 de la localidad: la de la capa y la oficial del Censo | INE, IDE.uy |
@@ -137,6 +143,34 @@ declara una en lo que el servidor lee, y se informa así.
 }
 ```
 
+## Qué herramientas se publican
+
+Cada herramienta publicada viaja en el `tools/list` de cada sesión: las 39 pesan unos 96.000 caracteres. Los
+clientes con búsqueda propia (Claude Code, OpenCode) difieren esas definiciones solos y no necesitan nada.
+Para los que no, o para un modelo chico, hay una superficie reducida. Se elige con variables de entorno:
+
+| Variable | Valores | Qué hace |
+|---|---|---|
+| `MCP_URUGUAY_SUPERFICIE` | `completa` (por defecto) | Las 39 herramientas, cada una con su esquema, sus anotaciones y su salida tipada. |
+| | `nucleo` | Las 12 de uso más frecuente, más `buscar_herramientas` y `usar_herramienta` para el resto: 14 herramientas y unos 30.000 caracteres (−63 %). |
+| `MCP_URUGUAY_MODULOS` | lista separada por comas | Solo esos módulos, en cualquiera de las dos superficies: `moneda`, `combustibles`, `clima`, `rio`, `agua`, `impuestos`, `territorio`, `estado`, `parlamento`, `utilidades`, `indicadores`, `catalogo`, `sistema`. |
+
+Por ejemplo, para un panel del litoral: `MCP_URUGUAY_SUPERFICIE=nucleo MCP_URUGUAY_MODULOS=rio,clima`.
+
+`buscar_herramientas("cuánto sale la nafta")` devuelve la herramienta, su descripción y sus argumentos, y
+`usar_herramienta(nombre, argumentos)` la ejecuta **con la misma validación, la misma procedencia y los mismos
+avisos** que si estuviera publicada: no reimplementa nada, llama a la herramienta registrada. Un argumento que
+la herramienta no declara es un error por los dos caminos. La búsqueda es BM25 sobre el nombre, el título, las
+palabras clave y la descripción, sin tildes y sin depender de un modelo; con las 15 preguntas de `uru://elegir`
+acierta en primer lugar las 15.
+
+Un valor mal escrito en cualquiera de las dos variables corta el arranque nombrando la variable: volver
+callado a la superficie completa dejaría a quien configuró `nucleo` creyendo que lo tiene.
+
+La superficie reducida pierde, por herramienta, las anotaciones, la salida tipada y el permiso por nombre en el
+cliente (se aprueba `usar_herramienta` y no `compras_estado`). Todas son de solo lectura, y por eso la superficie
+completa sigue siendo la recomendada cuando el cliente sabe diferir.
+
 ## Uso en escribanías: datos públicos, no verificación registral
 
 - Citar `fuente`, el período efectivamente usado y `bajado` o `procedencia[].descargado`.
@@ -178,9 +212,10 @@ escribano y las fuentes registrales o autenticadas correspondientes.
 
 ## Flujos y referencias
 
-Además de las herramientas, el servidor publica seis **prompts** (recetas que el usuario elige, con el orden
-de las herramientas y lo que hay que desconfiar de cada paso) y cuatro **recursos** (páginas de referencia que
-el cliente lee cuando las necesita).
+Además de las herramientas, el servidor publica catorce **prompts** (recetas que el usuario elige, con el orden
+de las herramientas y lo que hay que desconfiar de cada paso) y diez **recursos** (páginas de referencia que
+el cliente lee cuando las necesita). Cada prompt se genera además como Agent Skill en `skills/`
+(`scripts/generar_skills.py`): la misma receta, con marcadores `<parametro>` en vez de un ejemplo fijo.
 
 | Prompt | Qué arma |
 |---|---|
@@ -189,6 +224,14 @@ el cliente lee cuando las necesita).
 | `el_rio_en_salto` | el río contra la misma época de otros años, con las advertencias de la unidad y de la cota |
 | `compras_del_estado` | lo que el Estado adjudicó de un producto, sin dejar que un solo ítem engañe |
 | `real_o_nominal` | si un monto subió o bajó descontando la inflación |
+| `ficha_de_un_departamento` | población, indicadores sociales, resultado electoral y agua de un departamento, cada bloque con su año |
+| `de_una_direccion_a_sus_datos` | de una dirección a su localidad, su departamento y las estaciones cercanas |
+| `el_rio_en_perspectiva` | el río Uruguay en Concordia por década, leyendo la cobertura antes de comparar |
+| `un_monto_en_la_region` | el poder de compra de un monto en Uruguay, Argentina y Brasil en el mismo período |
+| `un_tema_en_el_parlamento` | proyectos, leyes y pedidos de informes sobre un tema |
+| `verificar_una_cifra` | contrastar una afirmación con el dato oficial y responder si coincide o no es comparable |
+| `dias_habiles_de_un_plazo` | los días hábiles de un rango, con las dos definiciones de hábil |
+| `constancia_de_consulta` | la constancia de una consulta para un expediente: pregunta, resultado, fuente, copia, advertencias y versión |
 | `escribania` | datos públicos para una escritura en dólares: documentos, conversión a pesos y UI del día, hábiles, inmueble, leyes y lo que queda sin verificar |
 
 | Recurso | Qué trae |
@@ -197,8 +240,15 @@ el cliente lee cuando las necesita).
 | `uru://fuentes` | quién publica cada dato, como lo cita el campo `fuente` |
 | `uru://inumet/estaciones` | las siete estaciones de `observaciones_inumet` |
 | `uru://bcu/monedas` | qué es cada moneda que acepta `cotizacion` |
+| `uru://elegir` | qué herramienta responde cada pregunta y con cuál no confundirla |
+| `uru://tamano` | qué rango y qué agregación pedir, y qué tarda la primera vez |
+| `uru://sin-dato` | qué significa cada forma de «no hay»: null, lista vacía, hueco, pocos días, copia vencida |
+| `uru://citar` | la plantilla para citar valor, fuente y fechas |
+| `uru://vecinos` | otros servidores y APIs para lo que este no cubre: BEN, macro y lo horario |
+| `uru://glosario` | UI, IPC, ex planta, paridad, altura y caudal, votos observados, cota |
 
-Un test falla si un prompt nombra una herramienta que ya no existe, o si una herramienta queda sin su trampa.
+Un test falla si un prompt nombra una herramienta que ya no existe, si una herramienta queda sin su trampa,
+o si una guía de referencia manda a una herramienta con un nombre viejo.
 
 ## Por qué estas cifras se pueden citar
 
@@ -341,10 +391,17 @@ El encabezado `Host` también se valida: se aceptan `localhost`, `127.0.0.1`, `[
 responde **HTTP 421** sin gastar el límite de nadie (protección contra DNS rebinding, la misma lista
 que se le pasa al SDK para su control en `/mcp`).
 
-En modo remoto, `diagnostico` oculta la carpeta de la caché: mostraría el usuario del sistema.
+En modo remoto se publican **cinco herramientas** del observatorio —`nivel_rio`, `clima`, `calidad_agua`,
+`buscar_datasets_catalogo` y `recursos_catalogo`—, sin prompts ni recursos, y se atienden como mucho dos
+llamadas a la vez. `diagnostico` no está entre ellas; si se publicara, ocultaría la carpeta de la caché
+porque mostraría el usuario del sistema (`EN_REMOTO` en `servidor.py`).
 
 El diseño (caché compartida, límite de pedidos, `diagnostico`) está en
 [`docs/2026-11-18-plan-http.md`](docs/2026-11-18-plan-http.md).
+
+Para integrarlo a un proceso hay una política escrita: [`docs/estabilidad.md`](docs/estabilidad.md)
+dice qué cuenta como cambio mayor, cuánto margen tiene un parámetro antes de irse, por qué un
+argumento desconocido es un error y cómo se ve la versión desde el cliente.
 
 ## Desarrollo
 
@@ -360,7 +417,7 @@ uv run --with pytest --with-editable . pytest -m red     # contra las fuentes re
 
 Cómo está organizado: `servidor.py` registra las herramientas y cada dominio vive en su módulo de
 `src/mcp_uruguay/herramientas/` (`monedas`, `combustibles`, `rio_y_clima`, `territorio`, `estado`, `agua`,
-`sinred`, y `comun` con lo que comparten). El paquete reexporta todo, así que `herramientas.cotizacion`
+`ambiente`, `alquileres`, `impuestos`, `sinred`, y `comun` con lo que comparten). El paquete reexporta todo, así que `herramientas.cotizacion`
 sigue siendo la misma función; **un test que parchee una constante interna tiene que hacerlo en el módulo
 donde vive**, no en `herramientas`.
 

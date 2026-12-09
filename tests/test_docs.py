@@ -35,3 +35,15 @@ def test_la_tabla_del_readme_lista_las_mismas_herramientas():
             return {t.name for t in (await c.list_tools()).tools}
 
     assert en_tabla == anyio.run(registradas)
+
+
+def test_la_politica_de_estabilidad_esta_escrita_y_enlazada():
+    """Un área de informática la pide antes de instalar: si el documento desaparece o el README deja
+    de mandar a él, el compromiso deja de existir sin que nadie lo note."""
+    from pathlib import Path
+
+    raiz = Path(__file__).resolve().parents[1]
+    doc = (raiz / "docs" / "estabilidad.md").read_text(encoding="utf-8")
+    for regla in ("versionado semántico", "versión de margen", "additionalProperties", "No se promete"):
+        assert regla in doc, regla
+    assert "docs/estabilidad.md" in (raiz / "README.md").read_text(encoding="utf-8")

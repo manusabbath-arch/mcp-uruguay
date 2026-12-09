@@ -35,15 +35,22 @@ from typing import Any, Callable, Iterable, Optional
 from uydatos import (
     ancap,
     ancap_ventas,
+    bps_valores,
     censo,
     compras,
+    dgi_vencimientos,
+    diea_tierra,
+    dinagua,
     elecciones,
     ibge,
     ideuy,
+    impo_valores,
     ina,
     indec,
+    ine_ipc,
     inia,
     inumet,
+    inumet_avisos,
     limites,
     ose,
     parlamento,
@@ -134,6 +141,17 @@ FUENTES: dict[str, Fuente] = {
         ),
     ),
     "ina": Fuente("INA (Argentina), sistema de alerta, escalas de Prefectura Naval"),
+    "diea_tierra": Fuente(
+        "MGAP-DIEA, serie Precio de la tierra, catálogo de datos abiertos",
+        licencia="odc-uy",
+        motivo_publicado=_MOTIVO_PUBLICADO_CKAN,
+    ),
+    "bps_valores": Fuente("BPS, valores históricos, página oficial"),
+    "dgi_vencimientos": Fuente("DGI, calendario general de vencimientos, página oficial"),
+    "impo_valores": Fuente("IMPO, valores de la UR, la URA y el CRA fijados por decreto"),
+    "ine_ipc": Fuente("INE, IPC del total del país, planilla del sitio del INE"),
+    "dinagua": Fuente("DINAGUA (Ministerio de Ambiente), Observatorio Hidrológico, API del visor"),
+    "inumet_avisos": Fuente("INUMET, avisos meteorológicos vigentes, sitio web"),
     "ose": Fuente(
         "OSE, calidad de agua, datos abiertos de OSE", licencia="dag-uy", motivo_publicado=_MOTIVO_PUBLICADO_CKAN
     ),
@@ -453,6 +471,47 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
             periodo=_rango(_de(r.get("puntos"), "periodo")),
             url=_dato_ina(r, a),
             publicado=_iso(r.get("ultima_carga")),
+        )
+    ],
+    "precio_tierra": lambda r, a: [
+        Cita(
+            "diea_tierra",
+            periodo=_rango([str(x["anio"]) for x in r.get("anios") or []]),
+            url=diea_tierra.URL_COMPRAVENTAS if r.get("tipo") == "compraventas" else diea_tierra.URL_ARRENDAMIENTOS,
+        )
+    ],
+    "valor_bps": lambda r, a: [
+        Cita(
+            "bps_valores",
+            periodo=_rango([(r.get("vigente") or {}).get("vigencia"), r.get("mes")]),
+            url=bps_valores.URL,
+        )
+    ],
+    "vencimientos_dgi": lambda r, a: [
+        Cita(
+            "dgi_vencimientos",
+            periodo=(r.get("vencimiento") or {}).get("mes") or (str(r["anio"]) if r.get("anio") else None),
+            url=dgi_vencimientos.URL,
+        )
+    ],
+    "ajuste_alquiler": lambda r, a: [
+        Cita(
+            "ine_ipc" if r.get("indice") == "ipc" else "impo_valores",
+            periodo=_rango([r.get("desde"), r.get("hasta")]),
+            url=ine_ipc.URL if r.get("indice") == "ipc" else impo_valores.URL,
+        )
+    ],
+    "avisos_inumet": _simple(
+        "inumet_avisos",
+        lambda r, a: _rango(_de(r.get("avisos"), "emitido")),
+        lambda r, a: inumet_avisos.URL,
+        "no hay avisos publicados: la lista vacía no trae período",
+    ),
+    "rios_del_pais": lambda r, a: [
+        Cita(
+            "dinagua",
+            periodo=_rango([(r.get("ventana") or {}).get("desde"), (r.get("ventana") or {}).get("hasta")]),
+            url=dinagua.URL_RESERVAS if r.get("variable") == "reservas" else dinagua.URL_DATOS,
         )
     ],
     "calidad_agua": _simple(
