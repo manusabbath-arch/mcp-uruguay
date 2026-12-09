@@ -56,6 +56,16 @@
   con fixtures sembradas en la forma real de cada fuente) y **probes de robustez S1/S3** que fijan el
   temporal único por bajada (R1) y el `Host` permitido: se habían probado online una vez por semana
   (`-m red`); ahora sus caminos, mensajes y casos límite quedan fijados en cada corrida de CI.
+- **La suite de red (`-m red`) afloja sus números: los períodos cerrados llevan el valor exacto y las
+  fuentes que crecen se cuentan contra el archivo.** Antes `cotizacion` aceptaba cualquier valor
+  entre 30 y 60, `clima_tendencia` cualquier total mayor a 20.000 y el Parlamento venía con un
+  `xfail` **estricto** sobre una prueba que ahora pasa: la corrida quedaba roja por `XPASS(strict)`.
+  Ahora un mes ya publicado del BCU, un trimestre viejo de la OSE o el día de una estación que ya pasó
+  se comparan con su valor exacto (si cambia, cambió la fuente y hay que mirarla), y lo que crece
+  (INIA, INA, las asistencias del Parlamento en curso, el ZIP de la ARCE, ANCAP) se cuenta contra las
+  filas del archivo que bajó el servidor. El `xfail` del Parlamento queda solo para `leyes` —que es
+  intermitente, no está caído— y sin `strict`, para que la fuente conteste un día sin poner la
+  corrida en rojo.
 
 ## 0.18.1 — 2026-11-28
 
