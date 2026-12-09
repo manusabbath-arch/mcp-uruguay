@@ -109,7 +109,7 @@ se verifica contra los bytes exactos que leyó el servidor, sin tener que creerl
 
 ## Flujos y referencias
 
-Además de las herramientas, el servidor publica doce **prompts** (recetas que el usuario elige, con el orden
+Además de las herramientas, el servidor publica trece **prompts** (recetas que el usuario elige, con el orden
 de las herramientas y lo que hay que desconfiar de cada paso) y nueve **recursos** (páginas de referencia que
 el cliente lee cuando las necesita). Cada prompt se genera además como Agent Skill en `skills/`
 (`scripts/generar_skills.py`): la misma receta, con marcadores `<parametro>` en vez de un ejemplo fijo.
@@ -128,6 +128,7 @@ el cliente lee cuando las necesita). Cada prompt se genera además como Agent Sk
 | `un_tema_en_el_parlamento` | proyectos, leyes y pedidos de informes sobre un tema |
 | `verificar_una_cifra` | contrastar una afirmación con el dato oficial y responder si coincide o no es comparable |
 | `dias_habiles_de_un_plazo` | los días hábiles de un rango, con las dos definiciones de hábil |
+| `constancia_de_consulta` | la constancia de una consulta para un expediente: pregunta, resultado, fuente, copia, advertencias y versión |
 
 | Recurso | Qué trae |
 |---|---|
@@ -292,6 +293,10 @@ porque mostraría el usuario del sistema (`EN_REMOTO` en `servidor.py`).
 
 El diseño (caché compartida, límite de pedidos, `diagnostico`) está en
 [`docs/2026-11-18-plan-http.md`](docs/2026-11-18-plan-http.md).
+
+Para integrarlo a un proceso hay una política escrita: [`docs/estabilidad.md`](docs/estabilidad.md)
+dice qué cuenta como cambio mayor, cuánto margen tiene un parámetro antes de irse, por qué un
+argumento desconocido es un error y cómo se ve la versión desde el cliente.
 
 ## Desarrollo
 

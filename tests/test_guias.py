@@ -77,6 +77,20 @@ def test_el_glosario_trae_los_terminos_que_mas_se_confunden():
         assert termino in texto, termino
 
 
+def test_la_constancia_pide_los_campos_que_la_respuesta_trae():
+    """La constancia no agrega datos: los copia. Si el flujo deja de nombrarlos, alguien la arma
+    con la mitad y el número queda sin respaldo."""
+    texto = guias.PROMPTS["constancia_de_consulta"][0]()
+    for campo in ("fuente", "bajado", "procedencia", "sha256", "copia_vencida", "version"):
+        assert campo in texto, campo
+    assert "no es oficial" in texto
+
+
+def test_el_recurso_de_citar_manda_a_la_constancia_para_un_expediente():
+    texto = guias.RECURSOS["uru://citar"][0]()
+    assert "constancia_de_consulta" in texto and "sha256" in texto
+
+
 async def test_el_recurso_de_trampas_dice_que_fuentes_no_responden(monkeypatch):
     monkeypatch.setitem(guias.CAIDAS, "leyes", "simulada en el test")
     async with Client(servidor) as cliente:
@@ -121,6 +135,7 @@ FLUJOS = {
         {"buscar_datasets_catalogo"},
     ),
     "dias_habiles_de_un_plazo": ({"desde": "2026-01-01", "hasta": "2026-01-31"}, {"feriados", "semana"}),
+    "constancia_de_consulta": ({}, {"diagnostico"}),
 }
 
 

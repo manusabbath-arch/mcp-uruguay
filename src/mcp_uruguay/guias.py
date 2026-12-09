@@ -288,7 +288,13 @@ COMO_CITAR = (
     "- Si el valor es un cálculo del servidor (pesos constantes, variación real, paridad), decilo y nombrá "
     "el método: no es una cifra oficial.\n"
     "- Si hubo `copia_vencida`, `pocos_dias` o un aviso, va en la misma frase que la cifra, no al final.\n"
-    "- Este servidor no es oficial: si una cifra no coincide con la del organismo, vale la del organismo.\n"
+    "- Este servidor no es oficial: si una cifra no coincide con la del organismo, vale la del organismo.\n\n"
+    "## Constancia para un expediente\n\n"
+    "Para adjuntar a un expediente hace falta además la pregunta y la versión del servidor, que no van en "
+    "la respuesta: usá el flujo `constancia_de_consulta`. La constancia lleva la herramienta y los "
+    "argumentos textuales, el resultado con su período, `fuente`, `bajado`, la `procedencia` con su "
+    "`sha256` cuando venga, cada advertencia de la respuesta y la versión que informan las instrucciones "
+    "y `diagnostico`.\n"
 )
 
 GLOSARIO = (
@@ -554,6 +560,32 @@ def dias_habiles_de_un_plazo(desde: str, hasta: str) -> str:
     )
 
 
+def constancia_de_consulta() -> str:
+    """La constancia de una consulta ya hecha, para adjuntar a un expediente o a un informe."""
+    return (
+        "Armá la constancia de una consulta ya hecha, para adjuntarla a un expediente o a un informe.\n\n"
+        "1. De la llamada, textuales: la herramienta y los argumentos. Si no los tenés a mano, repetí la "
+        "consulta igual antes de escribir la constancia; dos cifras parecidas no sirven.\n"
+        "2. De la respuesta, sin redondear: el valor con su unidad y el período del dato; `fuente`; "
+        "`bajado` (cuándo se obtuvo la copia, que no es la fecha del dato); y `procedencia` (archivo, "
+        "`sha256` y bytes) cuando venga.\n"
+        "3. Copiá tal cual cada advertencia de esa respuesta: `copia_vencida`, `dias_de_atraso`, "
+        "`pocos_dias`, `completo: false`, `cobertura.huecos`, `avisos`, y lo que quedó afuera en "
+        "`sin_moneda`, `sin_convertir` o `excluidas_por_estado`. Una constancia sin sus advertencias no "
+        "defiende la cifra: la deja expuesta.\n"
+        "4. Decí si el número es una lectura de la fuente o un cálculo del servidor. Si es un cálculo "
+        "(pesos constantes, variación real, paridad de importación, promedios de una serie), nombrá el "
+        "método que da la propia respuesta: no es una cifra oficial.\n"
+        "5. El nombre y la versión del servidor están en sus instrucciones y en `diagnostico` "
+        "(`version`): copialos de ahí, con la fecha de la constancia.\n\n"
+        "Cerrá siempre con estas dos líneas: los datos son del organismo que figura en `fuente` y este "
+        "servidor no es oficial, así que ante una diferencia vale la cifra del organismo; y la constancia "
+        "no reemplaza un aviso oficial de emergencia ni un precio de referencia de compras.\n\n"
+        "No inventes ningún campo: si falta `bajado`, la `procedencia` o una advertencia, decí que falta "
+        "y por qué en vez de completarlo."
+    )
+
+
 #: nombre del prompt -> (función, título). `servidor.py` los registra.
 PROMPTS = {
     "combustible_en_pesos_constantes": (
@@ -574,6 +606,10 @@ PROMPTS = {
     "un_tema_en_el_parlamento": (un_tema_en_el_parlamento, "Proyectos, leyes y pedidos sobre un tema"),
     "verificar_una_cifra": (verificar_una_cifra, "Contrastar una cifra con la fuente oficial"),
     "dias_habiles_de_un_plazo": (dias_habiles_de_un_plazo, "Días hábiles de un rango"),
+    "constancia_de_consulta": (
+        constancia_de_consulta,
+        "Constancia de una consulta para un expediente",
+    ),
 }
 
 #: uri -> (función, título, descripción). `servidor.py` los registra.
