@@ -182,6 +182,16 @@ def test_compras_de_un_anio_futuro_no_contradice_la_lista_real(monkeypatch):
     assert "futuro" in str(e.value) and "a 2026" not in str(e.value)
 
 
+def test_la_nota_de_compras_no_promete_una_fecha_que_no_usa():
+    """La nota decía «día de la adjudicación»; la conversión usa la fecha del registro publicado
+    (medido: adjudicada el 21/01/2025, publicada el 27/02/2025). `uydatos` todavía no expone la
+    fecha de adjudicación, así que la nota tiene que decir cuál se usa."""
+    from mcp_uruguay.herramientas.estado import NOTA_COMPRAS
+
+    assert "publicación de la adjudicación" in NOTA_COMPRAS
+    assert "del día de la adjudicación" not in NOTA_COMPRAS
+
+
 # --- Menores ----------------------------------------------------------------------------------------
 
 
