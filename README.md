@@ -178,7 +178,7 @@ escribano y las fuentes registrales o autenticadas correspondientes.
 
 ## Flujos y referencias
 
-Además de las herramientas, el servidor publica cinco **prompts** (recetas que el usuario elige, con el orden
+Además de las herramientas, el servidor publica seis **prompts** (recetas que el usuario elige, con el orden
 de las herramientas y lo que hay que desconfiar de cada paso) y cuatro **recursos** (páginas de referencia que
 el cliente lee cuando las necesita).
 
@@ -189,6 +189,7 @@ el cliente lee cuando las necesita).
 | `el_rio_en_salto` | el río contra la misma época de otros años, con las advertencias de la unidad y de la cota |
 | `compras_del_estado` | lo que el Estado adjudicó de un producto, sin dejar que un solo ítem engañe |
 | `real_o_nominal` | si un monto subió o bajó descontando la inflación |
+| `escribania` | datos públicos para una escritura en dólares: documentos, conversión a pesos y UI del día, hábiles, inmueble, leyes y lo que queda sin verificar |
 
 | Recurso | Qué trae |
 |---|---|
