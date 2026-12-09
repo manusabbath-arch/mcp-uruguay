@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import unicodedata
 from datetime import timedelta
 from pathlib import Path
 from typing import Literal, Optional, Union
@@ -193,12 +194,20 @@ class Diagnostico(TypedDict):
 
 
 def validar_documento(numero: str, tipo: Literal["rut", "ci"]) -> Validacion:
+    # Los dígitos de ancho completo (U+FF10 a U+FF19) son `isdigit()` para Python, así que el
+    # verificador los aceptaba y `normalizado` devolvía una cadena que no se puede copiar:
+    # '００００００００' salía válida (informe de fallas, 08/12/2026). NFKC los lleva a ASCII.
+    numero = unicodedata.normalize("NFKC", numero)
     if tipo == "rut":
         estado, digitos = rut.validar_rut(numero)
     elif tipo == "ci":
         estado, digitos = rut.validar_ci(numero)
     else:
         raise ValueError("tipo: 'rut' o 'ci'")
+    if digitos is not None and set(digitos) == {"0"}:
+        # El lector rechaza los ceros de un número más corto que el ancho ('00', '0.0'), no el
+        # ancho exacto: `00000000` es aritméticamente válido y no es la cédula de nadie.
+        estado, digitos = "vacio_o_cero", None
     nota = "Validez aritmética del dígito verificador, no inscripción ante DGI ni existencia de la persona."
     if digitos is None:
         formato = (
