@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- **Series del dólar en `cotizacion` y `cotizacion_mensual`.** Parámetro opcional `serie_dolar`:
+  `billete` (por defecto), `cable` o `promedio_fondo`. Sin el parámetro la respuesta no cambia;
+  `nombre_bcu` nombra la serie usada. Una serie desconocida, o elegida con otra moneda que USD, es
+  un error con motivo.
 - **UI del mes en curso: el promedio respeta el corte hasta hoy.** La serie BCU se recorta al
   rango pedido antes de calcular promedios. Los valores publicados por adelantado no entran a un
   promedio que declara usar solamente los días transcurridos; las copias crudas y su procedencia

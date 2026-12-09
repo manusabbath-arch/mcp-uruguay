@@ -29,8 +29,8 @@ fuente. Este lee el archivo primario, declara sus trampas medidas y devuelve cad
 
 | Herramienta | Qué responde | Fuente |
 |---|---|---|
-| `cotizacion` | Dólar, UI, peso argentino o real de un día; si es fin de semana, dice qué día hábil usó | BCU |
-| `cotizacion_mensual` | Promedio mensual, con los días publicados y el mes en curso marcado como parcial | BCU |
+| `cotizacion` | Dólar (billete, cable o promedio fondo), UI, peso argentino o real de un día; si es fin de semana, dice qué día hábil usó | BCU |
+| `cotizacion_mensual` | Promedio mensual (en dólares, de la serie elegida), con los días publicados y el mes en curso marcado como parcial | BCU |
 | `pesos_constantes` | Lleva montos de distintos meses a pesos de un mes base, con la Unidad Indexada | BCU |
 | `variacion_real` | Cuánto cambió un monto entre dos meses descontando la inflación (UI, IPC argentino o IPCA) | BCU, INDEC, IBGE |
 | `ipc_argentina` | IPC nacional, base dic-2016 = 100 | INDEC |
@@ -149,6 +149,13 @@ declara una en lo que el servidor lee, y se informa así.
 - Para una conversión diaria se usan las cotizaciones de `cotizacion`, conservando la fecha de cada
   serie. El dólar puede retroceder al último día publicado y la UI tener valor del día solicitado.
   El tipo de cambio fiscal o pactado debe confirmarlo el profesional; la herramienta no lo decide.
+- `serie_dolar` elige entre `billete` (por defecto, DLS. USA BILLETE, código 2225), `cable`
+  (DLS. USA CABLE, 2224) y `promedio_fondo` (DLS.PROMED.FONDO, 2230), las tres que el BCU lista como
+  cotizaciones interbancarias. El BCU no publica junto a ellas una definición y la herramienta no la
+  supone. En los meses revisados el 2026-12-09, las tres coinciden en los de 2020 en adelante y
+  `billete` difiere de las otras dos en meses de 2008 a 2018. No hay comprador y vendedor aparte:
+  `TCC` y `TCV` vienen iguales en los meses revisados desde 2008, y un día antiguo en que difieren
+  se rechaza en vez de elegir uno.
 - `pesos_constantes` y `variacion_real` con UI usan el promedio del mes, no el valor de un día.
   El mes en curso se limita a las fechas transcurridas hasta hoy, aunque la fuente ya publique
   valores de días posteriores. No son herramientas de cálculo diario sin redondeo:

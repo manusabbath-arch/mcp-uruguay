@@ -152,7 +152,9 @@ def estaciones_inumet() -> str:
 
 MONEDAS_BCU = (
     "# Monedas del BCU\n\n"
-    "- `USD`: dólar estadounidense billete.\n"
+    "- `USD`: dólar estadounidense billete. Con `serie_dolar` se elige entre `billete` (DLS. USA BILLETE), "
+    "`cable` (DLS. USA CABLE) y `promedio_fondo` (DLS.PROMED.FONDO), las tres que el BCU lista como "
+    "cotizaciones interbancarias. No hay valor comprador y vendedor aparte: el web service da el mismo.\n"
     "- `UI`: Unidad Indexada, la que se usa para llevar pesos corrientes a pesos constantes.\n"
     "- `ARS`: peso argentino billete.\n"
     "- `BRL`: real brasileño billete.\n\n"

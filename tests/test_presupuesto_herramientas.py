@@ -19,7 +19,9 @@ from mcp_uruguay.servidor import servidor
 # modelo sepa que `buscar` trae precios de referencia; el resto se ganó reescribiendo la descripción).
 # 2026-12-08: 21.636 (+552) con `agregacion` en `nivel_rio_ina` y su explicación en la descripción, que antes
 # viajaba como `nota` en cada respuesta.
-TOPE_CARACTERES = 21_636
+# 2026-12-09: 22.016 (+380) con `serie_dolar` en `cotizacion` y `cotizacion_mensual`: sin el enum en el
+# esquema, un modelo no puede saber qué series del dólar existen.
+TOPE_CARACTERES = 22_016
 TOPE_HERRAMIENTAS = 33
 
 

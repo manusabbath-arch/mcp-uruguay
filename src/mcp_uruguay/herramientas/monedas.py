@@ -21,6 +21,25 @@ Moneda = Literal["USD", "UI", "ARS", "BRL"]
 MONEDAS: dict[str, int] = {"USD": 2225, "UI": 9800, "ARS": 501, "BRL": 1001}
 
 
+SerieDolar = Literal["billete", "cable", "promedio_fondo"]
+
+
+#: The dollar series of the BCU "cotizaciones interbancarias" table: BCU code and the name
+#: `awsbcumonedas` returns for it (checked 2026-12-09). The BCU names them; it does not define them.
+#: Code 2222 (DOLAR USA) belongs to the international arbitrage group and is left out.
+SERIES_DOLAR: dict[str, tuple[int, str]] = {
+    "billete": (2225, "DLS. USA BILLETE"),
+    "cable": (2224, "DLS. USA CABLE"),
+    "promedio_fondo": (2230, "DLS.PROMED.FONDO"),
+}
+
+
+# `bcu.descargar` rejects codes that `bcu.MONEDAS` does not declare, and uydatos 0.21 only declares
+# the billete. Declare the other two here until uydatos does; `setdefault` keeps its names if it does.
+for _codigo_serie, _nombre_serie in SERIES_DOLAR.values():
+    bcu.MONEDAS.setdefault(_codigo_serie, _nombre_serie)
+
+
 FUENTE_BCU = "Banco Central del Uruguay, web service de cotizaciones (cotizaciones.bcu.gub.uy)"
 
 
@@ -147,9 +166,15 @@ def _fin_de_mes(d: date) -> date:
     return (d.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
 
 
-def _codigo(moneda: str) -> int:
+def _codigo(moneda: str, serie_dolar: str = "billete") -> int:
     if moneda not in MONEDAS:
         raise ValueError(f"moneda {moneda!r}: las disponibles son {', '.join(MONEDAS)}")
+    if serie_dolar not in SERIES_DOLAR:
+        raise ValueError(f"serie_dolar {serie_dolar!r}: las válidas son {', '.join(SERIES_DOLAR)}")
+    if moneda == "USD":
+        return SERIES_DOLAR[serie_dolar][0]
+    if serie_dolar != "billete":
+        raise ValueError(f"serie_dolar {serie_dolar!r}: solo se elige con moneda USD, no con {moneda}")
     return MONEDAS[moneda]
 
 
@@ -177,9 +202,15 @@ _USO_FISCAL = (
 _UI_FISCAL = " Qué cotización corresponde para un fin fiscal no lo decide esta herramienta."
 
 
-def cotizacion(moneda: Moneda, fecha: str, hacia_atras: bool = False, hoy: Optional[date] = None) -> Cotizacion:
+def cotizacion(
+    moneda: Moneda,
+    fecha: str,
+    hacia_atras: bool = False,
+    hoy: Optional[date] = None,
+    serie_dolar: SerieDolar = "billete",
+) -> Cotizacion:
     dia = _fecha(fecha, "fecha")
-    codigo = _codigo(moneda)
+    codigo = _codigo(moneda, serie_dolar)
     desde = dia - timedelta(days=bcu.MAX_DIAS_ATRAS) if hacia_atras else dia
     serie, bajado = cache.bcu_serie(codigo, desde, dia, hoy=hoy)
     valor = bcu.cotizacion_del_dia(serie, dia, hacia_atras=hacia_atras)
@@ -207,11 +238,17 @@ def cotizacion(moneda: Moneda, fecha: str, hacia_atras: bool = False, hoy: Optio
     }
 
 
-def cotizacion_mensual(moneda: Moneda, desde: str, hasta: str, hoy: Optional[date] = None) -> CotizacionMensual:
+def cotizacion_mensual(
+    moneda: Moneda,
+    desde: str,
+    hasta: str,
+    hoy: Optional[date] = None,
+    serie_dolar: SerieDolar = "billete",
+) -> CotizacionMensual:
     ini, fin = _mes(desde, "desde"), _fin_de_mes(_mes(hasta, "hasta"))
     if (fin.year - ini.year) * 12 + fin.month - ini.month >= MAX_MESES:
         raise ValueError(f"rango demasiado largo: hasta {MAX_MESES} meses por consulta")
-    codigo = _codigo(moneda)
+    codigo = _codigo(moneda, serie_dolar)
     serie, bajado = cache.bcu_serie(codigo, ini, fin, hoy=hoy)
     hoy = hoy or cache.hoy()
     meses = bcu.promedio_mensual(serie)
