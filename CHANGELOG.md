@@ -1,6 +1,52 @@
 # Cambios
 
-## 0.20.0 — 2026-12-08
+## 0.21.0 - 2026-12-09
+
+Cambios de comportamiento:
+
+- **Un argumento que la herramienta no declara es un error que lo nombra.** El SDK validaba con
+  `extra="ignore"`: una consulta escrita para otra versión (`agregacion`, `cantidad`) recibía la
+  respuesta de los valores por defecto, indistinguible de la correcta. Los 33 esquemas de entrada
+  publican `additionalProperties: false`.
+- **`nivel_rio_ina` rechaza pasado 40.000 caracteres** (antes 90.000, medido con el JSON indentado
+  que ya no se usa). El mensual 1990-2026 son 51.934 y se rechaza diciendo que pida `anual`; el
+  decadal de la serie entera son 6.270.
+- **`validar_documento` normaliza los dígitos de ancho completo (NFKC) y rechaza el documento de
+  puros ceros**, que cerraba el verificador sin ser de nadie.
+- **Remoto: `GET`, `DELETE` y `PUT` a `/mcp` responden 405** con `Allow: POST`. Un GET abría un flujo
+  SSE que no termina; con 40 abiertas el servidor seguía respondiendo pero cada una ocupaba un socket.
+- **`compras_estado` convierte con la fecha de adjudicación cuando el lector la trae**
+  (`fecha_adjudicacion`, `uydatos` 0.21.4) y, si no, con la del registro publicado. Medido sobre
+  2025: $30.293.638,62 contra $29.360.812,84, el 3,1 % que el informe midió a mano. La nota de la
+  respuesta dice con cuál convierte.
+
+Nuevo:
+
+- **Ocho flujos más** (13 en total): ficha de un departamento, de una dirección a sus datos, el río
+  por década, poder de compra regional, un tema en el Parlamento, verificar una cifra, días hábiles
+  de un plazo y la **constancia de una consulta para un expediente**. Cada uno se genera además como
+  Agent Skill en `skills/`.
+- **Cinco referencias más** (9 en total): `uru://elegir`, `uru://tamano`, `uru://sin-dato`,
+  `uru://citar` y `uru://glosario`. Las instrucciones del servidor llevan el mapa de decisión mínimo.
+- **`diagnostico` agrupa por fuente**: cuántos archivos, de cuándo la copia más nueva, cuántos días
+  pasaron, `ultimo_dato` cuando el nombre del archivo lo dice (hoy, el mes del BCU) y `version` del
+  servidor. La versión también va en las instrucciones, para notar una copia vieja.
+- **`docs/estabilidad.md`**: qué es contrato entre versiones, qué sube la versión mayor, el margen de
+  una versión menor antes de quitar un parámetro y por qué un argumento desconocido es un error.
+
+Rendimiento:
+
+- **La lista de herramientas baja de 116.914 a 79.771 caracteres** (los esquemas de salida, de 85.595
+  a 48.452): se publican sin los `title` de cada campo, con `procedencia` como lista de objetos y sin
+  las definiciones que ningún `$ref` usa. Las claves y los tipos de cada resultado siguen declarados.
+
+Arreglos:
+
+- **README del modo remoto**: decía que `diagnostico` ocultaba la carpeta de la caché y `diagnostico`
+  no se publica en remoto. Ahora dice las cinco herramientas que se publican y que no hay prompts ni
+  recursos.
+
+## 0.20.0 - 2026-12-08
 
 Correcciones de los informes «Pruebas de fallo del MCP» (dos rondas, 08/12/2026): casos que respondían
 sin error con un número equivocado, una lista vacía o un error sin motivo. Cada caso es un test en

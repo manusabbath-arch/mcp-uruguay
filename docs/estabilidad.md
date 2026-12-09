@@ -31,6 +31,10 @@ El paquete sigue versionado semántico, aplicado **por herramienta** y no solo p
 Un cambio de la fuente que obliga a cambiar un campo (una columna que desaparece, una unidad que
 cambia) es un cambio **mayor** aunque el número de la versión parezca chico.
 
+Mientras el paquete esté en `0.x`, el número que hace de mayor es el segundo: de la 0.20 a la 0.21 va
+un cambio mayor, y de la 0.21.0 a la 0.21.1 un parche. Cuando llegue la 1.0 este párrafo se borra y
+la tabla se lee tal cual.
+
 ## Margen antes de quitar
 
 Un parámetro o un campo no se quita de golpe: primero se deja de recomendar en la descripción y el
