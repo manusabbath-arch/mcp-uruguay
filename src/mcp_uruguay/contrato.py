@@ -41,8 +41,10 @@ from uydatos import (
     elecciones,
     ibge,
     ideuy,
+    impo_valores,
     ina,
     indec,
+    ine_ipc,
     inia,
     inumet,
     inumet_avisos,
@@ -136,6 +138,8 @@ FUENTES: dict[str, Fuente] = {
         ),
     ),
     "ina": Fuente("INA (Argentina), sistema de alerta, escalas de Prefectura Naval"),
+    "impo_valores": Fuente("IMPO, valores de la UR, la URA y el CRA fijados por decreto"),
+    "ine_ipc": Fuente("INE, IPC del total del país, planilla del sitio del INE"),
     "dinagua": Fuente("DINAGUA (Ministerio de Ambiente), Observatorio Hidrológico, API del visor"),
     "inumet_avisos": Fuente("INUMET, avisos meteorológicos vigentes, sitio web"),
     "ose": Fuente(
@@ -449,6 +453,13 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
             periodo=_rango(_de(r.get("puntos"), "periodo")),
             url=_dato_ina(r, a),
             publicado=_iso(r.get("ultima_carga")),
+        )
+    ],
+    "ajuste_alquiler": lambda r, a: [
+        Cita(
+            "ine_ipc" if r.get("indice") == "ipc" else "impo_valores",
+            periodo=_rango([r.get("desde"), r.get("hasta")]),
+            url=ine_ipc.URL if r.get("indice") == "ipc" else impo_valores.URL,
         )
     ],
     "avisos_inumet": _simple(

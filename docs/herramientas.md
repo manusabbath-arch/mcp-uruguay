@@ -4,6 +4,21 @@
 `python -m mcp_uruguay.documentar`, y `tests/test_docs.py` falla si quedo viejo.
 
 
+## `ajuste_alquiler` — Ajuste de un alquiler entre dos meses (CRA, IPC, UR o URA)
+
+Cuánto queda un alquiler de `monto` pesos al ajustarlo de `desde` a `hasta` (AAAA-MM) por el `indice`
+del contrato: cra (el coeficiente que IMPO publica para el mes del ajuste; `desde` va doce meses antes),
+ipc (INE, cociente de los dos meses), ur o ura (cociente de sus valores). Devuelve factor, monto ajustado,
+los valores usados con su decreto y la fórmula. No elige el índice ni los meses del contrato: aplica los
+que se piden. Un mes sin publicar o con un typo de la fuente se rechaza diciendo cuál; no se estima.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `monto` | `number` | si |
+| `desde` | `string` | si |
+| `hasta` | `string` | si |
+| `indice` | `string` | no |
+
 ## `asistencia_parlamentaria` — Asistencia de legisladores (Parlamento)
 
 Asistencia a sesiones del Senado o de Diputados en una legislatura (46 a 50, la actual): menor y mayor

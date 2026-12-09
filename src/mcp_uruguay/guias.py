@@ -43,6 +43,10 @@ TRAMPAS: dict[str, str] = {
         "de atraso y el dato del día se carga por la tarde: mirar `dias_de_atraso`; un período que el rango "
         "corta viene con `completo: false`"
     ),
+    "ajuste_alquiler": (
+        "el CRA no siempre es el cociente del IPC (desde 2023-02 sí; antes difiere hasta 0,03); antes de 1993 los "
+        "valores están en N$; la fuente tiene typos que se rechazan con el mes; el decreto de la URA va corrido un mes"
+    ),
     "rios_del_pais": (
         "trae unos 6 días, sin historia; la altura no es comparable entre estaciones ni proveedores (el cero de la "
         "escala cambia); las estaciones se llaman por su lugar y no por su río; `cessHQ` y `cessQ` no se explican "

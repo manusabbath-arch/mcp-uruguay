@@ -31,6 +31,7 @@ herramienta y qué fuentes hoy no responden.
 Elegir bien la herramienta:
 - Río hoy: `nivel_rio`. Contra otros años: `nivel_rio_comparado`. Historia larga o alertas: `nivel_rio_ina`.
   Otros ríos, embalses: `rios_del_pais`. Avisos meteorológicos: `avisos_inumet`.
+- Ajustar un alquiler: `ajuste_alquiler` (CRA, IPC, UR o URA); no usa el dólar ni `pesos_constantes`.
 - Clima de Salto con historia: `clima`. Otras ciudades o viento, humedad y presión: `observaciones_inumet`.
 - Dólar de un día: `cotizacion`. Montos de otra fecha a pesos de hoy: `pesos_constantes`, no el dólar.
 - Precio al público: `combustible_ancap`. Contra importar: `paridad_combustibles` (sin impuestos).
@@ -538,6 +539,18 @@ def rios_del_pais(
     entre estaciones. Con `variable` reservas solo se filtra por `buscar`. Para el río Uruguay en Salto,
     nivel_rio; para historia larga, nivel_rio_ina."""
     return h.rios_del_pais(variable, buscar, lat, lon, proveedor, cantidad)
+
+
+@herramienta("Ajuste de un alquiler entre dos meses (CRA, IPC, UR o URA)", EN_RED)
+def ajuste_alquiler(
+    monto: float, desde: str, hasta: str, indice: Literal["cra", "ipc", "ur", "ura"] = "cra"
+) -> h.AjusteAlquiler:
+    """Cuánto queda un alquiler de `monto` pesos al ajustarlo de `desde` a `hasta` (AAAA-MM) por el `indice`
+    del contrato: cra (el coeficiente que IMPO publica para el mes del ajuste; `desde` va doce meses antes),
+    ipc (INE, cociente de los dos meses), ur o ura (cociente de sus valores). Devuelve factor, monto ajustado,
+    los valores usados con su decreto y la fórmula. No elige el índice ni los meses del contrato: aplica los
+    que se piden. Un mes sin publicar o con un typo de la fuente se rechaza diciendo cuál; no se estima."""
+    return h.ajuste_alquiler(monto, desde, hasta, indice)
 
 
 @herramienta("Calidad del agua potable de OSE por localidad", EN_RED)

@@ -20,6 +20,12 @@ from mcp_uruguay.herramientas.agua import (  # noqa: F401
     TrimestreAgua,
     calidad_agua,
 )
+from mcp_uruguay.herramientas.alquileres import (  # noqa: F401
+    FUENTE_IMPO,
+    FUENTE_IPC,
+    AjusteAlquiler,
+    ajuste_alquiler,
+)
 from mcp_uruguay.herramientas.ambiente import (  # noqa: F401
     FUENTE_AVISOS,
     FUENTE_DINAGUA,
