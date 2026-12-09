@@ -11,7 +11,7 @@ from uydatos import censo, ideuy, limites
 from uydatos.errores import DatosInvalidos
 
 from mcp_uruguay import cache
-from mcp_uruguay.herramientas.comun import _sin_tildes
+from mcp_uruguay.herramientas.comun import _cantidad, _coordenadas, _sin_tildes
 
 FUENTE_IDE = "IDE.uy, API pública de direcciones (direcciones.ide.uy)"
 
@@ -154,14 +154,57 @@ def _poblacion_oficial(area: dict) -> tuple[Optional[int], str]:
         return None, _aviso_censo("localidades", e)
 
 
+# Las 19 capitales departamentales, (departamento, localidad) como los escribe la capa del INE. No se toma
+# el campo `capital` de la capa: marca 13 de 19 (medido el 08/12/2026: Artigas, Durazno, Maldonado, Melo,
+# Rivera y Tacuarembó vienen en false), y una capital no es un dato que haya que medir.
+CAPITALES = frozenset(
+    {
+        ("ARTIGAS", "ARTIGAS"),
+        ("CANELONES", "CANELONES"),
+        ("CERRO LARGO", "MELO"),
+        ("COLONIA", "COLONIA DEL SACRAMENTO"),
+        ("DURAZNO", "DURAZNO"),
+        ("FLORES", "TRINIDAD"),
+        ("FLORIDA", "FLORIDA"),
+        ("LAVALLEJA", "MINAS"),
+        ("MALDONADO", "MALDONADO"),
+        ("MONTEVIDEO", "MONTEVIDEO"),
+        ("PAYSANDU", "PAYSANDU"),
+        ("RIO NEGRO", "FRAY BENTOS"),
+        ("RIVERA", "RIVERA"),
+        ("ROCHA", "ROCHA"),
+        ("SALTO", "SALTO"),
+        ("SAN JOSE", "SAN JOSE DE MAYO"),
+        ("SORIANO", "MERCEDES"),
+        ("TACUAREMBO", "TACUAREMBO"),
+        ("TREINTA Y TRES", "TREINTA Y TRES"),
+    }
+)
+
+
+# Más allá de este borde el punto no es de Uruguay y "la localidad más cercana" a miles de km no informa nada:
+# se rechaza. 400 km cubren el Río de la Plata y las 200 millas de la zona económica exclusiva (370 km).
+MAX_KM_FUERA = 400
+
+
 def ubicar_punto(lat: float, lon: float) -> Ubicacion:
-    if not -90 <= lat <= 90 or not -180 <= lon <= 180:
-        raise ValueError(f"latitud {lat} / longitud {lon}: coordenadas imposibles (se esperan grados, lat primero)")
+    _coordenadas(lat, lon)
     deps, bajado = _capa("departamentos")
     locs, _ = _capa("localidades")
     dep = limites.ubicar(deps, lat, lon)
     if dep is None:
         cercano, km = limites.mas_cercana([d for d in deps if d["tipo"] == "departamento"], lat, lon)
+        if km > MAX_KM_FUERA:
+            cruzadas = -90 <= lon <= 90 and limites.ubicar(deps, lon, lat) is not None
+            raise ValueError(
+                f"latitud {lat} / longitud {lon}: el punto está fuera de Uruguay, a ~{km:.0f} km del departamento "
+                f"más cercano ({cercano['nombre']}), más lejos que el límite de {MAX_KM_FUERA} km."
+                + (
+                    f" ¿Latitud y longitud cruzadas? Con lat={lon} y lon={lat} el punto cae en Uruguay."
+                    if cruzadas
+                    else " En Uruguay la latitud va de -30 a -35 y la longitud de -53 a -58."
+                )
+            )
         departamento: DepartamentoDelPunto = {
             "nombre": None,
             "tipo": None,
@@ -230,6 +273,7 @@ def ubicar_punto(lat: float, lon: float) -> Ubicacion:
 
 def localidad(nombre: str = "", departamento: str = "", cantidad: int = 20) -> Localidades:
     """Sin nombre ni departamento, el país: el total, los 19 departamentos y las localidades más pobladas."""
+    _cantidad(cantidad, 100)
     locs, bajado = _capa("localidades")
     nom, dep = _sin_tildes(nombre), _sin_tildes(departamento)
     elegidas = [
@@ -260,14 +304,14 @@ def localidad(nombre: str = "", departamento: str = "", cantidad: int = 20) -> L
             "codigo": a["codigo"],
             "poblacion_2023": a["datos"].get("poblacion_2023"),
             "viviendas_2023": a["datos"].get("viviendas_2023"),
-            "capital": a["datos"].get("capital"),
+            "capital": (_sin_tildes(a["departamento"]), _sin_tildes(a["nombre"])) in CAPITALES,
             "poblacion_oficial_2023": oficial_loc.get(f"{a['codigo']:05d}") if isinstance(a["codigo"], int) else None,
             "centro_aproximado": {
                 "lat": round((a["bbox"][1] + a["bbox"][3]) / 2, 5),
                 "lon": round((a["bbox"][0] + a["bbox"][2]) / 2, 5),
             },
         }
-        for a in elegidas[: max(1, min(cantidad, 100))]
+        for a in elegidas[:cantidad]
     ]
     departamentos: list[PoblacionDepartamento] = [
         {"departamento": nombre_dep, "poblacion_oficial_2023": oficial_dep.get(_sin_tildes(nombre_dep))}
@@ -294,7 +338,8 @@ def localidad(nombre: str = "", departamento: str = "", cantidad: int = 20) -> L
             "filas sin localidad (situación de calle y hogares). 11 de las 652 localidades de la capa no "
             "están en el tabulado (medido el "
             "2026-11-21): ahí poblacion_oficial_2023 es null. Ordenadas de mayor a menor población. "
-            "centro_aproximado es el centro del rectángulo que la contiene, no un centroide." + aviso_censo
+            "centro_aproximado es el centro del rectángulo que la contiene, no un centroide. capital es la "
+            "capital departamental, según la lista de las 19 (la capa marca solo 13)." + aviso_censo
         ),
         "fuente": f"{FUENTE_LIMITES}; {FUENTE_CENSO}",
         "bajado": bajado,

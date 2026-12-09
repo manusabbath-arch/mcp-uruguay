@@ -15,7 +15,7 @@ from uydatos import catalogo, ideuy, observatorio, rut, semanas, ursea
 from uydatos import feriados as _feriados
 
 from mcp_uruguay import cache
-from mcp_uruguay.herramientas.comun import _fecha, _mes, _sin_tildes
+from mcp_uruguay.herramientas.comun import _cantidad, _fecha, _mes, _sin_tildes
 from mcp_uruguay.herramientas.territorio import FUENTE_IDE
 
 FUENTE_OBSERVATORIO = "MIDES, Observatorio Social: página de cada indicador en www.gub.uy/ministerio-desarrollo-social"
@@ -199,12 +199,20 @@ def validar_documento(numero: str, tipo: Literal["rut", "ci"]) -> Validacion:
         estado, digitos = rut.validar_ci(numero)
     else:
         raise ValueError("tipo: 'rut' o 'ci'")
+    nota = "Validez aritmética del dígito verificador, no inscripción ante DGI ni existencia de la persona."
+    if digitos is None:
+        formato = (
+            "un RUT son 12 dígitos (ej. 21 123456 001 9)"
+            if tipo == "rut"
+            else "una cédula son 7 u 8 dígitos con el verificador al final (ej. 1.234.567-2)"
+        )
+        nota = f"No se pudo leer un número ({estado}): {formato}; se aceptan puntos, guiones y espacios. " + nota
     return {
         "tipo": tipo,
         "normalizado": digitos,
         "estado": estado,
         "valido": estado in ("valido", "dv_ok_estructura_rara"),
-        "nota": "Validez aritmética del dígito verificador, no inscripción ante DGI ni existencia de la persona.",
+        "nota": nota,
     }
 
 
@@ -442,13 +450,14 @@ def _marcar_ilegible(slug: str) -> None:
 
 
 def buscar_indicador_social(texto: str, cantidad: int = 20) -> IndicadoresEncontrados:
+    _cantidad(cantidad, 100)
     slugs, ruta = _indice_observatorio()
     ilegibles = _ilegibles()
     todos = observatorio.buscar(slugs, texto, cantidad=len(slugs))
     encontrados = [s for s in todos if s not in ilegibles]
     descartados = len(todos) - len(encontrados)
     return {
-        "indicadores": encontrados[: max(1, min(cantidad, 100))],
+        "indicadores": encontrados[:cantidad],
         "encontrados": len(encontrados),
         "total": len(slugs),
         "descartados_ilegibles": descartados,

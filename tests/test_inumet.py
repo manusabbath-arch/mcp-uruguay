@@ -157,9 +157,11 @@ def test_ocho_dias_sin_lluvia_no_son_un_sensor_trabado(cache_temporal):
     assert c["pruebas"] == ["rango", "sin_dato"] and c["marcas"] == {"ok": 8, "rango": 0, "sin_dato": 0}
 
 
-def test_una_combinacion_sin_cotas_medidas_no_trae_calidad(temperatura):
-    """La suma de temperaturas horarias no es una temperatura: sin cotas medidas no se inventa una prueba."""
-    r = h.observaciones_inumet("temperatura", "Salto G3", "2026-01-01", "2026-01-02", "suma")
+def test_una_combinacion_sin_cotas_medidas_no_trae_calidad(cache_temporal):
+    """La lluvia horaria máxima no tiene cotas medidas: sin cotas no se inventa una prueba. (La suma de
+    temperaturas, que servía de ejemplo, ahora se rechaza: no es una temperatura.)"""
+    _dias_completos("precipitacion", "precip_horario", [0.5, 1.0], cache_temporal)
+    r = h.observaciones_inumet("precipitacion", "Salto G3", "2026-01-01", "2026-01-02", "max")
     assert "calidad" not in r["series"][0]
 
 

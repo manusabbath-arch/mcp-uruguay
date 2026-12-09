@@ -1,5 +1,47 @@
 # Cambios
 
+## 0.20.0 — 2026-12-08
+
+Correcciones de los informes «Pruebas de fallo del MCP» (dos rondas, 08/12/2026): casos que respondían
+sin error con un número equivocado, una lista vacía o un error sin motivo. Cada caso es un test en
+`tests/test_pruebas_de_fallo.py` y `tests/test_pruebas_de_fallo_2.py`, en rojo antes del arreglo. La
+media mensual por días de `nivel_rio_ina` y el rechazo estructurado de `validar_documento`, que esos
+informes también pedían, ya llegaron en 0.19.0.
+
+Cambios de comportamiento:
+
+- **`cantidad` fuera de rango se rechaza** con el rango (`localidad`, `leyes`, `proyectos_parlamento`,
+  `asistencia_parlamentaria`, `pedidos_de_informes`, `compras_estado`, `estaciones_cercanas`,
+  `buscar_indicador_social`) en vez de cambiarse a 1 o al tope sin avisar; `minimo_citaciones` negativo
+  también («al menos -10 citaciones»). Quien pasaba `cantidad=200` recibe ahora un error.
+- **El texto de cada respuesta va en JSON sin sangría.** Es lo que lee el modelo: la sangría era el 38 %
+  de una respuesta larga. El contenido estructurado no cambia, y el tope de tamaño de `nivel_rio_ina`
+  se mide ahora sobre ese texto compacto (el mismo costo de contexto admite más puntos).
+
+Arreglos:
+
+- **`observaciones_inumet` rechaza `suma` fuera de la lluvia** (sumaba temperaturas: 641,2 °C).
+- **`estaciones_cercanas` valida coordenadas** (lat=999 devolvía una estación a 5.522 km).
+- **`variacion_real` exige `monto_inicial` positivo, `monto_final` no negativo y meses en orden**
+  (devolvía una variación real de -207 %).
+- **`ubicar_punto` rechaza un punto a más de 400 km de Uruguay** (Madrid daba Rivera a 9.552 km) y,
+  si con latitud y longitud cruzadas el punto cae en Uruguay, lo sugiere.
+- **Rango invertido = error con motivo** en `cotizacion_mensual`, `ipc_argentina`, `ipca_brasil`,
+  `clima` y `leyes` (devolvían una lista vacía, que se lee como «no hay datos»), antes de bajar nada.
+- **`combustible_ancap` con un mes sin publicar** responde error con el último mes de la serie, en vez
+  de una lista vacía; `mes` sin `anio` se rechaza.
+- **`compras_estado` de un año futuro** ya no dice «la ARCE publica de 2002 a 2026» cuando 2026 no está
+  publicado; `cotizacion` y `nivel_rio_comparado` citan en el error la fecha pedida.
+- **`validar_documento` sin dígitos** explica en la nota el formato esperado.
+- **`localidad` marca las 19 capitales departamentales.** El campo `capital` de la capa del INE marca 13:
+  Artigas, Durazno, Maldonado, Melo, Rivera y Tacuarembó venían en false. Sale de una lista fija.
+- **`nivel_rio_ina`: cada mes, año o década trae `completo`.** Un período que el rango corta, o el que
+  está en curso, va con `completo: false` y una advertencia: junio de 1992 pedido hasta el 15 da
+  23.829 m³/s y el mes entero 17.646, y `pocos_dias` no lo marca (tiene dato en 15 de los 15 días pedidos).
+- **`pesos_constantes` y `variacion_real` bajan y citan solo los meses que usan.** Comparar enero de 2020
+  con octubre de 2026 bajaba los 82 meses intermedios y los listaba en `procedencia` (~14 KB); ahora son
+  dos archivos. El resultado no cambia ($1.000 de enero de 2020 = $1.526,38 de octubre de 2026).
+
 ## 0.19.0 — 2026-12-08
 
 - **Cambia la forma de `nivel_rio_ina`** (ver abajo): cada umbral de `niveles` es `{valor, unidad}` y

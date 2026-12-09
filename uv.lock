@@ -393,7 +393,7 @@ wheels = [
 
 [[package]]
 name = "mcp-uruguay"
-version = "0.19.0"
+version = "0.20.0"
 source = { editable = "." }
 dependencies = [
     { name = "mcp" },
@@ -1160,9 +1160,9 @@ wheels = [
 name = "uydatos"
 version = "0.21.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/14/7c/badcc32fc2aad3d8edf108b847982627f06244b5f5c86bfae113a122630f/uydatos-0.21.1.tar.gz", hash = "sha256:78711d29787d1d396cadfe1cd4615b6c2579f28060b59607f052a75f1a30dc27", size = 199369, upload-time = "2026-12-05T04:42:17.153099Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/14/7c/badcc32fc2aad3d8edf108b847982627f06244b5f5c86bfae113a122630f/uydatos-0.21.1.tar.gz", hash = "sha256:78711d29787d1d396cadfe1cd4615b6c2579f28060b59607f052a75f1a30dc27", size = 199369, upload-time = "2026-12-05T04:42:17.153Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/98/cb/aee78be385c3eb069192b60038a14cddce3616e183be30c5a09c05af1aff/uydatos-0.21.1-py3-none-any.whl", hash = "sha256:a43a0edba5973f02942bfd6fc4e3f34a0f73cdf7435ee68eb037cfb63688f7cf", size = 157044, upload-time = "2026-12-05T04:42:16.219885Z" },
+    { url = "https://files.pythonhosted.org/packages/98/cb/aee78be385c3eb069192b60038a14cddce3616e183be30c5a09c05af1aff/uydatos-0.21.1-py3-none-any.whl", hash = "sha256:a43a0edba5973f02942bfd6fc4e3f34a0f73cdf7435ee68eb037cfb63688f7cf", size = 157044, upload-time = "2026-12-05T04:42:16.219Z" },
 ]
 
 [package.optional-dependencies]

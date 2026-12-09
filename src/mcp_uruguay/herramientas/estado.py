@@ -13,7 +13,7 @@ from typing_extensions import NotRequired, TypedDict
 from uydatos import bcu, compras, elecciones, parlamento
 
 from mcp_uruguay import cache
-from mcp_uruguay.herramientas.comun import _fecha, _sin_tildes
+from mcp_uruguay.herramientas.comun import _cantidad, _fecha, _orden, _sin_tildes
 
 FUENTE_COMPRAS = "ARCE, compras del Estado en OCDS (dataset arce-datos-historicos-de-compras)"
 
@@ -374,9 +374,15 @@ def compras_estado(
     hoy: Optional[date] = None,
     modalidad: str = "",
 ) -> ComprasEstado:
+    _cantidad(cantidad, 50)
     hoy_ = hoy or cache.hoy()
-    if not PRIMER_ANIO_COMPRAS <= anio <= hoy_.year:
-        raise ValueError(f"año {anio}: la ARCE publica de {PRIMER_ANIO_COMPRAS} a {hoy_.year}")
+    if anio > hoy_.year:
+        raise ValueError(
+            f"año {anio}: es futuro. La ARCE publica un archivo por año desde {PRIMER_ANIO_COMPRAS}; el del año en "
+            "curso aparece recién cuando se publica, y si falta, el error lista los que hay."
+        )
+    if anio < PRIMER_ANIO_COMPRAS:
+        raise ValueError(f"año {anio}: la ARCE publica desde {PRIMER_ANIO_COMPRAS}")
     adjs, bajado = _compras(anio)
     mod = _sin_tildes(modalidad)
     if mod:
@@ -473,7 +479,7 @@ def compras_estado(
             "pesos": round(o["pesos"], 2),
             "sin_modalidad": len(o["sin_modalidad"]),  # sobre los mismos ocids que `adjudicaciones`
         }
-        for o in sorted(por_org.values(), key=lambda o: -o["pesos"])[: max(1, min(cantidad, 50))]
+        for o in sorted(por_org.values(), key=lambda o: -o["pesos"])[:cantidad]
     ]
     precios: dict = {"grupos": [], "excluidos": {}}
     if txt:
@@ -684,14 +690,14 @@ def asistencia_parlamentaria(
 ) -> AsistenciaParlamentaria:
     if camara not in ("senado", "diputados"):
         raise ValueError("camara: senado o diputados")
+    _cantidad(cantidad, 50)
+    _cantidad(minimo_citaciones, 10_000, "minimo_citaciones", minimo=0)
     if legislatura not in LEGISLATURAS_ASISTENCIA:
         primera = LEGISLATURAS_ASISTENCIA.start
         raise ValueError(f"legislatura {legislatura}: hay asistencias de la {primera} a la {LEGISLATURA_ACTUAL}")
     ruta = _archivo_parlamento(f"asistencias-{camara}", legislatura)
     try:
-        r = parlamento.resumen_asistencias(
-            parlamento.leer_asistencias(ruta), max(0, minimo_citaciones), nombre, max(1, min(cantidad, 50))
-        )
+        r = parlamento.resumen_asistencias(parlamento.leer_asistencias(ruta), minimo_citaciones, nombre, cantidad)
     except parlamento.ParlamentoInvalido as e:
         raise ValueError(str(e)) from None
     campos = ("menor_asistencia", "mayor_asistencia", "encontrados")
@@ -727,6 +733,7 @@ _NOTA_PEDIDOS = (
 def pedidos_de_informes(
     organismo: str = "", presentados_hasta: str = "", tema: str = "", cantidad: int = 20
 ) -> PedidosDeInformes:
+    _cantidad(cantidad, 100, minimo=0)
     ruta = _archivo_parlamento("pedidos-informes")
     ruta_nomina = _archivo_parlamento("nomina")
     try:
@@ -747,7 +754,7 @@ def pedidos_de_informes(
         elegidos = [p for p in elegidos if clave in _sin_tildes(p["organismo"])]
     if hasta:
         elegidos = [p for p in elegidos if p["fecha"] <= hasta]
-    muestra = sorted(elegidos, key=lambda p: p["fecha"], reverse=True)[: max(0, min(cantidad, 100))]
+    muestra = sorted(elegidos, key=lambda p: p["fecha"], reverse=True)[:cantidad]
     return {
         **r,
         "pedidos": [{**p, "fecha": p["fecha"].isoformat()} for p in muestra] if (organismo or tema) else [],
@@ -760,6 +767,9 @@ def pedidos_de_informes(
 def leyes(
     buscar: str = "", desde: str = "", hasta: str = "", numero: Optional[int] = None, cantidad: int = 20
 ) -> Leyes:
+    _cantidad(cantidad, 100)
+    if desde and hasta:
+        _orden(_fecha(desde, "desde"), _fecha(hasta, "hasta"))
     ruta = _archivo_parlamento("leyes")
     try:
         datos = parlamento.leer_leyes(ruta)
@@ -789,7 +799,7 @@ def leyes(
                 "cantidad_que_cita": x["cantidad_que_cita"],
                 "cantidad_que_la_citan": x["cantidad_que_la_citan"],
             }
-            for x in elegidas[: max(1, min(cantidad, 100))]
+            for x in elegidas[:cantidad]
         ],
         "duplicadas_descartadas": datos["duplicadas"],
         "sin_numero_descartadas": len(datos["sin_numero"]),
@@ -805,6 +815,7 @@ def leyes(
 def proyectos_parlamento(
     buscar: str = "", legislatura: Optional[int] = None, tipo: str = "", cantidad: int = 20
 ) -> ProyectosParlamento:
+    _cantidad(cantidad, 100)
     if legislatura is not None and legislatura not in LEGISLATURAS_PROYECTOS:
         raise ValueError(
             f"legislatura {legislatura}: hay proyectos de la {LEGISLATURAS_PROYECTOS.start} a la {LEGISLATURA_ACTUAL}"
@@ -838,7 +849,7 @@ def proyectos_parlamento(
     proyectos = sorted(por_asunto.values(), key=lambda p: p["fecha"], reverse=True)
     return {
         "total": len(proyectos),
-        "proyectos": proyectos[: max(1, min(cantidad, 100))],
+        "proyectos": proyectos[:cantidad],
         "nota": (
             "Proyectos entrados al Parlamento desde 1985 (legislatura 42). Un mismo asunto puede aparecer en dos "
             "legislaturas (311 casos medidos): se cuenta una vez y legislaturas dice en cuáles está. Que un proyecto "
