@@ -50,6 +50,22 @@ async def test_las_instrucciones_del_servidor_nombran_el_recurso_de_trampas():
         instrucciones = cliente.instructions or ""
     assert "uru://trampas" in instrucciones
     assert "uru://trampas" in guias.RECURSOS
+    assert "uru://elegir" in instrucciones
+    assert "uru://elegir" in guias.RECURSOS
+
+
+async def test_las_guias_de_referencia_nombran_herramientas_reales():
+    """`uru://elegir` y `uru://tamano` son una tabla de decisión: una herramienta que ya no existe
+    manda a quien la lee a un nombre que el servidor no tiene."""
+    reales = await _herramientas()
+    nombradas = {herramienta for herramienta, _ in guias.ELEGIR.values()} | set(guias.TAMANO) | set(guias.LENTAS)
+    assert nombradas <= reales, nombradas - reales
+
+
+def test_el_glosario_trae_los_terminos_que_mas_se_confunden():
+    texto = guias.RECURSOS["uru://glosario"][0]()
+    for termino in ("Unidad Indexada", "IPC", "Ex planta", "Paridad", "caudal", "Votos observados", "Null"):
+        assert termino in texto, termino
 
 
 async def test_el_recurso_de_trampas_dice_que_fuentes_no_responden(monkeypatch):
@@ -74,6 +90,28 @@ FLUJOS = {
         {"monto_inicial": 100.0, "mes_inicial": "2025-01", "monto_final": 110.0, "mes_final": "2026-01"},
         {"variacion_real"},
     ),
+    "ficha_de_un_departamento": (
+        {},
+        {"localidad", "buscar_indicador_social", "indicador_social", "resultados_electorales", "calidad_agua"},
+    ),
+    "de_una_direccion_a_sus_datos": (
+        {"direccion": "Artigas 1234", "localidad": "Salto"},
+        {"geocodificar_direccion", "ubicar_punto", "estaciones_cercanas"},
+    ),
+    "el_rio_en_perspectiva": ({}, {"nivel_rio_ina", "nivel_rio"}),
+    "un_monto_en_la_region": (
+        {"monto": 1000.0, "mes_inicial": "2020-01", "mes_final": "2024-01"},
+        {"variacion_real", "cotizacion"},
+    ),
+    "un_tema_en_el_parlamento": (
+        {"tema": "riego"},
+        {"proyectos_parlamento", "leyes", "pedidos_de_informes"},
+    ),
+    "verificar_una_cifra": (
+        {"afirmacion": "la pobreza fue de 10,1% en 2023"},
+        {"buscar_datasets_catalogo"},
+    ),
+    "dias_habiles_de_un_plazo": ({"desde": "2026-01-01", "hasta": "2026-01-31"}, {"feriados", "semana"}),
 }
 
 

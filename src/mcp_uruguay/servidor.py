@@ -24,7 +24,18 @@ número. Los lectores rechazan en vez de arreglar: un error con motivo es prefer
 plausible pero falso. Los índices de precios se devuelven como índices, no como inflación.
 Un null es "sin dato", nunca cero.
 Antes de citar una cifra, si podés leer recursos, consultá `uru://trampas`: qué desconfiar de cada
-herramienta y qué fuentes hoy no responden."""
+herramienta y qué fuentes hoy no responden.
+
+Elegir bien la herramienta:
+- Río hoy: `nivel_rio`. Contra otros años: `nivel_rio_comparado`. Historia larga o alertas: `nivel_rio_ina`.
+- Clima de Salto con historia: `clima`. Otras ciudades o viento, humedad y presión: `observaciones_inumet`.
+- Dólar de un día: `cotizacion`. Montos de otra fecha a pesos de hoy: `pesos_constantes`, no el dólar.
+- Precio al público: `combustible_ancap`. Contra importar: `paridad_combustibles` (sin impuestos).
+- Población: citar `poblacion_oficial_2023`. Dirección: `geocodificar_direccion` y después `ubicar_punto`.
+Pedí el rango más corto y la agregación más gruesa que respondan la pregunta. Si podés leer recursos,
+`uru://elegir` tiene el detalle, `uru://tamano` qué rango pedir, `uru://sin-dato` qué significa cada
+forma de «no hay» y `uru://citar` cómo citar valor, fuente y fechas. Con `uru://trampas` alcanza si no
+hay espacio para más."""
 
 servidor = MCPServer(name="mcp-uruguay", version=__version__, instructions=INSTRUCCIONES)
 

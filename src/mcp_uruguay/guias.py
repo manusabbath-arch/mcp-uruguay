@@ -159,6 +159,182 @@ MONEDAS_BCU = (
     "Todas se expresan en pesos uruguayos. Un fin de semana o feriado no tiene cotización.\n"
 )
 
+# --- Referencias (recursos) ------------------------------------------------------------------------
+# Un mismo cierre para todos los flujos: qué entregar. Evita que cada receta termine distinto.
+ENTREGA = (
+    "\n\nEntregá: (a) el resultado en una tabla o una frase, con su unidad; (b) `fuente` y `bajado` junto a "
+    "cada número; (c) lo que no se pudo obtener y por qué, con el motivo que dio la herramienta. Un null es "
+    "«sin dato», nunca cero. Si una herramienta rechaza, contá el motivo: no lo reemplaces con una estimación."
+)
+
+#: pregunta -> (herramienta que corresponde, herramienta con la que se confunde y por qué no).
+ELEGIR: dict[str, tuple[str, str]] = {
+    "¿Cómo está el río hoy en Salto?": (
+        "nivel_rio",
+        "No `nivel_rio_ina`: es otra escala (Concordia, Prefectura) y su caudal trae meses de atraso.",
+    ),
+    "¿El río está alto para la época?": (
+        "nivel_rio_comparado",
+        "No `nivel_rio`: da los días, no la comparación con otros años.",
+    ),
+    "¿Cómo fue el río en décadas pasadas, o está cerca de la alerta?": (
+        "nivel_rio_ina",
+        "No `nivel_rio`: la CTM cubre hasta 92 días por consulta y compara desde 2017.",
+    ),
+    "¿Cuánto llovió o qué temperatura hizo en Salto, con historia?": (
+        "clima",
+        "No `observaciones_inumet`: no trae la normal ni la anomalía.",
+    ),
+    "¿Qué temperatura, viento, humedad o presión hubo en otra ciudad?": (
+        "observaciones_inumet",
+        "No `clima`: es una sola estación, en Salto Grande. La agregación es obligatoria: max o min para "
+        "temperatura, suma solo para lluvia.",
+    ),
+    "¿A cuánto estaba el dólar tal día?": (
+        "cotizacion",
+        "No `cotizacion_mensual`: es un promedio. Fin de semana o feriado: `hacia_atras=true`.",
+    ),
+    "¿Cuánto vale hoy un monto de otro año?": (
+        "pesos_constantes",
+        "No multipliques por la cotización del dólar: eso mide tipo de cambio, no inflación.",
+    ),
+    "¿Subió o bajó en términos reales?": (
+        "variacion_real",
+        "No restes inflación a la variación nominal: se dividen los factores.",
+    ),
+    "¿Cuánto sale la nafta?": (
+        "combustible_ancap",
+        "No `paridad_combustibles`: ese precio es ex planta y sin impuestos. Mirá el último mes con dato: "
+        "la fuente puede estar meses atrasada.",
+    ),
+    "¿ANCAP cobra más que importar?": (
+        "paridad_combustibles",
+        "No `combustible_ancap`: el precio al público incluye impuestos y márgenes.",
+    ),
+    "¿Cuánta gente vive en tal lugar?": (
+        "localidad",
+        "No `ubicar_punto`: parte de coordenadas. Citar `poblacion_oficial_2023`.",
+    ),
+    "¿En qué departamento queda esta dirección?": (
+        "geocodificar_direccion",
+        "Después `ubicar_punto`. No al revés: `ubicar_punto` no busca por nombre.",
+    ),
+    "¿Cuál es la pobreza, el empleo o la educación?": (
+        "buscar_indicador_social",
+        "Después `indicador_social` con el nombre exacto. No adivines el nombre.",
+    ),
+    "¿Hay datos sobre un tema que ninguna herramienta cubre?": (
+        "buscar_datasets_catalogo",
+        "Devuelve fichas, no cifras. Decí que el servidor no calcula ese dato.",
+    ),
+    "¿Una cifra vieja viene de una copia vieja?": (
+        "diagnostico",
+        "Lista muchos archivos: usalo solo para depurar, no en una consulta normal.",
+    ),
+}
+
+#: herramienta -> qué pedir para que la respuesta no desborde. Medido sobre la 0.19.0.
+TAMANO: dict[str, str] = {
+    "nivel_rio_ina": (
+        "hasta 400 días, diaria; hasta unos 15 años, mensual; más largo, anual o decadal. La serie entera por "
+        "década ocupa unos 10.000 caracteres; el mensual de 1990 a 2026, unos 73.000"
+    ),
+    "nivel_rio": "hasta 92 días; para una pregunta de hoy alcanzan los 14 por defecto",
+    "clima": "hasta 400 días; para un mes, pedir ese mes y no el año",
+    "observaciones_inumet": "hasta 400 días por estación y variable; pedir una estación por llamada",
+    "cotizacion_mensual": "hasta 240 meses; para dos fechas sueltas usar `cotizacion` dos veces",
+    "compras_estado": "siempre con `organismo` o `buscar`, y `cantidad` baja; sin filtro resume el año entero",
+    "calidad_agua": "siempre con `localidad`, `parametro` y un rango de uno o dos años",
+    "localidad": "con `departamento`, bajar `cantidad` si solo importan las principales",
+    "leyes": "acotar con `desde`/`hasta` o `buscar`; `cantidad` por defecto es 20",
+}
+
+#: herramienta -> cuánto tarda la primera vez. Medido el 9/12/2026 con la caché vacía y la 0.19.0, desde
+#: un entorno en la nube: en una máquina local los tiempos son otros.
+LENTAS: dict[str, str] = {
+    "compras_estado": "varios minutos la primera vez de cada año (baja un ZIP de decenas de MB)",
+    "clima": "más de un minuto la primera vez (unos 57 archivos)",
+    "calidad_agua": "la primera consulta baja unos 122 MB",
+    "pesos_constantes": "más de un minuto si los meses están separados por años: baja todos los intermedios",
+    "variacion_real": "igual que `pesos_constantes` con el índice UI",
+    "proyectos_parlamento": "sin `legislatura` baja nueve archivos",
+    "leyes": "la fuente tarda unos 65 segundos en generar el archivo y a veces corta",
+}
+
+SIN_DATO = (
+    "# Cuándo decir que no hay dato\n\n"
+    "- **`null` en un valor**: la fuente no publicó ese punto. No es cero y no se interpola.\n"
+    "- **Lista vacía sin error**: puede ser que no haya datos o que el pedido esté mal armado. Revisá el "
+    "orden de las fechas (`desde` anterior a `hasta`), los nombres y la ventana antes de concluir que no hay "
+    "datos.\n"
+    "- **Un hueco en `cobertura.huecos`**: días del rango sin lectura. Decí cuántos y de cuándo.\n"
+    "- **`pocos_dias: true`**: el período tiene dato en menos de la mitad de sus días. Su media no lo representa.\n"
+    "- **`copia_vencida: true`**: la fuente no respondió y se usó una copia anterior. El dato existe pero "
+    "puede estar desactualizado: citá la fecha de `bajado`.\n"
+    "- **Error con motivo**: el lector rechazó el pedido o la fuente. Contá el motivo tal cual.\n"
+    "- **`dias_de_atraso` alto**: la serie existe pero termina antes de hoy. No la presentes como actual.\n\n"
+    "En todos los casos: decí cuál de estas situaciones es. «No hay datos» a secas no le sirve a quien pregunta.\n"
+)
+
+COMO_CITAR = (
+    "# Cómo citar una cifra\n\n"
+    "Plantilla: **valor y unidad**, organismo que publica (`fuente`), período del dato, y fecha en que se "
+    "obtuvo la copia (`bajado`).\n\n"
+    "Ejemplo: «El dólar billete cerró a $41,139 el 7 de diciembre de 2026 (Banco Central del Uruguay; "
+    "consultado el 9 de diciembre de 2026).»\n\n"
+    "- El período del dato y la fecha de consulta son dos fechas distintas: van las dos.\n"
+    "- Si el valor es un cálculo del servidor (pesos constantes, variación real, paridad), decilo y nombrá "
+    "el método: no es una cifra oficial.\n"
+    "- Si hubo `copia_vencida`, `pocos_dias` o un aviso, va en la misma frase que la cifra, no al final.\n"
+    "- Este servidor no es oficial: si una cifra no coincide con la del organismo, vale la del organismo.\n"
+)
+
+GLOSARIO = (
+    "# Glosario\n\n"
+    "- **UI**: Unidad Indexada del BCU. Es el deflactor que usa `pesos_constantes` y `variacion_real`: una "
+    "elección de análisis, no el IPC.\n"
+    "- **IPC**: índice de precios al consumo. Es un índice, no una inflación: la inflación es la variación "
+    "entre dos valores del índice.\n"
+    "- **IPCA**: el índice de precios al consumo amplio de Brasil (IBGE). **IPC_AR**: el del INDEC, Argentina.\n"
+    "- **Ex planta**: precio de salida de la refinería, sin impuestos ni márgenes. **Al público**: el máximo "
+    "del surtidor, con IVA. No se comparan entre sí.\n"
+    "- **Paridad de importación (PPI)**: precio que tendría importar el combustible, sin impuestos, calculado "
+    "por URSEA. Es una referencia, no un precio vigente.\n"
+    "- **Altura (H) y caudal (Q)**: metros sobre el cero de una escala y metros cúbicos por segundo. Escalas "
+    "distintas no se comparan: la de Concordia (Prefectura) no es la de Salto (CTM).\n"
+    "- **Cota**: altura del terreno de un lugar respecto de un cero. Que el río esté a una altura no dice que "
+    "el agua llegue a un lugar sin conocer la cota de ese lugar.\n"
+    "- **Votos observados**: votos de mesa que se escrutan en mesas especiales. Por eso los emitidos no "
+    "siempre cierran con la suma de opciones, anulados y en blanco.\n"
+    "- **Población oficial**: la del Censo 2023 (`poblacion_oficial_2023`). La de la capa cartográfica "
+    "(`poblacion_2023`) difiere y no es la que se cita.\n"
+    "- **Copia vencida**: la fuente no respondió y se sirvió una copia anterior de la caché. El dato existe, "
+    "pero su fecha es la de `bajado`.\n"
+    "- **Null**: sin dato. No es cero y no se interpola.\n"
+)
+
+
+def elegir() -> str:
+    """Qué herramienta responde cada pregunta, y con cuál no hay que confundirla."""
+    filas = "\n".join(f"- **{pregunta}** `{h_}`. {por_que}" for pregunta, (h_, por_que) in ELEGIR.items())
+    return f"# Qué herramienta elegir\n\n{filas}\n"
+
+
+def tamano() -> str:
+    """Qué rango y qué agregación pedir para que la respuesta no desborde, y qué tarda la primera vez."""
+    pedir = "\n".join(f"- `{n}`: {t}" for n, t in TAMANO.items())
+    lentas = "\n".join(f"- `{n}`: {t}" for n, t in LENTAS.items())
+    return (
+        "# Tamaño y tiempo de las respuestas\n\n"
+        "Pedí el rango más corto y la agregación más gruesa que respondan la pregunta. Si hacen falta todas las "
+        "filas, es un trabajo para un archivo, no para la conversación.\n\n"
+        f"## Qué pedir\n\n{pedir}\n\n"
+        "## Qué tarda la primera vez\n\n"
+        "Avisale al usuario antes de llamar. Las siguientes llamadas salen del disco.\n\n"
+        f"{lentas}\n"
+    )
+
+
 # --- Flujos (prompts) ------------------------------------------------------------------------------
 
 
@@ -241,6 +417,140 @@ def real_o_nominal(monto_inicial: float, mes_inicial: str, monto_final: float, m
     )
 
 
+def ficha_de_un_departamento(departamento: str = "Salto") -> str:
+    """Población, indicadores sociales, resultado electoral y agua de un departamento."""
+    return (
+        f"Armá una ficha del departamento de {departamento} con datos oficiales.\n\n"
+        f"1. `localidad` con departamento `{departamento}` y sin nombre: lista sus localidades por población y da "
+        "la población oficial del departamento. La cifra que se cita es `poblacion_oficial_2023`; "
+        "`poblacion_2023` es la de la capa cartográfica y difiere. Las localidades no suman el departamento. "
+        "Si necesitás nombrar la capital, no la deduzcas del campo `capital`: comprobala aparte.\n"
+        "2. `buscar_indicador_social` con el tema y la palabra `departamento` (por ejemplo `pobreza departamento`), "
+        f"y después `indicador_social` con ese nombre y filtro `{departamento}`. Leé `avisos`: hay filas Total "
+        "mezcladas y los datos llegan hasta 2023 o 2024, no hasta hoy.\n"
+        f"3. `resultados_electorales` con la elección y departamento `{departamento}`. Los porcentajes son sobre "
+        "votos emitidos. Los emitidos no cierran exactamente con la suma de opciones, anulados y en blanco: la "
+        "diferencia viene del archivo de la Corte.\n"
+        "4. `calidad_agua` con la capital u otra localidad, y `desde`/`hasta` acotados a uno o dos años. Un `<5` es "
+        "un límite de detección, no una medición. La herramienta informa lo que OSE publicó: no dice si el agua "
+        "cumple la norma. La primera consulta baja unos 122 MB y tarda: avisá antes de llamarla.\n\n"
+        "Cada bloque tiene su propio año de referencia (Censo 2023, encuesta 2023-2024, elección 2024 o 2025): "
+        "ponelo al lado de cada cifra y no las presentes como si fueran del mismo momento." + ENTREGA
+    )
+
+
+def de_una_direccion_a_sus_datos(direccion: str, localidad: str = "", departamento: str = "") -> str:
+    """De una dirección a su departamento, su localidad y las estaciones cercanas."""
+    return (
+        f"Ubicá la dirección «{direccion}» y decime en qué localidad y departamento cae y qué estaciones tiene "
+        "cerca.\n\n"
+        f"1. `geocodificar_direccion` con direccion `{direccion}`"
+        + (f", localidad `{localidad}`" if localidad else "")
+        + (f", departamento `{departamento}`" if departamento else "")
+        + ". Pasar localidad y departamento mejora mucho el resultado. Mirá `calidad`: solo `puerta_exacta`, "
+        "`puerta_aproximada`, `esquina` y `calle_sin_numero` traen coordenada. Si viene `calle_distinta`, "
+        "`localidad_descartada` o `no_encontrado`, pará acá y decilo.\n"
+        "2. `ubicar_punto` con la `lat` y la `lon` del paso 1, en ese orden. Verificá antes que la latitud esté "
+        "cerca de -30 a -35 y la longitud cerca de -53 a -58: si están cruzadas, el punto cae a miles de "
+        "kilómetros y el resultado aparece igual.\n"
+        "3. `estaciones_cercanas` con las mismas coordenadas. Son estaciones de la cuenca del río Uruguay: para "
+        "un punto del sur o del este del país la más cercana puede estar a cientos de kilómetros. Mirá "
+        "`distancia_km` antes de usarla.\n\n"
+        "No conviertas la distancia a una estación en una afirmación sobre el clima o el río del lugar si la "
+        "estación está lejos: decí a cuántos kilómetros queda." + ENTREGA
+    )
+
+
+def el_rio_en_perspectiva(desde_anio: int = 1931, variable: str = "Q") -> str:
+    """El río Uruguay en Concordia por año o por década, leyendo la cobertura antes de comparar."""
+    return (
+        f"¿Cómo cambió el río Uruguay en Concordia desde {desde_anio}?\n\n"
+        f"1. `nivel_rio_ina` con escala `Concordia`, variable `{variable}`, desde `{desde_anio}-01-01`, hasta hoy y "
+        "agregacion `decadal` (o `anual` para más detalle). No pidas `diaria` ni `mensual` para rangos de décadas: "
+        "la respuesta se rechaza por tamaño y el error dice cuál pedir.\n"
+        "2. Antes de comparar períodos leé `cobertura`: `dias_por_periodo` dice cuántos días con dato tiene cada "
+        "uno y `huecos` lista los vacíos. Un período con `pocos_dias` no se compara con los demás.\n"
+        "3. El primer y el último período están cortados por el rango pedido: la década en curso tiene menos años "
+        "que las otras. Decilo al lado de la cifra.\n"
+        "4. La media de cada período es la media de las medias diarias. `min` y `max` son de lecturas sueltas, "
+        "no de promedios: no los compares con la media.\n"
+        "5. Con variable `Q` no vienen umbrales de alerta, que son alturas. Para saber si el río está cerca de la "
+        "alerta, pedí variable `H` en un rango corto.\n\n"
+        "La escala de Concordia es de Prefectura Naval Argentina y no es la estación Salto de la CTM: sus alturas "
+        "no son comparables con las de `nivel_rio`. No atribuyas un cambio entre décadas a una causa (represa, "
+        "clima) si el dato no lo muestra: describí el cambio y marcá que la causa es una hipótesis." + ENTREGA
+    )
+
+
+def un_monto_en_la_region(monto: float, mes_inicial: str, mes_final: str) -> str:
+    """Cuánto perdió o ganó poder de compra un monto en Uruguay, Argentina y Brasil en el mismo período."""
+    return (
+        f"Compará cuánto cambió el poder de compra de {monto} unidades de moneda local entre {mes_inicial} y "
+        f"{mes_final} en Uruguay, Argentina y Brasil.\n\n"
+        f"1. `variacion_real` con monto_inicial `{monto}`, monto_final `{monto}`, mes_inicial `{mes_inicial}`, "
+        f"mes_final `{mes_final}` e indice `UI`. Con el mismo monto en los dos extremos, `inflacion_del_periodo_pct` "
+        "es la inflación y `monto_inicial_en_moneda_final` lo que haría falta para comprar lo mismo.\n"
+        "2. Lo mismo con indice `IPC_AR` (pesos argentinos) y con `IPCA_BR` (reales).\n"
+        "3. Verificá que mes_inicial sea anterior a mes_final y que el monto sea positivo: con meses invertidos o "
+        "un monto negativo el porcentaje no significa nada.\n"
+        "4. Si un índice no tiene el mes final, el error dice cuál es el último publicado: usá ese mes para los "
+        "tres países, no un mes distinto para cada uno.\n\n"
+        "Son tres monedas y tres canastas distintas: se comparan las inflaciones, no los montos entre sí. La "
+        "Unidad Indexada es una elección de deflactor para Uruguay, no el IPC: decilo. Para pasar un monto de una "
+        "moneda a otra hace falta además `cotizacion` del día, y eso es otra pregunta." + ENTREGA
+    )
+
+
+def un_tema_en_el_parlamento(tema: str, desde: str = "2020-03-01") -> str:
+    """Proyectos, leyes y pedidos de informes sobre un mismo tema."""
+    return (
+        f"¿Qué pasó en el Parlamento con «{tema}» desde {desde}?\n\n"
+        f"1. `proyectos_parlamento` con buscar `{tema}`. Busca en el título, sin tildes. Un proyecto puede aparecer "
+        "en dos legislaturas y cuenta una vez. Sin legislatura baja nueve archivos y tarda: avisá.\n"
+        f"2. `leyes` con buscar `{tema}` y desde `{desde}`. Devuelve el enlace al texto en IMPO. La fuente es "
+        "intermitente: si rechaza o avisa `copia_vencida`, decí de qué fecha es la copia y no presentes la lista "
+        "como completa.\n"
+        f"3. `pedidos_de_informes` con tema `{tema}`. Solo cubre la legislatura actual y solo Diputados. Las "
+        "respuestas llegan tarde: para comparar tasas de respuesta usá `presentados_hasta` y leé `nota`.\n\n"
+        "La búsqueda es por palabras del título: probá sinónimos, singular y plural. Cero resultados no prueba "
+        "que no exista: decí qué palabras buscaste. No infieras que un proyecto se aprobó porque existe una ley "
+        "con título parecido: relacionalos solo si el número o el texto coinciden." + ENTREGA
+    )
+
+
+def verificar_una_cifra(afirmacion: str) -> str:
+    """Contrastar un número que alguien cita con el dato oficial."""
+    return (
+        f"Alguien afirma: «{afirmacion}». Verificalo contra la fuente oficial.\n\n"
+        "1. Separá la afirmación en sus partes: qué magnitud, de qué lugar, de qué fecha o período y en qué unidad. "
+        "Si falta alguna, decilo antes de buscar.\n"
+        "2. Elegí la herramienta leyendo el recurso `uru://elegir`. Si ninguna herramienta de dominio cubre el "
+        "dato, usá `buscar_datasets_catalogo` para ubicar la fuente y decí que el servidor no lo calcula.\n"
+        "3. Traé el dato con el rango más corto que alcance. Mirá `copia_vencida`, `dias_de_atraso`, `cobertura` y "
+        "`avisos` según la herramienta: una cifra con la fuente atrasada no desmiente una afirmación sobre hoy.\n"
+        "4. Compará en la misma unidad y la misma definición. Diferencias frecuentes que no son errores: pesos "
+        "corrientes contra constantes, precio al público contra ex planta, población oficial contra la de la "
+        "capa, porcentaje sobre emitidos contra sobre válidos, promedio mensual contra valor de un día.\n\n"
+        "Respondé con una de cuatro salidas: coincide, no coincide (con las dos cifras), no comparable (y por "
+        "qué), o no se pudo verificar. No redondees para que coincida." + ENTREGA
+    )
+
+
+def dias_habiles_de_un_plazo(desde: str, hasta: str) -> str:
+    """Cuántos días hábiles hay en un rango, con las dos definiciones de hábil."""
+    return (
+        f"¿Cuántos días hábiles hay entre {desde} y {hasta}?\n\n"
+        f"1. `feriados` con desde `{desde}` y hasta `{hasta}` (no pases `anio` junto con el rango). Devuelve dos "
+        "conteos: `sin_ningun_feriado` y `sin_feriados_pagos`. Son definiciones distintas y la diferencia puede "
+        "ser de una semana entera en Turismo o Carnaval: informá las dos y preguntá cuál aplica si no está claro.\n"
+        "2. Si el plazo se cuenta en semanas, `semana` con cada extremo: el año de la semana ISO puede no ser el "
+        "del día (el 30 de diciembre de 2024 es de la semana 1 de 2025).\n\n"
+        "No incluye feriados departamentales, el día del Censo ni los de convenios colectivos. Para un plazo "
+        "legal o administrativo, la norma que lo fija dice qué días cuentan: esto es un cálculo de calendario, "
+        "no una interpretación jurídica." + ENTREGA
+    )
+
+
 #: nombre del prompt -> (función, título). `servidor.py` los registra.
 PROMPTS = {
     "combustible_en_pesos_constantes": (
@@ -251,6 +561,16 @@ PROMPTS = {
     "el_rio_en_salto": (el_rio_en_salto, "El río en Salto contra la misma época de otros años"),
     "compras_del_estado": (compras_del_estado, "Lo que el Estado adjudicó de un producto en un año"),
     "real_o_nominal": (real_o_nominal, "Si un monto subió en términos reales"),
+    "ficha_de_un_departamento": (ficha_de_un_departamento, "Ficha de un departamento con datos oficiales"),
+    "de_una_direccion_a_sus_datos": (
+        de_una_direccion_a_sus_datos,
+        "De una dirección a su localidad y estaciones",
+    ),
+    "el_rio_en_perspectiva": (el_rio_en_perspectiva, "El río Uruguay por año o por década"),
+    "un_monto_en_la_region": (un_monto_en_la_region, "Poder de compra en Uruguay, Argentina y Brasil"),
+    "un_tema_en_el_parlamento": (un_tema_en_el_parlamento, "Proyectos, leyes y pedidos sobre un tema"),
+    "verificar_una_cifra": (verificar_una_cifra, "Contrastar una cifra con la fuente oficial"),
+    "dias_habiles_de_un_plazo": (dias_habiles_de_un_plazo, "Días hábiles de un rango"),
 }
 
 #: uri -> (función, título, descripción). `servidor.py` los registra.
@@ -267,4 +587,25 @@ RECURSOS = {
         "Las siete estaciones de `observaciones_inumet`.",
     ),
     "uru://bcu/monedas": (lambda: MONEDAS_BCU, "Monedas del BCU", "Qué es cada moneda que acepta `cotizacion`."),
+    "uru://elegir": (
+        elegir,
+        "Qué herramienta elegir",
+        "La herramienta para cada pregunta y con cuál no confundirla.",
+    ),
+    "uru://tamano": (
+        tamano,
+        "Tamaño y tiempo",
+        "Qué rango pedir para no desbordar y qué tarda la primera vez.",
+    ),
+    "uru://sin-dato": (
+        lambda: SIN_DATO,
+        "Cuándo decir que no hay dato",
+        "Qué significa cada forma de «no hay».",
+    ),
+    "uru://citar": (lambda: COMO_CITAR, "Cómo citar una cifra", "Plantilla para citar valor, fuente y fechas."),
+    "uru://glosario": (
+        lambda: GLOSARIO,
+        "Glosario",
+        "UI, IPC, ex planta, paridad, altura y caudal, votos observados, cota.",
+    ),
 }

@@ -109,9 +109,10 @@ se verifica contra los bytes exactos que leyó el servidor, sin tener que creerl
 
 ## Flujos y referencias
 
-Además de las herramientas, el servidor publica cinco **prompts** (recetas que el usuario elige, con el orden
-de las herramientas y lo que hay que desconfiar de cada paso) y cuatro **recursos** (páginas de referencia que
-el cliente lee cuando las necesita).
+Además de las herramientas, el servidor publica doce **prompts** (recetas que el usuario elige, con el orden
+de las herramientas y lo que hay que desconfiar de cada paso) y nueve **recursos** (páginas de referencia que
+el cliente lee cuando las necesita). Cada prompt se genera además como Agent Skill en `skills/`
+(`scripts/generar_skills.py`): la misma receta, con marcadores `<parametro>` en vez de un ejemplo fijo.
 
 | Prompt | Qué arma |
 |---|---|
@@ -120,6 +121,13 @@ el cliente lee cuando las necesita).
 | `el_rio_en_salto` | el río contra la misma época de otros años, con las advertencias de la unidad y de la cota |
 | `compras_del_estado` | lo que el Estado adjudicó de un producto, sin dejar que un solo ítem engañe |
 | `real_o_nominal` | si un monto subió o bajó descontando la inflación |
+| `ficha_de_un_departamento` | población, indicadores sociales, resultado electoral y agua de un departamento, cada bloque con su año |
+| `de_una_direccion_a_sus_datos` | de una dirección a su localidad, su departamento y las estaciones cercanas |
+| `el_rio_en_perspectiva` | el río Uruguay en Concordia por década, leyendo la cobertura antes de comparar |
+| `un_monto_en_la_region` | el poder de compra de un monto en Uruguay, Argentina y Brasil en el mismo período |
+| `un_tema_en_el_parlamento` | proyectos, leyes y pedidos de informes sobre un tema |
+| `verificar_una_cifra` | contrastar una afirmación con el dato oficial y responder si coincide o no es comparable |
+| `dias_habiles_de_un_plazo` | los días hábiles de un rango, con las dos definiciones de hábil |
 
 | Recurso | Qué trae |
 |---|---|
@@ -127,8 +135,14 @@ el cliente lee cuando las necesita).
 | `uru://fuentes` | quién publica cada dato, como lo cita el campo `fuente` |
 | `uru://inumet/estaciones` | las siete estaciones de `observaciones_inumet` |
 | `uru://bcu/monedas` | qué es cada moneda que acepta `cotizacion` |
+| `uru://elegir` | qué herramienta responde cada pregunta y con cuál no confundirla |
+| `uru://tamano` | qué rango y qué agregación pedir, y qué tarda la primera vez |
+| `uru://sin-dato` | qué significa cada forma de «no hay»: null, lista vacía, hueco, pocos días, copia vencida |
+| `uru://citar` | la plantilla para citar valor, fuente y fechas |
+| `uru://glosario` | UI, IPC, ex planta, paridad, altura y caudal, votos observados, cota |
 
-Un test falla si un prompt nombra una herramienta que ya no existe, o si una herramienta queda sin su trampa.
+Un test falla si un prompt nombra una herramienta que ya no existe, si una herramienta queda sin su trampa,
+o si una guía de referencia manda a una herramienta con un nombre viejo.
 
 ## Por qué estas cifras se pueden citar
 
