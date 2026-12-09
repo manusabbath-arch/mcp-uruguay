@@ -45,6 +45,19 @@ el nuevo.
 Las correcciones de un cálculo no llevan margen: se publican y se explican. La respuesta vieja era
 incorrecta; mantenerla para no romper a nadie sería sostener el error.
 
+## La superficie reducida
+
+`MCP_URUGUAY_SUPERFICIE=nucleo` publica un subconjunto y dos herramientas de acceso al resto
+(`buscar_herramientas`, `usar_herramienta`). Para quien integra:
+
+- **La superficie completa es la que se promete.** Es el valor por defecto y lo que describe esta política.
+- **La lista del núcleo no es contrato.** Una herramienta puede entrar o salir del núcleo en una versión
+  menor; si sale, sigue disponible por `usar_herramienta` con el mismo nombre y los mismos argumentos.
+- **`usar_herramienta` y la herramienta directa dicen lo mismo:** misma validación, mismos campos, misma
+  procedencia. Si alguna vez no fuera así, es un defecto y no una diferencia de diseño.
+- **Los módulos** (`MCP_URUGUAY_MODULOS`) siguen el mismo criterio que los nombres de herramienta: quitar o
+  renombrar uno es un cambio mayor.
+
 ## Argumentos desconocidos: un error, no un silencio
 
 Desde la 0.20.0 un argumento que la herramienta no declara es un error que lo nombra, y el esquema de

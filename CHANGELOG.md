@@ -2,6 +2,17 @@
 
 ## Sin publicar
 
+- **Superficie configurable: `MCP_URUGUAY_SUPERFICIE` y `MCP_URUGUAY_MODULOS`.** Las 33 herramientas pesan
+  80.212 caracteres en cada `tools/list`; los clientes con búsqueda propia las difieren solos, los simples
+  no. `completa` (por defecto) es lo de siempre. `nucleo` publica las 12 de uso más frecuente y dos
+  herramientas nuevas, `buscar_herramientas` (BM25 en castellano, sin tildes ni modelo) y
+  `usar_herramienta` (llama a la herramienta registrada: misma validación, procedencia y avisos): 14
+  herramientas y 29.957 caracteres, −63 %. `MCP_URUGUAY_MODULOS` deja solo los módulos pedidos
+  (`moneda`, `combustibles`, `clima`, `rio`, `agua`, `territorio`, `estado`, `parlamento`, `utilidades`,
+  `indicadores`, `catalogo`, `sistema`). Un valor mal escrito corta el arranque nombrando la variable.
+  Medido contra las 15 preguntas de `uru://elegir`: la herramienta correcta sale primera 15 de 15 veces.
+  **Compatibilidad:** sin las variables no cambia nada; `servidor` y la documentación generada siguen
+  siendo la superficie completa.
 - **Contrato de procedencia uniforme: las 33 herramientas citan de dónde sale su dato.** `procedencia`
   pasa a tener en cada bloque `fuente`, `url`, `periodo`, `publicado`, `descargado`, `licencia` y
   `faltantes` (`{campo: motivo}` de lo que quedó en `null`). Solo se agregan campos: `archivo`, `sha256`,

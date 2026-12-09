@@ -16,6 +16,7 @@ from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
 from mcp_uruguay import __version__, cache, contrato, guias
 from mcp_uruguay import herramientas as h
+from mcp_uruguay import superficie as sup
 
 INSTRUCCIONES = """\
 Datos públicos de Uruguay y la región, leídos de la fuente primaria.
@@ -265,6 +266,11 @@ def _publicar_esquemas(servidor: MCPServer, nombre: str) -> None:
         registro.fn_metadata.output_schema = _podar_defs(_resumir_procedencia(_sin_titulos(salida)))
 
 
+#: nombre -> (función ya envuelta, opciones de registro): lo que `construir_servidor` necesita para publicar
+#: las mismas herramientas en otro servidor con otra superficie, sin escribirlas dos veces.
+_ENTRADAS: dict[str, tuple[Callable, dict[str, Any]]] = {}
+
+
 def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
     """Registra la función y convierte en `ToolError` (con el motivo visible) los errores esperables.
 
@@ -352,6 +358,7 @@ def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
             _publicar_esquemas(servidor_piloto, funcion.__name__)
         registrada = servidor.tool(**opciones)(envuelta)
         _publicar_esquemas(servidor, funcion.__name__)
+        _ENTRADAS[funcion.__name__] = (envuelta, opciones)
         return registrada
 
     return decorar
@@ -696,17 +703,147 @@ def diagnostico() -> h.Diagnostico:
     return h.diagnostico(remoto=EN_REMOTO)
 
 
-for _nombre, (_funcion, _titulo) in guias.PROMPTS.items():
-    servidor.prompt(name=_nombre, title=_titulo, description=(_funcion.__doc__ or "").strip())(_funcion)
+def _registrar_guias(destino: MCPServer) -> None:
+    """Los flujos (prompts) y las referencias (recursos): se publican igual en toda superficie."""
+    for nombre, (funcion, titulo) in guias.PROMPTS.items():
+        destino.prompt(name=nombre, title=titulo, description=(funcion.__doc__ or "").strip())(funcion)
+    for uri, (funcion, titulo, descripcion) in guias.RECURSOS.items():
+        destino.resource(
+            uri,
+            name=uri.removeprefix("uru://").replace("/", "-"),
+            title=titulo,
+            description=descripcion,
+            mime_type="text/markdown",
+        )(funcion)
 
-for _uri, (_funcion, _titulo, _descripcion) in guias.RECURSOS.items():
-    servidor.resource(
-        _uri,
-        name=_uri.removeprefix("uru://").replace("/", "-"),
-        title=_titulo,
-        description=_descripcion,
-        mime_type="text/markdown",
-    )(_funcion)
+
+_registrar_guias(servidor)
+
+INSTRUCCIONES_NUCLEO = INSTRUCCIONES + (
+    "\n\nSuperficie `nucleo`: acá se publican solo las herramientas más usadas. Para cualquier otra, "
+    "`buscar_herramientas` dice cuál es y qué argumentos lleva, y `usar_herramienta` la ejecuta con la misma "
+    "validación, la misma procedencia y los mismos avisos que si estuviera publicada."
+)
+
+_MAX_BUSQUEDA = 10
+
+
+def _modulo_de(nombre: str) -> str:
+    """El módulo de una herramienta; las que no están en el catálogo (`--caru`) son de `otros`."""
+    return sup.CATALOGO.get(nombre, ("otros", ""))[0]
+
+
+def _primer_parrafo(texto: str, tope: int = 420) -> str:
+    parrafo = " ".join((texto or "").strip().split("\n\n")[0].split())
+    return parrafo if len(parrafo) <= tope else parrafo[: tope - 1].rstrip() + "…"
+
+
+def _ficha(nombre: str) -> str:
+    """El texto sobre el que se busca una herramienta: nombre y título (dos veces), palabras clave y lo que hace."""
+    herr = servidor._tool_manager.get_tool(nombre)
+    titulo = (herr.title if herr else "") or ""
+    descripcion = _primer_parrafo(herr.description if herr else "")
+    palabras = sup.CATALOGO.get(nombre, ("", ""))[1]
+    return f"{nombre} {nombre} {titulo} {titulo} {palabras} {descripcion}"
+
+
+def _registrar_meta(destino: MCPServer, habilitadas: frozenset[str], visibles: frozenset[str]) -> None:
+    """`buscar_herramientas` y `usar_herramienta`: el resto del catálogo sin sumarlo a `tools/list`.
+
+    `usar_herramienta` no reimplementa nada: llama a la herramienta registrada en `servidor`, así que la
+    validación de argumentos (los desconocidos se rechazan), la procedencia, el aviso de copia vencida y el
+    texto compacto son los mismos que si se la llamara directo.
+    """
+    fichas = {nombre: _ficha(nombre) for nombre in sorted(habilitadas)}
+    modulos = sorted({_modulo_de(n) for n in habilitadas})
+
+    def buscar_herramientas(consulta: str = "", modulo: str = "", cantidad: int = 5) -> dict[str, Any]:
+        """Encuentra la herramienta que responde una pregunta, con su descripción y sus argumentos, para llamarla
+        con `usar_herramienta`. `consulta` en castellano (por ejemplo «cuánto sale la nafta» o «feriados de
+        carnaval»); `modulo` acota a uno. Sin consulta, lista todas por módulo. Sin red."""
+        if modulo and modulo not in modulos:
+            raise ToolError(f"modulo {modulo!r}: los de esta instancia son {', '.join(modulos)}")
+        if not 1 <= cantidad <= _MAX_BUSQUEDA:
+            raise ToolError(f"cantidad: de 1 a {_MAX_BUSQUEDA}; llegó {cantidad}")
+        alcance = [n for n in fichas if not modulo or _modulo_de(n) == modulo]
+        if not consulta.strip():
+            por_modulo: dict[str, list[str]] = {}
+            for n in alcance:
+                por_modulo.setdefault(_modulo_de(n), []).append(n)
+            return {"modulos": por_modulo, "total": len(alcance)}
+        encontradas = []
+        for nombre, puntaje in sup.buscar(consulta, fichas, limite=cantidad, permitidas=alcance):
+            herr = servidor._tool_manager.get_tool(nombre)
+            encontradas.append(
+                {
+                    "nombre": nombre,
+                    "modulo": _modulo_de(nombre),
+                    "titulo": (herr.title if herr else "") or "",
+                    "publicada": nombre in visibles,
+                    "descripcion": _primer_parrafo(herr.description if herr else ""),
+                    "argumentos": _sin_titulos(herr.parameters) if herr else {},
+                    "puntaje": puntaje,
+                }
+            )
+        return {
+            "consulta": consulta,
+            "encontradas": encontradas,
+            "nota": "Las no publicadas se llaman con `usar_herramienta(nombre, argumentos)`.",
+        }
+
+    async def usar_herramienta(nombre: str, argumentos: Optional[dict[str, Any]] = None, *, ctx: Context) -> Any:
+        """Ejecuta una herramienta del catálogo por su nombre y devuelve lo mismo que devolvería publicada: sus
+        campos, `fuente`, `bajado`, `procedencia` y avisos. Los argumentos se validan: uno que la herramienta no
+        declara es un error. Buscar el nombre y los argumentos con `buscar_herramientas`."""
+        if nombre not in habilitadas:
+            parecidas = [n for n, _ in sup.buscar(nombre, fichas, limite=3)]
+            raise ToolError(
+                f"herramienta {nombre!r}: no existe en esta instancia. Parecidas: {parecidas or 'ninguna'}. "
+                "Buscarla con buscar_herramientas."
+            )
+        return await servidor.call_tool(nombre, argumentos or {}, ctx)
+
+    destino.tool(name="buscar_herramientas", title="Buscar una herramienta por lo que se necesita", annotations=LOCAL)(
+        buscar_herramientas
+    )
+    _publicar_esquemas(destino, "buscar_herramientas")
+    # Sin esquema de salida: devuelve tal cual el resultado de la herramienta llamada, que ya trae el suyo.
+    destino.tool(
+        name="usar_herramienta",
+        title="Ejecutar una herramienta del catálogo",
+        annotations=EN_RED,
+        structured_output=False,
+    )(usar_herramienta)
+    _publicar_esquemas(destino, "usar_herramienta")
+
+
+def construir_servidor(superficie: str = "completa", modulos: Optional[frozenset[str]] = None) -> MCPServer:
+    """Un servidor con la superficie pedida; las herramientas son las mismas que las de `servidor`.
+
+    `completa` publica cada herramienta habilitada. `nucleo` publica las más usadas (`sup.NUCLEO`) y suma
+    `buscar_herramientas` y `usar_herramienta` para llegar al resto. `modulos` deja solo esos módulos en las dos.
+    """
+    if superficie not in sup.SUPERFICIES:
+        raise ValueError(f"superficie {superficie!r}: las que hay son {', '.join(sup.SUPERFICIES)}")
+    habilitadas = frozenset(n for n in _ENTRADAS if modulos is None or _modulo_de(n) in modulos)
+    if superficie == "completa":
+        visibles = habilitadas
+    else:
+        visibles = frozenset(n for n in sup.NUCLEO if n in habilitadas)
+    nuevo = MCPServer(
+        name="mcp-uruguay",
+        version=__version__,
+        instructions=INSTRUCCIONES if superficie == "completa" else INSTRUCCIONES_NUCLEO,
+    )
+    for nombre in _ENTRADAS:
+        if nombre in visibles:
+            envuelta, opciones = _ENTRADAS[nombre]
+            nuevo.tool(**opciones)(envuelta)
+            _publicar_esquemas(nuevo, nombre)
+    if superficie == "nucleo":
+        _registrar_meta(nuevo, habilitadas, visibles)
+    _registrar_guias(nuevo)
+    return nuevo
 
 
 def main() -> None:
@@ -739,11 +876,15 @@ def main() -> None:
 
         ejecutar_remoto(servidor_piloto)
         return
+    superficie, modulos = sup.superficie_del_entorno()
     if "--caru" in sys.argv[1:]:
         from mcp_uruguay.caru import registrar
 
         registrar(herramienta, EN_RED)
-    servidor.run()
+    if superficie == "completa" and modulos is None:
+        servidor.run()  # lo de siempre: el mismo objeto que importan los tests y la documentación
+    else:
+        construir_servidor(superficie, modulos).run()
 
 
 if __name__ == "__main__":
