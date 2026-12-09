@@ -118,8 +118,8 @@ def _archivo_ose(area: str) -> Path:
     try:
         origen = {"sha256": cache._sha256(nueva), "url": vigente["url"]}
         temporal_ficha.write_text(json.dumps(origen), encoding="utf-8")
-        nueva.replace(ruta)
-        temporal_ficha.replace(ficha)
+        cache._poner_en_su_lugar(nueva, ruta)
+        cache._poner_en_su_lugar(temporal_ficha, ficha)
     finally:
         nueva.unlink(missing_ok=True)
         temporal_ficha.unlink(missing_ok=True)
@@ -133,12 +133,12 @@ def _localidades_ose(rutas: list[Path]) -> dict[str, str]:
     No es un lector: los CSV ya pasaron `ose.leer` completos al entrar a la caché. Esto solo arma la
     lista para elegir, y se guarda junto a la caché con la fecha de los archivos. El índice se
     reemplaza atómicamente con un temporal propio: dos clientes concurrentes nunca leen una
-    escritura a medias (R1). Va por `os.replace` explícito, no por `Path.replace`: el accessor
-    interno del Path no lo intercepta igual en todas las versiones de Python (3.10).
+    escritura a medias (R1). Publica con `cache._poner_en_su_lugar`: `os.replace` explícito (no
+    `Path.replace`, que el accessor interno de Python 3.10 no deja interceptar igual) y con los
+    reintentos que Windows necesita cuando otro hilo o proceso reemplaza el mismo archivo.
     """
     import csv
     import json
-    import os
 
     indice = cache.directorio() / "ose" / "localidades.json"
     sellos = [r.stat().st_mtime for r in rutas]
@@ -160,7 +160,7 @@ def _localidades_ose(rutas: list[Path]) -> dict[str, str]:
     nueva = cache._temporal(indice)
     try:
         nueva.write_text(texto, encoding="utf-8")
-        os.replace(nueva, indice)
+        cache._poner_en_su_lugar(nueva, indice)
     finally:
         nueva.unlink(missing_ok=True)
     return localidades

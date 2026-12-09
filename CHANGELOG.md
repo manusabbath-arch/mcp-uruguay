@@ -13,6 +13,11 @@
   (`*.sin-datos.xml`) y la copia legible tiene prioridad aunque esté vencida: se avisa `copia_vencida`
   y se vuelve a consultar en el pedido siguiente. Todos los escritores de una caché compartida tienen
   que usar esta versión.
+- **Arreglo (Windows): la caché de OSE ya no falla cuando dos clientes publican a la vez.** El índice de
+  localidades y la copia de calidad de agua con su ficha de origen se publicaban con un reemplazo sin
+  reintentos, y en Windows el segundo cliente recibía `PermissionError: Access is denied` mientras el
+  primero reemplazaba el mismo archivo. Ahora pasan por el mismo reemplazo con reintentos que usa el
+  resto de la caché.
 - **Evaluación anclada a su fuente**: cada caso guarda el documento tal como se bajó en
   `evals/fuentes/` con su sha256, y la cita pasa a ser un texto literal que se comprueba contra el
   archivo (`python evals/anclajes.py`, sin red).

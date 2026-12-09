@@ -141,6 +141,54 @@ def test_el_indice_de_localidades_se_reemplaza_atomico(cache_temporal, monkeypat
     assert not [p for p in carpeta.iterdir() if p.name.startswith(".nuevo-")]
 
 
+def _windows_niega_el_primer_reemplazo(monkeypatch):
+    """`os.replace` falla una vez por destino con `PermissionError`, como Windows cuando otro hilo o
+    proceso está reemplazando el mismo archivo justo ahora (visto en el CI de windows-latest)."""
+    real = os.replace
+    negados: set[str] = set()
+
+    def reemplazar(origen, destino):
+        if str(destino) not in negados:
+            negados.add(str(destino))
+            raise PermissionError(5, "Access is denied")
+        return real(origen, destino)
+
+    monkeypatch.setattr(os, "replace", reemplazar)
+    return negados
+
+
+def test_el_indice_de_localidades_reintenta_si_windows_niega_el_reemplazo(cache_temporal, monkeypatch):
+    carpeta = cache_temporal / "ose"
+    carpeta.mkdir(parents=True)
+    ruta = carpeta / "bacteriologico.csv"
+    ruta.write_text("LOCALIDAD;DEPARTAMENTO\nSalto;Salto\n", encoding="utf-8")
+    negados = _windows_niega_el_primer_reemplazo(monkeypatch)
+
+    assert agua._localidades_ose([ruta]) == {"Salto": "Salto"}
+
+    guardado = json.loads((carpeta / "localidades.json").read_text(encoding="utf-8"))
+    assert guardado["localidades"] == {"Salto": "Salto"}
+    assert str(carpeta / "localidades.json") in negados
+    assert not [p for p in carpeta.iterdir() if p.name.startswith(".")]
+
+
+def test_la_copia_de_ose_y_su_ficha_reintentan_si_windows_niega_el_reemplazo(cache_temporal, monkeypatch):
+    url = "https://datos.example/descarga.csv"
+    monkeypatch.setattr(agua.ose, "recursos_vigentes", lambda: {"area": {"url": url}})
+    monkeypatch.setattr(agua.ose, "hace_falta_bajar", lambda *args: (True, ""))
+    monkeypatch.setattr(agua.ose, "leer", lambda ruta: None)
+    monkeypatch.setattr(agua.red, "bajar", lambda url, ruta: ruta.write_bytes(b"datos"))
+    negados = _windows_niega_el_primer_reemplazo(monkeypatch)
+
+    ruta = agua._archivo_ose("area")
+
+    carpeta = cache_temporal / "ose"
+    assert ruta.read_bytes() == b"datos"
+    assert json.loads((carpeta / "area.origen.json").read_text(encoding="utf-8"))["url"] == url
+    assert {str(carpeta / "area.csv"), str(carpeta / "area.origen.json")} <= negados
+    assert not [p for p in carpeta.iterdir() if p.name.startswith(".")]
+
+
 # --- S3: allowlist de Host ----------------------------------------------------------------------
 
 
