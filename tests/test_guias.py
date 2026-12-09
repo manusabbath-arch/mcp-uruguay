@@ -185,3 +185,30 @@ async def test_el_recurso_de_fuentes_trae_todas_las_fuentes_del_servidor():
 def test_sin_caidas_el_recurso_no_anuncia_fuentes_caidas(monkeypatch):
     monkeypatch.setattr(guias, "CAIDAS", {})
     assert "Fuentes que hoy no responden" not in guias.trampas()
+
+
+def test_vecinos_dice_lo_que_respondio_y_lo_que_no():
+    """`uru://vecinos` enlaza lo que se midió el 09/12/2026 y no promete lo que no contesta."""
+    texto = guias.RECURSOS["uru://vecinos"][0]()
+    assert "https://mcp.okfn.org/docs/es/catalogs/uruguay/" in texto
+    assert "https://github.com/okfn/mcp-datos-uruguay-ben" in texto
+    assert "https://api.worldbank.org/v2/country/UY/indicator/NY.GDP.MKTP.CD" in texto
+    assert "https://statistics.cepal.org/portal/cepalstat/" in texto
+    assert "403" in texto and "dataservices.imf.org" in texto  # el FMI no se enlaza: se dice por qué
+    assert "no se enlaza" in texto
+    assert "captura diaria propia" in texto  # ADME y UTE
+    assert "no hay herramienta de energía" in texto
+    assert "procedencia" in texto and "diagnostico" in texto
+
+
+def test_vecinos_no_promete_una_api_de_cepalstat():
+    texto = guias.RECURSOS["uru://vecinos"][0]()
+    cepal = next(linea for linea in texto.splitlines() if "CEPALSTAT" in linea)
+    assert "portal" in cepal.lower() and "no se verificó una API" in texto
+
+
+async def test_el_cliente_lee_vecinos():
+    async with Client(servidor) as cliente:
+        leido = (await cliente.read_resource("uru://vecinos")).contents[0].text
+    assert leido.startswith("Otros servidores y APIs")
+    assert len(leido) > 800

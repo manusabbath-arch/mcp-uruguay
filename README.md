@@ -204,6 +204,7 @@ el cliente lee cuando las necesita). Cada prompt se genera además como Agent Sk
 | `uru://tamano` | qué rango y qué agregación pedir, y qué tarda la primera vez |
 | `uru://sin-dato` | qué significa cada forma de «no hay»: null, lista vacía, hueco, pocos días, copia vencida |
 | `uru://citar` | la plantilla para citar valor, fuente y fechas |
+| `uru://vecinos` | otros servidores y APIs para lo que este no cubre: BEN, macro y lo horario |
 | `uru://glosario` | UI, IPC, ex planta, paridad, altura y caudal, votos observados, cota |
 
 Un test falla si un prompt nombra una herramienta que ya no existe, si una herramienta queda sin su trampa,

@@ -1,5 +1,17 @@
 # Cambios
 
+## Sin publicar
+
+- **Recurso nuevo `uru://vecinos`: a qué otro servidor o API ir para lo que este no cubre.** Fase D del plan: federar
+  en vez de copiar. Documenta, medido el 09/12/2026, el servidor MCP de la Open Knowledge Foundation sobre el Balance
+  Energético Nacional del MIEM (matriz eléctrica, potencia instalada, emisión de la red, consumo, importaciones,
+  emisiones por sector), la API del Banco Mundial para lo macro (con el indicador del PIB como ejemplo y su propio
+  `lastupdated`), el portal de CEPALSTAT, y por qué **no** se enlaza al FMI: su DataMapper contestó 403 a un pedido
+  programático y el host SDMX no resolvió. Dice también que lo horario de ADME y UTE no se sirve y por qué (UTE
+  publica 24 horas), y que una cifra de un vecino se cita con la fuente del vecino. Las instrucciones del servidor y
+  el README lo nombran.
+  **Compatibilidad:** recurso nuevo; ninguna herramienta cambia.
+
 ## 0.22.0 - 2026-12-09
 
 - **Seis herramientas nuevas, 39 en total, sobre lectores nuevos de `uydatos` 0.22.0:** `ajuste_alquiler`,

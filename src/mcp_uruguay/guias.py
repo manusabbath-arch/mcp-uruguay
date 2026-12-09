@@ -133,6 +133,11 @@ CAIDAS: dict[str, str] = {
 }
 
 
+def vecinos() -> str:
+    """El texto de `uru://vecinos`."""
+    return VECINOS
+
+
 def trampas() -> str:
     """Una página con la trampa de cada herramienta, en el orden en que las declara el servidor."""
     filas = "\n".join(f"- `{nombre}`: {texto}" for nombre, texto in TRAMPAS.items())
@@ -321,6 +326,48 @@ COMO_CITAR = (
     "`sha256` cuando venga, cada advertencia de la respuesta y la versión que informan las instrucciones "
     "y `diagnostico`.\n"
 )
+
+VECINOS = """\
+Otros servidores y APIs para lo que este servidor no cubre. Se documenta en vez de copiar: una serie que \
+otro publica mejor que acá no se duplica, se enlaza. Medido el 09/12/2026; si algo de esta lista deja de \
+responder, es más viejo que el dato.
+
+## Energía: Balance Energético Nacional y matriz eléctrica
+
+Un servidor MCP de la Open Knowledge Foundation, sobre el BEN que publica el MIEM en el catálogo nacional:
+matriz eléctrica, potencia instalada, factor de emisión de la red, consumo final, abastecimiento primario,
+importaciones de petróleo y gas, intercambio de electricidad y emisiones de CO2 por sector, con glosario.
+
+- Documentación: https://mcp.okfn.org/docs/es/catalogs/uruguay/
+- Código: https://github.com/okfn/mcp-datos-uruguay-ben
+- Chat: https://mcp.okfn.org/ben-uruguay/
+
+Acá no hay herramienta de energía: `combustible_ancap` es el precio al público del combustible, no el
+balance. Para los datos crudos del BEN, el catálogo nacional también los tiene: `buscar_datasets_catalogo`.
+
+## Macroeconomía
+
+- **Banco Mundial** — la API responde y trae Uruguay por indicador:
+  https://api.worldbank.org/v2/country/UY/indicator/NY.GDP.MKTP.CD?format=json (PIB en dólares corrientes;
+  la respuesta trae su propio `lastupdated`). Sirve para el PIB, la población y los indicadores de
+  desarrollo. Los valores son anuales y en dólares corrientes.
+- **CEPALSTAT** — portal de datos de la CEPAL: https://statistics.cepal.org/portal/cepalstat/. Responde como
+  sitio web; no se verificó una API pública para consultarlo por programa.
+- **FMI** — no se enlaza: el 09/12/2026 la API del DataMapper contestó 403 a un pedido programático y el host
+  del servicio SDMX (`dataservices.imf.org`) no resolvió. Si se necesita, mirar el portal a mano, no
+  automatizarlo.
+
+## Lo horario: ADME y UTE
+
+No se sirve y no se copia: UTE publica solo las últimas 24 horas de su demanda, así que tener la serie
+exige una captura diaria propia, que este servidor no hace. ADME publica sus informes aparte. Quien
+necesite la curva horaria, que la capture y la cite como propia: acá no está.
+
+## La regla
+
+`procedencia` y `diagnostico` hablan solo de las fuentes de este servidor. Una cifra que venga de un vecino
+se cita con la fuente del vecino, no con este servidor de por medio.
+"""
 
 GLOSARIO = (
     "# Glosario\n\n"
@@ -667,6 +714,11 @@ RECURSOS = {
         "Qué significa cada forma de «no hay».",
     ),
     "uru://citar": (lambda: COMO_CITAR, "Cómo citar una cifra", "Plantilla para citar valor, fuente y fechas."),
+    "uru://vecinos": (
+        vecinos,
+        "Vecinos: otros servidores y APIs",
+        "Para lo que no cubre este servidor: energía (BEN), macro y lo horario, con lo que responde y lo que no.",
+    ),
     "uru://glosario": (
         lambda: GLOSARIO,
         "Glosario",
