@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+import time
 import unicodedata
 from datetime import timedelta
 from pathlib import Path
@@ -15,7 +17,7 @@ from typing_extensions import NotRequired, TypedDict
 from uydatos import catalogo, ideuy, observatorio, rut, semanas, ursea
 from uydatos import feriados as _feriados
 
-from mcp_uruguay import cache
+from mcp_uruguay import __version__, cache
 from mcp_uruguay.herramientas.comun import _cantidad, _fecha, _mes, _sin_tildes
 from mcp_uruguay.herramientas.territorio import FUENTE_IDE
 
@@ -185,11 +187,31 @@ class ArchivoCache(TypedDict):
     bytes: int
 
 
+class FuenteCache(TypedDict):
+    """El estado de la caché de una fuente, agrupado.
+
+    `ultimo_dato` solo se llena cuando el disco lo dice sin salir a la red y sin adivinar: hoy,
+    el mes del BCU, que va en el nombre del archivo. En el resto va `null` con el motivo, porque la
+    fecha de la copia no es la fecha del dato: el archivo de precios de ANCAP puede ser de hoy y
+    terminar dos meses antes.
+    """
+
+    fuente: str
+    archivos: int
+    ultima_copia: str
+    dias_desde_la_copia: int
+    bytes: int
+    ultimo_dato: Optional[str]
+    nota: str
+
+
 class Diagnostico(TypedDict):
     """La respuesta de `diagnostico()`."""
 
+    version: str
     directorio: str
     archivos: list[ArchivoCache]
+    fuentes: list[FuenteCache]
     nota: str
 
 
@@ -645,11 +667,72 @@ def paridad_combustibles(producto: str = "", desde: str = "", hasta: str = "") -
     }
 
 
+#: Los archivos sueltos de la caché (los que no viven en una carpeta) y a qué fuente pertenecen.
+FUENTE_DE_ARCHIVO_SUELTO = {
+    "ancap.csv": "ancap",
+    "ancap_ventas.csv": "ancap",
+    "indec_ipc.json": "ipc_argentina",
+    "ibge_ipca.json": "ipca_brasil",
+    "salto_grande.xml": "salto_grande",
+}
+
+#: Un mes cerrado del BCU va en el nombre: `1001_2024-01.xml` (codigo de moneda, año-mes).
+_MES_BCU = re.compile(r"^\d+_(\d{4}-\d{2})\.xml$")
+
+#: La nota de cada fuente. `ultimo_dato` se llena solo donde el nombre del archivo lo dice; el
+#: resto no se deduce: la fecha de la copia no es la fecha del dato.
+_NOTA_CON_ULTIMO_DATO = (
+    "`ultimo_dato` sale del nombre del archivo; el mes en curso puede estar incompleto. "
+    "`ultima_copia` es cuando se bajó, que no es lo mismo."
+)
+_NOTA_SIN_ULTIMO_DATO = (
+    "El disco no dice hasta qué fecha llega el dato: pedir la serie y mirar `dias_de_atraso`, "
+    "`cobertura` o la fecha del último punto en la respuesta."
+)
+
+
+def _fuente_de(relativa: Path) -> str:
+    """La fuente a la que pertenece un archivo de la caché: la carpeta, o el mapa de sueltos."""
+    if len(relativa.parts) == 1:
+        return FUENTE_DE_ARCHIVO_SUELTO.get(relativa.parts[0], "otros")
+    return relativa.parts[0]
+
+
+def _dias_desde(ruta: Path) -> int:
+    """Días enteros desde que se bajó el archivo, con la hora del sistema (basta para avisar)."""
+    return max(0, int((time.time() - ruta.stat().st_mtime) // 86400))
+
+
+def _fuentes(d: Path, archivos: list[ArchivoCache]) -> list[FuenteCache]:
+    """Agrupa los archivos por fuente y calcula lo que se pueda afirmar sin salir a la red."""
+    por_fuente: dict[str, list[tuple[Path, ArchivoCache]]] = {}
+    for dato in archivos:
+        por_fuente.setdefault(_fuente_de(Path(dato["archivo"])), []).append((d / dato["archivo"], dato))
+    fuentes: list[FuenteCache] = []
+    for fuente, copias in sorted(por_fuente.items()):
+        reciente, dato = max(copias, key=lambda par: par[0].stat().st_mtime)
+        meses = [m.group(1) for ruta, _ in copias if fuente == "bcu" and (m := _MES_BCU.match(ruta.name))]
+        ultimo = max(meses) if meses else None
+        fuentes.append(
+            {
+                "fuente": fuente,
+                "archivos": len(copias),
+                "ultima_copia": dato["bajado"],
+                "dias_desde_la_copia": _dias_desde(reciente),
+                "bytes": sum(a["bytes"] for _, a in copias),
+                "ultimo_dato": ultimo,
+                "nota": _NOTA_CON_ULTIMO_DATO if ultimo else _NOTA_SIN_ULTIMO_DATO,
+            }
+        )
+    return fuentes
+
+
 def diagnostico(remoto: bool = False) -> Diagnostico:
-    """Que copia de cada fuente esta en disco, de cuando es, y si esta vencida.
+    """Que copia de cada fuente esta en disco, de cuando es, y hasta que fecha llega el dato.
 
     Es la primera pregunta cuando un numero no cierra: no todos los archivos se refrescan igual (un
-    mes cerrado del BCU no cambia nunca, el IPC se vuelve a pedir cada dia). **No sale a la red.**
+    mes cerrado del BCU no cambia nunca, el IPC se vuelve a pedir cada dia). `fuentes` agrupa por
+    origen; `ultimo_dato` solo se llena cuando el disco lo dice sin adivinar. **No sale a la red.**
 
     `remoto=True` (servidor en modo HTTP, M8) oculta `directorio`: en stdio/local el llamador es el
     mismo usuario de la maquina y la ruta ayuda a depurar; en remoto expondria el username del
@@ -669,12 +752,15 @@ def diagnostico(remoto: bool = False) -> Diagnostico:
             }
         )
     return {
+        "version": __version__,
         "directorio": "(oculto en modo remoto: ver nota)" if remoto else str(d),
         "archivos": archivos,
+        "fuentes": _fuentes(d, archivos),
         "nota": (
             "`bajado` es cuando se obtuvo la copia que se esta usando, en hora local. "
             "Si una fuente no aparece, todavia no se pidio en esta maquina: no es un error. "
-            "Los archivos `.nuevo` y las carpetas `.nuevo-*` son descargas en curso y se omiten."
+            "Los archivos `.nuevo` y las carpetas `.nuevo-*` son descargas en curso y se omiten. "
+            "`version` es la del servidor que responde."
             + (
                 " `directorio` se oculta en modo remoto (M8): expondria el nombre de usuario del "
                 "servidor sin ninguna ganancia para quien pregunta."

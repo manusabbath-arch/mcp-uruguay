@@ -21,7 +21,9 @@ from mcp_uruguay.servidor import servidor
 # viajaba como `nota` en cada respuesta.
 # 2026-12-09: 22.648 (+1.012) con `additionalProperties: false` en los 33 esquemas de entrada: la herramienta
 # rechaza un argumento que no declara y el cliente lo ve antes de llamar (informe de fallas, 08/12/2026).
-TOPE_CARACTERES = 22_648
+# 2026-12-09: 22.847 (+199) con `fuentes` en `diagnostico`: por fuente, de cuándo es la copia y hasta qué fecha
+# llega el dato cuando el disco lo dice, más la versión del servidor.
+TOPE_CARACTERES = 22_847
 TOPE_HERRAMIENTAS = 33
 
 

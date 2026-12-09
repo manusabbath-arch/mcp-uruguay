@@ -38,6 +38,14 @@ Pedí el rango más corto y la agregación más gruesa que respondan la pregunta
 forma de «no hay» y `uru://citar` cómo citar valor, fuente y fechas. Con `uru://trampas` alcanza si no
 hay espacio para más."""
 
+# La versión va en las instrucciones y no solo en el manifiesto: un cliente que quedó en una copia
+# vieja no tiene otra forma de notarlo (en las pruebas de diciembre, Claude siguió usando la 0.18
+# después de publicada la 0.19).
+INSTRUCCIONES += (
+    f"\nEste servidor es la versión {__version__}: si un número no cierra, `diagnostico` dice de cuándo es "
+    "la copia de cada fuente y hasta qué fecha llega el dato cuando el nombre del archivo lo dice."
+)
+
 servidor = MCPServer(name="mcp-uruguay", version=__version__, instructions=INSTRUCCIONES)
 
 servidor_piloto = MCPServer(
@@ -607,9 +615,10 @@ def recursos_catalogo(dataset: str) -> h.RecursosCatalogo:
 
 @herramienta("Que copia de cada fuente se esta usando", LOCAL)
 def diagnostico() -> h.Diagnostico:
-    """Que archivo de cada fuente esta cacheado en esta maquina, de cuando es la copia que se esta
-    usando, y cuanto pesa. Sirve para saber si un numero viejo viene de una copia vieja.
-    No sale a la red."""
+    """Que copia de cada fuente esta cacheada en esta maquina, agrupada por fuente: de cuando es, cuanto
+    pesa y hasta que fecha llega el dato cuando el nombre del archivo lo dice (el mes del BCU). En el resto
+    `ultimo_dato` va en null con el motivo: la fecha de la copia no es la del dato. Trae la `version` del
+    servidor. Sirve para saber si un numero viejo viene de una copia vieja. No sale a la red."""
     return h.diagnostico(remoto=EN_REMOTO)
 
 

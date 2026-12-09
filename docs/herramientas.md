@@ -129,9 +129,10 @@ cantidad de días publicados de cada mes. El mes en curso viene marcado como inc
 
 ## `diagnostico` — Que copia de cada fuente se esta usando
 
-Que archivo de cada fuente esta cacheado en esta maquina, de cuando es la copia que se esta
-usando, y cuanto pesa. Sirve para saber si un numero viejo viene de una copia vieja.
-No sale a la red.
+Que copia de cada fuente esta cacheada en esta maquina, agrupada por fuente: de cuando es, cuanto
+pesa y hasta que fecha llega el dato cuando el nombre del archivo lo dice (el mes del BCU). En el resto
+`ultimo_dato` va en null con el motivo: la fecha de la copia no es la del dato. Trae la `version` del
+servidor. Sirve para saber si un numero viejo viene de una copia vieja. No sale a la red.
 
 _Sin parametros._
 

@@ -54,6 +54,15 @@ async def test_las_instrucciones_del_servidor_nombran_el_recurso_de_trampas():
     assert "uru://elegir" in guias.RECURSOS
 
 
+async def test_las_instrucciones_dicen_la_version_del_servidor():
+    """Nadie se entera de que corre una copia vieja si el servidor no lo dice al conectarse."""
+    from mcp_uruguay import __version__
+
+    async with Client(servidor) as cliente:
+        instrucciones = cliente.instructions or ""
+    assert __version__ in instrucciones
+
+
 async def test_las_guias_de_referencia_nombran_herramientas_reales():
     """`uru://elegir` y `uru://tamano` son una tabla de decisión: una herramienta que ya no existe
     manda a quien la lee a un nombre que el servidor no tiene."""

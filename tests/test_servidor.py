@@ -188,6 +188,30 @@ async def test_diagnostico_sin_cache_no_falla(monkeypatch, tmp_path):
     assert r.structured_content["archivos"] == []
 
 
+async def test_diagnostico_agrupa_por_fuente_y_solo_fecha_el_dato_que_sabe(monkeypatch, tmp_path):
+    """`ultimo_dato` se llena solo cuando el disco lo dice: el mes del BCU va en el nombre del archivo.
+    La fecha de la copia no es la fecha del dato (el archivo de ANCAP puede ser de hoy y terminar
+    dos meses antes), así que en el resto va `null` con el motivo."""
+    monkeypatch.setenv("MCP_URUGUAY_CACHE", str(tmp_path))
+    (tmp_path / "bcu").mkdir()
+    (tmp_path / "bcu" / "2225_2026-09.xml").write_bytes(b"<x/>")
+    (tmp_path / "bcu" / "2225_2026-10.xml").write_bytes(b"<x/>")
+    (tmp_path / "ina").mkdir()
+    (tmp_path / "ina" / "serie_79_2024-01.xml").write_bytes(b"<x/>")  # el nombre no es del BCU
+    (tmp_path / "ancap.csv").write_bytes(b"a,b\n")
+    async with Client(servidor) as c:
+        r = await c.call_tool("diagnostico", {})
+    datos = r.structured_content
+    assert datos["version"]
+    fuentes = {f["fuente"]: f for f in datos["fuentes"]}
+    assert (fuentes["bcu"]["archivos"], fuentes["bcu"]["ultimo_dato"]) == (2, "2026-10")
+    assert fuentes["bcu"]["bytes"] == 8 and "nombre del archivo" in fuentes["bcu"]["nota"]
+    assert fuentes["ina"]["ultimo_dato"] is None
+    assert (fuentes["ancap"]["archivos"], fuentes["ancap"]["ultimo_dato"]) == (1, None)
+    assert "no dice" in fuentes["ancap"]["nota"]
+    assert all(f["dias_desde_la_copia"] >= 0 for f in datos["fuentes"])
+
+
 async def test_diagnostico_muestra_lo_que_hay_y_de_cuando(monkeypatch, tmp_path):
     monkeypatch.setenv("MCP_URUGUAY_CACHE", str(tmp_path))
     (tmp_path / "bcu").mkdir()
