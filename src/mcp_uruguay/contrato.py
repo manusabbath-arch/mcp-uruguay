@@ -35,6 +35,7 @@ from typing import Any, Callable, Iterable, Optional
 from uydatos import (
     ancap,
     ancap_ventas,
+    bps_valores,
     censo,
     compras,
     dgi_vencimientos,
@@ -139,6 +140,7 @@ FUENTES: dict[str, Fuente] = {
         ),
     ),
     "ina": Fuente("INA (Argentina), sistema de alerta, escalas de Prefectura Naval"),
+    "bps_valores": Fuente("BPS, valores históricos, página oficial"),
     "dgi_vencimientos": Fuente("DGI, calendario general de vencimientos, página oficial"),
     "impo_valores": Fuente("IMPO, valores de la UR, la URA y el CRA fijados por decreto"),
     "ine_ipc": Fuente("INE, IPC del total del país, planilla del sitio del INE"),
@@ -455,6 +457,13 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
             periodo=_rango(_de(r.get("puntos"), "periodo")),
             url=_dato_ina(r, a),
             publicado=_iso(r.get("ultima_carga")),
+        )
+    ],
+    "valor_bps": lambda r, a: [
+        Cita(
+            "bps_valores",
+            periodo=_rango([(r.get("vigente") or {}).get("vigencia"), r.get("mes")]),
+            url=bps_valores.URL,
         )
     ],
     "vencimientos_dgi": lambda r, a: [

@@ -31,6 +31,7 @@ herramienta y qué fuentes hoy no responden.
 Elegir bien la herramienta:
 - Río hoy: `nivel_rio`. Contra otros años: `nivel_rio_comparado`. Historia larga o alertas: `nivel_rio_ina`.
   Otros ríos, embalses: `rios_del_pais`. Avisos meteorológicos: `avisos_inumet`.
+- Salario mínimo o BPC de un mes: `valor_bps`.
 - Cuándo vence un impuesto: `vencimientos_dgi`.
 - Ajustar un alquiler: `ajuste_alquiler` (CRA, IPC, UR o URA); no usa el dólar ni `pesos_constantes`.
 - Clima de Salto con historia: `clima`. Otras ciudades o viento, humedad y presión: `observaciones_inumet`.
@@ -552,6 +553,18 @@ def ajuste_alquiler(
     los valores usados con su decreto y la fórmula. No elige el índice ni los meses del contrato: aplica los
     que se piden. Un mes sin publicar o con un typo de la fuente se rechaza diciendo cuál; no se estima."""
     return h.ajuste_alquiler(monto, desde, hasta, indice)
+
+
+@herramienta("Salario mínimo, BPC, BFC o UR vigentes en un mes (BPS)", EN_RED)
+def valor_bps(
+    indicador: Literal["salario_minimo", "bpc", "bfc", "ur"] = "salario_minimo", mes: str = "", desde: str = ""
+) -> h.ValorBps:
+    """El valor del `indicador` vigente en `mes` (AAAA-MM, por defecto el actual) según el BPS: salario mínimo
+    nacional (desde 1992), BPC (desde 2005), UR (desde 1993) o BFC. `vigente` trae el valor y el mes desde el que
+    rige; con `desde` (AAAA-MM) trae además cada cambio entre `desde` y `mes`. Antes de 1993 los valores están en
+    N$ (nuevos pesos) y no se convierten. Un mes futuro se rechaza. La UR del BPS y la de IMPO difieren en 8 meses
+    y no se decide cuál vale."""
+    return h.valor_bps(indicador, mes, desde)
 
 
 @herramienta("Vencimientos de la DGI: fecha de un mes para CEDE, NO CEDE o entes", EN_RED)

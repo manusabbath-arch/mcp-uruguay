@@ -43,6 +43,10 @@ TRAMPAS: dict[str, str] = {
         "de atraso y el dato del día se carga por la tarde: mirar `dias_de_atraso`; un período que el rango "
         "corta viene con `completo: false`"
     ),
+    "valor_bps": (
+        "antes de 1993 los valores están en N$ y no se convierten; la vigencia es un mes y el valor rige hasta la "
+        "siguiente; la UR del BPS difiere de la de IMPO en 8 meses; un mes futuro se rechaza"
+    ),
     "vencimientos_dgi": (
         "el mes es el del vencimiento y no el del período; una fecha con resolución está prorrogada y la página no "
         "dice la original; vale desde `bajado`, la DGI prorroga durante el año; rangos y cuotas salen como texto"

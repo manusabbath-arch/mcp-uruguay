@@ -449,6 +449,20 @@ Valida el DV de RUT o CI. Admite puntos, guiones y comas internos; rechaza signo
 | `numero` | `string` | si |
 | `tipo` | `string` | si |
 
+## `valor_bps` — Salario mínimo, BPC, BFC o UR vigentes en un mes (BPS)
+
+El valor del `indicador` vigente en `mes` (AAAA-MM, por defecto el actual) según el BPS: salario mínimo
+nacional (desde 1992), BPC (desde 2005), UR (desde 1993) o BFC. `vigente` trae el valor y el mes desde el que
+rige; con `desde` (AAAA-MM) trae además cada cambio entre `desde` y `mes`. Antes de 1993 los valores están en
+N$ (nuevos pesos) y no se convierten. Un mes futuro se rechaza. La UR del BPS y la de IMPO difieren en 8 meses
+y no se decide cuál vale.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `indicador` | `string` | no |
+| `mes` | `string` | no |
+| `desde` | `string` | no |
+
 ## `variacion_real` — Variación real descontando la inflación
 
 Cuánto cambió un monto entre dos meses (AAAA-MM) en términos nominales y reales: ventas, precios,

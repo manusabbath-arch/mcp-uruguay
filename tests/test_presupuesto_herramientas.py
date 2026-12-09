@@ -26,8 +26,9 @@ from mcp_uruguay.servidor import servidor
 # 2026-12-09: 24.472 (+1.625) con `avisos_inumet` y `rios_del_pais`: dos herramientas nuevas, 35 en total.
 # 2026-12-09: 25.379 (+907) con `ajuste_alquiler`: 36 herramientas.
 # 2026-12-09: 26.309 (+930) con `vencimientos_dgi`: 37 herramientas.
-TOPE_CARACTERES = 26_309
-TOPE_HERRAMIENTAS = 37
+# 2026-12-09: 27.117 (+808) con `valor_bps`: 38 herramientas.
+TOPE_CARACTERES = 27_117
+TOPE_HERRAMIENTAS = 38
 
 
 async def _definiciones():
@@ -61,7 +62,8 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-09: 88.648 (+2.286) con `ajuste_alquiler`: una herramienta para el CRA, el IPC, la UR y la URA, en vez de
 #: cuatro; su salida trae los dos valores usados con su decreto.
 #: 2026-12-09: 92.016 (+3.368) con `vencimientos_dgi`: la salida lleva un ordinal entero (tablas, filas y celdas).
-TOPE_LISTA_COMPLETA = 92_016
+#: 2026-12-09: 93.885 (+1.869) con `valor_bps`: salario mínimo, BPC, BFC y UR en una herramienta.
+TOPE_LISTA_COMPLETA = 93_885
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():
