@@ -1,5 +1,17 @@
 # Cambios
 
+## Sin publicar
+
+- **Contrato de procedencia uniforme: las 33 herramientas citan de dónde sale su dato.** `procedencia`
+  pasa a tener en cada bloque `fuente`, `url`, `periodo`, `publicado`, `descargado`, `licencia` y
+  `faltantes` (`{campo: motivo}` de lo que quedó en `null`). Solo se agregan campos: `archivo`, `sha256`,
+  `bajado` y `bytes` de cada copia leída siguen donde estaban. **Cambia una cosa:** las herramientas que
+  no leen copias del disco (`validar_documento`, `semana`, `feriados`, `geocodificar_direccion`,
+  `buscar_datasets_catalogo`, `recursos_catalogo`, `diagnostico`) antes no traían `procedencia` y ahora
+  traen un bloque sin `archivo`, `sha256`, `bajado` ni `bytes`; quien lea `procedencia[i].archivo` sin
+  mirar si existe tiene que adaptarse. Los datos que una fuente no declara van en `null` con su motivo,
+  sin inventar URL ni licencia. Ver `mcp_uruguay/contrato.py`.
+
 ## 0.19.0 — 2026-12-08
 
 - **Cambia la forma de `nivel_rio_ina`** (ver abajo): cada umbral de `niveles` es `{valor, unidad}` y
