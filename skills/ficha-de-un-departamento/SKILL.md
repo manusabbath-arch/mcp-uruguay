@@ -9,7 +9,7 @@ description: "Ficha de un departamento con datos oficiales. Población, indicado
 
 Armá una ficha del departamento de <departamento> con datos oficiales.
 
-1. `localidad` con departamento `<departamento>` y sin nombre: lista sus localidades por población y da la población oficial del departamento. La cifra que se cita es `poblacion_oficial_2023`; `poblacion_2023` es la de la capa cartográfica y difiere. Las localidades no suman el departamento. Si necesitás nombrar la capital, no la deduzcas del campo `capital`: comprobala aparte.
+1. `localidad` con departamento `<departamento>` y sin nombre: lista sus localidades por población y da la población oficial del departamento. La cifra que se cita es `poblacion_oficial_2023`; `poblacion_2023` es la de la capa cartográfica y difiere. Las localidades no suman el departamento. El campo `capital` marca las capitales departamentales: usalo para nombrarla.
 2. `buscar_indicador_social` con el tema y la palabra `departamento` (por ejemplo `pobreza departamento`), y después `indicador_social` con ese nombre y filtro `<departamento>`. Leé `avisos`: hay filas Total mezcladas y los datos llegan hasta 2023 o 2024, no hasta hoy.
 3. `resultados_electorales` con la elección y departamento `<departamento>`. Los porcentajes son sobre votos emitidos. Los emitidos no cierran exactamente con la suma de opciones, anulados y en blanco: la diferencia viene del archivo de la Corte.
 4. `calidad_agua` con la capital u otra localidad, y `desde`/`hasta` acotados a uno o dos años. Un `<5` es un límite de detección, no una medición. La herramienta informa lo que OSE publicó: no dice si el agua cumple la norma. La primera consulta baja unos 122 MB y tarda: avisá antes de llamarla.

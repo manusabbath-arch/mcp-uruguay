@@ -10,7 +10,7 @@ description: "De una dirección a su localidad y estaciones. De una dirección a
 Ubicá la dirección «<direccion>» y decime en qué localidad y departamento cae y qué estaciones tiene cerca.
 
 1. `geocodificar_direccion` con direccion `<direccion>`, localidad `<localidad>`, departamento `<departamento>`. Pasar localidad y departamento mejora mucho el resultado. Mirá `calidad`: solo `puerta_exacta`, `puerta_aproximada`, `esquina` y `calle_sin_numero` traen coordenada. Si viene `calle_distinta`, `localidad_descartada` o `no_encontrado`, pará acá y decilo.
-2. `ubicar_punto` con la `lat` y la `lon` del paso 1, en ese orden. Verificá antes que la latitud esté cerca de -30 a -35 y la longitud cerca de -53 a -58: si están cruzadas, el punto cae a miles de kilómetros y el resultado aparece igual.
+2. `ubicar_punto` con la `lat` y la `lon` del paso 1, en ese orden. Rechaza un punto a más de 400 km de Uruguay y, si latitud y longitud vienen cruzadas, lo sugiere en el error: la latitud de Uruguay está cerca de -30 a -35 y la longitud cerca de -53 a -58.
 3. `estaciones_cercanas` con las mismas coordenadas. Son estaciones de la cuenca del río Uruguay: para un punto del sur o del este del país la más cercana puede estar a cientos de kilómetros. Mirá `distancia_km` antes de usarla.
 
 No conviertas la distancia a una estación en una afirmación sobre el clima o el río del lugar si la estación está lejos: decí a cuántos kilómetros queda.

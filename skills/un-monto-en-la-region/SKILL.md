@@ -11,7 +11,7 @@ Compará cuánto cambió el poder de compra de <monto> unidades de moneda local 
 
 1. `variacion_real` con monto_inicial `<monto>`, monto_final `<monto>`, mes_inicial `<mes_inicial>`, mes_final `<mes_final>` e indice `UI`. Con el mismo monto en los dos extremos, `inflacion_del_periodo_pct` es la inflación y `monto_inicial_en_moneda_final` lo que haría falta para comprar lo mismo.
 2. Lo mismo con indice `IPC_AR` (pesos argentinos) y con `IPCA_BR` (reales).
-3. Verificá que mes_inicial sea anterior a mes_final y que el monto sea positivo: con meses invertidos o un monto negativo el porcentaje no significa nada.
+3. `variacion_real` rechaza un monto negativo y meses en orden inverso; si la respuesta es un error, contá el motivo en vez de estimar.
 4. Si un índice no tiene el mes final, el error dice cuál es el último publicado: usá ese mes para los tres países, no un mes distinto para cada uno.
 
 Son tres monedas y tres canastas distintas: se comparan las inflaciones, no los montos entre sí. La Unidad Indexada es una elección de deflactor para Uruguay, no el IPC: decilo. Para pasar un monto de una moneda a otra hace falta además `cotizacion` del día, y eso es otra pregunta.

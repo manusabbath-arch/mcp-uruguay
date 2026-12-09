@@ -40,7 +40,8 @@ TRAMPAS: dict[str, str] = {
     ),
     "nivel_rio_ina": (
         "el id es de serie y no de estación (hay una 'Concordia' de Brasil); el caudal de Concordia trae meses "
-        "de atraso y el dato del día se carga por la tarde: mirar `dias_de_atraso`"
+        "de atraso y el dato del día se carga por la tarde: mirar `dias_de_atraso`; un período que el rango "
+        "corta viene con `completo: false`"
     ),
     "calidad_agua": (
         "un `<5` es un límite de detección, no una medición, y no se promedia; el separador decimal cambia por "
@@ -236,8 +237,8 @@ ELEGIR: dict[str, tuple[str, str]] = {
 #: herramienta -> qué pedir para que la respuesta no desborde. Medido sobre la 0.19.0.
 TAMANO: dict[str, str] = {
     "nivel_rio_ina": (
-        "hasta 400 días, diaria; hasta unos 15 años, mensual; más largo, anual o decadal. La serie entera por "
-        "década ocupa unos 10.000 caracteres; el mensual de 1990 a 2026, unos 73.000"
+        "hasta 400 días, diaria; hasta unos 15 años, mensual; más largo, anual o decadal. Una respuesta "
+        "demasiado grande se rechaza y el error dice cuál pedir: para la serie entera, `decadal`"
     ),
     "nivel_rio": "hasta 92 días; para una pregunta de hoy alcanzan los 14 por defecto",
     "clima": "hasta 400 días; para un mes, pedir ese mes y no el año",
@@ -264,11 +265,12 @@ LENTAS: dict[str, str] = {
 SIN_DATO = (
     "# Cuándo decir que no hay dato\n\n"
     "- **`null` en un valor**: la fuente no publicó ese punto. No es cero y no se interpola.\n"
-    "- **Lista vacía sin error**: puede ser que no haya datos o que el pedido esté mal armado. Revisá el "
-    "orden de las fechas (`desde` anterior a `hasta`), los nombres y la ventana antes de concluir que no hay "
-    "datos.\n"
+    "- **Lista vacía sin error**: puede ser que no haya datos o que el pedido esté mal armado. Revisá los "
+    "nombres y la ventana antes de concluir que no hay datos.\n"
     "- **Un hueco en `cobertura.huecos`**: días del rango sin lectura. Decí cuántos y de cuándo.\n"
     "- **`pocos_dias: true`**: el período tiene dato en menos de la mitad de sus días. Su media no lo representa.\n"
+    "- **`completo: false`**: el período lo corta el rango pedido o es el que está en curso. Su total no se "
+    "compara con los períodos enteros.\n"
     "- **`copia_vencida: true`**: la fuente no respondió y se usó una copia anterior. El dato existe pero "
     "puede estar desactualizado: citá la fecha de `bajado`.\n"
     "- **Error con motivo**: el lector rechazó el pedido o la fuente. Contá el motivo tal cual.\n"
@@ -424,7 +426,7 @@ def ficha_de_un_departamento(departamento: str = "Salto") -> str:
         f"1. `localidad` con departamento `{departamento}` y sin nombre: lista sus localidades por población y da "
         "la población oficial del departamento. La cifra que se cita es `poblacion_oficial_2023`; "
         "`poblacion_2023` es la de la capa cartográfica y difiere. Las localidades no suman el departamento. "
-        "Si necesitás nombrar la capital, no la deduzcas del campo `capital`: comprobala aparte.\n"
+        "El campo `capital` marca las capitales departamentales: usalo para nombrarla.\n"
         "2. `buscar_indicador_social` con el tema y la palabra `departamento` (por ejemplo `pobreza departamento`), "
         f"y después `indicador_social` con ese nombre y filtro `{departamento}`. Leé `avisos`: hay filas Total "
         "mezcladas y los datos llegan hasta 2023 o 2024, no hasta hoy.\n"
@@ -450,9 +452,9 @@ def de_una_direccion_a_sus_datos(direccion: str, localidad: str = "", departamen
         + ". Pasar localidad y departamento mejora mucho el resultado. Mirá `calidad`: solo `puerta_exacta`, "
         "`puerta_aproximada`, `esquina` y `calle_sin_numero` traen coordenada. Si viene `calle_distinta`, "
         "`localidad_descartada` o `no_encontrado`, pará acá y decilo.\n"
-        "2. `ubicar_punto` con la `lat` y la `lon` del paso 1, en ese orden. Verificá antes que la latitud esté "
-        "cerca de -30 a -35 y la longitud cerca de -53 a -58: si están cruzadas, el punto cae a miles de "
-        "kilómetros y el resultado aparece igual.\n"
+        "2. `ubicar_punto` con la `lat` y la `lon` del paso 1, en ese orden. Rechaza un punto a más de 400 km de "
+        "Uruguay y, si latitud y longitud vienen cruzadas, lo sugiere en el error: la latitud de Uruguay está "
+        "cerca de -30 a -35 y la longitud cerca de -53 a -58.\n"
         "3. `estaciones_cercanas` con las mismas coordenadas. Son estaciones de la cuenca del río Uruguay: para "
         "un punto del sur o del este del país la más cercana puede estar a cientos de kilómetros. Mirá "
         "`distancia_km` antes de usarla.\n\n"
@@ -470,8 +472,9 @@ def el_rio_en_perspectiva(desde_anio: int = 1931, variable: str = "Q") -> str:
         "la respuesta se rechaza por tamaño y el error dice cuál pedir.\n"
         "2. Antes de comparar períodos leé `cobertura`: `dias_por_periodo` dice cuántos días con dato tiene cada "
         "uno y `huecos` lista los vacíos. Un período con `pocos_dias` no se compara con los demás.\n"
-        "3. El primer y el último período están cortados por el rango pedido: la década en curso tiene menos años "
-        "que las otras. Decilo al lado de la cifra.\n"
+        "3. Los períodos que el rango corta, y el que está en curso, vienen con `completo: false`: decilo al lado "
+        "de la cifra y no los compares como si estuvieran completos. La década en curso tiene menos años que las "
+        "otras.\n"
         "4. La media de cada período es la media de las medias diarias. `min` y `max` son de lecturas sueltas, "
         "no de promedios: no los compares con la media.\n"
         "5. Con variable `Q` no vienen umbrales de alerta, que son alturas. Para saber si el río está cerca de la "
@@ -491,8 +494,8 @@ def un_monto_en_la_region(monto: float, mes_inicial: str, mes_final: str) -> str
         f"mes_final `{mes_final}` e indice `UI`. Con el mismo monto en los dos extremos, `inflacion_del_periodo_pct` "
         "es la inflación y `monto_inicial_en_moneda_final` lo que haría falta para comprar lo mismo.\n"
         "2. Lo mismo con indice `IPC_AR` (pesos argentinos) y con `IPCA_BR` (reales).\n"
-        "3. Verificá que mes_inicial sea anterior a mes_final y que el monto sea positivo: con meses invertidos o "
-        "un monto negativo el porcentaje no significa nada.\n"
+        "3. `variacion_real` rechaza un monto negativo y meses en orden inverso; si la respuesta es un error, "
+        "contá el motivo en vez de estimar.\n"
         "4. Si un índice no tiene el mes final, el error dice cuál es el último publicado: usá ese mes para los "
         "tres países, no un mes distinto para cada uno.\n\n"
         "Son tres monedas y tres canastas distintas: se comparan las inflaciones, no los montos entre sí. La "

@@ -19,4 +19,4 @@ Dos advertencias: la unidad de la altura de la CTM la publica el servicio sin de
 
 - `nivel_rio_comparado`: la unidad de la altura la publica el servicio sin declararla y la cifra es viva: cambia entre dos corridas
 - `nivel_rio`: declara la cobertura; una estación sin lecturas no es un cero
-- `nivel_rio_ina`: el id es de serie y no de estación (hay una 'Concordia' de Brasil); el caudal de Concordia trae meses de atraso y el dato del día se carga por la tarde: mirar `dias_de_atraso`
+- `nivel_rio_ina`: el id es de serie y no de estación (hay una 'Concordia' de Brasil); el caudal de Concordia trae meses de atraso y el dato del día se carga por la tarde: mirar `dias_de_atraso`; un período que el rango corta viene con `completo: false`
