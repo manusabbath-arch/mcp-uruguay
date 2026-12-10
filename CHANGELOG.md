@@ -9,6 +9,14 @@
   de Lexifina, sí, con versiones por fecha para una parte. Van sus límites medidos y la indicación de confirmar en IMPO.
   **Compatibilidad:** ninguna herramienta cambia.
 
+## 0.23.1 - 2026-12-10
+
+- **La descripción del registro cabe en 100 caracteres.** La 0.23.0 quedó publicada en PyPI pero el registro
+  MCP la rechazó con HTTP 422 (`body.description`, máximo 100) y no llegó a publicarse: la entrada seguía en
+  0.22.0. Ahora dice «Uruguay public data: BCU, INE prices and wages, fuel, rivers, purchases, elections,
+  parliament.» (95). La de `pyproject.toml` y la del manifiesto no tienen ese tope y conservan el detalle.
+  Un test comprueba el límite para que no vuelva a pasar.
+
 ## 0.23.0 — 2026-12-09
 
 - **UI del mes en curso: el promedio respeta el corte hasta hoy.** La serie BCU se recorta al

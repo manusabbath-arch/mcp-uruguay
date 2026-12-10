@@ -19,6 +19,14 @@ def test_la_version_es_la_de_pyproject_y_server_json():
     assert m["version"] == manifiesto._version() == server["version"]
 
 
+def test_la_descripcion_del_registro_cabe_en_cien_caracteres():
+    """El registro MCP rechaza con HTTP 422 una descripción de más de 100: la 0.23.0 no publicó por eso."""
+    server = json.loads((manifiesto.RAIZ / "server.json").read_text(encoding="utf-8"))
+    descripcion = server["description"]
+    assert len(descripcion) <= 100, f"{len(descripcion)} caracteres: {descripcion!r}"
+    assert descripcion.strip() == descripcion, "sin espacios en los bordes"
+
+
 def test_corre_con_uv_y_el_punto_de_entrada_existe():
     """El tipo `uv` es el que no le pide Python instalado a quien usa Claude Desktop."""
     m = manifiesto.manifiesto()
