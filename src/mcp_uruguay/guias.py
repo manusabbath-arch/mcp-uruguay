@@ -77,6 +77,10 @@ TRAMPAS: dict[str, str] = {
         "ante lo que no encuentra devuelve el centro de la localidad, una puerta vecina u "
         "otra calle, sin error: mirar la calidad"
     ),
+    "cercania": (
+        "183 de 249 espacios son descentralizados: sin `tipo`, lo cercano rara vez es una biblioteca o un museo; "
+        "es ubicación, no agenda; la distancia es en línea recta"
+    ),
     "ubicar_punto": (
         "sin srsName=EPSG:4326 la capa llega en metros y ningún punto cae adentro; poblacion_2023 es la de la "
         "capa: la cifra que se cita es poblacion_oficial_2023"

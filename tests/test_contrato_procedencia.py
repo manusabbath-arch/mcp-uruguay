@@ -145,6 +145,11 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"departamento": "Salto", "bajado": BAJADO},
         ["limites/departamentos.geojson"],
     ),
+    "cercania": (
+        {"lat": -34.9058, "lon": -56.1913, "capa": "cultura"},
+        {"capa": "cultura", "resultados": [], "bajado": BAJADO},
+        ["montevideo/espacios_culturales.csv"],
+    ),
     "localidad": (
         {"nombre": "Salto"},
         {"localidades": [], "bajado": BAJADO},
@@ -238,7 +243,37 @@ async def test_las_muestras_cubren_las_herramientas_registradas():
     async with Client(servidor) as c:
         registradas = {t.name for t in (await c.list_tools()).tools}
     assert registradas == set(MUESTRAS) == set(contrato.ESPECIFICACIONES)
-    assert len(registradas) == 39
+    assert len(registradas) == 40
+
+
+# Medido el 2026-12-10: la carpeta de cache de estas seis herramientas no esta en `contrato._clasificar`, asi que
+# su respuesta trae un bloque «fuente no reconocida» con la copia real. Ya estaban asi en main cuando se
+# sumo `cercania`. `xfail(strict)`: al arreglar una, el test avisa y hay que sacarla de aca.
+SIN_RECONOCER_PENDIENTES = {
+    "ajuste_alquiler",
+    "avisos_inumet",
+    "precio_tierra",
+    "rios_del_pais",
+    "valor_bps",
+    "vencimientos_dgi",
+}
+
+
+@pytest.mark.parametrize(
+    "nombre",
+    [
+        pytest.param(n, marks=pytest.mark.xfail(strict=True, reason="carpeta de cache sin clasificar"))
+        if n in SIN_RECONOCER_PENDIENTES
+        else n
+        for n in sorted(MUESTRAS)
+    ],
+)
+def test_ninguna_copia_de_una_muestra_queda_sin_reconocer(nombre):
+    """Una carpeta de la cache que `_clasificar` no conoce sale en la respuesta como «fuente no reconocida».
+    Medido el 2026-12-10 por stdio con `cercania`: el bloque de su copia salia asi y ningun test lo vio."""
+    argumentos, resultado, archivos = MUESTRAS[nombre]
+    entradas = contrato.completar(nombre, resultado, argumentos, [_copia(a) for a in archivos])
+    assert [e["archivo"] for e in entradas if e["fuente"] == contrato.FUENTE_NO_RECONOCIDA] == []
 
 
 @pytest.mark.parametrize("nombre", sorted(MUESTRAS))

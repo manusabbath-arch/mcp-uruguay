@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **`cercania`: los espacios culturales de Montevideo más cercanos a un punto.** Herramienta nueva (40) con la capa `cultura` (bibliotecas, museos, teatros, parques; 249 filas medidas el 2026-12-10 del CSV de la Intendencia, con latitud y longitud nativas). `tipo` filtra: sin él, 183 de las 249 filas son espacios descentralizados y lo cercano casi nunca es una biblioteca o un museo, y la respuesta lo avisa y lista los tipos. Rechaza un punto fuera de Montevideo, un tipo inexistente y una capa desconocida. Solo ubicación: no hay agenda ni horarios. Las capas siguientes entran como valores de `capa`, no como herramientas nuevas. **Necesita `uydatos` con el módulo `espacios_culturales` (sin publicar): el pin debe subir cuando salga.**
+
 - **Plugin de Claude Code.** `/plugin marketplace add manusabbath-arch/mcp-uruguay` y `/plugin install uruguay`
   instalan juntos el servidor y las skills. Trae `/uruguay:empezar`, con las tres preguntas del README, y una
   opción para elegir módulos (`MCP_URUGUAY_MODULOS`). Fija la versión del servidor a la del plugin.

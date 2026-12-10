@@ -159,6 +159,11 @@ FUENTES: dict[str, Fuente] = {
     "limites_localidades": Fuente("INE, localidades con población 2023, vía el MIDES"),
     "censo": Fuente("INE, Censo 2023, tabulados de población"),
     "ide": Fuente("IDE.uy, API pública de direcciones", en_vivo=True),
+    "im_espacios_culturales": Fuente(
+        "Intendencia de Montevideo, espacios culturales, catálogo de datos abiertos",
+        motivo_url="la URL del CSV cambia cada vez que la Intendencia vuelve a subirlo: se le pregunta al catálogo",
+        motivo_publicado=_MOTIVO_PUBLICADO_CKAN,
+    ),
     "elecciones": Fuente(
         "Corte Electoral, resultados por mesa, catálogo de datos abiertos",
         licencia="odc-uy",
@@ -529,6 +534,11 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
         "sin `localidad` la herramienta solo lista las localidades",
     ),
     "variacion_real": _indice_de_variacion,
+    "cercania": _simple(
+        "im_espacios_culturales",
+        lambda r, a: None,
+        motivo_periodo="es un catálogo de lugares, no una serie con período; la fecha es la de la copia",
+    ),
     "ubicar_punto": _ubicar,
     "localidad": _localidad,
     "resultados_electorales": _simple(
@@ -615,6 +625,7 @@ def _clasificar(archivo: str) -> Optional[str]:
         "elecciones": "elecciones",
         "compras": "compras",
         "parlamento": "parlamento",
+        "montevideo": "im_espacios_culturales",
     }
     if resto and primera in carpetas:
         return carpetas[primera]

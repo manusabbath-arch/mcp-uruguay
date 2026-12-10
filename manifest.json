@@ -123,6 +123,10 @@
       "description": "En qué departamento y localidad cae un punto"
     },
     {
+      "name": "cercania",
+      "description": "Lo más cercano a un punto de Montevideo"
+    },
+    {
       "name": "localidad",
       "description": "Población y viviendas de una localidad (INE)"
     },

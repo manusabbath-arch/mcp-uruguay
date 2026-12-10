@@ -40,8 +40,12 @@ from mcp_uruguay.servidor import servidor
 # salida, que en el informe de uso costaba 19 llamadas armar la tabla del balotaje.
 # 2026-12-10: 29.093 (+118) con `indice` IPC en `pesos_constantes` y `variacion_real`: un valor de enum que
 # el modelo no puede adivinar, y el costo de decir cuál se usó.
-TOPE_CARACTERES = 29_093
-TOPE_HERRAMIENTAS = 39
+# 2026-12-10: 29.802 (+827) con `cercania`: una herramienta de lo más cercano a un punto de Montevideo,
+# con la capa `cultura`. Las capas que sigan entran como valores de `capa`: 40 herramientas.
+# 2026-12-10: 29.920 (+118) al juntar `cercania` con el IPC como deflactor: los dos cambios se midieron por
+# separado y acá se suman.
+TOPE_CARACTERES = 29_920
+TOPE_HERRAMIENTAS = 40
 
 
 async def _definiciones():
@@ -84,7 +88,9 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-10: 97.837 (+955) con `por_departamento` en `resultados_electorales`: la mitad es el tipo de
 #: salida con partidos y opciones por departamento. Se paga una vez para no pedir 19 veces lo mismo.
 #: 2026-12-10: 97.985 (+148) con el IPC como deflactor en `pesos_constantes` y `variacion_real`.
-TOPE_LISTA_COMPLETA = 97_985
+#: 2026-12-10: 100.177 (+2.340) con `cercania`: la salida lleva nueve campos por resultado y la procedencia.
+#: 2026-12-10: 100.325 (+148) al juntar `cercania` con el IPC como deflactor.
+TOPE_LISTA_COMPLETA = 100_325
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

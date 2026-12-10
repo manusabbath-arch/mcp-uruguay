@@ -657,6 +657,17 @@ def ubicar_punto(lat: float, lon: float) -> h.Ubicacion:
     return h.ubicar_punto(lat, lon)
 
 
+@herramienta("Lo más cercano a un punto de Montevideo", EN_RED)
+def cercania(
+    lat: float, lon: float, capa: Literal["cultura"] = "cultura", tipo: Optional[str] = None, cantidad: int = 5
+) -> h.Cercania:
+    """Los espacios culturales de Montevideo (bibliotecas, museos, teatros, parques) más cercanos a un punto,
+    con distancia en línea recta y dirección. `tipo` filtra (Biblioteca, Museo, Teatro, Parque...): sin él,
+    casi todo lo cercano son espacios descentralizados. Solo ubicación: no hay agenda ni horarios. Para pasar
+    de una dirección a un punto, usar geocodificar_direccion."""
+    return h.cercania(lat, lon, capa, tipo, cantidad)
+
+
 @herramienta("Población y viviendas de una localidad (INE)", EN_RED)
 def localidad(nombre: str = "", departamento: str = "", cantidad: int = 20) -> h.Localidades:
     """Población oficial del Censo 2023 (INE) y viviendas de una localidad uruguaya, y la población
