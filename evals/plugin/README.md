@@ -9,6 +9,11 @@ claude plugin eval . --eval-dir evals/plugin --allow-real-servers --model claude
   --max-cost-usd 6 --no-publish --output-dir evals/resultados/plugin
 ```
 
+Correrla desde un clon limpio (`git clone --no-hardlinks`): en un árbol con `.venv`, la herramienta rechaza los
+enlaces duros que crea `uv`.
+
+**Estado al 2026-12-10: sin correr.** No hay resultado todavía.
+
 **Cada corrida gasta uso de la cuenta.** No se programa.
 
 ## Criterio, escrito el 2026-12-10 antes de correr
