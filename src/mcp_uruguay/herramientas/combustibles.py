@@ -157,10 +157,15 @@ def combustible_ancap(
         todas, filas = filas, [s for s in filas if s["anio"] == anio and (mes is None or s["mes"] == mes)]
         if not filas:
             pedido = f"{anio}-{mes:02d}" if mes is not None else str(anio)
-            ultimo = max((s["anio"], s["mes"]) for s in todas)
+            con_precio = sorted((s["anio"], s["mes"]) for s in todas if s["precio"] is not None)
+            cierre = (
+                f" El último mes con precio es {con_precio[-1][0]}-{con_precio[-1][1]:02d}"
+                if con_precio
+                else " Ningún mes de la serie tiene precio"
+            )
             raise ValueError(
-                f"{producto}: sin precio publicado para {pedido}. El último mes de la serie es "
-                f"{ultimo[0]}-{ultimo[1]:02d}; un mes que falta no se informa como lista vacía."
+                f"{producto}: sin precio publicado para {pedido}.{cierre}; "
+                "un mes que falta no se informa como lista vacía."
             )
     return {
         "producto": producto,
@@ -225,14 +230,18 @@ def ventas_combustible(linea: str = "", mercado: str = "", desde: str = "", hast
         raise ValueError(f"la línea {nombre!r} viene en más de una unidad {unidades}: no se suman")
     d = _mes(desde, "desde") if desde else None
     h_ = _mes(hasta, "hasta") if hasta else None
+    todas = ancap_ventas.serie_mensual(registros, unidad=unidades[0], mercado=elegido, linea=nombre)
     serie = [
         s
-        for s in ancap_ventas.serie_mensual(registros, unidad=unidades[0], mercado=elegido, linea=nombre)
+        for s in todas
         if (d is None or (s["anio"], s["mes"]) >= (d.year, d.month))
         and (h_ is None or (s["anio"], s["mes"]) <= (h_.year, h_.month))
     ]
     if not serie:
-        raise ValueError(f"no hay ventas de {nombre!r}" + (f" en {elegido}" if elegido else "") + " en ese período")
+        cierre = f". El último mes con ventas es {todas[-1]['anio']}-{todas[-1]['mes']:02d}" if todas else ""
+        raise ValueError(
+            f"no hay ventas de {nombre!r}" + (f" en {elegido}" if elegido else "") + " en ese período" + cierre
+        )
     anios: dict[int, list[dict]] = {}
     for s in serie:
         anios.setdefault(s["anio"], []).append(s)

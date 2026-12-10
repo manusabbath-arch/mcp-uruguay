@@ -34,7 +34,9 @@ from mcp_uruguay.servidor import servidor
 # sin el enum en el esquema, un modelo no puede saber qué series del dólar existen.
 # 2026-12-10: 28.620 (+14) por los nombres de la calle en `combustible_ancap` (informe de uso 0.24): si
 # la descripción no los nombra, un modelo no los pasa y la herramienta sigue respondiendo 0 de 5.
-TOPE_CARACTERES = 28_620
+# 2026-12-10: 28.712 (+92) con `hasta="ultimo"` en `ajuste_alquiler`: un valor que no está en el esquema
+# no se puede adivinar, y sin nombrarlo el cliente sigue reintentando el mes en curso (cuatro rechazos).
+TOPE_CARACTERES = 28_712
 TOPE_HERRAMIENTAS = 39
 
 
@@ -74,7 +76,8 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-09: 96.411 (+247) con `dias` en `rios_del_pais` (parámetro nuevo, no herramienta) y `huecos` en su salida.
 #: 2026-12-10: 96.773 (+362 sobre el tope anterior) con `serie_dolar` en `cotizacion` y `cotizacion_mensual`.
 #: 2026-12-10: 96.787 (+14) con los alias de nombres comunes en `combustible_ancap`.
-TOPE_LISTA_COMPLETA = 96_787
+#: 2026-12-10: 96.882 (+95) con `hasta="ultimo"` en `ajuste_alquiler`, en el mismo cambio.
+TOPE_LISTA_COMPLETA = 96_882
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

@@ -114,6 +114,25 @@ class TestCombustibleAncap:
         ):
             h.combustible_ancap("gasoil")
 
+    def test_el_ultimo_mes_es_el_ultimo_con_precio(self, ancap):
+        """Medido el 2026-12-10: GLP tiene marzo en S/C y el error decía que el último mes era marzo.
+        Un mes publicado sin precio no es un mes con precio."""
+        with pytest.raises(
+            ValueError, match=r"sin precio publicado para 2026-04\. El último mes con precio es 2026-02"
+        ):
+            h.combustible_ancap("GLP", 2026, 4)
+
+    def test_un_producto_sin_precios_lo_dice_sin_inventar_un_mes(self, cache_temporal):
+        cache_temporal.mkdir(parents=True, exist_ok=True)
+        (cache_temporal / "ancap.csv").write_text(
+            "Año;Mes;Producto;Unidad;Valor\n2026;3;GASOIL 50-S *;S/C;S/C\n2026;4;GASOIL 50-S *;S/C;S/C\n",
+            encoding="utf-8-sig",
+        )
+        with pytest.raises(
+            ValueError, match=r"sin precio publicado para 2026-05\. Ningún mes de la serie tiene precio"
+        ):
+            h.combustible_ancap("GASOIL 50-S *", 2026, 5)
+
 
 class TestVentasCombustible:
     def test_sin_linea_trae_lineas_mercados_y_cobertura(self, ventas):
@@ -176,8 +195,12 @@ class TestVentasCombustible:
         with pytest.raises(ValueError, match=r"desde: '2025-13' no es un mes AAAA-MM"):
             h.ventas_combustible("gas oil", desde="2025-13")
 
-    def test_un_periodo_sin_ventas(self, ventas):
-        with pytest.raises(ValueError, match="no hay ventas de 'GASOLINA SUPER' en ese período"):
+    def test_un_periodo_sin_ventas_dice_el_ultimo_mes_con_ventas(self, ventas):
+        """Informe de uso 0.24: un rechazo por período tiene que decir hasta cuándo hay datos."""
+        with pytest.raises(
+            ValueError,
+            match=r"no hay ventas de 'GASOLINA SUPER' en ese período\. El último mes con ventas es 2025-02",
+        ):
             h.ventas_combustible("gasolina super", desde="2026-05")
 
     def test_una_linea_en_dos_unidades_no_se_suma(self, cache_temporal):

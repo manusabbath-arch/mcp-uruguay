@@ -16,6 +16,12 @@
   dos en vez de elegir. El informe de uso 0.24 daba 0 de 5 en los nombres comunes. Contra el archivo
   real (10/12/2026): `súper` y `nafta super` dan `SUPER 95 30-S`, `gasoil 50` da `GASOIL 50-S *`,
   y `nafta` o `gasoil` solos listan sus dos variantes.
+- **`hasta="ultimo"` en `ajuste_alquiler`.** El mes final se resuelve al último que la fuente publicó
+  de ese índice y vuelve en `hasta`: la UR llega a un mes y la URA a otro. No se estima nada; si el
+  contrato pide doce meses del CRA, se siguen exigiendo. Además, los rechazos por período en
+  `combustible_ancap`, `ventas_combustible` y `paridad_combustibles` dicen el último mes con datos, y
+  en `combustible_ancap` es el último **con precio**: agosto y setiembre vienen sin cotización y no son
+  el último mes de la serie.
 
 ## 0.23.1 - 2026-12-10
 

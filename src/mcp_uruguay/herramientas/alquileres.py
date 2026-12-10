@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from datetime import date
+from pathlib import Path
 from typing import Literal, Optional
 
 # En Python < 3.12, pydantic no arma el esquema de un `typing.TypedDict`: el SDK se queda sin
@@ -62,6 +63,42 @@ def _fila(filas: list[dict], mes: str) -> Optional[dict]:
     return next((f for f in filas if f["mes"] == mes), None)
 
 
+#: Lo que se escribe cuando el mes no se sabe: el que la fuente tenga publicado.
+_ULTIMO = ("ultimo", "último")
+
+
+def _pide_ultimo(periodo: str) -> bool:
+    return periodo.strip().lower() in _ULTIMO
+
+
+def _datos(indice: Indice) -> tuple[dict, Path]:
+    """El archivo del índice, de la caché o de la red. Sin él no se sabe qué mes es el último."""
+    if indice == "ipc":
+        return cache.archivo(
+            cache.directorio() / "ine" / "ipc.xlsx", ine_ipc.descargar, ine_ipc.leer, TTL_IPC, url=ine_ipc.URL
+        )
+    return cache.archivo(
+        cache.directorio() / "impo" / "valores.html",
+        impo_valores.descargar,
+        impo_valores.leer,
+        TTL_IMPO,
+        url=impo_valores.URL,
+    )
+
+
+def _ultimo_publicado(indice: Indice) -> date:
+    """El último mes con el valor de ese índice: la UR llega más lejos que la URA y cada una tiene el suyo."""
+    datos, _ = _datos(indice)
+    if indice == "ipc":
+        publicado = max(datos["indice"])
+    else:
+        campo = _CAMPO[indice]
+        publicado = max((f["mes"] for f in datos["filas"] if f.get(campo) is not None), default=None)
+        if publicado is None:
+            raise ValueError(f"IMPO no tiene ningún mes publicado de {campo.upper()}")
+    return _mes(publicado, "hasta")
+
+
 def _valor(datos: dict, mes: str, campo: str) -> tuple[float, Optional[str], list[str]]:
     """El valor publicado de un mes, o un error que dice por qué no hay."""
     fila = _fila(datos["filas"], mes)
@@ -93,7 +130,9 @@ def ajuste_alquiler(monto: float, desde: str, hasta: str, indice: Indice = "cra"
         raise ValueError(f"monto {monto!r}: se espera un monto positivo en pesos")
     if indice not in ("cra", "ipc", "ur", "ura"):
         raise ValueError(f"indice {indice!r}: se espera cra, ipc, ur o ura")
-    d, h = _mes(desde, "desde"), _mes(hasta, "hasta")
+    d = _mes(desde, "desde")
+    pedido_ultimo = _pide_ultimo(hasta)
+    h = _ultimo_publicado(indice) if pedido_ultimo else _mes(hasta, "hasta")
     if d >= h:
         raise ValueError(f"desde {desde} tiene que ser anterior a hasta {hasta}")
     mes_d, mes_h = d.strftime("%Y-%m"), h.strftime("%Y-%m")
@@ -103,9 +142,7 @@ def ajuste_alquiler(monto: float, desde: str, hasta: str, indice: Indice = "cra"
             f"({mes_d} a {mes_h} son {_meses_entre(d, h)}). Para otro período, ipc, ur o ura"
         )
     if indice == "ipc":
-        datos, ruta = cache.archivo(
-            cache.directorio() / "ine" / "ipc.xlsx", ine_ipc.descargar, ine_ipc.leer, TTL_IPC, url=ine_ipc.URL
-        )
+        datos, ruta = _datos(indice)
         serie = datos["indice"]
         for mes in (mes_d, mes_h):
             if mes not in serie:
@@ -121,13 +158,7 @@ def ajuste_alquiler(monto: float, desde: str, hasta: str, indice: Indice = "cra"
         )
         fuente = FUENTE_IPC
     else:
-        datos, ruta = cache.archivo(
-            cache.directorio() / "impo" / "valores.html",
-            impo_valores.descargar,
-            impo_valores.leer,
-            TTL_IMPO,
-            url=impo_valores.URL,
-        )
+        datos, ruta = _datos(indice)
         campo = _CAMPO[indice]
         if indice == "cra":
             factor, _, decretos = _valor(datos, mes_h, "cra")
@@ -157,6 +188,8 @@ def ajuste_alquiler(monto: float, desde: str, hasta: str, indice: Indice = "cra"
                 f"{indice.upper()}; el decreto de la URA va corrido un mes del de la UR."
             )
         fuente = FUENTE_IMPO
+    if pedido_ultimo:
+        nota = f"{nota} Se pidió el último mes publicado y se usó {mes_h}."
     return {
         "indice": indice,
         "desde": mes_d,

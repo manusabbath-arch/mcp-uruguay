@@ -113,3 +113,31 @@ def test_las_dos_fuentes_se_sirven_de_la_copia_dentro_del_ttl(fuentes):
     h.ajuste_alquiler(10000, "2026-01", "2026-03", "ur")
     h.ajuste_alquiler(10000, "2026-01", "2026-03", "ur")
     assert fuentes == ["impo"]
+
+
+class TestElUltimoMesPublicado:
+    """Informe de uso 0.24: pedir el alquiler «a diciembre» o «a hoy» rechazaba cuatro veces seguidas
+    porque ningún índice tenía publicado el mes en curso. `hasta="ultimo"` no estima: usa el último
+    mes que la fuente publicó y lo devuelve en `hasta`."""
+
+    def test_el_cra_resuelve_el_ultimo_publicado(self, fuentes):
+        r = h.ajuste_alquiler(25000, "2025-11", "ultimo", "cra")
+        assert r["hasta"] == "2026-11"
+        assert (r["factor"], r["monto_ajustado"]) == (1.0487, 26217.5)
+        assert "Se pidió el último mes publicado y se usó 2026-11" in r["nota"]
+
+    def test_la_grafia_con_tilde_tambien(self, fuentes):
+        assert h.ajuste_alquiler(25000, "2025-11", "último", "cra")["hasta"] == "2026-11"
+
+    def test_cada_indice_tiene_su_ultimo(self, fuentes):
+        """La UR llega a noviembre y la URA a octubre: «el último» no es uno solo para los cuatro."""
+        assert h.ajuste_alquiler(10000, "2026-01", "ultimo", "ur")["hasta"] == "2026-11"
+        assert h.ajuste_alquiler(10000, "2026-01", "ultimo", "ura")["hasta"] == "2026-10"
+
+    def test_el_ipc_resuelve_el_ultimo_del_indice(self, fuentes):
+        r = h.ajuste_alquiler(10000, "2025-10", "ultimo", "ipc")
+        assert (r["hasta"], r["factor"]) == ("2026-11", 1.051883)
+
+    def test_el_ultimo_sigue_exigiendo_los_doce_meses_del_cra(self, fuentes):
+        with pytest.raises(ValueError, match=r"coeficiente anual.*son 6"):
+            h.ajuste_alquiler(25000, "2026-05", "ultimo", "cra")

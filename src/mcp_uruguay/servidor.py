@@ -571,7 +571,8 @@ def ajuste_alquiler(
 ) -> h.AjusteAlquiler:
     """Cuánto queda un alquiler de `monto` pesos al ajustarlo de `desde` a `hasta` (AAAA-MM) por el `indice`
     del contrato: cra (el coeficiente que IMPO publica para el mes del ajuste; `desde` va doce meses antes),
-    ipc (INE, cociente de los dos meses), ur o ura (cociente de sus valores). Devuelve factor, monto ajustado,
+    ipc (INE, cociente de los dos meses), ur o ura (cociente de sus valores). `hasta` acepta "ultimo" y
+    usa el último mes publicado de ese índice, que vuelve en `hasta`. Devuelve factor, monto ajustado,
     los valores usados con su decreto y la fórmula. No elige el índice ni los meses del contrato: aplica los
     que se piden. Un mes sin publicar o con un typo de la fuente se rechaza diciendo cuál; no se estima."""
     return h.ajuste_alquiler(monto, desde, hasta, indice)

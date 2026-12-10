@@ -636,14 +636,16 @@ def paridad_combustibles(producto: str = "", desde: str = "", hasta: str = "") -
         raise ValueError(f"producto {producto!r}: se comparan {list(ursea.COMPARABLES)} (el GLP no: $/l contra $/kg)")
     d = _mes(desde, "desde") if desde else None
     h_ = _mes(hasta, "hasta") if hasta else None
+    comparada = ursea.comparar(ppi, ex, elegido)
     serie = [
         s
-        for s in ursea.comparar(ppi, ex, elegido)
+        for s in comparada
         if (d is None or s["mes"] >= f"{d.year}-{d.month:02d}")
         and (h_ is None or s["mes"] <= f"{h_.year}-{h_.month:02d}")
     ]
     if not serie:
-        raise ValueError(f"no hay meses comparables de {elegido} en ese período")
+        cierre = f". El último mes comparable es {comparada[-1]['mes']}" if comparada else ""
+        raise ValueError(f"no hay meses comparables de {elegido} en ese período" + cierre)
     componentes, _ = _archivo_ursea("componentes", ursea.leer_componentes)
     propias = [c for c in componentes if c["producto"] == _COMPONENTES_DE[elegido]]
     desglose: dict = {}

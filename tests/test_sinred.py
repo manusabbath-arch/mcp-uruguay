@@ -350,7 +350,10 @@ class TestParidadCombustibles:
             h.paridad_combustibles("GLP")
 
     def test_un_periodo_sin_meses_comparables(self, ursea):
-        with pytest.raises(ValueError, match="no hay meses comparables de Gasoil 50-S en ese período"):
+        with pytest.raises(
+            ValueError,
+            match=r"no hay meses comparables de Gasoil 50-S en ese período\. El último mes comparable es 2026-10",
+        ):
             h.paridad_combustibles("Gasoil 50-S", desde="2027-01")
 
     def test_un_desde_mal_escrito(self, ursea):
