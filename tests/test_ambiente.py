@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import shutil
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import pytest
 from uydatos import dinagua, inumet_avisos
 
+from mcp_uruguay import cache
 from mcp_uruguay import herramientas as h
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -152,3 +153,72 @@ def test_un_proveedor_desconocido_lista_los_que_hay(apis):
 def test_los_pedidos_incoherentes_se_rechazan(apis, argumentos, motivo):
     with pytest.raises(ValueError, match=motivo):
         h.rios_del_pais(hoy=HOY, **argumentos)
+
+
+# --- rios_del_pais con `dias`: la serie acumulada por la captura diaria ---------------------------------
+
+
+def _sembrar(con_dia_viejo: bool = False) -> None:
+    """Acumula la copia real de la API y, si se pide, un d\u00eda de hace una semana de la misma estaci\u00f3n."""
+    datos = dinagua.leer_datos(FIXTURES / "dinagua_datos.json")
+    directorio = cache.directorio() / "dinagua-serie"
+    if con_dia_viejo:
+        (carmelo,) = [e for e in datos["nivel"] if e["nombre"] == "CARMELO (ATRACADERO)"]
+        viejo = {**carmelo, "lecturas": [{"fecha": "2026-12-01", "hora": "06:00", "valor": 0.9, "flag": "0"}]}
+        dinagua.acumular(directorio, {"nivel": [viejo], "caudal": []}, cuando=datetime(2026, 12, 2, 7, 0))
+    dinagua.acumular(directorio, datos, cuando=datetime(2026, 12, 9, 7, 0))
+
+
+def test_sin_serie_acumulada_dias_rechaza_y_dice_como_se_captura(apis):
+    with pytest.raises(ValueError, match="todav\u00eda no hay serie acumulada") as e:
+        h.rios_del_pais(buscar="carmelo", dias=30, hoy=HOY)
+    assert "uydatos.dinagua capturar" in str(e.value)
+    assert not (cache.directorio() / "dinagua-serie" / dinagua.SERIE).exists()  # leer no crea la base
+
+
+def test_dias_devuelve_la_serie_acumulada_con_huecos_y_su_propia_nota(apis):
+    _sembrar(con_dia_viejo=True)
+    r = h.rios_del_pais(buscar="carmelo", dias=30, hoy=HOY)
+    (e,) = r["estaciones"]
+    assert e["nombre"] == "CARMELO (ATRACADERO)" and r["encontradas"] == 1
+    assert r["ventana"]["desde"] == "2026-12-01" and r["ventana"]["hasta"] == "2026-12-09"
+    assert [d["fecha"] for d in e["por_dia"]][0] == "2026-12-01"
+    assert "2026-12-02" in r["huecos"] and "2026-12-09" not in r["huecos"]
+    assert "captura diaria propia" in r["nota"] and "no es historia oficial" in r["nota"]
+    assert r["bajado"] == "2026-12-09T07:00-03:00"
+
+
+def test_dias_corta_la_serie_a_los_ultimos_dias_pedidos(apis):
+    _sembrar(con_dia_viejo=True)
+    r = h.rios_del_pais(buscar="carmelo", dias=3, hoy=HOY)
+    assert r["ventana"]["desde"] >= "2026-12-06" and "2026-12-01" not in [
+        d["fecha"] for d in r["estaciones"][0]["por_dia"]
+    ]
+
+
+def test_dias_toma_la_variable_pedida_y_no_otra_estacion_del_mismo_nombre(apis):
+    _sembrar()
+    r = h.rios_del_pais(variable="caudal", buscar="fray marcos", proveedor="dinagua", dias=7, hoy=HOY)
+    assert r["variable"] == "caudal" and r["estaciones"][0]["unidad"] == "m3/s"
+
+
+@pytest.mark.parametrize(
+    "pedido, motivo",
+    [
+        ({"dias": -1, "buscar": "carmelo"}, "va de 0"),
+        ({"dias": 401, "buscar": "carmelo"}, "va de 0"),
+        ({"dias": True, "buscar": "carmelo"}, "va de 0"),
+        ({"dias": 7}, "pide nivel o caudal y `buscar`"),
+        ({"dias": 7, "variable": "reservas", "buscar": "severino"}, "pide nivel o caudal y `buscar`"),
+        ({"dias": 7, "lat": -34.0, "lon": -58.3, "buscar": "carmelo"}, "pide nivel o caudal y `buscar`"),
+    ],
+)
+def test_dias_rechaza_lo_que_no_se_puede_leer_de_la_serie(apis, pedido, motivo):
+    with pytest.raises(ValueError, match=motivo):
+        h.rios_del_pais(hoy=HOY, **pedido)
+
+
+def test_dias_con_buscar_ambiguo_lista_las_estaciones_en_vez_de_elegir_una(apis):
+    _sembrar()
+    with pytest.raises(ValueError, match="coincide con [2-9]"):
+        h.rios_del_pais(variable="caudal", buscar="fray marcos", dias=7, hoy=HOY)

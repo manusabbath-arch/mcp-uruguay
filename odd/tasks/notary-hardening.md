@@ -1,6 +1,6 @@
 # Notary workflow hardening
 Delivery baseline: `8f3a820` (remote 0.22.0); original verified implementation: `c6f229e`, based on `1547a07`.
-Delivery: three review branches, feature-branch-chain; no PR, main push, release or installation change. Runner: `uv run --frozen --extra test pytest`.
+Delivery: feature-branch-chain, PR integration stage; final tracker stays draft until review gates pass. Runner: `uv run --frozen --extra test pytest`.
 
 ## Specs
 
@@ -8,7 +8,9 @@ S1. "podes continuar segun mejor recomiendes": fix the two reproduced audit fail
 
 S2. "avanza en profundidad": add regression coverage, preserve meaningful annual holiday provenance and document the established notary limitations: monthly versus daily UI, rounding, address ambiguity, nonjudicial calendars, coverage of laws and limits of arithmetic document validation. Do not change identifier normalization, invent judicial rules, require new geocoder arguments, or remove useful local stdio diagnostics. Acceptance: annual holiday period reflects the requested year; supported existing provenance and tool-definition budget tests pass; examples do not claim registry or legal verification.
 
-S3. "si es necesario hacer commit y push podes hacerlo"; "podes avanzar segun mejor recomiendes te doy el ok para la autenticacion https de git": publish three chained review branches to `https://github.com/manusabbath-arch/mcp-uruguay.git` using the configured HTTPS Git authentication. Preserve existing verified commits and all other sessions. Adapt the delivery to remote baseline 8f3a820 in a new owned worktree rather than forcing or rewriting existing history. Include tests and docs in each unit; verify the new combined candidate and installed wheel, then atomically push only explicitly named branches and read back their exact SHAs. Do not change remote main, open PRs, create tags/releases, or change the user's MCP installation.
+S3. "si es necesario hacer commit y push podes hacerlo"; "podes avanzar segun mejor recomiendes te doy el ok para la autenticacion https de git": publish three chained review branches to `https://github.com/manusabbath-arch/mcp-uruguay.git` using the configured HTTPS Git authentication. Preserve existing verified commits and all other sessions. Adapt the delivery to remote baseline 8f3a820 in a new owned worktree rather than forcing or rewriting existing history. Include tests and docs in each unit; verify the new combined candidate and installed wheel, then atomically push only explicitly named branches and read back their exact SHAs. That branch-publication stage did not authorize PRs, main changes or installation; S4 governs the newly approved continuation.
+
+S4. "avanza segun mejor recomiendes": continue the proposed review/integration workflow using the already authorized repository-scoped HTTPS Git authentication. Create one draft/no-merge integration tracker and three focused child PRs; check real CI and reviewed SHAs, preserve other sessions and unrelated PRs, and integrate reviewed children in order. The aggregate tracker remains draft until required review and any over-budget maintainer exception are explicit. Publication and installation follow only after main is safely integrated, version/artifact checks pass and provider-owned approvals are satisfied. Never self-approve a protected environment or weaken repository protections.
 
 ## Tasks
 
@@ -17,6 +19,9 @@ T2 | S1 | delegated, original implementation completed | commit: 2f85716 | finit
 T3 | S2 | inline, original implementation completed | commit: fad2424 | holiday provenance and docs; Risk: item 3 (provenance contract).
 T4 | S1-S3 | original local checks completed | commit: c6f229e | independently reviewed at 69d6d62; final code unchanged, integrated locally, not pushed.
 T5 | S1-S3 | inline + independent verifier | completed | port the same three behavior units to 8f3a820, verify each review boundary and combined wheel, publish three named branches and read back SHAs. No source writer delegation needed: existing fixes are understood; no new feature is added.
+
+T6 | S1-S4 | inline | in_progress | draft tracker, three child PRs, actual CI, safe sequential integration; Risk: item 3 (reviewed code/merge contract).
+T7 | S4 | pending | corrected release and user installation only after integration and required human/provider gates; Risk: item 5 (delivery).
 
 ## Log
 
@@ -31,3 +36,8 @@ L8. Annual holiday port RED: 1 failed, 3 passed. Combined new regressions plus p
 L9. Independent verification at a07ecdc on baseline 8f3a820: 905 passed, 23 deselected, 2 subtests; S1/S2 met and S3 ready for publication, no blockers. Public stdio baseline and installed-wheel probes had 14 calls, 39 identical definitions, 8 unchanged historical comparisons and unchanged raw XML. Parent repeated the wheel probe and coordinator verificar: same 905/23/2 plus lint/format passed, receipt bound a07ecdc and unchanged local main 0d46886. No shared-worktree integration was performed for this delivery.
 L10. Authorized HTTPS push used --atomic, --no-follow-tags and --recurse-submodules=no with exactly three branch refspecs; no force. Readback confirmed review/notary-finite=1bec4980d8b65db0003eb97295683104b73ac789, review/notary-ui-cutoff=50c590f08a3de672d3f1f1329a49f00562ab587a and review/notary-guidance=a07ecdcda52dfaadf46eea25fb4aee50e3feb7e9. Remote main remained 8f3a8202b6f22ebca72eb846e0c4b55e6ee688c2. No PR, tag, release or user installation change.
 L11. This final task-status update is documentation-only on the guidance branch. It is checked and fast-forward pushed separately; the reviewed source/tests/docs behavior at a07ecdc must remain unchanged. The first two branch boundaries are immutable; final guidance SHA is verified in the delivery report and remote readback rather than embedded recursively in its own commit.
+L12. Continuation request, verbatim: "avanza segun mejor recomiendes"
+L13. Refreshed main is 8f89c06 (another session merged rio history as PR29). The combined guidance branch now conflicts only in CHANGELOG; no merge was started in the shared checkout. Created owned review/notary-integration from that base. Configured HTTPS Git credential is used only in memory for this repository's GitHub API; no ambient gh session or credential file was read. Unrelated open PRs 28, 22 and 12 are not part of this work.
+L14. Workflow requires five CI matrix jobs (Linux Python 3.10-3.13, Windows 3.13). The publishing workflow also declares the protected pypi environment: provider-owned approval must not be bypassed. Feature-chain aggregate may exceed the individual review budget; keep tracker draft/no-merge until the explicit maintainer exception, while child reviews remain focused.
+L15. Created and read back tracker PR30 (draft) and focused PR31/32/33. PR31 passed all five CI matrix jobs and was integrated into the tracker at b72d176; its actual combined local tree passed 896 tests, 23 deselected, 2 subtests and lint. PR32 was retargeted to the tracker, its base merged without rewriting published commits, and head 0f83621 passed 912 tests, 23 deselected, 2 subtests and lint; fresh CI is pending.
+L16. Predicted the guidance/base conflict before merging. Resolved only CHANGELOG (retaining both upstream rio history and all notary entries) and the task document (retaining the newer S4 continuation, all original specs and history). No broad checkout or other session's branch was used. Final combined checks and fresh guidance CI are still required.

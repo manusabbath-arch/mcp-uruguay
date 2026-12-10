@@ -15,6 +15,8 @@
 - **Guía para escribanías.** Se documentan precisión y UI mensual, ambigüedad de direcciones,
   límites del calendario de días hábiles, cobertura de leyes y controles registrales pendientes.
 
+- **`rios_del_pais` lee la serie acumulada: parámetro `dias` (hasta 400).** La API de DINAGUA trae unos seis días; la captura diaria propia (`python -m uydatos.dinagua capturar`) los va guardando, y con `dias` y `buscar` de una sola estación la herramienta devuelve esa serie con el resumen por día y los `huecos` (días sin lectura, sin rellenar). Rechaza con motivo si no hay serie todavía (y no crea la base al leer), si `buscar` coincide con más de una estación o si la coincidencia de la serie no es la estación pedida; no se combina con `reservas` ni con `lat`/`lon`. `bajado` es la hora de la última captura, en hora de Montevideo. Pide `uydatos>=0.22.3`, que desempata por variable y proveedor. Sin herramienta nueva: +188 caracteres de definiciones.
+
 - **Recurso nuevo `uru://vecinos`: a qué otro servidor o API ir para lo que este no cubre.** Fase D del plan: federar
   en vez de copiar. Documenta, medido el 09/12/2026, el servidor MCP de la Open Knowledge Foundation sobre el Balance
   Energético Nacional del MIEM (matriz eléctrica, potencia instalada, emisión de la red, consumo, importaciones,
