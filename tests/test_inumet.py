@@ -199,6 +199,37 @@ def test_la_segunda_llamada_no_vuelve_a_leer_el_archivo(temperatura, monkeypatch
     assert r["lineas_sin_dato"] == 2
 
 
+@pytest.mark.parametrize(
+    "args, error",
+    [
+        pytest.param(("temperatura", "Salto", "2026-01-01", "2026-01-01", "suma"), "suma", id="suma-de-temperatura"),
+        pytest.param(("temperatura", "Salto", "2026-01-01", "2026-01-01", "mediana"), "agregacion", id="agregacion"),
+        pytest.param(("temperatura", "Salto", "2026-01-02", "2026-01-01", "max"), "hasta es anterior", id="rango"),
+        pytest.param(("temperatura", "Tacuarembo", "2026-01-01", "2026-01-01", "max"), "coincidencias", id="estacion"),
+        pytest.param(("temperatura", "Salto", "2024-01-01", "2026-01-01", "max"), "demasiado largo", id="rango-largo"),
+    ],
+)
+def test_un_pedido_imposible_se_rechaza_sin_salir_a_la_red(args, error, monkeypatch):
+    """Medido el 2026-12-10: sumar temperaturas tardaba 39,7 s porque bajaba el CSV antes de
+    validar. Todos estos rechazos se deciden con los parámetros y la lista de estaciones."""
+    from uydatos import inumet
+
+    def no_bajar(*a, **k):
+        raise AssertionError("validar un pedido imposible no puede salir a la red")
+
+    monkeypatch.setattr(inumet, "descargar", no_bajar)
+    with pytest.raises(ValueError, match=error):
+        h.observaciones_inumet(*args)
+
+
+def test_sin_estacion_tampoco_se_baja_para_rechazar(monkeypatch):
+    from uydatos import inumet
+
+    monkeypatch.setattr(inumet, "descargar", lambda *a, **k: pytest.fail("no debe salir a la red"))
+    with pytest.raises(ValueError, match="estacion"):
+        h.observaciones_inumet("temperatura", desde="2026-01-01")
+
+
 def test_solo_una_variable_queda_en_memoria(temperatura):
     """Una variable real son ~400.000 filas y ~290 MB: seis variables no pueden quedar juntas."""
     from mcp_uruguay.herramientas import rio_y_clima

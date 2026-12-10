@@ -309,6 +309,42 @@ def observaciones_inumet(
     una fila por dia local. La agregacion no tiene valor por defecto: para la temperatura el dia es
     el `max` o el `min`, para la lluvia la `suma`, y elegir por quien llama es lo que esto no hace.
     """
+    if variable not in INUMET_VARIABLES:
+        raise ValueError(f"variable {variable!r} desconocida; las horarias son {', '.join(INUMET_VARIABLES)}")
+    if not estacion:
+        if desde or hasta or agregacion:
+            raise ValueError("observaciones_inumet: `desde`, `hasta` y `agregacion` piden tambien `estacion`.")
+    else:
+        if not (desde and hasta and agregacion):
+            raise ValueError(
+                "observaciones_inumet: con `estacion` van tambien `desde`, `hasta` (AAAA-MM-DD) y `agregacion` "
+                f"({', '.join(inumet.AGREGACIONES)}): no se adivina ninguna."
+            )
+        if agregacion not in inumet.AGREGACIONES:
+            raise ValueError(
+                f"agregacion {agregacion!r} desconocida; las declaradas son {', '.join(inumet.AGREGACIONES)}"
+            )
+        if agregacion == "suma" and variable not in SUMABLES_INUMET:
+            raise ValueError(
+                f"agregacion 'suma' no tiene sentido para {variable}: sumar las horas de una temperatura, una presión "
+                f"o una humedad da un número sin unidad física. Se suma solo {', '.join(SUMABLES_INUMET)}; para "
+                f"{variable}, max, min o promedio."
+            )
+        ini, fin = _fecha(desde, "desde"), _fecha(hasta, "hasta")
+        if fin < ini:
+            raise ValueError("hasta es anterior a desde")
+        if (fin - ini).days >= MAX_DIAS:
+            raise ValueError(f"rango demasiado largo: hasta {MAX_DIAS} dias por consulta")
+        buscado = _sin_tildes(estacion)
+        candidatas = [e for e in inumet.ESTACIONES if buscado in _sin_tildes(e)]
+        if len(candidatas) != 1:
+            raise ValueError(
+                f"estacion {estacion!r}: {len(candidatas)} coincidencias. Las siete son {', '.join(inumet.ESTACIONES)}."
+            )
+        nombre = candidatas[0]
+    # Medido el 2026-12-10: bajar el CSV (8 s la primera vez, 39,7 s en total para rechazar) antes de
+    # validar convertia un pedido imposible en una espera. Todo lo que se decide con los parametros se
+    # decide arriba; la red se toca solo con un pedido que puede responder.
     serie, ruta, sin_dato = _inumet(variable)
     base: ObservacionesInumet = {
         "variable": variable,
@@ -323,8 +359,6 @@ def observaciones_inumet(
         "bajado": cache.sello(ruta),
     }
     if not estacion:
-        if desde or hasta or agregacion:
-            raise ValueError("observaciones_inumet: `desde`, `hasta` y `agregacion` piden tambien `estacion`.")
         r = inumet.resumen(serie)
         return {
             **base,
@@ -342,31 +376,6 @@ def observaciones_inumet(
                 for nombre, d in r["estaciones"].items()
             ],
         }
-    if not (desde and hasta and agregacion):
-        raise ValueError(
-            "observaciones_inumet: con `estacion` van tambien `desde`, `hasta` (AAAA-MM-DD) y `agregacion` "
-            f"({', '.join(inumet.AGREGACIONES)}): no se adivina ninguna."
-        )
-    if agregacion not in inumet.AGREGACIONES:
-        raise ValueError(f"agregacion {agregacion!r} desconocida; las declaradas son {', '.join(inumet.AGREGACIONES)}")
-    if agregacion == "suma" and variable not in SUMABLES_INUMET:
-        raise ValueError(
-            f"agregacion 'suma' no tiene sentido para {variable}: sumar las horas de una temperatura, una presión o "
-            f"una humedad da un número sin unidad física. Se suma solo {', '.join(SUMABLES_INUMET)}; para {variable}, "
-            "max, min o promedio."
-        )
-    ini, fin = _fecha(desde, "desde"), _fecha(hasta, "hasta")
-    if fin < ini:
-        raise ValueError("hasta es anterior a desde")
-    if (fin - ini).days >= MAX_DIAS:
-        raise ValueError(f"rango demasiado largo: hasta {MAX_DIAS} dias por consulta")
-    buscado = _sin_tildes(estacion)
-    candidatas = [e for e in inumet.ESTACIONES if buscado in _sin_tildes(e)]
-    if len(candidatas) != 1:
-        raise ValueError(
-            f"estacion {estacion!r}: {len(candidatas)} coincidencias. Las siete son {', '.join(inumet.ESTACIONES)}."
-        )
-    nombre = candidatas[0]
     series: list[SerieInumet] = []
     for columna in inumet.DATASETS[variable][1]:
         dias = [d for d in inumet.serie_diaria(serie, nombre, columna, agregacion) if ini <= d["fecha"] <= fin]

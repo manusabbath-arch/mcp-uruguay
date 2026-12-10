@@ -8,6 +8,9 @@
   un error con motivo.
 - **Prompt `escribania`.** Reúne los datos públicos de una escritura en dólares y cierra con lo que
   no se puede verificar. Se genera también su skill.
+- **`observaciones_inumet` valida antes de descargar.** Una suma sobre una temperatura tardaba 39,7 s
+  en rechazarse porque bajaba el CSV primero. Ahora la variable, la agregación, las fechas y la
+  estación se revisan antes de tocar la red: el mismo error, sin la espera.
 
 ## 0.23.1 - 2026-12-10
 
