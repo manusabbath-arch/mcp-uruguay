@@ -67,8 +67,14 @@ def cercania(lat: float, lon: float, capa: str = "cultura", tipo: Optional[str] 
         raise ValueError(f"capa {capa!r}: las que hay son {', '.join(CAPAS)}")
     _coordenadas(lat, lon)
     _cantidad(cantidad, MAXIMO_CANTIDAD)
+    # Antes de la red: un pedido invalido no puede depender de que el catalogo responda.
+    ec = espacios_culturales
+    if not (ec.LAT_MIN <= lat <= ec.LAT_MAX and ec.LON_MIN <= lon <= ec.LON_MAX):
+        raise ValueError(f"el punto ({lat}, {lon}) no es de Montevideo: esta capa solo cubre Montevideo")
     filas, bajado = _espacios()
-    cercanos = espacios_culturales.cerca_de(filas, lat, lon, cantidad, tipo)
+    # `max_km` enorme: `cerca_de` recortaba por radio sin avisar y la lista parecia completa. La distancia
+    # de cada resultado ya va en la respuesta.
+    cercanos = ec.cerca_de(filas, lat, lon, cantidad, tipo, max_km=1000.0)
     elegido = cercanos[0][0]["tipo"] if tipo is not None else None
     return {
         "capa": capa,
