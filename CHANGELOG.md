@@ -4,7 +4,10 @@
 
 - **Plugin de Claude Code.** `/plugin marketplace add manusabbath-arch/mcp-uruguay` y `/plugin install uruguay`
   instalan juntos el servidor y las skills. Trae `/uruguay:empezar`, con las tres preguntas del README, y una
-  opción para elegir módulos (`MCP_URUGUAY_MODULOS`). El servidor no cambia.
+  opción para elegir módulos (`MCP_URUGUAY_MODULOS`). Fija la versión del servidor a la del plugin.
+- **`uru://vecinos` enlaza el texto de las leyes.** `leyes` encuentra la norma y no trae su articulado; Global law,
+  de Lexifina, sí, con versiones por fecha para una parte. Van sus límites medidos y la indicación de confirmar en IMPO.
+  **Compatibilidad:** ninguna herramienta cambia.
 
 ## 0.23.0 — 2026-12-09
 

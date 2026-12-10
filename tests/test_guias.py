@@ -201,6 +201,14 @@ def test_vecinos_dice_lo_que_respondio_y_lo_que_no():
     assert "procedencia" in texto and "diagnostico" in texto
 
 
+def test_vecinos_enlaza_el_texto_de_las_leyes_con_sus_limites():
+    """El vecino no es oficial y su registro va atrasado: el enlace no puede ir sin eso."""
+    texto = guias.RECURSOS["uru://vecinos"][0]()
+    assert "https://global-law.lexifina.com/mcp" in texto
+    assert "`leyes`" in texto and "confirmar el texto en IMPO" in texto
+    assert "No es una fuente oficial" in texto and "caveats" in texto
+
+
 def test_vecinos_no_promete_una_api_de_cepalstat():
     texto = guias.RECURSOS["uru://vecinos"][0]()
     cepal = next(linea for linea in texto.splitlines() if "CEPALSTAT" in linea)
