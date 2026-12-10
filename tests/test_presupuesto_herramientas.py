@@ -36,7 +36,9 @@ from mcp_uruguay.servidor import servidor
 # la descripción no los nombra, un modelo no los pasa y la herramienta sigue respondiendo 0 de 5.
 # 2026-12-10: 28.712 (+92) con `hasta="ultimo"` en `ajuste_alquiler`: un valor que no está en el esquema
 # no se puede adivinar, y sin nombrarlo el cliente sigue reintentando el mes en curso (cuatro rechazos).
-TOPE_CARACTERES = 28_712
+# 2026-12-10: 28.975 (+263) con `por_departamento` en `resultados_electorales`: un booleano y su forma de
+# salida, que en el informe de uso costaba 19 llamadas armar la tabla del balotaje.
+TOPE_CARACTERES = 28_975
 TOPE_HERRAMIENTAS = 39
 
 
@@ -77,7 +79,9 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-10: 96.773 (+362 sobre el tope anterior) con `serie_dolar` en `cotizacion` y `cotizacion_mensual`.
 #: 2026-12-10: 96.787 (+14) con los alias de nombres comunes en `combustible_ancap`.
 #: 2026-12-10: 96.882 (+95) con `hasta="ultimo"` en `ajuste_alquiler`, en el mismo cambio.
-TOPE_LISTA_COMPLETA = 96_882
+#: 2026-12-10: 97.837 (+955) con `por_departamento` en `resultados_electorales`: la mitad es el tipo de
+#: salida con partidos y opciones por departamento. Se paga una vez para no pedir 19 veces lo mismo.
+TOPE_LISTA_COMPLETA = 97_837
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

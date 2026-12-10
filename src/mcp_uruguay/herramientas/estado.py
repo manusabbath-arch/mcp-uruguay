@@ -59,6 +59,17 @@ class VotosOpcion(TypedDict):
     pct_sobre_emitidos: Optional[float]
 
 
+class DepartamentoElectoral(TypedDict):
+    """Los totales de un departamento, en la misma forma que el país: para armar la tabla de los 19."""
+
+    departamento: str
+    habilitados: int
+    emitidos: int
+    participacion_pct: Optional[float]
+    partidos: list[VotosPartido]
+    opciones: list[VotosOpcion]
+
+
 class ResultadoElectoral(cache.Procedencia, TypedDict):
     """La respuesta de `resultados_electorales()`."""
 
@@ -73,6 +84,7 @@ class ResultadoElectoral(cache.Procedencia, TypedDict):
     observados_escrutados: int
     partidos: list[VotosPartido]
     opciones: list[VotosOpcion]
+    por_departamento: NotRequired[list[DepartamentoElectoral]]
     nota: str
     fuente: str
     bajado: str
@@ -127,9 +139,54 @@ def _archivo_electoral(eleccion: str, archivo: str) -> tuple[list[dict], str]:
     return _elecciones[clave], cache.sello(ruta)
 
 
-def resultados_electorales(eleccion: str, departamento: str = "") -> ResultadoElectoral:
+def _por_departamento(mesas: list[dict], desglose: list[dict], nivel: str) -> list[DepartamentoElectoral]:
+    """Los 19 totales en una sola llamada: cada uno en la misma forma que el país.
+
+    Medido el 2026-12-10 con el informe de uso 0.24: armar la tabla del balotaje costaba una llamada por
+    departamento. Las mesas de observados entran al departamento que declaran, igual que en el total del
+    país: la suma de los departamentos cierra con el país.
+    """
+    codigos = sorted({m["codigo_departamento"] for m in mesas} & set(elecciones.DEPARTAMENTOS))
+    salida: list[DepartamentoElectoral] = []
+    for codigo in codigos:
+        uno = elecciones.resumen(mesas, codigo)
+        emitidos = uno["emitidos"]
+        salida.append(
+            {
+                "departamento": elecciones.DEPARTAMENTOS[codigo],
+                "habilitados": uno["habilitados"],
+                "emitidos": emitidos,
+                "participacion_pct": uno["participacion_pct"],
+                "partidos": [
+                    {
+                        "lema": p["lema"],
+                        "votos": p["votos"],
+                        "pct_sobre_emitidos": round(100 * p["votos"] / emitidos, 2) if emitidos else None,
+                    }
+                    for p in elecciones.votos_por_lema(desglose, nivel, codigo)
+                ],
+                "opciones": [
+                    {
+                        "opcion": k,
+                        "votos": v,
+                        "pct_sobre_emitidos": round(100 * v / emitidos, 2) if emitidos else None,
+                    }
+                    for k, v in sorted(uno["opciones"].items(), key=lambda kv: -kv[1])
+                ],
+            }
+        )
+    salida.sort(key=lambda d: d["departamento"])
+    return salida
+
+
+def resultados_electorales(eleccion: str, departamento: str = "", por_departamento: bool = False) -> ResultadoElectoral:
     if eleccion not in elecciones.ELECCIONES:
         raise ValueError(f"elección {eleccion!r}: las disponibles son {', '.join(elecciones.ELECCIONES)}")
+    if por_departamento and departamento:
+        raise ValueError(
+            "por_departamento es para todo el país: pedido con departamento, el desglose ya es el de uno solo. "
+            "Sacar uno de los dos."
+        )
     mesas, bajado = _archivo_electoral(eleccion, "totales")
     try:
         r = elecciones.resumen(mesas, departamento)
@@ -141,9 +198,10 @@ def resultados_electorales(eleccion: str, departamento: str = "") -> ResultadoEl
         return round(100 * v / emitidos, 2) if emitidos else None
 
     partidos: list[VotosPartido] = []
+    desglose: list[dict] = []
+    nivel = "departamental" if eleccion.startswith("departamentales") else "nacional"
     if "desglose" in elecciones.ELECCIONES[eleccion]["archivos"]:
         desglose, _ = _archivo_electoral(eleccion, "desglose")
-        nivel = "departamental" if eleccion.startswith("departamentales") else "nacional"
         partidos = [
             {"lema": p["lema"], "votos": p["votos"], "pct_sobre_emitidos": pct(p["votos"])}
             for p in elecciones.votos_por_lema(desglose, nivel, departamento)
@@ -152,7 +210,7 @@ def resultados_electorales(eleccion: str, departamento: str = "") -> ResultadoEl
         {"opcion": k, "votos": v, "pct_sobre_emitidos": pct(v)}
         for k, v in sorted(r["opciones"].items(), key=lambda kv: -kv[1])
     ]
-    return {
+    respuesta: ResultadoElectoral = {
         "eleccion": eleccion,
         "departamento": elecciones._sin_tildes(departamento) if departamento else None,
         "mesas": {"comunes": r["mesas_comunes"], "de_observados": r["mesas_de_observados"]},
@@ -172,10 +230,19 @@ def resultados_electorales(eleccion: str, departamento: str = "") -> ResultadoEl
             "La cifra difundida la noche de la elección es el escrutinio primario, sin observados, y por eso "
             "difiere en unas décimas: al citar un porcentaje, decir que es del escrutinio definitivo con "
             "observados. En las nacionales, opciones son los plebiscitos."
+            + (
+                " `por_departamento` reparte esas mismas mesas por el departamento que declaran: la suma de los "
+                "19 cierra con el país, y cada porcentaje es sobre los emitidos de ese departamento."
+                if por_departamento
+                else ""
+            )
         ),
         "fuente": FUENTE_ELECCIONES,
         "bajado": bajado,
     }
+    if por_departamento:
+        respuesta["por_departamento"] = _por_departamento(mesas, desglose, nivel)
+    return respuesta
 
 
 class OrganismoComprador(TypedDict):

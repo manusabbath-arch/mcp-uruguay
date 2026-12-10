@@ -669,13 +669,17 @@ def localidad(nombre: str = "", departamento: str = "", cantidad: int = 20) -> h
 
 @herramienta("Resultados electorales (Corte Electoral)", EN_RED)
 def resultados_electorales(
-    eleccion: Literal["nacionales-2024", "balotaje-2024", "departamentales-2025"], departamento: str = ""
+    eleccion: Literal["nacionales-2024", "balotaje-2024", "departamentales-2025"],
+    departamento: str = "",
+    por_departamento: bool = False,
 ) -> h.ResultadoElectoral:
     """Resultados de una elección uruguaya, del país o de un departamento: habilitados, emitidos,
     participación, votos por partido (nacionales y departamentales) y por opción (candidatos del balotaje,
     plebiscitos). Sale de los datos por mesa de la Corte Electoral e incluye los votos observados, que se
-    escrutan en mesas especiales sin localidad. Los porcentajes son sobre los votos emitidos."""
-    return h.resultados_electorales(eleccion, departamento)
+    escrutan en mesas especiales sin localidad. Los porcentajes son sobre los votos emitidos.
+    Con `por_departamento` (solo sin `departamento`), los 19 totales en la misma llamada: es la tabla del
+    país por departamento, y la suma de los 19 cierra con el total del país."""
+    return h.resultados_electorales(eleccion, departamento, por_departamento)
 
 
 @herramienta("Compras del Estado (ARCE)", EN_RED)

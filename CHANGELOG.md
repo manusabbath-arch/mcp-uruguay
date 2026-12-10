@@ -1,13 +1,7 @@
 # Cambios
 
-## 0.24.0 - 2026-12-10
+## Sin publicar
 
-- **Series del dólar en `cotizacion` y `cotizacion_mensual`.** Parámetro opcional `serie_dolar`:
-  `billete` (por defecto), `cable` o `promedio_fondo`. Sin el parámetro la respuesta no cambia;
-  `nombre_bcu` nombra la serie usada. Una serie desconocida, o elegida con otra moneda que USD, es
-  un error con motivo.
-- **Prompt `escribania`.** Reúne los datos públicos de una escritura en dólares y cierra con lo que
-  no se puede verificar. Se genera también su skill.
 - **`observaciones_inumet` valida antes de descargar.** Una suma sobre una temperatura tardaba 39,7 s
   en rechazarse porque bajaba el CSV primero. Ahora la variable, la agregación, las fechas y la
   estación se revisan antes de tocar la red: el mismo error, sin la espera.
@@ -33,6 +27,19 @@
   5, 50 y 24. `localidad` ya no deja sin salida un dedazo: «Paisandu» sugiere «PAYSANDU» y, con
   `departamento`, no sugiere una ciudad de otro. La búsqueda de localidad sigue siendo exacta: la
   sugerencia no resuelve sola, porque un parecido aceptado a ciegas devuelve el dato de otro lugar.
+- **`por_departamento` en `resultados_electorales`.** Un booleano devuelve los 19 totales en la misma
+  llamada —habilitados, emitidos, participación, partidos y opciones de cada uno—, con cada porcentaje
+  sobre los emitidos de ese departamento, y la suma de los 19 cierra con el país. En el informe de uso
+  0.24, armar esa tabla costaba 19 llamadas. No va con `departamento`: ahí el desglose ya es el de uno.
+
+## 0.24.0 - 2026-12-10
+
+- **Series del dólar en `cotizacion` y `cotizacion_mensual`.** Parámetro opcional `serie_dolar`:
+  `billete` (por defecto), `cable` o `promedio_fondo`. Sin el parámetro la respuesta no cambia;
+  `nombre_bcu` nombra la serie usada. Una serie desconocida, o elegida con otra moneda que USD, es
+  un error con motivo.
+- **Prompt `escribania`.** Reúne los datos públicos de una escritura en dólares y cierra con lo que
+  no se puede verificar. Se genera también su skill.
 
 ## 0.23.1 - 2026-12-10
 

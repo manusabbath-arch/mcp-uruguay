@@ -88,6 +88,37 @@ class TestErrores:
         with pytest.raises(ValueError, match="SALTO"):
             h.resultados_electorales("balotaje-2024", "Saltoo")
 
+    def test_el_desglose_no_va_con_un_departamento(self, elecciones):
+        with pytest.raises(ValueError, match="por_departamento"):
+            h.resultados_electorales("balotaje-2024", "Salto", por_departamento=True)
+
+
+class TestPorDepartamento:
+    """Informe de uso 0.24: la tabla del balotaje por departamento costaba 19 llamadas."""
+
+    def test_los_departamentos_en_una_llamada_y_la_suma_cierra_con_el_pais(self, elecciones):
+        r = h.resultados_electorales("balotaje-2024", por_departamento=True)
+        d = {x["departamento"]: x for x in r["por_departamento"]}
+        assert list(d) == ["MONTEVIDEO", "SALTO"]
+        assert (d["SALTO"]["habilitados"], d["SALTO"]["emitidos"], d["SALTO"]["participacion_pct"]) == (100, 90, 90.0)
+        assert sum(x["emitidos"] for x in r["por_departamento"]) == r["emitidos"]
+        assert sum(x["habilitados"] for x in r["por_departamento"]) == r["habilitados"]
+
+    def test_cada_departamento_trae_sus_opciones_con_su_propio_denominador(self, elecciones):
+        r = h.resultados_electorales("balotaje-2024", por_departamento=True)
+        salto = next(x for x in r["por_departamento"] if x["departamento"] == "SALTO")
+        # 44 de la mesa común + 1 de la mesa de observados; el porcentaje es sobre los 90 de Salto.
+        assert salto["opciones"][0] == {"opcion": "TotalOrsiCosse", "votos": 45, "pct_sobre_emitidos": 50.0}
+
+    def test_cada_departamento_trae_sus_partidos(self, elecciones):
+        r = h.resultados_electorales("nacionales-2024", por_departamento=True)
+        salto = next(x for x in r["por_departamento"] if x["departamento"] == "SALTO")
+        assert salto["partidos"][0] == {"lema": "Partido Frente Amplio", "votos": 42, "pct_sobre_emitidos": 46.67}
+
+    def test_sin_el_parametro_la_respuesta_no_cambia(self, elecciones):
+        assert "por_departamento" not in h.resultados_electorales("balotaje-2024")
+        assert "por_departamento" in h.resultados_electorales("balotaje-2024", por_departamento=True)["nota"]
+
 
 def _fila(depto, codigo, crv, nivel, clase, lema, votos):
     return {
