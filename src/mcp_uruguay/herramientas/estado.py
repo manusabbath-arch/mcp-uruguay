@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Iterable, Optional
 
@@ -23,7 +23,7 @@ NOTA_COMPRAS = (
     "Adjudicaciones activas del año (los llamados, las anulaciones y las adjudicaciones canceladas, "
     "fallidas o pendientes no son gasto). Importe = cantidad × precio unitario; cada moneda (dólar y real "
     "billete) se lleva a pesos con la cotización del BCU del día de la adjudicación cuando el archivo "
-    "trae esa fecha (`awards[].date`); si no la trae, con la del registro publicado, que puede ser "
+    "trae esa fecha (`awards[].date`); si no la trae o es anterior a 2002 (hay filas con 01/01/1970), con la del registro publicado, que puede ser "
     "posterior (medido: 21/01/2025 adjudicada, 27/02/2025 publicada; 3,1 % de diferencia en el "
     "importe). sin_moneda son "
     "ítems sin moneda declarada, que no se suman. `aviso` salta cuando, entre al menos 20 ítems, uno solo "
@@ -426,8 +426,14 @@ def _fecha_cotizacion(a: dict) -> date:
     precio. No siempre coinciden: medido el 09/12/2026, cinco ambulancias del Ejército se adjudicaron
     el 21/01/2025 y su registro se publicó el 27/02/2025; con una fecha u otra el importe cambia
     3,1 %. Con lectores de `uydatos` que no exponen `fecha_adjudicacion`, queda `fecha`.
+
+    También queda `fecha` si la de adjudicación es anterior al primer archivo: la ARCE trae filas con
+    01/01/1970 (medido el 10/12/2026 en 2023, 2024 y 2025) y el BCU no cotiza ese día.
     """
-    return a.get("fecha_adjudicacion") or a["fecha"]
+    adjudicada = a.get("fecha_adjudicacion")
+    if adjudicada and adjudicada.year >= PRIMER_ANIO_COMPRAS:
+        return adjudicada
+    return a["fecha"]
 
 
 def _compras(anio: int) -> tuple[list[dict], str]:
@@ -512,15 +518,20 @@ def compras_estado(
             if i["moneda"] and (not txt or txt in _sin_tildes(i["descripcion"])):
                 elegidos.append((a, comp, i))
 
-    monedas = {i["moneda"] for _, _, i in elegidos if i["moneda"] != "UYU"}
+    # Solo los meses que usa algún ítem en otra moneda: el archivo trae adjudicaciones de muchos años
+    # antes, y un mes que el lector del BCU rechaza dentro del intervalo tumbaba la consulta entera.
+    necesarios: set[tuple[int, date]] = set()
+    for a, _, i in elegidos:
+        codigo = compras.BCU_POR_MONEDA.get(i["moneda"])
+        if i["moneda"] != "UYU" and codigo:
+            dia = min(_fecha_cotizacion(a), hoy_)
+            for d in (dia - timedelta(days=bcu.MAX_DIAS_ATRAS), dia):  # `hacia_atras` puede cruzar de mes
+                necesarios.add((codigo, d.replace(day=1)))
     series: dict[int, dict] = {}
-    if monedas and elegidos:
-        desde = min(_fecha_cotizacion(a) for a, _, _ in elegidos)
-        hasta = min(max(_fecha_cotizacion(a) for a, _, _ in elegidos), hoy_)
-        for m in monedas:
-            codigo = compras.BCU_POR_MONEDA.get(m)
-            if codigo:
-                series[codigo], _ = cache.bcu_serie(codigo, desde, hasta, hoy=hoy_)
+    for codigo, mes in sorted(necesarios):
+        fin_de_mes = (mes + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+        dias, _ = cache.bcu_serie(codigo, mes, fin_de_mes, hoy=hoy_)
+        series.setdefault(codigo, {}).update(dias)
 
     def cotizar(codigo: int, fecha: date) -> Optional[float]:
         serie = series.get(codigo)

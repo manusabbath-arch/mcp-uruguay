@@ -238,3 +238,38 @@ class TestCoherencia:
             z.writestr("2025/a-03-2025.json", json.dumps({"releases": adjs}))
         with pytest.raises(ValueError, match="parecidos: Intendencia de Salto,"):
             h.compras_estado(2025, organismo="Intendencia Salto")
+
+
+class TestFechaDeAdjudicacionImposible:
+    """La ARCE trae `awards[].date` = 1970-01-01 en algunas filas: pedirle al BCU ese mes rompía el año entero."""
+
+    @pytest.mark.parametrize("moneda", ["UYU", "USD"])
+    def test_se_convierte_con_la_fecha_del_registro(self, cache_temporal, monkeypatch, moneda):
+        falso = BcuFalso(valor=lambda d: 40.0)
+        monkeypatch.setattr(bcu, "descargar", falso)
+        carpeta = cache_temporal / "compras"
+        carpeta.mkdir(parents=True)
+        rota = _adj(1, IM, [_item("FECHA ROTA", 1, 10, moneda)])
+        rota["awards"][0]["date"] = "1970-01-01T00:00:00Z"
+        adjs = [rota, _adj(2, IM, [_item("AMBULANCIA", 1, 1000, "USD")])]
+        with zipfile.ZipFile(carpeta / "2025.zip", "w") as z:
+            z.writestr("2025/a-03-2025.json", json.dumps({"releases": adjs}))
+        r = h.compras_estado(2025)
+        assert r["total_pesos"] == pytest.approx((10 if moneda == "UYU" else 400) + 40000)
+        assert not [m for m in falso.bajadas if m < "2002"]
+
+    def test_solo_se_piden_al_bcu_los_meses_que_usa_un_item_en_otra_moneda(self, cache_temporal, monkeypatch):
+        """Una compra en pesos de hace años no puede arrastrar la serie del BCU por todo el intervalo."""
+        falso = BcuFalso(valor=lambda d: 40.0)
+        monkeypatch.setattr(bcu, "descargar", falso)
+        carpeta = cache_temporal / "compras"
+        carpeta.mkdir(parents=True)
+        vieja = _adj(1, IM, [_item("REGULARIZACION", 1, 10)])
+        vieja["awards"][0]["date"] = "2014-04-15T00:00:00Z"
+        usd = [_adj(2, IM, [_item("A", 1, 1000, "USD")]), _adj(3, IM, [_item("B", 1, 1, "USD")])]
+        usd[1]["awards"][0]["date"] = "2021-05-25T00:00:00Z"
+        with zipfile.ZipFile(carpeta / "2025.zip", "w") as z:
+            z.writestr("2025/a-03-2025.json", json.dumps({"releases": [vieja, *usd]}))
+        r = h.compras_estado(2025)
+        assert r["total_pesos"] == pytest.approx(10 + 40000 + 40)
+        assert sorted(falso.bajadas) == ["2021-05", "2025-02", "2025-03"]
