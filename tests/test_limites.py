@@ -160,6 +160,17 @@ class TestLocalidad:
         with pytest.raises(ValueError, match="GARIBALDI"):
             h.localidad("Garibaldy")
 
+    def test_un_dedazo_sugiere_el_nombre_que_existe(self, capas):
+        """Informe de uso 0.24: «Paisandu» no compartía cinco letras con «PAYSANDÚ» y no sugería nada.
+        La sugerencia tolera una letra cambiada, y sigue siendo una sugerencia: no resuelve sola."""
+        with pytest.raises(ValueError, match="Parecidas: \\['GARIBALDI'\\]"):
+            h.localidad("Haribaldi")
+
+    def test_el_parecido_no_cruza_de_departamento(self, capas):
+        """Sugerir una localidad de otro departamento es peor que no sugerir: el dato sería de otro lugar."""
+        with pytest.raises(ValueError, match="Parecidas: ninguna"):
+            h.localidad("Haribaldi", "Canelones")
+
     def test_sin_nada_es_el_pais(self, capas):
         """Sin nombre ni departamento: las localidades más pobladas y los departamentos de todas ellas.
         Antes era un error, y no había forma de preguntar el total del país ni la población de cada

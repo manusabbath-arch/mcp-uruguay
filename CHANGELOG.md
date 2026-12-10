@@ -26,6 +26,13 @@
   correspondan con `hasta` `ultimo` y los muestra lado a lado con el mes que cada uno devolvió; no elige.
   Nace del informe de uso 0.24: tres índices daban tres resultados en tres meses distintos sin que nada
   dijera cuál correspondía. Se genera también su skill.
+- **Búsqueda que tolera cómo escribe la gente.** `buscar_indicador_social` descarta las palabras que no
+  discriminan y busca con el nombre de la calle (`escolar` → `educativ`, `gente` → `personas`,
+  `desocupado` → `desempleo`); si ningún indicador tiene todas, busca por separado y lo dice en la nota.
+  Contra el índice real (1.287 indicadores, 10/12/2026), las tres frases del informe daban 0 y ahora dan
+  5, 50 y 24. `localidad` ya no deja sin salida un dedazo: «Paisandu» sugiere «PAYSANDU» y, con
+  `departamento`, no sugiere una ciudad de otro. La búsqueda de localidad sigue siendo exacta: la
+  sugerencia no resuelve sola, porque un parecido aceptado a ciegas devuelve el dato de otro lugar.
 
 ## 0.23.1 - 2026-12-10
 

@@ -272,6 +272,43 @@ class TestIndicadorSocial:
         r = h.buscar_indicador_social("empleo departamento")
         assert r["indicadores"] == ["tasa-empleo-segun-departamento-total-pais"] and r["total"] == 2
 
+    def test_una_frase_entera_ignora_las_palabras_que_no_discriminan(self, monkeypatch):
+        """Informe de uso 0.24: «ingresos de los hogares» daba cero porque el «de los» tenía que estar
+        en el nombre del indicador, y no está."""
+        from uydatos import observatorio
+
+        monkeypatch.setattr(
+            observatorio,
+            "indice",
+            lambda: ["promedio-ingresos-del-hogar-total-pais", "tasa-empleo-total-pais"],
+        )
+        r = h.buscar_indicador_social("ingresos de los hogares")
+        assert r["indicadores"] == ["promedio-ingresos-del-hogar-total-pais"]
+        assert "por separado" not in r["nota"]
+
+    def test_la_palabra_de_la_calle_encuentra_el_indicador(self, monkeypatch):
+        from uydatos import observatorio
+
+        monkeypatch.setattr(
+            observatorio,
+            "indice",
+            lambda: ["tasa-neta-asistencia-segun-subsistema-educativo-total-pais", "tasa-empleo-total-pais"],
+        )
+        r = h.buscar_indicador_social("asistencia escolar")
+        assert r["indicadores"] == ["tasa-neta-asistencia-segun-subsistema-educativo-total-pais"]
+
+    def test_si_ninguno_tiene_todas_las_palabras_busca_por_separado(self, monkeypatch):
+        from uydatos import observatorio
+
+        monkeypatch.setattr(
+            observatorio,
+            "indice",
+            lambda: ["poblacion-trabajadora-total-pais", "cantidad-personas-total-pais"],
+        )
+        r = h.buscar_indicador_social("gente trabajando")
+        assert set(r["indicadores"]) == {"poblacion-trabajadora-total-pais", "cantidad-personas-total-pais"}
+        assert "se buscó por separado" in r["nota"]
+
     def test_lee_la_ficha_la_tabla_y_los_avisos(self):
         r = h.indicador_social("tasa-empleo-segun-departamento-total-pais")
         assert r["unidad"] == "Por cien" and r["fuente_del_dato"] == "INE Encuesta Continua de Hogares"
