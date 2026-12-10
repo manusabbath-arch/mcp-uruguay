@@ -88,3 +88,13 @@ def test_los_casos_de_evaluacion_no_usan_preguntas_reservadas():
         pregunta = preguntas[caso.parent.name]
         assert pregunta["conjunto"] == "desarrollo"
         assert pregunta["pregunta"] in caso.read_text(encoding="utf-8")
+
+
+def test_los_enlaces_del_manifiesto_apuntan_a_archivos_que_existen():
+    """El directorio muestra la política de privacidad: un enlace roto ahí es no tener política."""
+    base = "https://github.com/manusabbath-arch/mcp-uruguay/blob/main/"
+    plugin = _plugin()
+    for campo in ("documentationUrl", "privacyPolicyUrl"):
+        assert plugin[campo].startswith(base)
+        assert (RAIZ / plugin[campo].removeprefix(base)).is_file()
+    assert (RAIZ / "plugin" / plugin["icon"]).is_file()

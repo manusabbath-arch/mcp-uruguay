@@ -10,6 +10,10 @@
   "homepage": "https://github.com/manusabbath-arch/mcp-uruguay",
   "repository": "https://github.com/manusabbath-arch/mcp-uruguay",
   "license": "MIT",
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://github.com/manusabbath-arch/mcp-uruguay/blob/main/plugin/README.md",
+  "supportUrl": "https://github.com/manusabbath-arch/mcp-uruguay/issues",
+  "privacyPolicyUrl": "https://github.com/manusabbath-arch/mcp-uruguay/blob/main/plugin/PRIVACIDAD.md",
   "keywords": [
     "mcp",
     "uruguay",

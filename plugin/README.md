@@ -5,7 +5,13 @@ BCU, precios y salarios del INE, combustibles de ANCAP, clima, ríos, agua de OS
 Parlamento, impuestos y validación de RUT y cédula. Cada cifra trae su fuente y la fecha en que se descargó. Si un
 dato no se puede obtener, la herramienta dice el motivo en vez de estimarlo.
 
-No es un servicio oficial: si una cifra no coincide con la que publica el organismo, vale la del organismo.
+No es un servicio oficial: si una cifra no coincide con la que publica el organismo, vale la del organismo. Tampoco es
+asesoramiento legal, impositivo ni contable: para un trámite, confirmá el dato con un profesional.
+
+> **In English:** Uruguayan and regional public data for Claude, read from the primary sources: exchange rates, prices and
+> wages, fuel, weather, rivers, drinking water, government purchases, elections, Parliament and taxes. It runs a local,
+> read-only MCP server and ships thirteen skills in Spanish. Every figure carries its source and download date. It is an
+> independent project, not affiliated with any government agency.
 
 ## Instalar
 
@@ -15,7 +21,11 @@ Hace falta [uv](https://docs.astral.sh/uv/). En Claude Code:
 /plugin install uruguay --marketplace manusabbath-arch/mcp-uruguay
 ```
 
-Para arrancar, `/uruguay:empezar` ofrece tres preguntas ya probadas.
+Para arrancar, `/uruguay:empezar` ofrece tres preguntas ya probadas:
+
+- «¿Cuánto equivalen 1.000 pesos de enero de 2020 en pesos de noviembre de 2026?»
+- «¿Cuánto adjudicó el Estado en guantes en 2025 y a qué precio unitario?»
+- «¿Cómo viene el río en Salto?»
 
 ## Qué trae
 
@@ -30,9 +40,10 @@ Para arrancar, `/uruguay:empezar` ofrece tres preguntas ya probadas.
   descarga de PyPI con sus dependencias. El código está en
   [este repositorio](https://github.com/manusabbath-arch/mcp-uruguay).
 - **Descarga** datos de los sitios de los organismos que los publican, y los guarda en `~/.cache/mcp-uruguay`.
-- **Envía** a esos organismos solo lo necesario para la consulta. Al buscar una dirección, su texto va al servicio
-  público de direcciones de IDE.uy. Un RUT o una cédula se validan en tu computadora y no se envían.
-- **No tiene** telemetría ni manda datos al autor.
+- **Envía** a esos organismos solo lo necesario para la consulta. Una dirección o unas coordenadas van al servicio público
+  de IDE.uy, y una búsqueda en el catálogo, a catalogodatos.gub.uy. Un RUT o una cédula se validan en tu computadora y no
+  se envían.
+- **No tiene** telemetría ni manda datos al autor. El detalle está en [PRIVACIDAD.md](PRIVACIDAD.md).
 
 ## Dónde funciona
 
