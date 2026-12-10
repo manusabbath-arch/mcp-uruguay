@@ -130,6 +130,33 @@ def verificar(pregunta: dict, texto: str) -> dict:
     raise ValueError(f"{pregunta['id']}: tipo desconocido {tipo!r}")
 
 
+def _esperadas(pregunta: dict) -> list[str]:
+    """Las herramientas que la pregunta espera: `herramientas_esperadas` o la `herramienta` suelta.
+
+    `preguntas.json` declara una lista y el banco del observatorio, una sola clave. Antes la métrica
+    leía únicamente la clave suelta, así que en el banco principal la elección quedaba siempre en None.
+    """
+    if pregunta.get("herramientas_esperadas"):
+        return list(pregunta["herramientas_esperadas"])
+    return [pregunta["herramienta"]] if pregunta.get("herramienta") else []
+
+
+def eleccion(pregunta: dict, llamadas: list[str]) -> dict:
+    """La elección de herramientas frente a lo esperado.
+
+    Cuenta como correcta solo si llamó a todas las esperadas: una pregunta que necesita dos datos no
+    se responde bien con uno. `herramientas_acertadas` guarda la fracción, para distinguir quien llamó
+    una de dos de quien no llamó ninguna.
+    """
+    esperadas = _esperadas(pregunta)
+    acertadas = [h for h in esperadas if h in llamadas]
+    return {
+        "herramienta_correcta": len(acertadas) == len(esperadas) if esperadas else None,
+        "herramientas_esperadas": esperadas,
+        "herramientas_acertadas": len(acertadas),
+    }
+
+
 def cargar(conjunto: str = "todos", ids: Optional[list[str]] = None, archivo: Optional[Path] = None) -> list[dict]:
     preguntas = json.loads((archivo or PREGUNTAS).read_text(encoding="utf-8"))["preguntas"]
     if conjunto != "todos":
@@ -407,7 +434,7 @@ async def correr(cliente, preguntas: list[dict], modos: list[str], *, modelo=MOD
                             "tipo": p["tipo"],
                             "modo": modo,
                             "categoria": p.get("categoria"),
-                            "herramienta_correcta": (p["herramienta"] in m["llamadas"] if "herramienta" in p else None),
+                            **eleccion(p, m["llamadas"]),
                             "intento": n + 1,
                             **v,
                             **m,
@@ -438,8 +465,9 @@ def resumen_observatorio(filas: list[dict]) -> str:
 def resumen(filas: list[dict]) -> str:
     """La tabla para el README: acierto por modo y tipo, llamadas y tokens."""
     lineas = [
-        "| modo | tipo | aciertos | llamadas promedio | errores de herramienta | tokens promedio |",
-        "|---|---|---:|---:|---:|---:|",
+        "| modo | tipo | aciertos | llamadas promedio | errores de herramienta | tokens promedio "
+        "| herramienta esperada |",
+        "|---|---|---:|---:|---:|---:|---:|",
     ]
     for modo in sorted({f["modo"] for f in filas}):
         for tipo in ["numero", "texto", "comportamiento", "todas"]:
@@ -452,7 +480,17 @@ def resumen(filas: list[dict]) -> str:
             tokens = sum(f["tokens_entrada"] + f["tokens_salida"] for f in g) / len(g)
             nombre = f"**{tipo}**" if tipo == "todas" else tipo
             aciertos = f"{ok}/{len(g)} ({100 * ok / len(g):.0f}%)"
-            lineas.append(f"| {modo} | {nombre} | {aciertos} | {llamadas:.1f} | {errores} | {tokens:,.0f} |")
+            # Las preguntas sin herramientas declaradas no entran en la nota de elección.
+            con_esperadas = [f for f in g if f.get("herramientas_esperadas")]
+            elegidas = (
+                f"{sum(f['herramientas_acertadas'] for f in con_esperadas)}/"
+                f"{sum(len(f['herramientas_esperadas']) for f in con_esperadas)}"
+                if con_esperadas
+                else "-"
+            )
+            lineas.append(
+                f"| {modo} | {nombre} | {aciertos} | {llamadas:.1f} | {errores} | {tokens:,.0f} | {elegidas} |"
+            )
     return "\n".join(lineas) + "\n"
 
 

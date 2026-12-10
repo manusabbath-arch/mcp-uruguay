@@ -102,6 +102,35 @@ def test_la_trampa_de_la_turbidez_pide_hablar_de_los_limites_de_deteccion():
     assert not evaluar.verificar(p, "RESPUESTA: 0.31")["correcta"]
 
 
+# --- La elección de herramientas ---------------------------------------------------------------------
+
+
+def test_la_eleccion_lee_las_herramientas_esperadas_del_banco_actual():
+    """`preguntas.json` declara una lista; la métrica buscaba una clave `herramienta` que no existe."""
+    p = _pregunta("trampa-paridad-ppi-contra-pvp")
+    e = evaluar.eleccion(p, ["paridad_combustibles", "combustible_ancap"])
+    assert e["herramienta_correcta"] is True
+    assert e["herramientas_esperadas"] == ["paridad_combustibles", "combustible_ancap"]
+    assert e["herramientas_acertadas"] == 2
+
+
+def test_la_eleccion_acepta_la_clave_en_singular_del_observatorio():
+    """`observatorio.json` usa `herramienta`; arreglar una clave no puede romper la otra."""
+    assert evaluar.eleccion({"herramienta": "localidad"}, ["localidad"])["herramienta_correcta"] is True
+    assert evaluar.eleccion({"herramienta": "localidad"}, [])["herramienta_correcta"] is False
+
+
+def test_la_eleccion_pide_todas_las_esperadas_y_guarda_la_fraccion():
+    p = _pregunta("trampa-paridad-ppi-contra-pvp")
+    una = evaluar.eleccion(p, ["paridad_combustibles"])
+    assert una["herramienta_correcta"] is False and una["herramientas_acertadas"] == 1
+    assert evaluar.eleccion(p, [])["herramientas_acertadas"] == 0
+
+
+def test_sin_herramientas_declaradas_no_hay_nota():
+    assert evaluar.eleccion({"herramientas_esperadas": []}, ["x"])["herramienta_correcta"] is None
+
+
 # --- El ciclo del agente, con un cliente falso -------------------------------------------------------
 
 
@@ -171,6 +200,15 @@ async def test_sin_servidor_no_hay_herramientas():
     cliente = ClienteFalso([_respuesta([NS(type="text", text="RESPUESTA: 49.8")], "end_turn")])
     texto, m = await evaluar.preguntar(cliente, "?")
     assert "tools" not in cliente.pedidos[0] and m["llamadas"] == []
+
+
+async def test_la_fila_guarda_la_eleccion_y_el_resumen_la_muestra():
+    llamada = NS(type="tool_use", id="t1", name="paridad_combustibles", input={})
+    cliente = ClienteFalso([_respuesta([llamada], "tool_use"), _fin()])
+    p = _pregunta("trampa-paridad-ppi-contra-pvp")
+    (fila,) = await evaluar.correr(cliente, [p], ["con"])
+    assert (fila["herramienta_correcta"], fila["herramientas_acertadas"]) == (False, 1)
+    assert "| 1/2 |" in evaluar.resumen([fila])
 
 
 async def test_la_corrida_marca_el_refusal_como_fallo():
