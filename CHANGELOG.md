@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 0.23.0 — 2026-12-09
 
 - **UI del mes en curso: el promedio respeta el corte hasta hoy.** La serie BCU se recorta al
   rango pedido antes de calcular promedios. Los valores publicados por adelantado no entran a un
