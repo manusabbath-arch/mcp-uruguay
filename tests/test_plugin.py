@@ -1,7 +1,7 @@
 """El plugin de Claude Code: lo que declara `.claude-plugin/` coincide con el paquete y con el README.
 
 `claude plugin validate` revisa la forma del manifiesto. Esto revisa lo que no puede ver: que la versión sea la
-del paquete y que los módulos que ofrece existan.
+del paquete y que los módulos y las preguntas que ofrece existan.
 """
 
 from __future__ import annotations
@@ -13,6 +13,8 @@ from pathlib import Path
 from mcp_uruguay import superficie as sup
 
 RAIZ = Path(__file__).resolve().parents[1]
+#: Una pregunta numerada, «así», seguida de la llamada que la responde.
+_PREGUNTA = re.compile(r"^\d\. \*\*(«[^»]+»)\*\*[^`]*`([^`]+)`", re.MULTILINE)
 
 
 def _leer(relativa: str) -> str:
@@ -54,3 +56,11 @@ def test_el_plugin_no_viaja_en_el_paquete_mcpb():
     """Claude Desktop no lo lee: dentro del paquete sería peso sin consumidor."""
     ignorados = _leer(".mcpbignore").splitlines()
     assert {".claude-plugin/", "commands/"} <= set(ignorados)
+
+
+def test_empezar_ofrece_las_tres_preguntas_del_readme():
+    """El README es la fuente: si una pregunta o su llamada cambia ahí, el comando no puede quedar con la vieja."""
+    seccion = _leer("README.md").split("## Tres preguntas para empezar\n", 1)[1].split("\n## ", 1)[0]
+    preguntas = _PREGUNTA.findall(seccion)
+    assert len(preguntas) == 3
+    assert _PREGUNTA.findall(_leer("commands/empezar.md")) == preguntas
