@@ -306,6 +306,9 @@ Dos cosas ayudan:
 
 ## Servidor remoto (HTTP)
 
+Para una prueba local sin publicar puertos ni usar fuentes reales, ver el
+[perfil de staging offline](deploy/staging/README.md).
+
 Para servir a varios clientes desde una máquina, en vez de que cada uno corra su copia por stdio:
 
 ```sh

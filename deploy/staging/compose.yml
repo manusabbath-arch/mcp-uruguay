@@ -1,0 +1,58 @@
+x-isolation: &isolation
+  pull_policy: never
+  user: "10001:10001"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  init: true
+  pids_limit: 64
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,nodev,size=32m,mode=0700,uid=10001,gid=10001
+  logging:
+    driver: json-file
+    options:
+      max-size: 5m
+      max-file: "2"
+
+services:
+  proxy:
+    <<: *isolation
+    image: ${PILOT_PROXY_IMAGE:?set the verified local proxy image}
+    entrypoint: ["/usr/sbin/nginx", "-c", "/etc/nginx/pilot.conf", "-g", "daemon off;"]
+    mem_limit: 128m
+    cpus: 0.50
+    volumes:
+      - ./nginx.conf:/etc/nginx/pilot.conf:ro
+    networks: [offline]
+
+  app:
+    <<: *isolation
+    image: ${PILOT_APP_IMAGE:?set the verified local application image}
+    # Only the proxy and staging probes share the app's loopback.
+    network_mode: service:proxy
+    environment:
+      MCP_URUGUAY_HTTP_HOST: 127.0.0.1
+      MCP_URUGUAY_HTTP_PORT: "8420"
+      MCP_URUGUAY_CACHE: /var/cache/mcp-uruguay
+      MCP_URUGUAY_RATE_LIMIT_POR_MIN: "30"
+      MCP_URUGUAY_RATE_LIMIT_RAFAGA: "5"
+    mem_limit: 512m
+    cpus: 0.75
+    volumes:
+      - cache:/var/cache/mcp-uruguay
+    healthcheck:
+      test:
+        - CMD
+        - /opt/mcp-uruguay/bin/python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8420/health', timeout=2).close()"
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+networks:
+  offline:
+    internal: true
+
+volumes:
+  cache:
