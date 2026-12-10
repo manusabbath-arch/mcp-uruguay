@@ -1,7 +1,7 @@
 {
   "name": "uruguay",
   "displayName": "Uruguay: datos públicos",
-  "version": "0.23.1",
+  "version": "0.24.0",
   "description": "Datos públicos de Uruguay y la región desde la fuente primaria: el servidor MCP mcp-uruguay y sus recetas como skills. Cada cifra trae su fuente y su fecha de descarga.",
   "author": {
     "name": "Manu Martinez",
@@ -25,7 +25,7 @@
     "uruguay": {
       "command": "uvx",
       "args": [
-        "mcp-uruguay==0.23.1"
+        "mcp-uruguay==0.24.0"
       ],
       "env": {
         "MCP_URUGUAY_MODULOS": "${user_config.modulos}"
