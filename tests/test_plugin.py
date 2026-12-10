@@ -1,4 +1,4 @@
-"""El plugin de Claude Code: lo que declara `.claude-plugin/` coincide con el paquete y con el README.
+"""El plugin de Claude Code: lo que declara `plugin/` coincide con el paquete y con el README.
 
 `claude plugin validate` revisa la forma del manifiesto. Esto revisa lo que no puede ver: que la versión sea la
 del paquete y que los módulos y las preguntas que ofrece existan.
@@ -22,7 +22,7 @@ def _leer(relativa: str) -> str:
 
 
 def _plugin() -> dict:
-    return json.loads(_leer(".claude-plugin/plugin.json"))
+    return json.loads(_leer("plugin/.claude-plugin/plugin.json"))
 
 
 def _version_del_paquete() -> str:
@@ -59,7 +59,7 @@ def test_la_opcion_de_modulos_nombra_los_que_existen():
 def test_el_plugin_no_viaja_en_el_paquete_mcpb():
     """Claude Desktop no lo lee: dentro del paquete sería peso sin consumidor."""
     ignorados = _leer(".mcpbignore").splitlines()
-    assert {".claude-plugin/", "commands/"} <= set(ignorados)
+    assert {".claude-plugin/", "plugin/"} <= set(ignorados)
 
 
 def test_empezar_ofrece_las_tres_preguntas_del_readme():
@@ -67,7 +67,7 @@ def test_empezar_ofrece_las_tres_preguntas_del_readme():
     seccion = _leer("README.md").split("## Tres preguntas para empezar\n", 1)[1].split("\n## ", 1)[0]
     preguntas = _PREGUNTA.findall(seccion)
     assert len(preguntas) == 3
-    assert _PREGUNTA.findall(_leer("commands/empezar.md")) == preguntas
+    assert _PREGUNTA.findall(_leer("plugin/commands/empezar.md")) == preguntas
 
 
 def test_el_marketplace_ofrece_este_plugin_sin_repetir_la_version():
@@ -75,5 +75,16 @@ def test_el_marketplace_ofrece_este_plugin_sin_repetir_la_version():
     marketplace = json.loads(_leer(".claude-plugin/marketplace.json"))
     (entrada,) = marketplace["plugins"]
     assert entrada["name"] == _plugin()["name"]
-    assert entrada["source"] == "./"
+    assert entrada["source"] == "./plugin"
     assert "version" not in entrada
+
+
+def test_los_casos_de_evaluacion_no_usan_preguntas_reservadas():
+    """El conjunto reservado no se mira al ajustar: un caso del plugin que lo use lo quema."""
+    preguntas = {p["id"]: p for p in json.loads(_leer("evals/preguntas.json"))["preguntas"]}
+    casos = sorted((RAIZ / "plugin" / "evals").glob("*/prompt.md"))
+    assert len(casos) == 8
+    for caso in casos:
+        pregunta = preguntas[caso.parent.name]
+        assert pregunta["conjunto"] == "desarrollo"
+        assert pregunta["pregunta"] in caso.read_text(encoding="utf-8")

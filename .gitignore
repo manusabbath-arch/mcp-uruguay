@@ -11,4 +11,4 @@ build/
 .coverage
 *.mcpb
 evals/resultados/
-evals/plugin/results/
+plugin/evals/results/

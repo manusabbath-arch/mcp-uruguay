@@ -1,16 +1,13 @@
 # ¿El plugin ayuda?
 
-Compara a Claude con el plugin y sin él, con `claude plugin eval`. Las preguntas salen de `../preguntas.json`,
+Compara a Claude con el plugin y sin él, con `claude plugin eval`. Las preguntas salen de `evals/preguntas.json`, en la raíz del repo,
 solo del conjunto `desarrollo`: el reservado no se usa acá.
 
 ```sh
-claude plugin eval . --eval-dir evals/plugin --allow-real-servers --model claude-sonnet-5-5 --judge-model sonnet \
+claude plugin eval plugin --allow-real-servers --model claude-sonnet-5-5 --judge-model sonnet \
   --allow-tools WebSearch WebFetch "mcp__plugin_uruguay_uruguay__*" \
   --max-cost-usd 6 --no-publish --output-dir evals/resultados/plugin
 ```
-
-Correrla desde un clon limpio (`git clone --no-hardlinks`): en un árbol con `.venv`, la herramienta rechaza los
-enlaces duros que crea `uv`.
 
 **Estado al 2026-12-10: sin correr.** No hay resultado todavía.
 

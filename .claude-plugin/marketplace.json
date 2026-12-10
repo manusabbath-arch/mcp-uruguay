@@ -10,7 +10,7 @@
   "plugins": [
     {
       "name": "uruguay",
-      "source": "./",
+      "source": "./plugin",
       "description": "Servidor MCP con datos públicos de Uruguay y la región, y sus recetas como skills."
     }
   ]

@@ -229,7 +229,7 @@ escribano y las fuentes registrales o autenticadas correspondientes.
 
 Además de las herramientas, el servidor publica trece **prompts** (recetas que el usuario elige, con el orden
 de las herramientas y lo que hay que desconfiar de cada paso) y nueve **recursos** (páginas de referencia que
-el cliente lee cuando las necesita). Cada prompt se genera además como Agent Skill en `skills/`
+el cliente lee cuando las necesita). Cada prompt se genera además como Agent Skill en `plugin/skills/`
 (`scripts/generar_skills.py`): la misma receta, con marcadores `<parametro>` en vez de un ejemplo fijo.
 
 | Prompt | Qué arma |
@@ -329,7 +329,7 @@ Después, preguntale al agente cosas como:
 
 ### Instalar como plugin de Claude Code
 
-El plugin instala juntos el servidor y las skills de `skills/`. También necesita `uv`. Dentro de Claude Code:
+El plugin instala juntos el servidor y las skills de `plugin/skills/`. También necesita `uv`. Dentro de Claude Code:
 
 ```
 /plugin marketplace add manusabbath-arch/mcp-uruguay

@@ -1,6 +1,6 @@
 """Genera una Agent Skill por cada flujo de `guias.PROMPTS`, sin copiar el texto a mano.
 
-    uv run python scripts/generar_skills.py            # escribe skills/
+    uv run python scripts/generar_skills.py            # escribe plugin/skills/
     uv run python scripts/generar_skills.py --check    # falla si difiere, sin escribir
 
 `guias.py` es la fuente única: la skill lleva el mismo texto que el prompt, con marcadores legibles
@@ -20,7 +20,7 @@ from pathlib import Path
 from mcp_uruguay import guias
 
 RAIZ = Path(__file__).resolve().parent.parent
-DESTINO = RAIZ / "skills"
+DESTINO = RAIZ / "plugin" / "skills"
 
 #: Una herramienta se nombra entre comillas invertidas, como en los prompts.
 _ENTRE_COMILLAS = re.compile(r"`([^`\n]+)`")
