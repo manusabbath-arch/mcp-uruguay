@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 0.24.0 - 2026-12-10
 
 - **Plugin de Claude Code.** `/plugin marketplace add manusabbath-arch/mcp-uruguay` y `/plugin install uruguay`
   instalan juntos el servidor y las skills. Trae `/uruguay:empezar`, con las tres preguntas del README, y una
