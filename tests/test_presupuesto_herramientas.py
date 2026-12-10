@@ -44,7 +44,9 @@ from mcp_uruguay.servidor import servidor
 # con la capa `cultura`. Las capas que sigan entran como valores de `capa`: 40 herramientas.
 # 2026-12-10: 29.920 (+118) al juntar `cercania` con el IPC como deflactor: los dos cambios se midieron por
 # separado y acá se suman.
-TOPE_CARACTERES = 29_920
+# 2026-12-10: 30.079 (+159) con `archivos` y `copias` en `diagnostico`: el booleano que evita la lista de
+# 32.600 caracteres en cada respuesta, y el contador que la reemplaza.
+TOPE_CARACTERES = 30_079
 TOPE_HERRAMIENTAS = 40
 
 
@@ -90,7 +92,8 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-10: 97.985 (+148) con el IPC como deflactor en `pesos_constantes` y `variacion_real`.
 #: 2026-12-10: 100.177 (+2.340) con `cercania`: la salida lleva nueve campos por resultado y la procedencia.
 #: 2026-12-10: 100.325 (+148) al juntar `cercania` con el IPC como deflactor.
-TOPE_LISTA_COMPLETA = 100_325
+#: 2026-12-10: 100.514 (+189) con `archivos` y `copias` en `diagnostico`.
+TOPE_LISTA_COMPLETA = 100_514
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

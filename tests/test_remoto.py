@@ -153,8 +153,8 @@ class TestDiagnosticoRemoto:
         monkeypatch.setenv("MCP_URUGUAY_CACHE", str(tmp_path))
         (tmp_path / "bcu").mkdir()
         (tmp_path / "bcu" / "USD_2026-11.json").write_text("{}")
-        remoto = h.diagnostico(remoto=True)
-        local = h.diagnostico(remoto=False)
+        remoto = h.diagnostico(remoto=True, archivos=True)
+        local = h.diagnostico(remoto=False, archivos=True)
         assert remoto["archivos"] == local["archivos"]
         assert remoto["archivos"][0]["archivo"] == "bcu/USD_2026-11.json"
 

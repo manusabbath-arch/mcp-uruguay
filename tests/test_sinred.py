@@ -364,14 +364,28 @@ class TestParidadCombustibles:
 class TestDiagnostico:
     def test_la_cache_vacia_no_es_error(self):
         r = h.diagnostico()
-        assert r["archivos"] == []
+        assert r["copias"] == 0 and "archivos" not in r
         assert "todavia no se pidio" in r["nota"]
+
+    def test_los_archivos_van_solo_si_se_piden(self, cache_temporal):
+        """Informe de uso 0.24: la respuesta ocupaba 32.600 caracteres para decir qué fuente está al día.
+        Sin la lista, cada fuente ya trae cuántos archivos tiene; la lista completa se pide."""
+        bcu = cache_temporal / "bcu"
+        bcu.mkdir(parents=True)
+        (bcu / "2222_2026-10.xml").write_bytes(b"<xml/>")
+        corto = h.diagnostico()
+        assert "archivos" not in corto and corto["copias"] == 1
+        assert corto["fuentes"][0]["archivos"] == 1
+        assert "archivos=true" in corto["nota"]
+        largo = h.diagnostico(archivos=True)
+        (a,) = largo["archivos"]
+        assert (a["archivo"], a["bytes"]) == ("bcu/2222_2026-10.xml", 6)
 
     def test_inventaria_cada_archivo_con_su_sello_y_su_tamano(self, cache_temporal):
         bcu = cache_temporal / "bcu"
         bcu.mkdir(parents=True)
         (bcu / "2222_2026-10.xml").write_bytes(b"<xml/>")
-        r = h.diagnostico()
+        r = h.diagnostico(archivos=True)
         assert r["directorio"] == str(cache_temporal)
         (a,) = r["archivos"]
         assert (a["archivo"], a["bytes"]) == ("bcu/2222_2026-10.xml", 6)
@@ -385,6 +399,6 @@ class TestDiagnostico:
         en_curso = cache_temporal / ".nuevo-8k3j2h"
         en_curso.mkdir()
         (en_curso / "2222_2026-11.xml").write_bytes(b"<xml parcial")
-        r = h.diagnostico()
+        r = h.diagnostico(archivos=True)
         assert [a["archivo"] for a in r["archivos"]] == ["ancap.csv"]
         assert ".nuevo" in r["nota"]

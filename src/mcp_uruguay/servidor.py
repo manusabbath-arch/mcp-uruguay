@@ -816,12 +816,13 @@ def recursos_catalogo(dataset: str) -> h.RecursosCatalogo:
 
 
 @herramienta("Que copia de cada fuente se esta usando", LOCAL)
-def diagnostico() -> h.Diagnostico:
+def diagnostico(archivos: bool = False) -> h.Diagnostico:
     """Que copia de cada fuente esta cacheada en esta maquina, agrupada por fuente: de cuando es, cuanto
     pesa y hasta que fecha llega el dato cuando el nombre del archivo lo dice (el mes del BCU). En el resto
     `ultimo_dato` va en null con el motivo: la fecha de la copia no es la del dato. Trae la `version` del
-    servidor. Sirve para saber si un numero viejo viene de una copia vieja. No sale a la red."""
-    return h.diagnostico(remoto=EN_REMOTO)
+    servidor. Sirve para saber si un numero viejo viene de una copia vieja. No sale a la red.
+    Con `archivos=true`, la lista de cada archivo; `fuentes` ya dice cuantos tiene cada una."""
+    return h.diagnostico(remoto=EN_REMOTO, archivos=archivos)
 
 
 def _registrar_guias(destino: MCPServer) -> None:

@@ -228,7 +228,7 @@ async def test_diagnostico_sin_cache_no_falla(monkeypatch, tmp_path):
     async with Client(servidor) as c:
         r = await c.call_tool("diagnostico", {})
     assert not r.is_error
-    assert r.structured_content["archivos"] == []
+    assert r.structured_content["copias"] == 0 and "archivos" not in r.structured_content
 
 
 async def test_diagnostico_agrupa_por_fuente_y_solo_fecha_el_dato_que_sabe(monkeypatch, tmp_path):
@@ -264,7 +264,7 @@ async def test_diagnostico_muestra_lo_que_hay_y_de_cuando(monkeypatch, tmp_path)
     (tmp_path / ".nuevo-xyz").mkdir()
     (tmp_path / ".nuevo-xyz" / "2225_2026-09.xml").write_bytes(b"<x/>")  # carpeta de `_refrescar_mes_bcu`
     async with Client(servidor) as c:
-        r = await c.call_tool("diagnostico", {})
+        r = await c.call_tool("diagnostico", {"archivos": True})
     assert not r.is_error
     archivos = [a["archivo"] for a in r.structured_content["archivos"]]
     assert archivos == ["bcu/2225_2026-10.xml"]  # el .nuevo no cuenta: es una descarga en curso

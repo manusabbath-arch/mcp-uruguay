@@ -210,8 +210,9 @@ class Diagnostico(cache.Procedencia, TypedDict):
 
     version: str
     directorio: str
-    archivos: list[ArchivoCache]
+    copias: int
     fuentes: list[FuenteCache]
+    archivos: NotRequired[list[ArchivoCache]]
     nota: str
 
 
@@ -804,38 +805,43 @@ def _fuentes(d: Path, archivos: list[ArchivoCache]) -> list[FuenteCache]:
     return fuentes
 
 
-def diagnostico(remoto: bool = False) -> Diagnostico:
+def diagnostico(remoto: bool = False, archivos: bool = False) -> Diagnostico:
     """Que copia de cada fuente esta en disco, de cuando es, y hasta que fecha llega el dato.
 
     Es la primera pregunta cuando un numero no cierra: no todos los archivos se refrescan igual (un
     mes cerrado del BCU no cambia nunca, el IPC se vuelve a pedir cada dia). `fuentes` agrupa por
     origen; `ultimo_dato` solo se llena cuando el disco lo dice sin adivinar. **No sale a la red.**
 
+    La lista de archivos va solo con `archivos=True`: cada fuente ya trae cuantos tiene, `copias` los
+    cuenta todos, y la lista entera son decenas de miles de caracteres que no hacen falta para saber
+    que esta al dia.
+
     `remoto=True` (servidor en modo HTTP, M8) oculta `directorio`: en stdio/local el llamador es el
     mismo usuario de la maquina y la ruta ayuda a depurar; en remoto expondria el username del
     servidor a cualquier cliente de internet sin ninguna ganancia a cambio.
     """
     d = cache.directorio()
-    archivos = []
+    en_disco: list[ArchivoCache] = []
     for ruta in sorted(d.rglob("*")):
         relativa = ruta.relative_to(d)
         if not ruta.is_file() or cache.es_temporal(relativa):
             continue
-        archivos.append(
+        en_disco.append(
             {
                 "archivo": str(relativa).replace("\\", "/"),
                 "bajado": cache.sello(ruta),
                 "bytes": ruta.stat().st_size,
             }
         )
-    return {
+    respuesta: Diagnostico = {
         "version": __version__,
         "directorio": "(oculto en modo remoto: ver nota)" if remoto else str(d),
-        "archivos": archivos,
-        "fuentes": _fuentes(d, archivos),
+        "copias": len(en_disco),
+        "fuentes": _fuentes(d, en_disco),
         "nota": (
             "`bajado` es cuando se obtuvo la copia que se esta usando, en hora local. "
             "Si una fuente no aparece, todavia no se pidio en esta maquina: no es un error. "
+            f"`copias` cuenta los archivos en disco{'' if archivos else '; la lista va solo con `archivos=true`'}. "
             "Los archivos `.nuevo` y las carpetas `.nuevo-*` son descargas en curso y se omiten. "
             "`version` es la del servidor que responde."
             + (
@@ -846,3 +852,6 @@ def diagnostico(remoto: bool = False) -> Diagnostico:
             )
         ),
     }
+    if archivos:
+        respuesta["archivos"] = en_disco
+    return respuesta

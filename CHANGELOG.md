@@ -45,6 +45,10 @@
   salario que subió 50,7% dejó 2,48% o 3,70% real según cuál se use. El informe de uso pedía poder decirlo,
   no que el servidor eligiera. **Compatibilidad:** `pesos_constantes` cambia el campo `ui_promedio_usada`
   por `indice_usado` y agrega `indice`, que dice cuál se usó.
+- **`diagnostico` resume por defecto.** La lista de archivos se omite salvo `archivos=true`: `fuentes` ya
+  dice cuántos tiene cada una y `copias` los cuenta todos. Medido el 10/12/2026 en esta máquina, con 414
+  copias y 22 fuentes: la respuesta pasa de 45.895 a 7.114 caracteres, **84,5% menos**, y lo que se pierde
+  se pide. **Compatibilidad:** el campo `archivos` deja de venir siempre.
 
 ## 0.24.0 - 2026-12-10
 
