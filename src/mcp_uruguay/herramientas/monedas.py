@@ -133,35 +133,6 @@ class IpcaBrasil(cache.Procedencia, TypedDict):
 MAX_MESES = 240
 
 
-def _finito(valor: float, campo: str) -> float:
-    """Rechaza un número que no es finito (NaN o infinito). El JSON no los transporta, pero una
-    llamada directa o una serie corrupta sí: ``null`` en la respuesta no es un error visible."""
-    if not math.isfinite(valor):
-        raise ValueError(f"{campo}: {valor!r} no es un monto finito")
-    return valor
-
-
-def _resultado_finito(valor: float, campo: str) -> float:
-    """Rechaza un resultado que se desbordó a infinito o quedó en NaN pese a una entrada finita.
-
-    ``monto * UI(base)`` puede superar el máximo float aunque el monto entre bien: convertir ese
-    ``inf`` en ``null`` (o dejarlo pasar) da una respuesta de éxito sin cifra. El rechazo lo convierte
-    el decorador del servidor en un error de herramienta con este motivo.
-    """
-    if not math.isfinite(valor):
-        raise ValueError(f"{campo}: el resultado no es representable como número finito ({valor!r})")
-    return valor
-
-
-def _pct(cociente: float, campo: str) -> float:
-    """`(cociente - 1) * 100` redondeado a cuatro decimales, después de comprobar que el porcentaje
-    cabe en un float. El cociente puede ser finito y aun así desbordar al multiplicarlo por 100
-    (`(1e307 - 1) * 100 = inf`): se rechaza antes de redondear, que convertiría el `inf` en `None`."""
-    porcentaje = (cociente - 1) * 100
-    _resultado_finito(porcentaje, campo)
-    return round(porcentaje, 4)
-
-
 def _fin_de_mes(d: date) -> date:
     return (d.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
 
@@ -284,6 +255,35 @@ def _ui_promedio(meses: list[date], hoy: Optional[date]) -> tuple[dict[str, floa
     return ui, min(sellos) if sellos else ""
 
 
+def _finito(valor: float, campo: str) -> float:
+    """Rechaza un número que no es finito (NaN o infinito). El JSON no los transporta, pero una
+    llamada directa o una serie corrupta sí: ``null`` en la respuesta no es un error visible."""
+    if not math.isfinite(valor):
+        raise ValueError(f"{campo}: {valor!r} no es un monto finito")
+    return valor
+
+
+def _resultado_finito(valor: float, campo: str) -> float:
+    """Rechaza un resultado que se desbordó a infinito o quedó en NaN pese a una entrada finita.
+
+    ``monto * UI(base)`` puede superar el máximo float aunque el monto entre bien: convertir ese
+    ``inf`` en ``null`` (o dejarlo pasar) da una respuesta de éxito sin cifra. El rechazo lo convierte
+    el decorador del servidor en un error de herramienta con este motivo.
+    """
+    if not math.isfinite(valor):
+        raise ValueError(f"{campo}: el resultado no es representable como número finito ({valor!r})")
+    return valor
+
+
+def _pct(cociente: float, campo: str) -> float:
+    """`(cociente - 1) * 100` redondeado a cuatro decimales, después de comprobar que el porcentaje
+    cabe en un float. El cociente puede ser finito y aun así desbordar al multiplicarlo por 100
+    (`(1e307 - 1) * 100 = inf`): se rechaza antes de redondear, que convertiría el `inf` en `None`."""
+    porcentaje = (cociente - 1) * 100
+    _resultado_finito(porcentaje, campo)
+    return round(porcentaje, 4)
+
+
 def pesos_constantes(montos: dict[str, float], base: str, hoy: Optional[date] = None) -> PesosConstantes:
     if not montos:
         raise ValueError("montos vacío: se espera {'AAAA-MM': pesos corrientes}")
@@ -292,8 +292,6 @@ def pesos_constantes(montos: dict[str, float], base: str, hoy: Optional[date] = 
     meses = [_mes(m, "montos") for m in montos] + [_mes(base, "base")]
     ui, bajado = _ui_promedio(meses, hoy)
     convertidos = bcu.a_pesos_de(montos, base, ui)
-    # `a_pesos_de` hace `monto * UI(base) / UI(mes)`: el producto intermedio puede desbordar aunque
-    # el monto entre finito. Se rechaza el resultado completo, sin tope nuevo: si cabe en float, pasa.
     for mes, valor in convertidos.items():
         _resultado_finito(valor, f"conversión de {mes}")
     return {
@@ -390,8 +388,6 @@ def variacion_real(
     factor = valores[mes_final] / valores[mes_inicial]
     nominal = monto_final / monto_inicial
     moneda, descripcion = INDICES[indice]
-    # Los cocientes pueden desbordar con montos finitos (1e308 / 1e-308 = inf): se rechaza el caso
-    # completo antes de redondear, para no devolver `null` donde el esquema exige un número.
     _resultado_finito(factor, "inflación del período")
     _resultado_finito(nominal, "variación nominal")
     real = nominal / factor

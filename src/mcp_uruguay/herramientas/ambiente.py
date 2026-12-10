@@ -22,6 +22,8 @@ TTL_AVISOS = 5 * 60
 #: Las lecturas son de cada 15 minutos a cada 3 horas según el proveedor, y la API trae unos 6 días.
 TTL_DINAGUA = 30 * 60
 MAX_ESTACIONES = 25
+#: Cu\u00e1ntos d\u00edas de la serie acumulada se pueden pedir de una vez (la respuesta trae un resumen por d\u00eda).
+MAX_DIAS_SERIE = 400
 #: Cuánto se aleja de «24 horas antes» una lectura para valer como la de ayer a esa hora (los proveedores
 #: publican cada 15 minutos a cada 3 horas).
 TOLERANCIA_24H = timedelta(hours=3)
@@ -147,6 +149,7 @@ class RiosDelPais(cache.Procedencia, TypedDict):
     nota: str
     fuente: str
     bajado: str
+    huecos: NotRequired[list[str]]
     copia_vencida: NotRequired[bool]
     aviso: NotRequired[str]
 
@@ -229,10 +232,18 @@ def rios_del_pais(
     lon: Optional[float] = None,
     proveedor: str = "",
     cantidad: int = 10,
+    dias: int = 0,
     hoy: Optional[date] = None,
 ) -> RiosDelPais:
     hoy_ = hoy or cache.hoy()
     cantidad = _cantidad(cantidad, MAX_ESTACIONES)
+    if isinstance(dias, bool) or not isinstance(dias, int) or not 0 <= dias <= MAX_DIAS_SERIE:
+        raise ValueError(f"dias va de 0 (la ventana de la API) a {MAX_DIAS_SERIE}, y se pidi\u00f3 {dias!r}")
+    if dias and (variable == "reservas" or lat is not None or not buscar):
+        raise ValueError(
+            "dias (la serie acumulada) pide nivel o caudal y `buscar` con el lugar de una sola estaci\u00f3n; "
+            "no se combina con reservas ni con lat y lon"
+        )
     if (lat is None) != (lon is None):
         raise ValueError("lat y lon van juntas: para buscar por cercanía hacen falta las dos")
     if lat is not None and lon is not None:
@@ -290,6 +301,8 @@ def rios_del_pais(
                 f"buscar {buscar!r}: no coincide con el nombre de ninguna estación de {variable}. Se llaman por su "
                 f"lugar y no por su río. Algunas: {_ejemplos(todas)}"
             )
+    if dias:
+        return _rios_historia(variable, elegidas, dias, hoy_)
     if lat is not None and lon is not None:
         cercanas = dinagua.cerca_de(elegidas, lat, lon, cantidad)
         salida = [_estacion(e, hoy_, km) for e, km in cercanas]
@@ -309,6 +322,58 @@ def rios_del_pais(
         "bajado": cache.sello(ruta),
     }
 
+
+def _rios_historia(variable: str, elegidas: list[dict], dias: int, hoy: date) -> RiosDelPais:
+    """La serie acumulada por la captura diaria de una sola estaci\u00f3n: los \u00faltimos `dias` d\u00edas."""
+    if len(elegidas) != 1:
+        raise ValueError(
+            f"dias lee la serie de una estaci\u00f3n y `buscar` coincide con {len(elegidas)}: "
+            + ", ".join(f"{e['nombre']} ({e['proveedor']})" for e in elegidas[:8])
+            + ". Precisar el nombre o pasar `proveedor`"
+        )
+    e = elegidas[0]
+    directorio = cache.directorio() / "dinagua-serie"
+    if not (directorio / dinagua.SERIE).exists():
+        raise ValueError(
+            "todav\u00eda no hay serie acumulada: la captura diaria de DINAGUA no corri\u00f3 en esta m\u00e1quina "
+            f"(`python -m uydatos.dinagua capturar {directorio}`). Sin ella solo est\u00e1n los 6 d\u00edas de la API"
+        )
+    s = dinagua.serie(directorio, e["nombre"], variable=variable, proveedor=e["proveedor"])
+    if (s["id"], s["nombre"], s["proveedor"]) != (e["id"], e["nombre"], e["proveedor"]):
+        raise ValueError(
+            f"{e['nombre']} ({e['proveedor']}) no est\u00e1 en la serie acumulada, y la coincidencia m\u00e1s "
+            f"cercana fue otra estaci\u00f3n ({s['nombre']}): se rechaza en vez de devolver la equivocada"
+        )
+    corte = (hoy - timedelta(days=dias)).isoformat()
+    lecturas = [x for x in s["lecturas"] if x["fecha"] >= corte]
+    huecos = [h for h in s["huecos"] if h >= corte]
+    estacion = _estacion({**e, "lecturas": lecturas}, hoy)
+    fechas = [x["fecha"] for x in lecturas]
+    captura = datetime.fromisoformat(s["actualizado"]).replace(tzinfo=cache._zona())
+    return {
+        "variable": variable,
+        "encontradas": 1,
+        "estaciones": [estacion],
+        "reservas": [],
+        "ventana": {"desde": min(fechas, default=None), "hasta": max(fechas, default=None)},
+        "conflictos": 0,
+        "sin_dato": len(lecturas) - estacion["con_valor"],
+        "nota": _NOTA_SERIE.format(
+            dias=dias, huecos=len(huecos), revisiones=len(s["revisiones"]), lista=", ".join(huecos[:10])
+        ),
+        "fuente": FUENTE_DINAGUA,
+        "bajado": captura.isoformat(timespec="minutes"),
+        "huecos": huecos,
+    }
+
+
+_NOTA_SERIE = (
+    "Serie acumulada por la captura diaria propia (la API solo trae 6 d\u00edas): los \u00faltimos {dias} d\u00edas "
+    "con lo que se haya capturado, no es historia oficial y empieza el d\u00eda en que arranc\u00f3 la captura. "
+    "`huecos` ({huecos}) son los d\u00edas sin ninguna lectura, que no se rellenan; la serie guarda {revisiones} "
+    "lecturas revisadas por la fuente (gan\u00f3 el valor nuevo). `bajado` es la \u00faltima captura, en hora de "
+    "Montevideo. La altura no es comparable entre estaciones ni proveedores."
+)
 
 _NOTA_ESTACIONES = (
     "La API trae unos 6 días por estación: no hay historia. La altura ({unidad}) no es comparable entre "

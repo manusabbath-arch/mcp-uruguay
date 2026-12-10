@@ -176,9 +176,9 @@ orillas) más cercanas a un punto, con las variables que publica cada una y su �
 
 ## `feriados` — Feriados de Uruguay y días hábiles
 
-Feriados nacionales de Uruguay calculados desde la ley, sin red. Con `anio`: los del año, con
-su tipo (pago o laborable) y el día al que se trasladan. Con `desde` y `hasta` (AAAA-MM-DD):
-los días hábiles del rango con dos definiciones (sin ningún feriado, sin feriados pagos).
+Feriados nacionales de Uruguay, sin red: con `anio`, los del año y su tipo (pago o laborable)
+con el día al que se trasladan; con `desde` y `hasta`, los días hábiles del rango con las dos
+definiciones de hábil. Una de las dos formas, no ninguna.
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -424,9 +424,10 @@ Altura (m) o caudal (m³/s) de más de cien estaciones de ríos de todo el país
 Cuareim, Tacuarembó, Yí, Uruguay...) y las reservas de agua de OSE, del Observatorio Hidrológico de
 DINAGUA. Pasar `buscar` (parte del lugar, por ejemplo «paso de los toros»; las estaciones no se llaman
 como su río), `lat` y `lon` (las más cercanas) o `proveedor`. Trae unos 6 días: la última lectura con
-su atraso, la variación en 24 horas y el resumen por día; no hay historia. La altura no es comparable
+su atraso, la variación en 24 horas y el resumen por día; la API no tiene historia. La altura no es comparable
 entre estaciones. Con `variable` reservas solo se filtra por `buscar`. Para el río Uruguay en Salto,
-nivel_rio; para historia larga, nivel_rio_ina.
+nivel_rio; para historia larga, nivel_rio_ina. Con `dias` (hasta 400) y `buscar` de una sola estación,
+la serie acumulada por la captura diaria propia, con `huecos`.
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -436,6 +437,7 @@ nivel_rio; para historia larga, nivel_rio_ina.
 | `lon` | `number | null` | no |
 | `proveedor` | `string` | no |
 | `cantidad` | `integer` | no |
+| `dias` | `integer` | no |
 
 ## `semana` — Semana ISO de una fecha
 

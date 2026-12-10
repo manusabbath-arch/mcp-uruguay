@@ -28,9 +28,11 @@ from mcp_uruguay.servidor import servidor
 # 2026-12-09: 26.309 (+930) con `vencimientos_dgi`: 37 herramientas.
 # 2026-12-09: 27.117 (+808) con `valor_bps`: 38 herramientas.
 # 2026-12-09: 28.058 (+941) con `precio_tierra`: 39 herramientas.
-# 2026-12-09: 28.449 (+391) con `serie_dolar` en `cotizacion` y `cotizacion_mensual`: sin el enum en el
-# esquema, un modelo no puede saber qué series del dólar existen.
-TOPE_CARACTERES = 28_449
+# 2026-12-09: 28.246 (+188) con `dias` en `rios_del_pais`: la serie acumulada por la captura diaria,
+# sin herramienta nueva.
+# 2026-12-10: 28.606 (+360 sobre el tope anterior) con `serie_dolar` en `cotizacion` y `cotizacion_mensual`:
+# sin el enum en el esquema, un modelo no puede saber qué series del dólar existen.
+TOPE_CARACTERES = 28_606
 TOPE_HERRAMIENTAS = 39
 
 
@@ -67,8 +69,9 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-09: 92.016 (+3.368) con `vencimientos_dgi`: la salida lleva un ordinal entero (tablas, filas y celdas).
 #: 2026-12-09: 93.885 (+1.869) con `valor_bps`: salario mínimo, BPC, BFC y UR en una herramienta.
 #: 2026-12-09: 96.164 (+2.279) con `precio_tierra`: serie anual de contratos, hectáreas, monto y precio.
-#: 2026-12-09: 96.557 (+393) con `serie_dolar` en `cotizacion` y `cotizacion_mensual`.
-TOPE_LISTA_COMPLETA = 96_557
+#: 2026-12-09: 96.411 (+247) con `dias` en `rios_del_pais` (parámetro nuevo, no herramienta) y `huecos` en su salida.
+#: 2026-12-10: 96.773 (+362 sobre el tope anterior) con `serie_dolar` en `cotizacion` y `cotizacion_mensual`.
+TOPE_LISTA_COMPLETA = 96_773
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():
