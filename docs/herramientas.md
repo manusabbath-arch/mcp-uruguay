@@ -172,9 +172,9 @@ orillas) más cercanas a un punto, con las variables que publica cada una y su �
 
 ## `feriados` — Feriados de Uruguay y días hábiles
 
-Feriados nacionales de Uruguay calculados desde la ley, sin red. Con `anio`: los del año, con
-su tipo (pago o laborable) y el día al que se trasladan. Con `desde` y `hasta` (AAAA-MM-DD):
-los días hábiles del rango con dos definiciones (sin ningún feriado, sin feriados pagos).
+Feriados nacionales de Uruguay, sin red: con `anio`, los del año y su tipo (pago o laborable)
+con el día al que se trasladan; con `desde` y `hasta`, los días hábiles del rango con las dos
+definiciones de hábil. Una de las dos formas, no ninguna.
 
 | parametro | tipo | obligatorio |
 |---|---|---|
