@@ -1,5 +1,11 @@
 # Cambios
 
+## Sin publicar
+
+- **Plugin de Claude Code.** `/plugin marketplace add manusabbath-arch/mcp-uruguay` y `/plugin install uruguay`
+  instalan juntos el servidor y las skills. Trae `/uruguay:empezar`, con las tres preguntas del README, y una
+  opción para elegir módulos (`MCP_URUGUAY_MODULOS`). El servidor no cambia.
+
 ## 0.23.0 — 2026-12-09
 
 - **UI del mes en curso: el promedio respeta el corte hasta hoy.** La serie BCU se recorta al

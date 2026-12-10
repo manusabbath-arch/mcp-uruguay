@@ -64,3 +64,12 @@ def test_empezar_ofrece_las_tres_preguntas_del_readme():
     preguntas = _PREGUNTA.findall(seccion)
     assert len(preguntas) == 3
     assert _PREGUNTA.findall(_leer("commands/empezar.md")) == preguntas
+
+
+def test_el_marketplace_ofrece_este_plugin_sin_repetir_la_version():
+    """La versión de `plugin.json` manda sobre la de la entrada: repetirla solo agrega un lugar donde queda vieja."""
+    marketplace = json.loads(_leer(".claude-plugin/marketplace.json"))
+    (entrada,) = marketplace["plugins"]
+    assert entrada["name"] == _plugin()["name"]
+    assert entrada["source"] == "./"
+    assert "version" not in entrada

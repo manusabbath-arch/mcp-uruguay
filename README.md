@@ -327,6 +327,24 @@ Después, preguntale al agente cosas como:
 - *"¿Cómo dio la turbidez del agua de OSE en Paysandú en 2025?"*
 - *"¿El río en Concordia está cerca del nivel de alerta?"*
 
+### Instalar como plugin de Claude Code
+
+El plugin instala juntos el servidor y las skills de `skills/`. También necesita `uv`. Dentro de Claude Code:
+
+```
+/plugin marketplace add manusabbath-arch/mcp-uruguay
+/plugin install uruguay
+```
+
+O en un solo paso, desde Claude Code 2.1.275: `/plugin install uruguay --marketplace manusabbath-arch/mcp-uruguay`.
+
+Para arrancar, `/uruguay:empezar` ofrece las [tres preguntas](#tres-preguntas-para-empezar). La opción
+**Módulos** es la variable `MCP_URUGUAY_MODULOS` (por ejemplo `moneda,impuestos,utilidades`); vacía, carga
+todos. Se cambia desde `/plugin`.
+
+Si ya lo habías agregado con `claude mcp add`, sacá esa copia con `claude mcp remove uruguay`: Claude Code
+toma las dos por la misma, usa la agregada a mano y la opción de módulos no tiene efecto.
+
 ## Caché
 
 Lo que se baja queda en `~/.cache/mcp-uruguay`, o en la carpeta que indique la variable
