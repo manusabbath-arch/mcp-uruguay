@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 0.24.0 - 2026-12-10
 
 - **Series del dólar en `cotizacion` y `cotizacion_mensual`.** Parámetro opcional `serie_dolar`:
   `billete` (por defecto), `cable` o `promedio_fondo`. Sin el parámetro la respuesta no cambia;
