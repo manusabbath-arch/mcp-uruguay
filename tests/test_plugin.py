@@ -25,15 +25,19 @@ def _plugin() -> dict:
     return json.loads(_leer(".claude-plugin/plugin.json"))
 
 
+def _version_del_paquete() -> str:
+    return re.search(r'^version = "([^"]+)"', _leer("pyproject.toml"), re.MULTILINE).group(1)
+
+
 def test_la_version_del_plugin_es_la_del_paquete():
     """Con `version` fija, Claude Code no actualiza el plugin hasta que cambia: si queda vieja, nadie lo recibe."""
-    version = re.search(r'^version = "([^"]+)"', _leer("pyproject.toml"), re.MULTILINE).group(1)
-    assert _plugin()["version"] == version
+    assert _plugin()["version"] == _version_del_paquete()
 
 
-def test_el_plugin_levanta_el_paquete_publicado_y_le_pasa_los_modulos():
+def test_el_plugin_levanta_su_misma_version_del_servidor_y_le_pasa_los_modulos():
+    """El directorio de Anthropic rechaza un `uvx` sin versión exacta, y así las skills y el servidor coinciden."""
     servidor = _plugin()["mcpServers"]["uruguay"]
-    assert [servidor["command"], *servidor["args"]] == ["uvx", "mcp-uruguay"]
+    assert [servidor["command"], *servidor["args"]] == ["uvx", f"mcp-uruguay=={_version_del_paquete()}"]
     assert servidor["env"] == {"MCP_URUGUAY_MODULOS": "${user_config.modulos}"}
 
 

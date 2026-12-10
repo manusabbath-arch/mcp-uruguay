@@ -21,7 +21,7 @@
     "uruguay": {
       "command": "uvx",
       "args": [
-        "mcp-uruguay"
+        "mcp-uruguay==0.23.0"
       ],
       "env": {
         "MCP_URUGUAY_MODULOS": "${user_config.modulos}"

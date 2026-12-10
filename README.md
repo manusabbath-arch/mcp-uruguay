@@ -342,8 +342,11 @@ Para arrancar, `/uruguay:empezar` ofrece las [tres preguntas](#tres-preguntas-pa
 **Módulos** es la variable `MCP_URUGUAY_MODULOS` (por ejemplo `moneda,impuestos,utilidades`); vacía, carga
 todos. Se cambia desde `/plugin`.
 
-Si ya lo habías agregado con `claude mcp add`, sacá esa copia con `claude mcp remove uruguay`: Claude Code
-toma las dos por la misma, usa la agregada a mano y la opción de módulos no tiene efecto.
+El plugin fija la versión del servidor a la suya, así las skills y las herramientas coinciden. Se actualiza con
+`claude plugin update uruguay@mcp-uruguay`.
+
+Si ya lo habías agregado con `claude mcp add`, sacá esa copia con `claude mcp remove uruguay`: si no, quedan las
+dos conectadas y cada herramienta aparece repetida.
 
 ## Caché
 
