@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+- **Plugin de Claude Code.** `/plugin marketplace add manusabbath-arch/mcp-uruguay` y `/plugin install uruguay`
+  instalan juntos el servidor y las skills. Trae `/uruguay:empezar`, con las tres preguntas del README, y una
+  opción para elegir módulos (`MCP_URUGUAY_MODULOS`). Fija la versión del servidor a la del plugin.
+- **`uru://vecinos` enlaza el texto de las leyes.** `leyes` encuentra la norma y no trae su articulado; Global law,
+  de Lexifina, sí, con versiones por fecha para una parte. Van sus límites medidos y la indicación de confirmar en IMPO.
+  **Compatibilidad:** ninguna herramienta cambia.
 - **`observaciones_inumet` valida antes de descargar.** Una suma sobre una temperatura tardaba 39,7 s
   en rechazarse porque bajaba el CSV primero. Ahora la variable, la agregación, las fechas y la
   estación se revisan antes de tocar la red: el mismo error, sin la espera.

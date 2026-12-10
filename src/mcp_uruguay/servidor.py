@@ -43,8 +43,8 @@ Elegir bien la herramienta:
 Pedí el rango más corto y la agregación más gruesa que respondan la pregunta. Si podés leer recursos,
 `uru://elegir` tiene el detalle, `uru://tamano` qué rango pedir, `uru://sin-dato` qué significa cada
 forma de «no hay» y `uru://citar` cómo citar valor, fuente y fechas. Con `uru://trampas` alcanza si no
-hay espacio para más. Para lo que este servidor no cubre (energía, macro, lo horario), `uru://vecinos` dice
-qué otro servidor o API usar; no se copia."""
+hay espacio para más. Para lo que este servidor no cubre (texto de leyes, energía, macro, lo horario),
+`uru://vecinos` dice qué otro servidor o API usar; no se copia."""
 
 # La versión va en las instrucciones y no solo en el manifiesto: un cliente que quedó en una copia
 # vieja no tiene otra forma de notarlo (en las pruebas de diciembre, Claude siguió usando la 0.18

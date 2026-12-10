@@ -236,7 +236,7 @@ escribano y las fuentes registrales o autenticadas correspondientes.
 
 Además de las herramientas, el servidor publica quince **prompts** (recetas que el usuario elige, con el orden
 de las herramientas y lo que hay que desconfiar de cada paso) y diez **recursos** (páginas de referencia que
-el cliente lee cuando las necesita). Cada prompt se genera además como Agent Skill en `skills/`
+el cliente lee cuando las necesita). Cada prompt se genera además como Agent Skill en `plugin/skills/`
 (`scripts/generar_skills.py`): la misma receta, con marcadores `<parametro>` en vez de un ejemplo fijo.
 
 | Prompt | Qué arma |
@@ -267,7 +267,7 @@ el cliente lee cuando las necesita). Cada prompt se genera además como Agent Sk
 | `uru://tamano` | qué rango y qué agregación pedir, y qué tarda la primera vez |
 | `uru://sin-dato` | qué significa cada forma de «no hay»: null, lista vacía, hueco, pocos días, copia vencida |
 | `uru://citar` | la plantilla para citar valor, fuente y fechas |
-| `uru://vecinos` | otros servidores y APIs para lo que este no cubre: BEN, macro y lo horario |
+| `uru://vecinos` | otros servidores y APIs para lo que este no cubre: texto de leyes, BEN, macro y lo horario |
 | `uru://glosario` | UI, IPC, ex planta, paridad, altura y caudal, votos observados, cota |
 
 Un test falla si un prompt nombra una herramienta que ya no existe, si una herramienta queda sin su trampa,
@@ -335,6 +335,27 @@ Después, preguntale al agente cosas como:
 - *"¿Cuál es la estación meteorológica más cercana a 18 de Julio y Ejido, en Montevideo?"*
 - *"¿Cómo dio la turbidez del agua de OSE en Paysandú en 2025?"*
 - *"¿El río en Concordia está cerca del nivel de alerta?"*
+
+### Instalar como plugin de Claude Code
+
+El plugin instala juntos el servidor y las skills de `plugin/skills/`. También necesita `uv`. Dentro de Claude Code:
+
+```
+/plugin marketplace add manusabbath-arch/mcp-uruguay
+/plugin install uruguay
+```
+
+O en un solo paso, desde Claude Code 2.1.275: `/plugin install uruguay --marketplace manusabbath-arch/mcp-uruguay`.
+
+Para arrancar, `/uruguay:empezar` ofrece las [tres preguntas](#tres-preguntas-para-empezar). La opción
+**Módulos** es la variable `MCP_URUGUAY_MODULOS` (por ejemplo `moneda,impuestos,utilidades`); vacía, carga
+todos. Se cambia desde `/plugin`.
+
+El plugin fija la versión del servidor a la suya, así las skills y las herramientas coinciden. Se actualiza con
+`claude plugin update uruguay@mcp-uruguay`.
+
+Si ya lo habías agregado con `claude mcp add`, sacá esa copia con `claude mcp remove uruguay`: si no, quedan las
+dos conectadas y cada herramienta aparece repetida.
 
 ## Caché
 

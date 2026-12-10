@@ -359,6 +359,21 @@ balance. Para los datos crudos del BEN, el catálogo nacional también los tiene
   del servicio SDMX (`dataservices.imf.org`) no resolvió. Si se necesita, mirar el portal a mano, no
   automatizarlo.
 
+## Texto de las leyes y qué decía un artículo en una fecha
+
+`leyes` encuentra la ley y enlaza a IMPO, pero no trae su texto. Global law, de Lexifina, sí: el articulado de la
+Constitución, códigos, leyes y decretos-ley tomado de IMPO, y para una parte de las normas también sus
+versiones anteriores por fecha. Es gratuito y sin clave.
+
+- Servidor MCP: https://global-law.lexifina.com/mcp
+- API: https://global-law.lexifina.com/v1/search_law?query=licencia+anual&jurisdiction=uruguay
+- Código y alcance: https://github.com/lexifina/uruguay-law
+
+Medido el 10/12/2026: 15 artículos de 5 normas coincidieron con la página de IMPO. Límites: su registro
+llegaba al 02/11/2026, la mayoría de las normas tiene una sola versión, y faltan la mayor parte de los decretos,
+la normativa departamental y la jurisprudencia. Contesta 429 si se le pide muy seguido. Cada respuesta trae sus
+advertencias (`caveats`): hay que leerlas. No es una fuente oficial: para citar, confirmar el texto en IMPO.
+
 ## Lo horario: ADME y UTE
 
 No se sirve y no se copia: UTE publica solo las últimas 24 horas de su demanda, así que tener la serie
