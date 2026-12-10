@@ -1,6 +1,6 @@
 [project]
 name = "mcp-uruguay"
-version = "0.23.1"
+version = "0.24.0"
 description = "Servidor MCP con datos públicos de Uruguay y la región, de la fuente primaria: cotizaciones e índices del BCU, IPC, salarios y construcción del INE, combustibles de ANCAP, clima de INIA e INUMET, río Uruguay (Salto Grande, INA y DINAGUA), agua de OSE, compras del Estado, elecciones, Parlamento, impuestos, RUT y cédula."
 readme = "README.md"
 requires-python = ">=3.10"
