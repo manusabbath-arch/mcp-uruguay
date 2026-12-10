@@ -47,7 +47,9 @@ class TestCombustibleAncap:
     def test_sin_producto_lista_los_nombres_tal_cual(self, ancap):
         r = h.combustible_ancap()
         assert r["productos"] == ["GLP", "Gasoil 10-S", "Gasoil 50-S", "Gasolina Premium 97", "Gasolina Super 95"]
-        assert r["nota"] == "Pasar uno de estos nombres, tal cual, en `producto`."
+        assert r["nota"] == (
+            "Un nombre de la lista, o el de la calle (nafta, súper, diesel, supergás) cuando coincide con uno solo."
+        )
         assert r["fuente"] == h.FUENTE_ANCAP and r["bajado"]
 
     def test_el_log_apilado_deja_una_fila_por_mes(self, ancap):
@@ -86,7 +88,26 @@ class TestCombustibleAncap:
             ValueError,
             match=r"Parecidos: \['GLP', 'Gasoil 10-S', 'Gasoil 50-S', 'Gasolina Premium 97', 'Gasolina Super 95'\]",
         ):
-            h.combustible_ancap("Nafta")
+            h.combustible_ancap("Queroseno")
+
+    def test_el_nombre_de_la_calle_resuelve_cuando_coincide_uno_solo(self, ancap):
+        """Medido el 2026-12-10: nadie pregunta por «Gasolina Super 95». La nota del archivo no cambia
+        el número; solo pide un nombre que el archivo tenga."""
+        assert h.combustible_ancap("súper")["producto"] == "Gasolina Super 95"
+        assert h.combustible_ancap("nafta super")["producto"] == "Gasolina Super 95"
+        assert h.combustible_ancap("glp")["producto"] == "GLP"
+        assert h.combustible_ancap("supergás")["producto"] == "GLP"
+
+    def test_el_nombre_de_la_calle_no_elige_entre_dos(self, ancap):
+        """«Nafta» son dos productos y «gasoil» también: se rechaza con los dos, no se adivina."""
+        with pytest.raises(
+            ValueError, match=r"producto 'nafta': 2 coinciden y no se elige uno\. Los nombres son \['Gasolina"
+        ):
+            h.combustible_ancap("nafta")
+        with pytest.raises(
+            ValueError, match=r"producto 'gasoil': 2 coinciden y no se elige uno\. Los nombres son \['Gasoil 10-S'"
+        ):
+            h.combustible_ancap("gasoil")
 
 
 class TestVentasCombustible:

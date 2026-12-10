@@ -100,7 +100,7 @@ fechas o ninguna.
 ## `combustible_ancap` — Precios de combustibles de ANCAP
 
 Precio máximo al público, con IVA, de los combustibles de ANCAP fijado por el Poder Ejecutivo.
-Sin `producto`, lista los productos disponibles (los nombres hay que pasarlos tal cual).
+Sin `producto`, lista los productos. Acepta nafta, súper, gasoil o supergás si coinciden con uno solo.
 Con `producto`, la serie mensual; con `anio` y `mes`, ese mes.
 
 | parametro | tipo | obligatorio |

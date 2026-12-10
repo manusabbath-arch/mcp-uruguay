@@ -120,9 +120,11 @@ class TestAncap:
     def test_un_mes(self):
         assert h.combustible_ancap("SUPER 95 *", 2026, 7)["precios"][0]["precio"] == 75.10
 
-    def test_producto_inexistente_sugiere_parecidos(self):
-        with pytest.raises(ValueError, match="GASOIL 50-S"):
-            h.combustible_ancap("gasoil")
+    def test_el_nombre_comun_resuelve_y_el_desconocido_sugiere(self):
+        assert h.combustible_ancap("gasoil")["producto"] == "GASOIL 50-S *"
+        assert h.combustible_ancap("nafta")["producto"] == "SUPER 95 *"
+        with pytest.raises(ValueError, match="Parecidos: .*GASOIL 50-S"):
+            h.combustible_ancap("gasoil 90")
 
 
 class TestSinRed:

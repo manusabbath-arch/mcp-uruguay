@@ -11,6 +11,9 @@
 - **`observaciones_inumet` valida antes de descargar.** Una suma sobre una temperatura tardaba 39,7 s
   en rechazarse porque bajaba el CSV primero. Ahora la variable, la agregación, las fechas y la
   estación se revisan antes de tocar la red: el mismo error, sin la espera.
+- **`combustible_ancap` acepta el nombre de la calle.** `nafta`, `súper`, `diesel` y `supergás` se
+  resuelven contra el nombre del archivo cuando coinciden con uno solo; con dos, se rechaza con los
+  dos en vez de elegir. El informe de uso 0.24 daba 0 de 5 en los nombres comunes.
 
 ## 0.23.1 - 2026-12-10
 

@@ -432,7 +432,7 @@ def combustible_ancap(
     producto: Optional[str] = None, anio: Optional[int] = None, mes: Optional[int] = None
 ) -> h.CombustibleAncap:
     """Precio máximo al público, con IVA, de los combustibles de ANCAP fijado por el Poder Ejecutivo.
-    Sin `producto`, lista los productos disponibles (los nombres hay que pasarlos tal cual).
+    Sin `producto`, lista los productos. Acepta nafta, súper, gasoil o supergás si coinciden con uno solo.
     Con `producto`, la serie mensual; con `anio` y `mes`, ese mes."""
     return h.combustible_ancap(producto, anio, mes)
 

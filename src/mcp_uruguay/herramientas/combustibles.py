@@ -88,6 +88,35 @@ class VentasCombustible(cache.Procedencia, TypedDict, total=False):
     aviso: NotRequired[str]
 
 
+_NOTA_PRODUCTO = (
+    "Un nombre de la lista, o el de la calle (nafta, súper, diesel, supergás) cuando coincide con uno solo."
+)
+
+# Los productos del archivo se llaman como los publica ANCAP ("SUPER 95 30-S", "GASOIL 50-S"): el
+# nombre comercial, sin la familia. Quien pregunta dice "nafta", "súper" o "supergás", y en ese archivo
+# "nafta" no aparece en ninguna fila. La expansión va en un solo sentido —de lo que se pide a lo que el
+# archivo puede decir— para que "súper" siga siendo más preciso que "nafta" y no los alce a los dos.
+_ALIAS_ANCAP = {
+    "NAFTA": frozenset({"NAFTA", "GASOLINA", "SUPER", "PREMIUM"}),
+    "DIESEL": frozenset({"DIESEL", "GASOIL"}),
+    "SUPERGAS": frozenset({"SUPERGAS", "GLP", "LICUADO"}),
+}
+_FRASES_ANCAP = {"GAS OIL": "GASOIL", "SUPER GAS": "SUPERGAS", "GAS LICUADO": "GLP"}
+
+
+def _palabras_ancap(texto: str) -> list[str]:
+    clave = _clave(texto)
+    for frase, canonica in _FRASES_ANCAP.items():
+        clave = clave.replace(frase, canonica)
+    return clave.split()
+
+
+def _productos_que_calzan(pedido: str, productos: list[str]) -> list[str]:
+    """Los productos cuyo nombre contiene alguna de las palabras que el pedido admite, para cada palabra."""
+    admitidas = [_ALIAS_ANCAP.get(p, frozenset({p})) for p in _palabras_ancap(pedido)]
+    return [p for p in productos if all(any(t in admitida for t in _palabras_ancap(p)) for admitida in admitidas)]
+
+
 def combustible_ancap(
     producto: Optional[str] = None, anio: Optional[int] = None, mes: Optional[int] = None
 ) -> CombustibleAncap:
@@ -102,10 +131,18 @@ def combustible_ancap(
     base = {"fuente": FUENTE_ANCAP, "bajado": cache.sello(ruta)}
     productos = sorted({s["producto"] for s in serie})
     if not producto:
-        return {"productos": productos, "nota": "Pasar uno de estos nombres, tal cual, en `producto`.", **base}
+        return {"productos": productos, "nota": _NOTA_PRODUCTO, **base}
     if producto not in productos:
-        parecidos = [p for p in productos if producto.lower().split()[0] in p.lower()]
-        raise ValueError(f"producto {producto!r} no existe. Parecidos: {parecidos or productos}")
+        candidatos = _productos_que_calzan(producto, productos)
+        if len(candidatos) == 1:
+            producto = candidatos[0]
+        elif candidatos:
+            raise ValueError(
+                f"producto {producto!r}: {len(candidatos)} coinciden y no se elige uno. Los nombres son {candidatos}"
+            )
+        else:
+            parecidos = [p for p in productos if _clave(producto).split()[0] in _clave(p)]
+            raise ValueError(f"producto {producto!r} no existe. Parecidos: {parecidos or productos}")
     filas = [s for s in serie if s["producto"] == producto]
     if anio is not None:
         todas, filas = filas, [s for s in filas if s["anio"] == anio and (mes is None or s["mes"] == mes)]
