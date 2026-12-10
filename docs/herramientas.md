@@ -130,6 +130,7 @@ total: hay registros imposibles. La primera consulta de un año baja ~30 MB y ta
 Cotización oficial del Banco Central del Uruguay, en pesos uruguayos, para una fecha AAAA-MM-DD.
 
 Monedas: USD (dólar billete), UI (Unidad Indexada), ARS (peso argentino billete), BRL (real billete).
+`serie_dolar` (solo USD) elige la serie interbancaria del BCU; no hay comprador y vendedor aparte.
 Fines de semana y feriados no tienen publicación: con hacia_atras=true se usa el último día hábil
 previo (hasta 7 días) y la respuesta dice qué día se usó.
 
@@ -138,17 +139,20 @@ previo (hasta 7 días) y la respuesta dice qué día se usó.
 | `moneda` | `string` | si |
 | `fecha` | `string` | si |
 | `hacia_atras` | `boolean` | no |
+| `serie_dolar` | `string` | no |
 
 ## `cotizacion_mensual` — Promedio mensual de una cotización del BCU
 
 Promedio mensual de una cotización del BCU entre dos meses AAAA-MM (hasta 240 meses), con la
-cantidad de días publicados de cada mes. El mes en curso viene marcado como incompleto.
+cantidad de días publicados de cada mes. El mes en curso viene marcado como incompleto. `serie_dolar` como
+en cotizacion.
 
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `moneda` | `string` | si |
 | `desde` | `string` | si |
 | `hasta` | `string` | si |
+| `serie_dolar` | `string` | no |
 
 ## `diagnostico` — Que copia de cada fuente se esta usando
 

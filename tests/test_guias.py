@@ -136,6 +136,10 @@ FLUJOS = {
     ),
     "dias_habiles_de_un_plazo": ({"desde": "2026-01-01", "hasta": "2026-01-31"}, {"feriados", "semana"}),
     "constancia_de_consulta": ({}, {"diagnostico"}),
+    "escribania": (
+        {"fecha_firma": "2026-09-04", "monto_usd": "120000"},
+        {"validar_documento", "cotizacion", "feriados", "geocodificar_direccion", "leyes"},
+    ),
 }
 
 
@@ -166,6 +170,36 @@ async def test_un_prompt_se_puede_pedir_con_sus_argumentos():
         r = await cliente.get_prompt("compras_del_estado", {"anio": "2025", "producto": "arroz"})
     texto = r.messages[0].content.text
     assert "arroz" in texto and "2025" in texto and "compras_estado" in texto
+
+
+async def test_el_prompt_de_escribania_pide_serie_precision_cita_y_pendientes():
+    async with Client(servidor) as cliente:
+        r = await cliente.get_prompt(
+            "escribania", {"fecha_firma": "2026-09-04", "monto_usd": "120000", "serie_dolar": "promedio_fondo"}
+        )
+    texto = r.messages[0].content.text
+    for esperado in (
+        "2026-09-04",
+        "120000",
+        "serie_dolar `promedio_fondo`",
+        "hacia_atras=true",
+        "fecha_cotizacion",
+        "4 decimales",
+        "fracción exacta",
+        "no prueba identidad",
+        "IMPO",
+        "vigencia",
+        "`fuente`",
+        "`bajado`",
+        "padrón",
+        "certificados registrales",
+        "DGI",
+        "BPS",
+        "criterio cambiario",
+    ):
+        assert esperado in texto, esperado
+    # The monthly UI average would give a different figure than the signing-day UI.
+    assert "No uses `pesos_constantes`" in texto
 
 
 @pytest.mark.parametrize("uri", sorted(guias.RECURSOS))

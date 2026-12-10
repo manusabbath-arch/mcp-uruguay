@@ -10,7 +10,7 @@ asesoramiento legal, impositivo ni contable: para un trámite, confirmá el dato
 
 > **In English:** Uruguayan and regional public data for Claude, read from the primary sources: exchange rates, prices and
 > wages, fuel, weather, rivers, drinking water, government purchases, elections, Parliament and taxes. It runs a local,
-> read-only MCP server and ships thirteen skills in Spanish. Every figure carries its source and download date. It is an
+> read-only MCP server and ships skills in Spanish. Every figure carries its source and download date. It is an
 > independent project, not affiliated with any government agency.
 
 ## Instalar
@@ -30,7 +30,7 @@ Para arrancar, `/uruguay:empezar` ofrece tres preguntas ya probadas:
 ## Qué trae
 
 - **Un servidor MCP local**, `mcp-uruguay`, con herramientas de solo lectura. No pide claves ni cuentas.
-- **Trece skills**, recetas que dicen qué herramientas usar, en qué orden y qué advertir. Por ejemplo, si un monto subió
+- **Skills**, recetas que dicen qué herramientas usar, en qué orden y qué advertir. Por ejemplo, si un monto subió
   en términos reales o cómo contrastar una cifra con la fuente oficial.
 - **Una opción, Módulos**, para cargar solo algunos temas, por ejemplo `moneda,impuestos,utilidades`. Vacía, carga todos.
 

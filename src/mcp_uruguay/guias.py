@@ -183,7 +183,9 @@ def estaciones_inumet() -> str:
 
 MONEDAS_BCU = (
     "# Monedas del BCU\n\n"
-    "- `USD`: dólar estadounidense billete.\n"
+    "- `USD`: dólar estadounidense billete. Con `serie_dolar` se elige entre `billete` (DLS. USA BILLETE), "
+    "`cable` (DLS. USA CABLE) y `promedio_fondo` (DLS.PROMED.FONDO), las tres que el BCU lista como "
+    "cotizaciones interbancarias. No hay valor comprador y vendedor aparte: el web service da el mismo.\n"
     "- `UI`: Unidad Indexada, la que se usa para llevar pesos corrientes a pesos constantes.\n"
     "- `ARS`: peso argentino billete.\n"
     "- `BRL`: real brasileño billete.\n\n"
@@ -512,6 +514,36 @@ def real_o_nominal(monto_inicial: float, mes_inicial: str, monto_final: float, m
     )
 
 
+def escribania(fecha_firma: str, monto_usd: str, serie_dolar: str = "billete") -> str:
+    """Conversión a pesos y UI del día, documentos, plazos, inmueble, leyes y lo que queda sin verificar."""
+    return (
+        f"Soy de una escribanía. Compraventa por USD {monto_usd}, firma el {fecha_firma}. Juntá los datos públicos "
+        "en este orden y separá siempre lo comprobado de lo pendiente:\n\n"
+        "1. `validar_documento` por cada cédula (tipo `ci`) o RUT (tipo `rut`) que te dé; si no te di ninguno, "
+        "pedilos. Solo comprueba el dígito verificador: no prueba identidad, existencia ni inscripción.\n"
+        f"2. `cotizacion` con moneda `USD`, fecha `{fecha_firma}`, serie_dolar `{serie_dolar}` y hacia_atras=true. "
+        "Decí la serie (`nombre_bcu`), el día pedido y el día usado (`fecha_cotizacion`). Es una cotización de "
+        "referencia del BCU: no la elijas como criterio de la escritura o del impuesto.\n"
+        f"3. `cotizacion` con moneda `UI`, fecha `{fecha_firma}` y hacia_atras=true. No uses `pesos_constantes` "
+        "para esto: usa la UI promedio del mes, no la del día.\n"
+        f"4. Pesos = {monto_usd} × cotización del dólar; UI = esos pesos / valor de la UI. Calculá en decimal, "
+        "sin redondear pasos intermedios; informá cada resultado con 4 decimales y como respaldo la fracción "
+        "exacta (numerador/denominador).\n"
+        "5. `feriados` con `desde` y `hasta` para contar días hábiles, y con `anio` para listar los feriados. Decí "
+        "qué definición de hábil usaste: no cubre ferias judiciales ni feriados departamentales.\n"
+        "6. `geocodificar_direccion` con dirección, localidad y departamento del inmueble. Mostrá la dirección "
+        "devuelta y la calidad: unas coordenadas no identifican un padrón, un titular ni linderos.\n"
+        "7. `leyes` por número o por texto del título. Dá el enlace a IMPO y no opines sobre vigencia ni "
+        "aplicación. Si la fuente falla, es un error, no una búsqueda sin resultados.\n\n"
+        "Junto a cada cifra citá `fuente` y `bajado` (o `procedencia[].descargado`; si es `null`, el motivo). "
+        "Si una herramienta rechaza o avisa `copia_vencida`, decilo: no estimes. Si la fecha de firma es futura "
+        "todavía no hay cotización.\n\n"
+        "Cerrá con la lista de lo que NO se pudo verificar: identidad y representación, padrón y titularidad, "
+        "certificados registrales, situación ante DGI, situación ante BPS y criterio cambiario aplicable "
+        "(serie, día y comprador o vendedor)."
+    )
+
+
 def ficha_de_un_departamento(departamento: str = "Salto") -> str:
     """Población, indicadores sociales, resultado electoral y agua de un departamento."""
     return (
@@ -697,6 +729,7 @@ PROMPTS = {
         constancia_de_consulta,
         "Constancia de una consulta para un expediente",
     ),
+    "escribania": (escribania, "Datos públicos para una escritura en dólares"),
 }
 
 #: uri -> (función, título, descripción). `servidor.py` los registra.

@@ -8,6 +8,12 @@
 - **`uru://vecinos` enlaza el texto de las leyes.** `leyes` encuentra la norma y no trae su articulado; Global law,
   de Lexifina, sí, con versiones por fecha para una parte. Van sus límites medidos y la indicación de confirmar en IMPO.
   **Compatibilidad:** ninguna herramienta cambia.
+- **Series del dólar en `cotizacion` y `cotizacion_mensual`.** Parámetro opcional `serie_dolar`:
+  `billete` (por defecto), `cable` o `promedio_fondo`. Sin el parámetro la respuesta no cambia;
+  `nombre_bcu` nombra la serie usada. Una serie desconocida, o elegida con otra moneda que USD, es
+  un error con motivo.
+- **Prompt `escribania`.** Reúne los datos públicos de una escritura en dólares y cierra con lo que
+  no se puede verificar. Se genera también su skill.
 
 ## 0.23.1 - 2026-12-10
 

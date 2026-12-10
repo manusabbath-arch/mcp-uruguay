@@ -31,8 +31,8 @@ fuente. Este lee el archivo primario, declara sus trampas medidas y devuelve cad
 
 | Herramienta | Qué responde | Fuente |
 |---|---|---|
-| `cotizacion` | Dólar, UI, peso argentino o real de un día; si es fin de semana, dice qué día hábil usó | BCU |
-| `cotizacion_mensual` | Promedio mensual, con los días publicados y el mes en curso marcado como parcial | BCU |
+| `cotizacion` | Dólar (billete, cable o promedio fondo), UI, peso argentino o real de un día; si es fin de semana, dice qué día hábil usó | BCU |
+| `cotizacion_mensual` | Promedio mensual (en dólares, de la serie elegida), con los días publicados y el mes en curso marcado como parcial | BCU |
 | `pesos_constantes` | Lleva montos de distintos meses a pesos de un mes base, con la Unidad Indexada | BCU |
 | `variacion_real` | Cuánto cambió un monto entre dos meses descontando la inflación (UI, IPC argentino o IPCA) | BCU, INDEC, IBGE |
 | `ipc_argentina` | IPC nacional, base dic-2016 = 100 | INDEC |
@@ -205,6 +205,13 @@ completa sigue siendo la recomendada cuando el cliente sabe diferir.
 - Para una conversión diaria se usan las cotizaciones de `cotizacion`, conservando la fecha de cada
   serie. El dólar puede retroceder al último día publicado y la UI tener valor del día solicitado.
   El tipo de cambio fiscal o pactado debe confirmarlo el profesional; la herramienta no lo decide.
+- `serie_dolar` elige entre `billete` (por defecto, DLS. USA BILLETE, código 2225), `cable`
+  (DLS. USA CABLE, 2224) y `promedio_fondo` (DLS.PROMED.FONDO, 2230), las tres que el BCU lista como
+  cotizaciones interbancarias. El BCU no publica junto a ellas una definición y la herramienta no la
+  supone. En los meses revisados el 2026-12-09, las tres coinciden en los de 2020 en adelante y
+  `billete` difiere de las otras dos en meses de 2008 a 2018. No hay comprador y vendedor aparte:
+  `TCC` y `TCV` vienen iguales en los meses revisados desde 2008, y un día antiguo en que difieren
+  se rechaza en vez de elegir uno.
 - `pesos_constantes` y `variacion_real` con UI usan el promedio del mes, no el valor de un día.
   El mes en curso se limita a las fechas transcurridas hasta hoy, aunque la fuente ya publique
   valores de días posteriores. No son herramientas de cálculo diario sin redondeo:
@@ -227,8 +234,8 @@ escribano y las fuentes registrales o autenticadas correspondientes.
 
 ## Flujos y referencias
 
-Además de las herramientas, el servidor publica trece **prompts** (recetas que el usuario elige, con el orden
-de las herramientas y lo que hay que desconfiar de cada paso) y nueve **recursos** (páginas de referencia que
+Además de las herramientas, el servidor publica catorce **prompts** (recetas que el usuario elige, con el orden
+de las herramientas y lo que hay que desconfiar de cada paso) y diez **recursos** (páginas de referencia que
 el cliente lee cuando las necesita). Cada prompt se genera además como Agent Skill en `plugin/skills/`
 (`scripts/generar_skills.py`): la misma receta, con marcadores `<parametro>` en vez de un ejemplo fijo.
 
@@ -247,6 +254,7 @@ el cliente lee cuando las necesita). Cada prompt se genera además como Agent Sk
 | `verificar_una_cifra` | contrastar una afirmación con el dato oficial y responder si coincide o no es comparable |
 | `dias_habiles_de_un_plazo` | los días hábiles de un rango, con las dos definiciones de hábil |
 | `constancia_de_consulta` | la constancia de una consulta para un expediente: pregunta, resultado, fuente, copia, advertencias y versión |
+| `escribania` | datos públicos para una escritura en dólares: documentos, conversión a pesos y UI del día, hábiles, inmueble, leyes y lo que queda sin verificar |
 
 | Recurso | Qué trae |
 |---|---|

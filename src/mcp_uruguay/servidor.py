@@ -7,12 +7,13 @@ import http.client
 import inspect
 import json
 import time
-from typing import Any, Callable, Literal, Optional
+from typing import Annotated, Any, Callable, Literal, Optional
 
 import anyio
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
+from pydantic import Field
 
 from mcp_uruguay import __version__, cache, contrato, guias
 from mcp_uruguay import herramientas as h
@@ -370,21 +371,38 @@ def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
     return decorar
 
 
+#: The enum is published in the schema but not enforced by the SDK validator, so an unknown series reaches
+#: the tool and is rejected with the server's own reason in Spanish.
+SerieDolarPublicada = Annotated[str, Field(json_schema_extra={"enum": ["billete", "cable", "promedio_fondo"]})]
+
+
 @herramienta("Cotización del BCU de un día", EN_RED)
-def cotizacion(moneda: Literal["USD", "UI", "ARS", "BRL"], fecha: str, hacia_atras: bool = False) -> h.Cotizacion:
+def cotizacion(
+    moneda: Literal["USD", "UI", "ARS", "BRL"],
+    fecha: str,
+    hacia_atras: bool = False,
+    serie_dolar: SerieDolarPublicada = "billete",
+) -> h.Cotizacion:
     """Cotización oficial del Banco Central del Uruguay, en pesos uruguayos, para una fecha AAAA-MM-DD.
 
     Monedas: USD (dólar billete), UI (Unidad Indexada), ARS (peso argentino billete), BRL (real billete).
+    `serie_dolar` (solo USD) elige la serie interbancaria del BCU; no hay comprador y vendedor aparte.
     Fines de semana y feriados no tienen publicación: con hacia_atras=true se usa el último día hábil
     previo (hasta 7 días) y la respuesta dice qué día se usó."""
-    return h.cotizacion(moneda, fecha, hacia_atras)
+    return h.cotizacion(moneda, fecha, hacia_atras, serie_dolar=serie_dolar)
 
 
 @herramienta("Promedio mensual de una cotización del BCU", EN_RED)
-def cotizacion_mensual(moneda: Literal["USD", "UI", "ARS", "BRL"], desde: str, hasta: str) -> h.CotizacionMensual:
+def cotizacion_mensual(
+    moneda: Literal["USD", "UI", "ARS", "BRL"],
+    desde: str,
+    hasta: str,
+    serie_dolar: SerieDolarPublicada = "billete",
+) -> h.CotizacionMensual:
     """Promedio mensual de una cotización del BCU entre dos meses AAAA-MM (hasta 240 meses), con la
-    cantidad de días publicados de cada mes. El mes en curso viene marcado como incompleto."""
-    return h.cotizacion_mensual(moneda, desde, hasta)
+    cantidad de días publicados de cada mes. El mes en curso viene marcado como incompleto. `serie_dolar` como
+    en cotizacion."""
+    return h.cotizacion_mensual(moneda, desde, hasta, serie_dolar=serie_dolar)
 
 
 @herramienta("Pesos constantes con la Unidad Indexada", EN_RED)

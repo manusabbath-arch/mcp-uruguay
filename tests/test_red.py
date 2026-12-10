@@ -210,6 +210,20 @@ def test_cotizacion_del_dolar_de_un_viernes():
     assert r["fecha_cotizacion"] == "2026-09-04"
 
 
+@pytest.mark.parametrize(
+    "serie,nombre,valor",
+    [
+        ("billete", "DLS. USA BILLETE", 24.537),
+        ("cable", "DLS. USA CABLE", 24.522),
+        ("promedio_fondo", "DLS.PROMED.FONDO", 24.522),
+    ],
+)
+def test_series_del_dolar_en_un_dia_en_que_difieren(serie, nombre, valor):
+    """2015-03-02 está cerrado y ese día el billete no coincidía con las otras dos series."""
+    r = h.cotizacion("USD", "2015-03-02", serie_dolar=serie)
+    assert (r["nombre_bcu"], r["valor_en_pesos"]) == (nombre, valor)
+
+
 def test_pesos_constantes():
     """La UI promedio de un mes cerrado no se revisa: los dos promedios y el monto son fijos."""
     r = h.pesos_constantes({"2025-09": 100.0}, "2026-09")
