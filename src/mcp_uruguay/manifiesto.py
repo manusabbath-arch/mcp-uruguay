@@ -49,7 +49,8 @@ def manifiesto() -> dict:
         "version": _version(),
         "description": (
             "Datos públicos de Uruguay y la región, de la fuente primaria y con la fecha de la copia: "
-            "BCU, ANCAP, INIA, INUMET, el río Uruguay, OSE, Corte Electoral, Parlamento, compras del Estado."
+            "BCU, INE, ANCAP, INIA, INUMET, el río Uruguay (Salto Grande, INA y DINAGUA), OSE, "
+            "compras del Estado, elecciones, Parlamento, impuestos, salarios y RUT."
         ),
         "long_description": (
             "Servidor MCP construido sobre [uydatos](https://github.com/manusabbath-arch/uy-datos-abiertos), "
@@ -73,7 +74,22 @@ def manifiesto() -> dict:
         },
         "tools": anyio.run(_herramientas),
         "prompts_generated": True,
-        "keywords": ["uruguay", "datos-abiertos", "open-data", "bcu", "ancap", "ose", "elecciones", "clima"],
+        "keywords": [
+            "uruguay",
+            "datos-abiertos",
+            "open-data",
+            "bcu",
+            "ine",
+            "ancap",
+            "ose",
+            "dinagua",
+            "compras",
+            "elecciones",
+            "parlamento",
+            "impuestos",
+            "salarios",
+            "clima",
+        ],
         "license": "MIT",
         "compatibility": {"platforms": ["darwin", "win32", "linux"], "runtimes": {"python": ">=3.10"}},
     }

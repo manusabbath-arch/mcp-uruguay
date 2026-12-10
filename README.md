@@ -7,15 +7,17 @@
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
 
 > **In English:** an MCP server that gives AI agents Uruguayan and regional public data straight
-> from the primary sources: Central Bank of Uruguay exchange rates and inflation-adjusted pesos,
-> Argentina's CPI, Brazil's IPCA, ANCAP fuel prices, INIA weather in Salto, Uruguay River stations,
-> IDE.uy geocoding, OSE drinking-water quality and RUT/ID validation. Read-only, and every answer carries its source and
+> from the primary sources: Central Bank of Uruguay rates and index units, INE consumer prices,
+> wages and construction, ANCAP fuel prices, INIA and INUMET weather, Uruguay River stations and
+> the national river network, OSE drinking water, government purchases, elections, Parliament,
+> tax deadlines and RUT/ID validation. Read-only, and every answer carries its source and
 > retrieval time.
 
 Servidor [MCP](https://modelcontextprotocol.io) con **datos públicos de Uruguay y la región**,
 leídos de la fuente primaria. Le da a cualquier agente de IA (Claude, o cualquier cliente MCP)
-cotizaciones del BCU, pesos constantes, IPC de Argentina y Brasil, combustibles de ANCAP, clima
-de Salto, el río Uruguay, la calidad del agua de OSE y validación de RUT y cédula.
+cotizaciones e índices del BCU, IPC, salarios y construcción del INE, combustibles de ANCAP, clima
+de INIA e INUMET, el río Uruguay y la red nacional de ríos, agua de OSE, compras del Estado,
+elecciones, Parlamento, impuestos, y validación de RUT y cédula.
 
 Está construido sobre [uydatos](https://github.com/manusabbath-arch/uy-datos-abiertos), así que
 hereda su regla: **rechazar en vez de arreglar**. Un agente que recibe un error con motivo puede
@@ -70,6 +72,26 @@ fuente. Este lee el archivo primario, declara sus trampas medidas y devuelve cad
 | `diagnostico` | De cuándo es cada copia en caché y si está vencida | sin red |
 
 **Todas son de solo lectura**, y así lo declaran al cliente.
+
+## Tres preguntas para empezar
+
+Lo más corto es pedirle al agente una de estas y mirar la respuesta. Se probaron el 2026-12-09
+contra las fuentes reales y cada una dice su procedencia y su límite:
+
+1. **«¿Cuánto equivalen 1.000 pesos de enero de 2020 en pesos de noviembre de 2026?»**
+   `pesos_constantes({"2020-01": 1000}, base="2026-11")` → **1.534,80**, con la UI promedio usada
+   (4,367629 → 6,703450). Es un cociente de la Unidad Indexada y no del IPC: con el IPC el número
+   es otro (1.514,04), así que conviene decir en la pregunta qué índice corresponde.
+2. **«¿Cuánto adjudicó el Estado en guantes en 2025 y a qué precio unitario?»**
+   `compras_estado(anio=2025, buscar="guantes")` → 794 adjudicaciones y 5 grupos de precios por
+   unidad y moneda; los guantes de nitrilo por UNIDAD tienen mediana 1,09 en 49 organismos. No
+   compara una caja con una unidad ni imputa la modalidad que el archivo no trae.
+3. **«¿Cómo viene el río en Salto?»** `nivel_rio(estacion="Salto")` → la media diaria de los
+   últimos días con la fecha de bajada. El servicio no declara la unidad de la altura: no se le
+   pone una.
+
+Si la respuesta no alcanza, el servidor lo dice en vez de estimar: el error nombra el dato que
+falta y el recurso `uru://trampas` lista las trampas conocidas de cada fuente.
 
 En `validar_documento`, un documento inválido devuelve una respuesta estructurada con
 `valido: false` y su `estado`. `normalizado` es texto si hay dígitos normalizados (aunque el
