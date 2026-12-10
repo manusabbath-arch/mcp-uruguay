@@ -2,6 +2,19 @@
 
 ## Sin publicar
 
+- **UI del mes en curso: el promedio respeta el corte hasta hoy.** La serie BCU se recorta al
+  rango pedido antes de calcular promedios. Los valores publicados por adelantado no entran a un
+  promedio que declara usar solamente los días transcurridos; las copias crudas y su procedencia
+  se conservan sin reescribir.
+- **Errores monetarios explícitos ante resultados no representables.** `pesos_constantes` y
+  `variacion_real` rechazan argumentos o resultados no finitos con un error de herramienta válido,
+  en lugar de emitir una respuesta exitosa que el cliente no puede validar. Se conservan las
+  reglas de redondeo y los esquemas de salida.
+- **Procedencia anual de feriados.** Una consulta con `anio` informa ese año como `periodo`, en
+  lugar de declararlo desconocido; los rangos explícitos conservan su período anterior.
+- **Guía para escribanías.** Se documentan precisión y UI mensual, ambigüedad de direcciones,
+  límites del calendario de días hábiles, cobertura de leyes y controles registrales pendientes.
+
 - **Recurso nuevo `uru://vecinos`: a qué otro servidor o API ir para lo que este no cubre.** Fase D del plan: federar
   en vez de copiar. Documenta, medido el 09/12/2026, el servidor MCP de la Open Knowledge Foundation sobre el Balance
   Energético Nacional del MIEM (matriz eléctrica, potencia instalada, emisión de la red, consumo, importaciones,
