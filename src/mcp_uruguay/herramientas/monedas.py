@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from datetime import date, timedelta
 from typing import Literal, Optional
 
@@ -217,12 +218,45 @@ def _ui_promedio(meses: list[date], hoy: Optional[date]) -> tuple[dict[str, floa
     return ui, min(sellos) if sellos else ""
 
 
+def _finito(valor: float, campo: str) -> float:
+    """Rechaza un número que no es finito (NaN o infinito). El JSON no los transporta, pero una
+    llamada directa o una serie corrupta sí: ``null`` en la respuesta no es un error visible."""
+    if not math.isfinite(valor):
+        raise ValueError(f"{campo}: {valor!r} no es un monto finito")
+    return valor
+
+
+def _resultado_finito(valor: float, campo: str) -> float:
+    """Rechaza un resultado que se desbordó a infinito o quedó en NaN pese a una entrada finita.
+
+    ``monto * UI(base)`` puede superar el máximo float aunque el monto entre bien: convertir ese
+    ``inf`` en ``null`` (o dejarlo pasar) da una respuesta de éxito sin cifra. El rechazo lo convierte
+    el decorador del servidor en un error de herramienta con este motivo.
+    """
+    if not math.isfinite(valor):
+        raise ValueError(f"{campo}: el resultado no es representable como número finito ({valor!r})")
+    return valor
+
+
+def _pct(cociente: float, campo: str) -> float:
+    """`(cociente - 1) * 100` redondeado a cuatro decimales, después de comprobar que el porcentaje
+    cabe en un float. El cociente puede ser finito y aun así desbordar al multiplicarlo por 100
+    (`(1e307 - 1) * 100 = inf`): se rechaza antes de redondear, que convertiría el `inf` en `None`."""
+    porcentaje = (cociente - 1) * 100
+    _resultado_finito(porcentaje, campo)
+    return round(porcentaje, 4)
+
+
 def pesos_constantes(montos: dict[str, float], base: str, hoy: Optional[date] = None) -> PesosConstantes:
     if not montos:
         raise ValueError("montos vacío: se espera {'AAAA-MM': pesos corrientes}")
+    for mes, monto in montos.items():
+        _finito(monto, f"monto de {mes}")
     meses = [_mes(m, "montos") for m in montos] + [_mes(base, "base")]
     ui, bajado = _ui_promedio(meses, hoy)
     convertidos = bcu.a_pesos_de(montos, base, ui)
+    for mes, valor in convertidos.items():
+        _resultado_finito(valor, f"conversión de {mes}")
     return {
         "base": base,
         "montos_en_pesos_de_la_base": {m: round(v, 2) for m, v in convertidos.items()},
@@ -295,6 +329,8 @@ def variacion_real(
     indice: Literal["UI", "IPC_AR", "IPCA_BR"] = "UI",
     hoy: Optional[date] = None,
 ) -> VariacionReal:
+    _finito(monto_inicial, "monto_inicial")
+    _finito(monto_final, "monto_final")
     if monto_inicial <= 0:
         raise ValueError(
             f"monto_inicial {monto_inicial}: tiene que ser positivo. Con cero la variación no está definida y con un "
@@ -315,12 +351,17 @@ def variacion_real(
     factor = valores[mes_final] / valores[mes_inicial]
     nominal = monto_final / monto_inicial
     moneda, descripcion = INDICES[indice]
-    pct = lambda x: round((x - 1) * 100, 4)  # noqa: E731
+    _resultado_finito(factor, "inflación del período")
+    _resultado_finito(nominal, "variación nominal")
+    real = nominal / factor
+    _resultado_finito(real, "variación real")
+    en_final = monto_inicial * factor
+    _resultado_finito(en_final, "monto en moneda final")
     return {
-        "variacion_nominal_pct": pct(nominal),
-        "inflacion_del_periodo_pct": pct(factor),
-        "variacion_real_pct": pct(nominal / factor),
-        "monto_inicial_en_moneda_final": round(monto_inicial * factor, 2),
+        "variacion_nominal_pct": _pct(nominal, "variación nominal"),
+        "inflacion_del_periodo_pct": _pct(factor, "inflación del período"),
+        "variacion_real_pct": _pct(real, "variación real"),
+        "monto_inicial_en_moneda_final": round(en_final, 2),
         "moneda": moneda,
         "indice": {mes_inicial: valores[mes_inicial], mes_final: valores[mes_final], "descripcion": descripcion},
         "nota": (

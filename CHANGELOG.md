@@ -2,6 +2,19 @@
 
 ## Sin publicar
 
+- **UI del mes en curso: el promedio respeta el corte hasta hoy.** La serie BCU se recorta al
+  rango pedido antes de calcular promedios. Los valores publicados por adelantado no entran a un
+  promedio que declara usar solamente los días transcurridos; las copias crudas y su procedencia
+  se conservan sin reescribir.
+- **Errores monetarios explícitos ante resultados no representables.** `pesos_constantes` y
+  `variacion_real` rechazan argumentos o resultados no finitos con un error de herramienta válido,
+  en lugar de emitir una respuesta exitosa que el cliente no puede validar. Se conservan las
+  reglas de redondeo y los esquemas de salida.
+- **Procedencia anual de feriados.** Una consulta con `anio` informa ese año como `periodo`, en
+  lugar de declararlo desconocido; los rangos explícitos conservan su período anterior.
+- **Guía para escribanías.** Se documentan precisión y UI mensual, ambigüedad de direcciones,
+  límites del calendario de días hábiles, cobertura de leyes y controles registrales pendientes.
+
 - **`rios_del_pais` lee la serie acumulada: parámetro `dias` (hasta 400).** La API de DINAGUA trae unos seis días; la captura diaria propia (`python -m uydatos.dinagua capturar`) los va guardando, y con `dias` y `buscar` de una sola estación la herramienta devuelve esa serie con el resumen por día y los `huecos` (días sin lectura, sin rellenar). Rechaza con motivo si no hay serie todavía (y no crea la base al leer), si `buscar` coincide con más de una estación o si la coincidencia de la serie no es la estación pedida; no se combina con `reservas` ni con `lat`/`lon`. `bajado` es la hora de la última captura, en hora de Montevideo. Pide `uydatos>=0.22.3`, que desempata por variable y proveedor. Sin herramienta nueva: +188 caracteres de definiciones.
 
 - **Recurso nuevo `uru://vecinos`: a qué otro servidor o API ir para lo que este no cubre.** Fase D del plan: federar

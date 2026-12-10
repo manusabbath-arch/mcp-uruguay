@@ -412,6 +412,14 @@ def _pedidos(resultado: dict, _: dict) -> Optional[str]:
     return _rango([resultado.get("desde"), resultado.get("hasta")])
 
 
+def _periodo_feriados(resultado: dict, _: dict) -> Optional[str]:
+    rango = _rango([resultado.get("desde"), resultado.get("hasta")])
+    if rango is not None:
+        return rango
+    anio = resultado.get("anio")
+    return str(anio) if isinstance(anio, int) else None
+
+
 ESPECIFICACIONES: dict[str, Especificacion] = {
     "cotizacion": _simple(
         "bcu", lambda r, a: r.get("fecha_cotizacion") if isinstance(r.get("fecha_cotizacion"), str) else None
@@ -545,7 +553,7 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
     "semana": _simple("calculo_semana", lambda r, a: _rango([r.get("desde"), r.get("hasta")])),
     "feriados": _simple(
         "feriados",
-        lambda r, a: _rango([r.get("desde"), r.get("hasta")]),
+        _periodo_feriados,
     ),
     "geocodificar_direccion": _simple(
         "ide",
