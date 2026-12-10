@@ -2,17 +2,17 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.manusabbath-arch/mcp-uruguay",
   "title": "Uruguay: datos públicos",
-  "description": "Uruguayan public data from primary sources: BCU rates and index units, INE CPI and wages, fuel, weather, rivers, OSE water, government purchases, elections, parliament, taxes, RUT.",
+  "description": "Uruguay public data: BCU, INE prices and wages, fuel, rivers, purchases, elections, parliament.",
   "repository": {
     "url": "https://github.com/manusabbath-arch/mcp-uruguay",
     "source": "github"
   },
-  "version": "0.23.0",
+  "version": "0.23.1",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "mcp-uruguay",
-      "version": "0.23.0",
+      "version": "0.23.1",
       "transport": {
         "type": "stdio"
       }
