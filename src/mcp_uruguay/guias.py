@@ -388,8 +388,9 @@ se cita con la fuente del vecino, no con este servidor de por medio.
 
 GLOSARIO = (
     "# Glosario\n\n"
-    "- **UI**: Unidad Indexada del BCU. Es el deflactor que usa `pesos_constantes` y `variacion_real`: una "
-    "elección de análisis, no el IPC.\n"
+    "- **UI**: Unidad Indexada del BCU. Es el deflactor que usa `pesos_constantes` y `variacion_real` por "
+    "defecto: una elección de análisis. El otro es el **IPC** del total del país del INE (`indice` IPC), que "
+    "es el que se cita como inflación; los dos dan resultados distintos y hay que decir cuál se usó.\n"
     "- **IPC**: índice de precios al consumo. Es un índice, no una inflación: la inflación es la variación "
     "entre dos valores del índice.\n"
     "- **IPCA**: el índice de precios al consumo amplio de Brasil (IBGE). **IPC_AR**: el del INDEC, Argentina.\n"

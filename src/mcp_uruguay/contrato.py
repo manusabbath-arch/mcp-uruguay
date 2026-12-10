@@ -337,12 +337,23 @@ def _periodo_variacion(_: dict, argumentos: dict) -> Optional[str]:
 
 def _indice_de_variacion(resultado: dict, argumentos: dict) -> list[Cita]:
     """`variacion_real` usa dos fuentes: el deflactor elegido y, en pesos, el BCU no interviene."""
-    clave = {"UI": "bcu", "IPC_AR": "indec", "IPCA_BR": "ibge"}.get(argumentos.get("indice", "UI"), "bcu")
+    clave = {"UI": "bcu", "IPC": "ine_ipc", "IPC_AR": "indec", "IPCA_BR": "ibge"}.get(
+        argumentos.get("indice", "UI"), "bcu"
+    )
     url = {
+        "ine_ipc": ine_ipc.URL,
         "indec": f"{indec.URL}?ids={indec.ID_NACIONAL_VIVA}&format=json&limit=1000",
         "ibge": ibge.URL,
     }.get(clave)
     return [Cita(clave, periodo=_periodo_variacion(resultado, argumentos), url=url)]
+
+
+def _pesos_constantes(resultado: dict, argumentos: dict) -> list[Cita]:
+    """El deflactor elegido, con el rango de meses que se convirtió."""
+    periodo = _rango([*(resultado.get("montos_en_pesos_de_la_base") or {}), resultado.get("base")])
+    if argumentos.get("indice", "UI") == "IPC":
+        return [Cita("ine_ipc", periodo=periodo, url=ine_ipc.URL)]
+    return [Cita("bcu", periodo=periodo)]
 
 
 def _compras(resultado: dict, argumentos: dict) -> list[Cita]:
@@ -425,10 +436,7 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
         "bcu", lambda r, a: r.get("fecha_cotizacion") if isinstance(r.get("fecha_cotizacion"), str) else None
     ),
     "cotizacion_mensual": _simple("bcu", lambda r, a: _rango(_de(r.get("meses"), "mes"))),
-    "pesos_constantes": _simple(
-        "bcu",
-        lambda r, a: _rango([*(r.get("montos_en_pesos_de_la_base") or {}), r.get("base")]),
-    ),
+    "pesos_constantes": _pesos_constantes,
     "ipc_argentina": _simple(
         "indec",
         lambda r, a: _rango(_de(r.get("puntos"), "periodo")),

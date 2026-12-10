@@ -102,6 +102,15 @@ class TestIpcaBrasil:
             h.ipca_brasil("1993/12", "1994-03")
 
 
+@pytest.fixture
+def ipc_uruguay_en_cache(cache_temporal):
+    """La planilla real del INE del 09/12/2026, la misma que lee `ajuste_alquiler`."""
+    carpeta = cache_temporal / "ine"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    shutil.copy(FIXTURES / "ine_ipc_2022-2026.xlsx", carpeta / "ipc.xlsx")
+    return carpeta / "ipc.xlsx"
+
+
 class TestVariacionReal:
     def test_con_el_ipca_de_brasil(self, ipca_brasil_en_cache):
         r = h.variacion_real(100.0, "1993-12", 120.0, "1994-03", indice="IPCA_BR")
@@ -113,8 +122,34 @@ class TestVariacionReal:
         assert r["fuente"] == h.FUENTE_IBGE
 
     def test_un_indice_desconocido_dice_los_que_hay(self):
-        with pytest.raises(ValueError, match="UI, IPC_AR, IPCA_BR"):
+        with pytest.raises(ValueError, match="UI, IPC, IPC_AR, IPCA_BR"):
             h.variacion_real(100.0, "1993-12", 120.0, "1994-03", indice="IPC_BR")
+
+
+class TestElIpcDelIne:
+    """Informe de uso 0.24: el salario mínimo real salió con la Unidad Indexada porque `variacion_real`
+    no ofrecía el IPC, que el servidor ya lee para los alquileres."""
+
+    def test_la_variacion_real_con_ipc(self, ipc_uruguay_en_cache):
+        r = h.variacion_real(100.0, "2025-10", 110.0, "2026-10", indice="IPC")
+        assert r["inflacion_del_periodo_pct"] == pytest.approx(4.8735, abs=1e-4)
+        assert r["indice"]["descripcion"] == "IPC del total del país (INE), base octubre 2022 = 100"
+        assert r["moneda"] == "pesos uruguayos" and r["fuente"] == h.FUENTE_IPC
+
+    def test_los_pesos_constantes_con_ipc(self, ipc_uruguay_en_cache):
+        r = h.pesos_constantes({"2025-10": 1000.0}, "2026-10", indice="IPC")
+        assert r["indice"] == "IPC"
+        assert r["montos_en_pesos_de_la_base"]["2025-10"] == pytest.approx(1048.74, abs=0.02)
+        assert set(r["indice_usado"]) == {"2025-10", "2026-10"}
+        assert r["fuente"] == h.FUENTE_IPC and "IPC(base)" in r["metodo"]
+
+    def test_el_ipc_no_estima_un_mes_que_no_publico(self, ipc_uruguay_en_cache):
+        with pytest.raises(ValueError, match="sin IPC para \\['2030-01'\\]"):
+            h.pesos_constantes({"2030-01": 1000.0}, "2026-10", indice="IPC")
+
+    def test_un_indice_de_flactar_desconocido(self, ipc_uruguay_en_cache):
+        with pytest.raises(ValueError, match="UI .*o IPC"):
+            h.pesos_constantes({"2025-10": 1.0}, "2026-10", indice="IPC_AR")
 
 
 class TestCotizacion:

@@ -9,10 +9,11 @@ from typing import Literal, Optional
 # En Python < 3.12, pydantic no arma el esquema de un `typing.TypedDict`: el SDK se queda sin
 # esquema de salida y la respuesta sin `structuredContent`. Medido en el CI de 3.10 y 3.11.
 from typing_extensions import NotRequired, TypedDict
-from uydatos import bcu, ibge, indec
+from uydatos import bcu, ibge, indec, ine_ipc
 from uydatos import feriados as _feriados
 
 from mcp_uruguay import cache
+from mcp_uruguay.herramientas.alquileres import FUENTE_IPC
 from mcp_uruguay.herramientas.comun import VariacionReal, _fecha, _mes, _orden
 
 Moneda = Literal["USD", "UI", "ARS", "BRL"]
@@ -90,8 +91,9 @@ class PesosConstantes(cache.Procedencia, TypedDict):
     """La respuesta de `pesos_constantes()`."""
 
     base: str
+    indice: str
     montos_en_pesos_de_la_base: dict[str, float]
-    ui_promedio_usada: dict[str, float]
+    indice_usado: dict[str, float]
     metodo: str
     fuente: str
     bajado: str
@@ -284,22 +286,54 @@ def _pct(cociente: float, campo: str) -> float:
     return round(porcentaje, 4)
 
 
-def pesos_constantes(montos: dict[str, float], base: str, hoy: Optional[date] = None) -> PesosConstantes:
+def _ipc_ine() -> tuple[dict[str, float], str]:
+    """El IPC del total del país del INE como {AAAA-MM: índice}, el mismo archivo que lee `ajuste_alquiler`."""
+    datos, ruta = cache.archivo(
+        cache.directorio() / "ine" / "ipc.xlsx", ine_ipc.descargar, ine_ipc.leer, cache.DIA, url=ine_ipc.URL
+    )
+    return datos["indice"], cache.sello(ruta)
+
+
+Deflactor = Literal["UI", "IPC"]
+
+
+def pesos_constantes(
+    montos: dict[str, float], base: str, hoy: Optional[date] = None, indice: Deflactor = "UI"
+) -> PesosConstantes:
+    if indice not in ("UI", "IPC"):
+        raise ValueError(f"indice {indice!r}: se espera UI (Unidad Indexada del BCU) o IPC (INE)")
     if not montos:
         raise ValueError("montos vacío: se espera {'AAAA-MM': pesos corrientes}")
     for mes, monto in montos.items():
+        _mes(mes, "montos")
         _finito(monto, f"monto de {mes}")
-    meses = [_mes(m, "montos") for m in montos] + [_mes(base, "base")]
-    ui, bajado = _ui_promedio(meses, hoy)
-    convertidos = bcu.a_pesos_de(montos, base, ui)
+    meses = sorted({*montos, base})
+    _mes(base, "base")
+    if indice == "UI":
+        valores, bajado = _ui_promedio([_mes(m, "montos") for m in meses], hoy)
+        convertidos = bcu.a_pesos_de(montos, base, valores)
+        metodo = "monto x UI(base) / UI(mes), con la UI promedio de cada mes."
+        fuente = FUENTE_BCU + " (Unidad Indexada, código 9800)"
+    else:
+        valores, bajado = _ipc_ine()
+        faltan = [m for m in meses if m not in valores]
+        if faltan:
+            raise ValueError(
+                f"sin IPC para {faltan}: el INE no publicó el IPC de ese mes (la serie va de {min(valores)} a "
+                f"{max(valores)}). Para el mes en curso, la Unidad Indexada con `indice` UI"
+            )
+        convertidos = {m: v * valores[base] / valores[m] for m, v in montos.items()}
+        metodo = "monto x IPC(base) / IPC(mes), con el IPC del total del país del INE (base octubre 2022 = 100)."
+        fuente = FUENTE_IPC
     for mes, valor in convertidos.items():
         _resultado_finito(valor, f"conversión de {mes}")
     return {
         "base": base,
+        "indice": indice,
         "montos_en_pesos_de_la_base": {m: round(v, 2) for m, v in convertidos.items()},
-        "ui_promedio_usada": {m: ui[m] for m in sorted({*montos, base})},
-        "metodo": "monto x UI(base) / UI(mes), con la UI promedio de cada mes.",
-        "fuente": FUENTE_BCU + " (Unidad Indexada, código 9800)",
+        "indice_usado": {m: valores[m] for m in meses},
+        "metodo": metodo,
+        "fuente": fuente,
         "bajado": bajado,
     }
 
@@ -340,6 +374,7 @@ def ipca_brasil(desde: str, hasta: str) -> IpcaBrasil:
 
 INDICES = {
     "UI": ("pesos uruguayos", "Unidad Indexada promedio del mes, BCU"),
+    "IPC": ("pesos uruguayos", "IPC del total del país (INE), base octubre 2022 = 100"),
     "IPC_AR": ("pesos argentinos", "IPC nacional de Argentina, INDEC"),
     "IPCA_BR": ("reales", "IPCA de Brasil, IBGE"),
 }
@@ -349,6 +384,9 @@ def _indice_mensual(indice: str, meses: list[str], hoy: Optional[date]) -> tuple
     if indice == "UI":
         ui, bajado = _ui_promedio([_mes(m, "mes") for m in meses], hoy)
         return ui, bajado, FUENTE_BCU
+    if indice == "IPC":
+        serie, bajado = _ipc_ine()
+        return serie, bajado, FUENTE_IPC
     if indice == "IPC_AR":
         serie, ruta = cache.archivo(cache.directorio() / "indec_ipc.json", indec.descargar, indec.leer, cache.DIA)
         return {p_["periodo"]: p_["valor"] for p_ in serie}, cache.sello(ruta), FUENTE_INDEC
@@ -363,7 +401,7 @@ def variacion_real(
     mes_inicial: str,
     monto_final: float,
     mes_final: str,
-    indice: Literal["UI", "IPC_AR", "IPCA_BR"] = "UI",
+    indice: Literal["UI", "IPC", "IPC_AR", "IPCA_BR"] = "UI",
     hoy: Optional[date] = None,
 ) -> VariacionReal:
     _finito(monto_inicial, "monto_inicial")

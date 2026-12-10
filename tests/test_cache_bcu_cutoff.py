@@ -175,8 +175,8 @@ class TestHerramientasSobreElCorte:
 
     def test_pesos_constantes_usa_la_ui_hasta_hoy(self, serie_publicada):
         r = h.pesos_constantes({"2026-09": 1000.0}, "2026-10", hoy=HOY)
-        assert r["ui_promedio_usada"]["2026-10"] == pytest.approx(UI_OCT_HASTA_HOY)
-        assert r["ui_promedio_usada"]["2026-09"] == pytest.approx(UI_SEP_PROMEDIO)
+        assert r["indice_usado"]["2026-10"] == pytest.approx(UI_OCT_HASTA_HOY)
+        assert r["indice_usado"]["2026-09"] == pytest.approx(UI_SEP_PROMEDIO)
         convertido = round(1000.0 * UI_OCT_HASTA_HOY / UI_SEP_PROMEDIO, 2)
         assert r["montos_en_pesos_de_la_base"]["2026-09"] == pytest.approx(convertido)
 
@@ -215,7 +215,7 @@ class TestClienteMCP:
 
     def test_pesos_constantes_por_el_cliente(self, llamar):
         r = anyio.run(llamar, "pesos_constantes", {"montos": {"2026-09": 1000.0}, "base": "2026-10"})
-        assert r["ui_promedio_usada"]["2026-10"] == pytest.approx(UI_OCT_HASTA_HOY)
+        assert r["indice_usado"]["2026-10"] == pytest.approx(UI_OCT_HASTA_HOY)
 
     def test_variacion_real_por_el_cliente(self, llamar):
         argumentos = {

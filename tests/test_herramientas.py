@@ -87,7 +87,7 @@ class TestPesosConstantes:
         monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: ui[d.month], hasta=HOY))
         r = h.pesos_constantes({"2026-08": 100.0}, "2026-09", hoy=HOY)
         assert r["montos_en_pesos_de_la_base"] == {"2026-08": 105.0}
-        assert r["ui_promedio_usada"] == {"2026-08": 6.0, "2026-09": 6.3}
+        assert r["indice_usado"] == {"2026-08": 6.0, "2026-09": 6.3}
 
     def test_vacio(self):
         with pytest.raises(ValueError, match="vacío"):

@@ -70,7 +70,7 @@ class TestPesosConstantesFinita:
         assert not r.is_error
         datos = r.structured_content
         assert datos["montos_en_pesos_de_la_base"] == {"2026-03": 1000.0}
-        assert datos["ui_promedio_usada"] == {"2026-03": 6.3}
+        assert datos["indice_usado"] == {"2026-03": 6.3}
         assert datos["base"] == "2026-03"
         assert datos["bajado"] and datos["fuente"].startswith("Banco Central del Uruguay")
         assert datos["metodo"].startswith("monto x UI(base) / UI(mes)")

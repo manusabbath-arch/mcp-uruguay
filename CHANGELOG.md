@@ -37,6 +37,12 @@
   llamada —habilitados, emitidos, participación, partidos y opciones de cada uno—, con cada porcentaje
   sobre los emitidos de ese departamento, y la suma de los 19 cierra con el país. En el informe de uso
   0.24, armar esa tabla costaba 19 llamadas. No va con `departamento`: ahí el desglose ya es el de uno.
+- **El IPC como deflactor en `pesos_constantes` y `variacion_real`.** `indice` acepta `IPC` —el del total
+  del país del INE, el que se cita como inflación— además de `UI`, que sigue siendo el defecto. Medido el
+  10/12/2026: de enero de 2020 a enero de 2026 la inflación es 47,05% por UI y 45,33% por IPC, así que un
+  salario que subió 50,7% dejó 2,48% o 3,70% real según cuál se use. El informe de uso pedía poder decirlo,
+  no que el servidor eligiera. **Compatibilidad:** `pesos_constantes` cambia el campo `ui_promedio_usada`
+  por `indice_usado` y agrega `indice`, que dice cuál se usó.
 
 ## 0.24.0 - 2026-12-10
 

@@ -38,7 +38,9 @@ from mcp_uruguay.servidor import servidor
 # no se puede adivinar, y sin nombrarlo el cliente sigue reintentando el mes en curso (cuatro rechazos).
 # 2026-12-10: 28.975 (+263) con `por_departamento` en `resultados_electorales`: un booleano y su forma de
 # salida, que en el informe de uso costaba 19 llamadas armar la tabla del balotaje.
-TOPE_CARACTERES = 28_975
+# 2026-12-10: 29.093 (+118) con `indice` IPC en `pesos_constantes` y `variacion_real`: un valor de enum que
+# el modelo no puede adivinar, y el costo de decir cuál se usó.
+TOPE_CARACTERES = 29_093
 TOPE_HERRAMIENTAS = 39
 
 
@@ -81,7 +83,8 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-10: 96.882 (+95) con `hasta="ultimo"` en `ajuste_alquiler`, en el mismo cambio.
 #: 2026-12-10: 97.837 (+955) con `por_departamento` en `resultados_electorales`: la mitad es el tipo de
 #: salida con partidos y opciones por departamento. Se paga una vez para no pedir 19 veces lo mismo.
-TOPE_LISTA_COMPLETA = 97_837
+#: 2026-12-10: 97.985 (+148) con el IPC como deflactor en `pesos_constantes` y `variacion_real`.
+TOPE_LISTA_COMPLETA = 97_985
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

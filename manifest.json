@@ -40,7 +40,7 @@
     },
     {
       "name": "pesos_constantes",
-      "description": "Pesos constantes con la Unidad Indexada"
+      "description": "Pesos constantes: Unidad Indexada o IPC"
     },
     {
       "name": "ipc_argentina",

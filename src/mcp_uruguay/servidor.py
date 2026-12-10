@@ -405,12 +405,12 @@ def cotizacion_mensual(
     return h.cotizacion_mensual(moneda, desde, hasta, serie_dolar=serie_dolar)
 
 
-@herramienta("Pesos constantes con la Unidad Indexada", EN_RED)
-def pesos_constantes(montos: dict[str, float], base: str) -> h.PesosConstantes:
-    """Lleva montos en pesos corrientes de distintos meses a pesos de un mes base, deflactando con la
-    Unidad Indexada promedio del BCU. `montos` es {"AAAA-MM": monto}; `base` es "AAAA-MM".
-    Sirve para comparar en términos reales pesos de fechas distintas."""
-    return h.pesos_constantes(montos, base)
+@herramienta("Pesos constantes: Unidad Indexada o IPC", EN_RED)
+def pesos_constantes(montos: dict[str, float], base: str, indice: Literal["UI", "IPC"] = "UI") -> h.PesosConstantes:
+    """Lleva montos en pesos corrientes de distintos meses a pesos de un mes base. `indice`: UI (Unidad
+    Indexada promedio del BCU, por defecto) o IPC (total del país, INE). `montos` es {"AAAA-MM": monto};
+    `base` es "AAAA-MM". Sirve para comparar en términos reales: decir cuál se usó."""
+    return h.pesos_constantes(montos, base, indice=indice)
 
 
 @herramienta("IPC de Argentina (INDEC)", EN_RED)
@@ -638,12 +638,12 @@ def variacion_real(
     mes_inicial: str,
     monto_final: float,
     mes_final: str,
-    indice: Literal["UI", "IPC_AR", "IPCA_BR"] = "UI",
+    indice: Literal["UI", "IPC", "IPC_AR", "IPCA_BR"] = "UI",
 ) -> h.VariacionReal:
     """Cuánto cambió un monto entre dos meses (AAAA-MM) en términos nominales y reales: ventas, precios,
-    sueldos o alquileres. `indice`: UI para pesos uruguayos (Unidad Indexada del BCU), IPC_AR para pesos
-    argentinos (INDEC), IPCA_BR para reales (IBGE). Devuelve la variación nominal, la inflación del período,
-    la variación real y cuánto valdría el monto inicial en moneda del mes final."""
+    sueldos o alquileres. `indice`: UI (Unidad Indexada del BCU, por defecto), IPC (INE, la inflación
+    oficial), IPC_AR (INDEC) o IPCA_BR (IBGE). Devuelve la variación nominal, la inflación del período, la
+    variación real y cuánto valdría el monto inicial en moneda del mes final."""
     return h.variacion_real(monto_inicial, mes_inicial, monto_final, mes_final, indice)
 
 
