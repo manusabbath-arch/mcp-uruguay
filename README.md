@@ -168,7 +168,7 @@ declara una en lo que el servidor lee, y se informa así.
 
 ## Qué herramientas se publican
 
-Cada herramienta publicada viaja en el `tools/list` de cada sesión: las 40 pesan unos 99.000 caracteres. Los
+Cada herramienta publicada viaja en el `tools/list` de cada sesión: las 40 pesan unos 100.000 caracteres. Los
 clientes con búsqueda propia (Claude Code, OpenCode) difieren esas definiciones solos y no necesitan nada.
 Para los que no, o para un modelo chico, hay una superficie reducida. Se elige con variables de entorno:
 
@@ -235,7 +235,7 @@ escribano y las fuentes registrales o autenticadas correspondientes.
 
 ## Flujos y referencias
 
-Además de las herramientas, el servidor publica catorce **prompts** (recetas que el usuario elige, con el orden
+Además de las herramientas, el servidor publica quince **prompts** (recetas que el usuario elige, con el orden
 de las herramientas y lo que hay que desconfiar de cada paso) y diez **recursos** (páginas de referencia que
 el cliente lee cuando las necesita). Cada prompt se genera además como Agent Skill en `skills/`
 (`scripts/generar_skills.py`): la misma receta, con marcadores `<parametro>` en vez de un ejemplo fijo.
@@ -247,6 +247,7 @@ el cliente lee cuando las necesita). Cada prompt se genera además como Agent Sk
 | `el_rio_en_salto` | el río contra la misma época de otros años, con las advertencias de la unidad y de la cota |
 | `compras_del_estado` | lo que el Estado adjudicó de un producto, sin dejar que un solo ítem engañe |
 | `real_o_nominal` | si un monto subió o bajó descontando la inflación |
+| `ajuste_de_alquiler` | un alquiler ajustado por el índice que dice el contrato, con los cuatro índices lado a lado y sin elegir |
 | `ficha_de_un_departamento` | población, indicadores sociales, resultado electoral y agua de un departamento, cada bloque con su año |
 | `de_una_direccion_a_sus_datos` | de una dirección a su localidad, su departamento y las estaciones cercanas |
 | `el_rio_en_perspectiva` | el río Uruguay en Concordia por década, leyendo la cobertura antes de comparar |

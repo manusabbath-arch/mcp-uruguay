@@ -503,6 +503,29 @@ def real_o_nominal(monto_inicial: float, mes_inicial: str, monto_final: float, m
     )
 
 
+def ajuste_de_alquiler(monto: float, desde: str, hasta: str = "ultimo") -> str:
+    """Ajustar un alquiler sin elegir por el inquilino: qué dice el contrato y qué da cada índice."""
+    return (
+        f"Un alquiler de {monto} pesos que se ajusta desde {desde} hasta {hasta}. El índice lo fija el contrato, "
+        "no esta consulta: si todavía no sabés cuál es, preguntá antes de calcular.\n\n"
+        "1. Preguntá qué dice el contrato: qué índice manda (CRA, IPC, UR o URA), qué mes de ese índice toma (el "
+        "del ajuste o el anterior) y cada cuántos meses se ajusta. Sin eso, cualquier número es una opción, no la "
+        "respuesta.\n"
+        f"2. Con la respuesta, `ajuste_alquiler` con monto `{monto}`, indice, desde `{desde}` y hasta `{hasta}`. "
+        "Si el mes del ajuste todavía no está publicado, `hasta` `ultimo` resuelve al último mes que la fuente "
+        "tiene de ese índice y lo devuelve en `hasta`: decí cuál se usó y que no es el mes pedido. `ultimo` no "
+        "estima nada, y el CRA sigue exigiendo `desde` doce meses antes.\n"
+        "3. Si el contrato no lo dice —o si quien pregunta quiere ver el abanico—, corré el paso 2 una vez por "
+        "índice (cra, ipc, ur, ura) y mostralos lado a lado, en una tabla con el factor, el monto ajustado y el "
+        "mes que cada uno devolvió en `hasta`. Los meses no coinciden: la URA puede ir uno atrás que la UR, y el "
+        "IPC del INE no es el CRA del IMPO aunque desde 2023 suelan coincidir.\n"
+        "4. Cerrá con dos cosas: que la diferencia entre los resultados es del índice y no del cálculo, y que "
+        "elegir uno es una decisión del contrato. No promedies índices, no elijas el más alto ni el más bajo, y "
+        "no compares el monto ajustado con el dólar: el alquiler se ajusta por el índice del contrato.\n\n"
+        "Citá `fuente` y `bajado` de cada llamada y el decreto de `valor_final` cuando venga."
+    )
+
+
 def escribania(fecha_firma: str, monto_usd: str, serie_dolar: str = "billete") -> str:
     """Conversión a pesos y UI del día, documentos, plazos, inmueble, leyes y lo que queda sin verificar."""
     return (
@@ -704,6 +727,10 @@ PROMPTS = {
     "el_rio_en_salto": (el_rio_en_salto, "El río en Salto contra la misma época de otros años"),
     "compras_del_estado": (compras_del_estado, "Lo que el Estado adjudicó de un producto en un año"),
     "real_o_nominal": (real_o_nominal, "Si un monto subió en términos reales"),
+    "ajuste_de_alquiler": (
+        ajuste_de_alquiler,
+        "Ajustar un alquiler por el índice del contrato",
+    ),
     "ficha_de_un_departamento": (ficha_de_un_departamento, "Ficha de un departamento con datos oficiales"),
     "de_una_direccion_a_sus_datos": (
         de_una_direccion_a_sus_datos,

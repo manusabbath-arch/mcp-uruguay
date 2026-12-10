@@ -480,11 +480,80 @@ def _marcar_ilegible(slug: str) -> None:
     _guardar_marca(slug, cache.hoy().isoformat())
 
 
+#: Palabras que no discriminan en el título de un indicador. El buscador del observatorio exige que
+#: aparezcan todas, así que cada «de los» que se cuela deja la frase entera en cero.
+_VACIAS_SOCIAL = frozenset(
+    {
+        "de",
+        "del",
+        "la",
+        "las",
+        "el",
+        "los",
+        "en",
+        "por",
+        "para",
+        "con",
+        "que",
+        "un",
+        "una",
+        "al",
+        "y",
+        "o",
+        "sin",
+        "su",
+        "sus",
+        "lo",
+        "se",
+        "es",
+        "son",
+        "mi",
+        "me",
+    }
+)
+
+#: La palabra que usa quien pregunta y la que usa el título del MIDES. Chica a propósito: cada par es
+#: una decisión sobre qué mide el indicador, y una equivalencia de más devuelve el dato de otra cosa.
+_SINONIMOS = {
+    "gente": "personas",
+    "escolar": "educativ",
+    "escuela": "educativ",
+    "colegio": "educativ",
+    "desocupado": "desempleo",
+    "desocupados": "desempleo",
+    "desempleado": "desempleo",
+}
+
+
+def _palabras_social(texto: str) -> list[str]:
+    """Las palabras que discriminan en el nombre de un indicador, con el nombre que la gente le da.
+
+    El buscador del observatorio exige que aparezcan **todas**: un «de los» de más deja la frase entera
+    en cero (medido el 2026-12-10: «ingresos de los hogares» no encontraba nada y sí existía).
+    """
+    palabras = [_SINONIMOS.get(p, p) for p in (_sin_tildes(x).lower() for x in re.findall(r"\w+", texto))]
+    return [p for p in palabras if len(p) > 2 and p not in _VACIAS_SOCIAL]
+
+
 def buscar_indicador_social(texto: str, cantidad: int = 20) -> IndicadoresEncontrados:
     _cantidad(cantidad, 100)
     slugs, ruta = _indice_observatorio()
     ilegibles = _ilegibles()
-    todos = observatorio.buscar(slugs, texto, cantidad=len(slugs))
+    palabras = _palabras_social(texto)
+    if not palabras:
+        raise ValueError(
+            f"{texto!r}: hace falta al menos una palabra de tres letras o más que no sea de relleno "
+            "(de, la, los, para...)"
+        )
+    todos = observatorio.buscar(slugs, " ".join(palabras), cantidad=len(slugs))
+    suelta = False
+    if not todos and len(palabras) > 1:
+        # Ningún indicador tiene todas las palabras: se busca por separado y se ordena por cuántas
+        # tiene cada uno. Devuelve nombres, no números: equivocarse de candidato se ve y se corrige.
+        claves = [p[:4] for p in palabras]
+        todos = [s for s in slugs if any(c in s for c in claves)]
+        todos.sort(key=lambda s: (-sum(c in s for c in claves), len(s), s))
+        suelta = bool(todos)
     encontrados = [s for s in todos if s not in ilegibles]
     descartados = len(todos) - len(encontrados)
     return {
@@ -496,6 +565,12 @@ def buscar_indicador_social(texto: str, cantidad: int = 20) -> IndicadoresEncont
             "Pasar uno de estos nombres, tal cual, a indicador_social. Los nombres salen del título, sin "
             "tildes: 'segun-departamento' abre por departamento, 'segun-sexo' por sexo, y 'total-pais' "
             "es del país entero. Los más cortos primero."
+            + (
+                " Ningún indicador tiene todas las palabras: se buscó por separado, de la que más coincide "
+                "a la que menos."
+                if suelta
+                else ""
+            )
             + ("" if encontrados else " Sin resultados: probar con menos palabras o con su raíz.")
             + (
                 f" Se omitieron {descartados} indicadores cuya última lectura fue rechazada. "

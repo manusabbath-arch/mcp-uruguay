@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import difflib
 from typing import Optional
 
 # En Python < 3.12, pydantic no arma el esquema de un `typing.TypedDict`: el SDK se queda sin
@@ -271,6 +272,22 @@ def ubicar_punto(lat: float, lon: float) -> Ubicacion:
     }
 
 
+def _parecidas(nombre: str, departamento: str, locs: list[dict]) -> list[str]:
+    """Los nombres que podrían ser el pedido: por palabra suelta y, si no alcanza, por parecido.
+
+    «Paisandu» es un dedazo de «Paysandú» y no comparte cinco letras con nada: la sugerencia tiene que
+    tolerar una letra de menos o cambiada. Con `departamento`, el parecido se busca solo ahí: sugerir
+    una ciudad de otro departamento es peor que no sugerir nada.
+    """
+    candidatas = [a for a in locs if not departamento or _sin_tildes(a["departamento"]) == departamento]
+    palabras = [p for p in nombre.split() if len(p) >= 4] or ([nombre] if nombre else [])
+    por_palabra = sorted({a["nombre"] for a in candidatas if any(p[:5] in _sin_tildes(a["nombre"]) for p in palabras)})
+    if por_palabra or not nombre:
+        return por_palabra
+    nombres = {_sin_tildes(a["nombre"]): a["nombre"] for a in candidatas}
+    return [nombres[c] for c in difflib.get_close_matches(nombre, list(nombres), n=10, cutoff=0.82)]
+
+
 def localidad(nombre: str = "", departamento: str = "", cantidad: int = 20) -> Localidades:
     """Sin nombre ni departamento, el país: el total, los 19 departamentos y las localidades más pobladas."""
     _cantidad(cantidad, 100)
@@ -282,8 +299,7 @@ def localidad(nombre: str = "", departamento: str = "", cantidad: int = 20) -> L
         if (not nom or _sin_tildes(a["nombre"]) == nom) and (not dep or _sin_tildes(a["departamento"]) == dep)
     ]
     if not elegidas:
-        palabras = [p for p in nom.split() if len(p) >= 4] or [nom[:5]]
-        parecidas = sorted({a["nombre"] for a in locs if any(p[:5] in _sin_tildes(a["nombre"]) for p in palabras)})
+        parecidas = _parecidas(nom, dep, locs)
         donde = f" en {departamento}" if departamento else ""
         raise ValueError(f"no hay una localidad {nombre!r}{donde}. Parecidas: {parecidas[:10] or 'ninguna'}")
     elegidas.sort(key=lambda a: -(a["datos"].get("poblacion_2023") or 0))

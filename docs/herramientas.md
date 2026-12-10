@@ -428,11 +428,14 @@ Resultados de una elección uruguaya, del país o de un departamento: habilitado
 participación, votos por partido (nacionales y departamentales) y por opción (candidatos del balotaje,
 plebiscitos). Sale de los datos por mesa de la Corte Electoral e incluye los votos observados, que se
 escrutan en mesas especiales sin localidad. Los porcentajes son sobre los votos emitidos.
+Con `por_departamento` (solo sin `departamento`), los 19 totales en la misma llamada: es la tabla del
+país por departamento, y la suma de los 19 cierra con el total del país.
 
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `eleccion` | `string` | si |
 | `departamento` | `string` | no |
+| `por_departamento` | `boolean` | no |
 
 ## `rios_del_pais` — Nivel, caudal y embalses de los ríos de todo el país (DINAGUA)
 
