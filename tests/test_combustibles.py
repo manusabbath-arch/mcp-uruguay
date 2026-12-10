@@ -79,9 +79,14 @@ class TestCombustibleAncap:
 
     def test_producto_desconocido_sugiere_los_parecidos(self, ancap):
         with pytest.raises(
-            ValueError, match=r"producto 'gasoil 50' no existe\. Parecidos: \['Gasoil 10-S', 'Gasoil 50-S'\]"
+            ValueError, match=r"producto 'gasoil 99' no existe\. Parecidos: \['Gasoil 10-S', 'Gasoil 50-S'\]"
         ):
-            h.combustible_ancap("gasoil 50")
+            h.combustible_ancap("gasoil 99")
+
+    def test_el_nombre_incompleto_resuelve_cuando_coincide_uno_solo(self, ancap):
+        """«gasoil 50» es como se escribe el producto, sin el sufijo con guion del archivo."""
+        assert h.combustible_ancap("gasoil 50")["producto"] == "Gasoil 50-S"
+        assert h.combustible_ancap("gasoil 10")["producto"] == "Gasoil 10-S"
 
     def test_producto_sin_parecidos_lista_los_que_hay(self, ancap):
         with pytest.raises(

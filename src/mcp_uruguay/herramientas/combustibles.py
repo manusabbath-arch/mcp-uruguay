@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Optional
 
 # En Python < 3.12, pydantic no arma el esquema de un `typing.TypedDict`: el SDK se queda sin
@@ -96,19 +97,27 @@ _NOTA_PRODUCTO = (
 # nombre comercial, sin la familia. Quien pregunta dice "nafta", "súper" o "supergás", y en ese archivo
 # "nafta" no aparece en ninguna fila. La expansión va en un solo sentido —de lo que se pide a lo que el
 # archivo puede decir— para que "súper" siga siendo más preciso que "nafta" y no los alce a los dos.
+_NAFTA = frozenset({"NAFTA", "GASOLINA", "SUPER", "PREMIUM"})
+_GASOIL = frozenset({"DIESEL", "GASOIL"})
+_GLP = frozenset({"SUPERGAS", "GLP", "LICUADO"})
 _ALIAS_ANCAP = {
-    "NAFTA": frozenset({"NAFTA", "GASOLINA", "SUPER", "PREMIUM"}),
-    "DIESEL": frozenset({"DIESEL", "GASOIL"}),
-    "SUPERGAS": frozenset({"SUPERGAS", "GLP", "LICUADO"}),
+    "NAFTA": _NAFTA,
+    "GASOLINA": _NAFTA,
+    "DIESEL": _GASOIL,
+    "GASOIL": _GASOIL,
+    "SUPERGAS": _GLP,
+    "GLP": _GLP,
+    "LICUADO": _GLP,
 }
 _FRASES_ANCAP = {"GAS OIL": "GASOIL", "SUPER GAS": "SUPERGAS", "GAS LICUADO": "GLP"}
 
 
 def _palabras_ancap(texto: str) -> list[str]:
+    """Las palabras del nombre, sin paréntesis ni asteriscos: `PROPANO (GLP GRANEL) *` dice `GLP`."""
     clave = _clave(texto)
     for frase, canonica in _FRASES_ANCAP.items():
         clave = clave.replace(frase, canonica)
-    return clave.split()
+    return re.findall(r"[A-Z0-9]+", clave)
 
 
 def _productos_que_calzan(pedido: str, productos: list[str]) -> list[str]:

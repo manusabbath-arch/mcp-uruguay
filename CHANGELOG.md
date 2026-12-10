@@ -13,7 +13,9 @@
   estación se revisan antes de tocar la red: el mismo error, sin la espera.
 - **`combustible_ancap` acepta el nombre de la calle.** `nafta`, `súper`, `diesel` y `supergás` se
   resuelven contra el nombre del archivo cuando coinciden con uno solo; con dos, se rechaza con los
-  dos en vez de elegir. El informe de uso 0.24 daba 0 de 5 en los nombres comunes.
+  dos en vez de elegir. El informe de uso 0.24 daba 0 de 5 en los nombres comunes. Contra el archivo
+  real (10/12/2026): `súper` y `nafta super` dan `SUPER 95 30-S`, `gasoil 50` da `GASOIL 50-S *`,
+  y `nafta` o `gasoil` solos listan sus dos variantes.
 
 ## 0.23.1 - 2026-12-10
 
