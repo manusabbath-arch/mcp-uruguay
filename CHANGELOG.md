@@ -22,6 +22,10 @@
   `combustible_ancap`, `ventas_combustible` y `paridad_combustibles` dicen el último mes con datos, y
   en `combustible_ancap` es el último **con precio**: agosto y setiembre vienen sin cotización y no son
   el último mes de la serie.
+- **Prompt `ajuste_de_alquiler`.** Pregunta qué dice el contrato antes de calcular, corre los índices que
+  correspondan con `hasta` `ultimo` y los muestra lado a lado con el mes que cada uno devolvió; no elige.
+  Nace del informe de uso 0.24: tres índices daban tres resultados en tres meses distintos sin que nada
+  dijera cuál correspondía. Se genera también su skill.
 
 ## 0.23.1 - 2026-12-10
 

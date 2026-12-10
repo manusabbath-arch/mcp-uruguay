@@ -113,6 +113,7 @@ FLUJOS = {
         {"monto_inicial": 100.0, "mes_inicial": "2025-01", "monto_final": 110.0, "mes_final": "2026-01"},
         {"variacion_real"},
     ),
+    "ajuste_de_alquiler": ({"monto": 25000.0, "desde": "2025-12"}, {"ajuste_alquiler"}),
     "ficha_de_un_departamento": (
         {},
         {"localidad", "buscar_indicador_social", "indicador_social", "resultados_electorales", "calidad_agua"},
@@ -200,6 +201,19 @@ async def test_el_prompt_de_escribania_pide_serie_precision_cita_y_pendientes():
         assert esperado in texto, esperado
     # The monthly UI average would give a different figure than the signing-day UI.
     assert "No uses `pesos_constantes`" in texto
+
+
+def test_el_flujo_del_alquiler_pregunta_el_contrato_y_no_elige_indice():
+    """Informe de uso 0.24: tres índices, tres resultados y tres meses distintos; el prompt no elige."""
+    texto = guias.PROMPTS["ajuste_de_alquiler"][0](25000.0, "2025-12")
+    assert "qué dice el contrato" in texto
+    assert "`ultimo`" in texto and "no estima" in texto
+    assert "lado a lado" in texto
+    assert "promedies" in texto
+    assert "una decisión del contrato" in texto
+    for indice in ("cra", "ipc", "ur", "ura"):
+        assert indice in texto, indice
+    assert "25000" in texto and "2025-12" in texto
 
 
 @pytest.mark.parametrize("uri", sorted(guias.RECURSOS))
