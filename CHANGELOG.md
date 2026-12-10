@@ -252,6 +252,12 @@ Arreglos:
   de terceros que la evaluación guarda byte a byte en `evals/fuentes/` (contactos que las propias fuentes
   publican, números que cierran el verificador por azar) entran en un registro aparte, `TERCEROS`, con
   conteo exacto por archivo y clase: una página nueva o una cuenta que sube falla.
+
+- **Receta de despliegue con Docker y Caddy** (`deploy/`, `docs/despliegue-docker.md`): imagen sin
+  privilegios con healthcheck sobre `/health`, caché en volumen y Caddy con TLS automático. Usa la red
+  del host para que el servidor siga en `127.0.0.1` y vea a Caddy como proxy local; con la red bridge,
+  `X-Forwarded-For` se ignoraría y todos los clientes compartirían la cubeta del limitador. Sin cambios
+  de código.
 - **`--remoto` endurecido con lo que faltaba de la serie 0.15.0 (M8)**: el limitador por IP ya no crece
   sin tope (a lo sumo 10.000 cubetas; al llegar al tope se podan primero las vencidas y después las
   menos usadas), el encabezado `Host` se valida contra `localhost`, `MCP_URUGUAY_HTTP_HOST` y

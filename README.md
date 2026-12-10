@@ -446,6 +446,9 @@ Para integrarlo a un proceso hay una política escrita: [`docs/estabilidad.md`](
 dice qué cuenta como cambio mayor, cuánto margen tiene un parámetro antes de irse, por qué un
 argumento desconocido es un error y cómo se ve la versión desde el cliente.
 
+Para correrlo en un VPS con Docker y Caddy (TLS automático) hay una receta en
+[`docs/despliegue-docker.md`](docs/despliegue-docker.md), con los archivos en `deploy/`.
+
 ## Desarrollo
 
 Para trabajar con varias sesiones: [coordinación e integración segura](docs/sesiones-paralelas.md).

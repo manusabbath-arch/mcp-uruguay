@@ -17,3 +17,4 @@ plugin/
 .privacidad-local
 *.mcpb
 evals/
+deploy/
