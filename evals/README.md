@@ -58,13 +58,17 @@ que devuelve el servidor.
 | `sin` | solo el modelo |
 | `con` | las herramientas del servidor |
 | `guiado` | las herramientas, las instrucciones del servidor en el prompt de sistema y `leer_recurso` para sus recursos |
+| `nucleo` | como `con`, pero sobre la superficie `nucleo` (12 herramientas más `buscar_herramientas` y `usar_herramienta`) |
+| `guiado_nucleo` | como `guiado`, sobre la superficie `nucleo` y con sus propias instrucciones: lo que instala el `.mcpb` |
 
 `guiado` imita a un cliente que muestra las instrucciones y deja leer recursos; cuánto de eso hace un
 cliente real depende de cada uno. Cada intento guarda `recursos_leidos`, y `leer_recurso` cuenta en
 `llamadas`. **Los 5 prompts no se evalúan**: los elige el usuario, no el modelo.
 
 Contra `con`, `guiado` mide las dos cosas juntas. Para medir un cambio en las instrucciones o en un
-recurso, correr `guiado` antes y después del cambio.
+recurso, correr `guiado` antes y después del cambio. `nucleo` contra `con` mide el costo de la superficie
+chica; la columna de elección cuenta la herramienta que viaja dentro de `usar_herramienta`, no solo la
+llamada visible.
 
 ## Antes de publicar un resultado
 

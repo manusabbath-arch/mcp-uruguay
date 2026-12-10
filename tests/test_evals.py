@@ -202,6 +202,49 @@ async def test_sin_servidor_no_hay_herramientas():
     assert "tools" not in cliente.pedidos[0] and m["llamadas"] == []
 
 
+def test_la_eleccion_cuenta_la_herramienta_que_viaja_dentro_de_usar_herramienta():
+    """En `nucleo` el catálogo se alcanza con `usar_herramienta`: sin esto, la superficie chica pierde de más."""
+    p = _pregunta("balotaje-2024-orsi-pct")
+    m = {"llamadas": ["buscar_herramientas", "usar_herramienta"], "usadas": ["resultados_electorales"]}
+    assert evaluar.eleccion(p, [*m["llamadas"], *m["usadas"]])["herramienta_correcta"] is True
+    assert evaluar.eleccion(p, m["llamadas"])["herramienta_correcta"] is False
+
+
+async def test_el_modo_nucleo_publica_la_superficie_chica_y_conserva_el_acceso_al_resto():
+    from mcp_uruguay import superficie
+
+    cliente = ClienteFalso([_fin()])
+    await evaluar.correr(cliente, [_pregunta("ipca-brasil-2024")], ["nucleo"])
+    nombres = {t["name"] for t in cliente.pedidos[0]["tools"]}
+    assert {"buscar_herramientas", "usar_herramienta"} <= nombres
+    assert "resultados_electorales" not in nombres
+    assert nombres <= set(superficie.NUCLEO) | {"buscar_herramientas", "usar_herramienta"}
+
+
+async def test_el_modo_nucleo_anota_la_herramienta_de_adentro():
+    llamada = NS(
+        type="tool_use",
+        id="t1",
+        name="usar_herramienta",
+        input={"nombre": "resultados_electorales", "argumentos": {"campo_inventado": 1}},
+    )
+    cliente = ClienteFalso([_respuesta([llamada], "tool_use"), _fin()])
+    (fila,) = await evaluar.correr(cliente, [_pregunta("balotaje-2024-orsi-pct")], ["nucleo"])
+    # Los argumentos son inválidos a propósito: la herramienta se rechaza rápido, sin salir a la red.
+    assert fila["usadas"] == ["resultados_electorales"]
+    assert fila["herramienta_correcta"] is True
+
+
+async def test_guiado_nucleo_entrega_las_instrucciones_de_la_superficie_chica():
+    from mcp_uruguay.servidor import INSTRUCCIONES_NUCLEO
+
+    cliente = ClienteFalso([_fin()])
+    await evaluar.correr(cliente, [_pregunta("ipca-brasil-2024")], ["guiado_nucleo"])
+    primero = cliente.pedidos[0]
+    assert INSTRUCCIONES_NUCLEO in primero["system"]
+    assert "leer_recurso" in {t["name"] for t in primero["tools"]}
+
+
 async def test_la_fila_guarda_la_eleccion_y_el_resumen_la_muestra():
     llamada = NS(type="tool_use", id="t1", name="paridad_combustibles", input={})
     cliente = ClienteFalso([_respuesta([llamada], "tool_use"), _fin()])
