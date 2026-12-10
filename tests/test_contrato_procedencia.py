@@ -145,6 +145,11 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"departamento": "Salto", "bajado": BAJADO},
         ["limites/departamentos.geojson"],
     ),
+    "cercania": (
+        {"lat": -34.9058, "lon": -56.1913, "capa": "cultura"},
+        {"capa": "cultura", "resultados": [], "bajado": BAJADO},
+        ["montevideo/espacios_culturales.csv"],
+    ),
     "localidad": (
         {"nombre": "Salto"},
         {"localidades": [], "bajado": BAJADO},
@@ -238,7 +243,7 @@ async def test_las_muestras_cubren_las_herramientas_registradas():
     async with Client(servidor) as c:
         registradas = {t.name for t in (await c.list_tools()).tools}
     assert registradas == set(MUESTRAS) == set(contrato.ESPECIFICACIONES)
-    assert len(registradas) == 39
+    assert len(registradas) == 40
 
 
 @pytest.mark.parametrize("nombre", sorted(MUESTRAS))

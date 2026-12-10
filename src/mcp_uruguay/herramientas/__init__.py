@@ -117,6 +117,12 @@ from mcp_uruguay.herramientas.monedas import (  # noqa: F401
     pesos_constantes,
     variacion_real,
 )
+from mcp_uruguay.herramientas.montevideo import (  # noqa: F401
+    FUENTE_ESPACIOS,
+    Cercania,
+    EspacioCercano,
+    cercania,
+)
 from mcp_uruguay.herramientas.rio_y_clima import (  # noqa: F401
     ATRASO_AVISO_INA,
     COBERTURA_MINIMA,

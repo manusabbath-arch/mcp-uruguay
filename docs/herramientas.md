@@ -84,6 +84,21 @@ norma: informa lo que OSE publicó. La primera consulta baja unos 122 MB y tarda
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
 
+## `cercania` — Lo más cercano a un punto de Montevideo
+
+Los espacios culturales de Montevideo (bibliotecas, museos, teatros, parques) más cercanos a un punto,
+con distancia en línea recta y dirección. `tipo` filtra (Biblioteca, Museo, Teatro, Parque...): sin él,
+casi todo lo cercano son espacios descentralizados. Solo ubicación: no hay agenda ni horarios. Para pasar
+de una dirección a un punto, usar geocodificar_direccion.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `lat` | `number` | si |
+| `lon` | `number` | si |
+| `capa` | `string` | no |
+| `tipo` | `string | null` | no |
+| `cantidad` | `integer` | no |
+
 ## `clima` — Clima en Salto Grande (INIA)
 
 Clima de la estacion INIA Salto Grande, la misma serie desde 1970.

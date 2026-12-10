@@ -97,6 +97,10 @@ CATALOGO: dict[str, tuple[str, str]] = {
         "aviso alerta tormenta temporal viento granizo ola de calor frio inumet vigente advertencia pronostico",
     ),
     "calidad_agua": ("agua", "agua potable ose calidad localidad coliformes turbidez ph analisis laboratorio"),
+    "cercania": (
+        "territorio",
+        "cerca cercano biblioteca museo teatro parque cultura montevideo espacio cultural donde hay cerca de mi",
+    ),
     "ubicar_punto": ("territorio", "ubicar punto coordenadas latitud longitud departamento localidad donde cae"),
     "localidad": (
         "territorio",
