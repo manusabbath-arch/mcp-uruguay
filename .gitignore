@@ -12,3 +12,6 @@ build/
 *.mcpb
 evals/resultados/
 plugin/evals/results/
+
+# configuración local del despliegue (deploy/.env.ejemplo es la plantilla)
+deploy/.env

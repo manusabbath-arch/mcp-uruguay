@@ -1,0 +1,47 @@
+# Servidor remoto + Caddy (TLS automático) en una sola máquina. Desde la raíz del repo:
+#
+#     cp deploy/.env.ejemplo deploy/.env   # y completar DOMINIO
+#     docker compose -f deploy/compose.yaml up -d --build
+#
+# Los dos servicios usan la red del host a propósito: así el servidor sigue escuchando en 127.0.0.1 y
+# ve a Caddy como un proxy local, que es la única condición bajo la que lee X-Forwarded-For. Con la red
+# bridge de Docker los pedidos llegarían desde la IP de la bridge (no loopback) y todos los clientes
+# compartirían la misma cubeta del limitador. Detalle en docs/despliegue-docker.md.
+name: mcp-uruguay
+
+services:
+  servidor:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      MCP_URUGUAY_HTTP_HOST: 127.0.0.1
+      MCP_URUGUAY_HTTP_PORT: ${PUERTO:-8420}
+      # Caddy reenvía el Host original: sin el dominio acá, el servidor responde 421.
+      MCP_URUGUAY_HTTP_HOSTS_EXTRA: ${DOMINIO:?falta DOMINIO en deploy/.env}
+      MCP_URUGUAY_RATE_LIMIT_POR_MIN: ${RATE_LIMIT_POR_MIN:-30}
+      MCP_URUGUAY_RATE_LIMIT_RAFAGA: ${RATE_LIMIT_RAFAGA:-5}
+    volumes:
+      - cache:/cache
+
+  caddy:
+    image: caddy:2
+    network_mode: host
+    restart: unless-stopped
+    depends_on:
+      servidor:
+        condition: service_healthy
+    environment:
+      DOMINIO: ${DOMINIO:?falta DOMINIO en deploy/.env}
+      PUERTO: ${PUERTO:-8420}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  cache:
+  caddy_data:
+  caddy_config:
