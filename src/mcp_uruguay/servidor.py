@@ -534,15 +534,17 @@ def rios_del_pais(
     lon: Optional[float] = None,
     proveedor: str = "",
     cantidad: int = 10,
+    dias: int = 0,
 ) -> h.RiosDelPais:
     """Altura (m) o caudal (m³/s) de más de cien estaciones de ríos de todo el país (Negro, Santa Lucía,
     Cuareim, Tacuarembó, Yí, Uruguay...) y las reservas de agua de OSE, del Observatorio Hidrológico de
     DINAGUA. Pasar `buscar` (parte del lugar, por ejemplo «paso de los toros»; las estaciones no se llaman
     como su río), `lat` y `lon` (las más cercanas) o `proveedor`. Trae unos 6 días: la última lectura con
-    su atraso, la variación en 24 horas y el resumen por día; no hay historia. La altura no es comparable
+    su atraso, la variación en 24 horas y el resumen por día; la API no tiene historia. La altura no es comparable
     entre estaciones. Con `variable` reservas solo se filtra por `buscar`. Para el río Uruguay en Salto,
-    nivel_rio; para historia larga, nivel_rio_ina."""
-    return h.rios_del_pais(variable, buscar, lat, lon, proveedor, cantidad)
+    nivel_rio; para historia larga, nivel_rio_ina. Con `dias` (hasta 400) y `buscar` de una sola estaci\u00f3n,
+    la serie acumulada por la captura diaria propia, con `huecos`."""
+    return h.rios_del_pais(variable, buscar, lat, lon, proveedor, cantidad, dias)
 
 
 @herramienta("Ajuste de un alquiler entre dos meses (CRA, IPC, UR o URA)", EN_RED)
