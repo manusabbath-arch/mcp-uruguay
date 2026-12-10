@@ -11,7 +11,8 @@ build/
 tests/
 docs/
 scripts/
-skills/
+plugin/
+.claude-plugin/
 .github/
 .privacidad-local
 *.mcpb

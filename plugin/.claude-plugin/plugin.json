@@ -1,0 +1,44 @@
+{
+  "name": "uruguay",
+  "displayName": "Uruguay: datos públicos",
+  "version": "0.24.0",
+  "description": "Datos públicos de Uruguay y la región desde la fuente primaria: el servidor MCP mcp-uruguay y sus recetas como skills. Cada cifra trae su fuente y su fecha de descarga.",
+  "author": {
+    "name": "Manu Martinez",
+    "url": "https://github.com/manusabbath-arch"
+  },
+  "homepage": "https://github.com/manusabbath-arch/mcp-uruguay",
+  "repository": "https://github.com/manusabbath-arch/mcp-uruguay",
+  "license": "MIT",
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://github.com/manusabbath-arch/mcp-uruguay/blob/main/plugin/README.md",
+  "supportUrl": "https://github.com/manusabbath-arch/mcp-uruguay/issues",
+  "privacyPolicyUrl": "https://github.com/manusabbath-arch/mcp-uruguay/blob/main/plugin/PRIVACIDAD.md",
+  "keywords": [
+    "mcp",
+    "uruguay",
+    "datos-abiertos",
+    "open-data",
+    "bcu"
+  ],
+  "mcpServers": {
+    "uruguay": {
+      "command": "uvx",
+      "args": [
+        "mcp-uruguay==0.24.0"
+      ],
+      "env": {
+        "MCP_URUGUAY_MODULOS": "${user_config.modulos}"
+      }
+    }
+  },
+  "userConfig": {
+    "modulos": {
+      "type": "string",
+      "title": "Módulos (opcional)",
+      "description": "Lista separada por comas, por ejemplo: moneda,impuestos,utilidades. Vacío carga todos. Módulos: agua, catalogo, clima, combustibles, estado, impuestos, indicadores, moneda, parlamento, rio, sistema, territorio, utilidades.",
+      "required": false,
+      "default": ""
+    }
+  }
+}

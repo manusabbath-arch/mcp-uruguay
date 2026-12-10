@@ -4,12 +4,12 @@
 
 - **`cercania`: los espacios culturales de Montevideo más cercanos a un punto.** Herramienta nueva (40) con la capa `cultura` (bibliotecas, museos, teatros, parques; 249 filas medidas el 2026-12-10 del CSV de la Intendencia, con latitud y longitud nativas). `tipo` filtra: sin él, 183 de las 249 filas son espacios descentralizados y lo cercano casi nunca es una biblioteca o un museo, y la respuesta lo avisa y lista los tipos. Rechaza un punto fuera de Montevideo, un tipo inexistente y una capa desconocida. Solo ubicación: no hay agenda ni horarios. Las capas siguientes entran como valores de `capa`, no como herramientas nuevas. **Necesita `uydatos` con el módulo `espacios_culturales` (sin publicar): el pin debe subir cuando salga.**
 
-- **Series del dólar en `cotizacion` y `cotizacion_mensual`.** Parámetro opcional `serie_dolar`:
-  `billete` (por defecto), `cable` o `promedio_fondo`. Sin el parámetro la respuesta no cambia;
-  `nombre_bcu` nombra la serie usada. Una serie desconocida, o elegida con otra moneda que USD, es
-  un error con motivo.
-- **Prompt `escribania`.** Reúne los datos públicos de una escritura en dólares y cierra con lo que
-  no se puede verificar. Se genera también su skill.
+- **Plugin de Claude Code.** `/plugin marketplace add manusabbath-arch/mcp-uruguay` y `/plugin install uruguay`
+  instalan juntos el servidor y las skills. Trae `/uruguay:empezar`, con las tres preguntas del README, y una
+  opción para elegir módulos (`MCP_URUGUAY_MODULOS`). Fija la versión del servidor a la del plugin.
+- **`uru://vecinos` enlaza el texto de las leyes.** `leyes` encuentra la norma y no trae su articulado; Global law,
+  de Lexifina, sí, con versiones por fecha para una parte. Van sus límites medidos y la indicación de confirmar en IMPO.
+  **Compatibilidad:** ninguna herramienta cambia.
 - **`observaciones_inumet` valida antes de descargar.** Una suma sobre una temperatura tardaba 39,7 s
   en rechazarse porque bajaba el CSV primero. Ahora la variable, la agregación, las fechas y la
   estación se revisan antes de tocar la red: el mismo error, sin la espera.
