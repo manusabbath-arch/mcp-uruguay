@@ -401,6 +401,11 @@ def bcu_serie(moneda: int, desde: date, hasta: date, hoy: date | None = None) ->
     El mes en curso se vuelve a pedir si el archivo tiene más de 3 horas, y un mes bajado mientras
     corría se vuelve a pedir una vez cerrado. Un mes en curso sin publicaciones todavía (el 1.º de
     enero, por ejemplo) no es un error: aporta cero días.
+
+    La respuesta es el rango pedido, inclusive en los dos extremos y recortado en «hoy»: el mes en
+    curso puede traer en la copia días posteriores a hoy (el BCU los publica con anticipación) y no
+    entran en una serie «hasta hoy». El recorte es del resultado, no de la copia: el archivo se lee
+    entero y no se trunca ni se vuelve a bajar por el corte.
     """
     hoy = hoy or ahora().date()
     if desde > hoy:
@@ -431,7 +436,7 @@ def bcu_serie(moneda: int, desde: date, hasta: date, hoy: date | None = None) ->
             _servida_vencida(copia)
         sellos.append(sello(copia))
         anotar_lectura(copia)
-    return dict(sorted(serie.items())), min(sellos) if sellos else ""
+    return dict(sorted((f, v) for f, v in serie.items() if desde <= f <= hasta)), min(sellos) if sellos else ""
 
 
 def sg_lecturas(estacion: str, desde: date, hasta: date, hoy: date | None = None) -> tuple[list[dict], str]:
