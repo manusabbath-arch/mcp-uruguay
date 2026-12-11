@@ -850,7 +850,9 @@ _registrar_guias(servidor)
 INSTRUCCIONES_NUCLEO = INSTRUCCIONES + (
     "\n\nSuperficie `nucleo`: acá se publican solo las herramientas más usadas. Para cualquier otra, "
     "`buscar_herramientas` dice cuál es y qué argumentos lleva, y `usar_herramienta` la ejecuta con la misma "
-    "validación, la misma procedencia y los mismos avisos que si estuviera publicada."
+    "validación, la misma procedencia y los mismos avisos que si estuviera publicada. `diagnostico` es una "
+    'de ellas: `usar_herramienta("diagnostico", {"consultar_version": true})` dice de cuándo es cada copia y '
+    "si hay una versión nueva."
 )
 
 _MAX_BUSQUEDA = 10

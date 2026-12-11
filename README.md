@@ -175,7 +175,7 @@ Para los que no, o para un modelo chico, hay una superficie reducida. Se elige c
 | Variable | Valores | Qué hace |
 |---|---|---|
 | `MCP_URUGUAY_SUPERFICIE` | `completa` (por defecto) | Las 40 herramientas, cada una con su esquema, sus anotaciones y su salida tipada. |
-| | `nucleo` | Las 12 de uso más frecuente, más `buscar_herramientas` y `usar_herramienta` para el resto: 14 herramientas y unos 30.000 caracteres (−63 %). |
+| | `nucleo` | Las 11 de uso más frecuente, más `buscar_herramientas` y `usar_herramienta` para el resto: 13 herramientas y unos 29.600 caracteres (−71 %). |
 | `MCP_URUGUAY_MODULOS` | lista separada por comas | Solo esos módulos, en cualquiera de las dos superficies: `moneda`, `combustibles`, `clima`, `rio`, `agua`, `impuestos`, `territorio`, `estado`, `parlamento`, `utilidades`, `indicadores`, `catalogo`, `sistema`. |
 
 Por ejemplo, para un panel del litoral: `MCP_URUGUAY_SUPERFICIE=nucleo MCP_URUGUAY_MODULOS=rio,clima`.

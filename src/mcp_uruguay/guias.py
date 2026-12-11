@@ -266,7 +266,8 @@ ELEGIR: dict[str, tuple[str, str]] = {
     ),
     "¿Una cifra vieja viene de una copia vieja?": (
         "diagnostico",
-        "Lista muchos archivos: usalo solo para depurar, no en una consulta normal.",
+        "No está en el núcleo: llamala con `usar_herramienta`. Lista muchos archivos, así que es para "
+        "depurar, no para una consulta normal.",
     ),
 }
 

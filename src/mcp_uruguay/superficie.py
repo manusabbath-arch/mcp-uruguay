@@ -140,6 +140,10 @@ CATALOGO: dict[str, tuple[str, str]] = {
 
 #: Las que se publican en `nucleo`: las de uso más frecuente entre quienes preguntan por plata, el río, el
 #: clima, la gente, los plazos y las compras del Estado. El resto se encuentra con `buscar_herramientas`.
+#:
+#: `diagnostico` quedó afuera el 2026-12-11 y no del servidor: la guía la describe como herramienta de
+#: depuración, no de consulta normal, y pesaba 2.948 caracteres del núcleo. Se sigue llamando con
+#: `usar_herramienta("diagnostico", ...)`, con la misma validación y la misma procedencia.
 NUCLEO: tuple[str, ...] = (
     "cotizacion",
     "pesos_constantes",
@@ -152,7 +156,6 @@ NUCLEO: tuple[str, ...] = (
     "feriados",
     "validar_documento",
     "compras_estado",
-    "diagnostico",
 )
 
 MODULOS: tuple[str, ...] = tuple(sorted({modulo for modulo, _ in CATALOGO.values()}))

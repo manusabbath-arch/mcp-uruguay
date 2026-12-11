@@ -66,11 +66,14 @@ async def test_el_nucleo_pesa_mucho_menos_que_la_superficie_completa():
 
     11/12/2026: 102.512 la completa y **32.536** el núcleo en 3.10, por `ultimo` en dos herramientas,
     `consultar_version` y el `catalogo` de compras: las cuatro están en el núcleo. En un día creció 1.507
-    caracteres. La poda ya no es un tope: es qué herramienta sale del núcleo (candidata: `diagnostico`,
-    que ahora lleva fuentes, versiones y la consulta a PyPI), y eso lo decide el dueño.
+    caracteres.
+
+    11/12/2026: **29.588** el núcleo, tras sacar `diagnostico` de la superficie chica (sigue en el servidor:
+    se llama con `usar_herramienta`). Su propia guía la describe como herramienta de depuración, y pesaba
+    2.948 de los 32.536. No se tocó ninguna de las que cubren una pregunta diaria.
     """
     completa, nucleo = await _tamano(construir_servidor("completa")), await _tamano(construir_servidor("nucleo"))
-    assert nucleo <= 32_536, nucleo
+    assert nucleo <= 29_588, nucleo
     assert nucleo < completa * 0.45, (nucleo, completa)
 
 
@@ -255,3 +258,16 @@ def test_una_superficie_mal_escrita_corta_el_arranque_nombrando_la_variable():
 def test_un_modulo_que_no_existe_corta_el_arranque_diciendo_cuales_hay():
     with pytest.raises(SystemExit, match="MCP_URUGUAY_MODULOS.*rios.*clima"):
         sup.superficie_del_entorno({"MCP_URUGUAY_MODULOS": "rios"})
+
+
+async def test_el_nucleo_no_publica_diagnostico_pero_la_puede_llamar():
+    """Sacarla del núcleo no es sacarla del servidor: es una herramienta de depuración, y se llega con
+    `usar_herramienta`, con la misma procedencia que si estuviera publicada."""
+    async with Client(construir_servidor("nucleo")) as c:
+        publicadas = {t.name for t in (await c.list_tools()).tools}
+        r = await c.call_tool("usar_herramienta", {"nombre": "diagnostico", "argumentos": {}})
+    assert "diagnostico" not in publicadas
+    assert "diagnostico" in sup.CATALOGO
+    assert not r.is_error
+    datos = r.structured_content
+    assert datos["version"] and "copias" in datos and datos["fuentes"] is not None

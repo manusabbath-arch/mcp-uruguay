@@ -87,6 +87,13 @@
   ultima publicada y deja `version_publicada` y `actualizada` (esa consulta si sale a la red; sin el
   parametro la herramienta sigue sin tocar la red). Si PyPI no responde, lo dice en la `nota` y el
   diagnostico sigue.
+- **`diagnostico` sale del nucleo, no del servidor.** La superficie `nucleo` publicaba 12 herramientas y
+  `diagnostico` pesaba 2.948 caracteres de los 32.536: la guia del propio servidor la describe como
+  herramienta de depuracion, no de consulta normal. Ahora se llama con
+  `usar_herramienta("diagnostico", ...)`, con la misma validacion y la misma procedencia, y el nucleo baja a
+  **29.588** caracteres (un 71% menos que la superficie completa). Ninguna herramienta de una pregunta diaria
+  salio. **Compatibilidad:** un cliente con `nucleo` deja de verla listada; `buscar_herramientas` la encuentra
+  igual.
 
 ## 0.24.0 - 2026-12-10
 
