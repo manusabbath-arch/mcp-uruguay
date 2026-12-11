@@ -402,3 +402,32 @@ class TestDiagnostico:
         r = h.diagnostico(archivos=True)
         assert [a["archivo"] for a in r["archivos"]] == ["ancap.csv"]
         assert ".nuevo" in r["nota"]
+
+
+class TestLaVersionPublicada:
+    """El diagnóstico dice qué versión responde; para saber si quedó vieja hay que preguntar a PyPI, y eso
+    solo se hace si se pide: por defecto la herramienta no sale a la red."""
+
+    def test_sin_pedirlo_no_sale_a_la_red(self, monkeypatch):
+        from uydatos import red
+
+        monkeypatch.setattr(red, "pedir", lambda *a, **k: pytest.fail("no debe salir a la red"))
+        assert "version_publicada" not in h.diagnostico()
+
+    def test_pedido_compara_contra_pypi(self, monkeypatch):
+        from uydatos import red
+
+        monkeypatch.setattr(red, "pedir", lambda *a, **k: b'{"info": {"version": "9.9.9"}}')
+        r = h.diagnostico(consultar_version=True)
+        assert (r["version_publicada"], r["actualizada"]) == ("9.9.9", False)
+        assert "9.9.9" in r["nota"] and "version nueva" in r["nota"]
+
+    def test_si_pypi_no_responde_el_diagnostico_sigue(self, monkeypatch):
+        from uydatos import red
+
+        def caido(*a, **k):
+            raise OSError("sin red")
+
+        monkeypatch.setattr(red, "pedir", caido)
+        r = h.diagnostico(consultar_version=True)
+        assert r["version_publicada"] is None and "No se pudo consultar PyPI" in r["nota"]

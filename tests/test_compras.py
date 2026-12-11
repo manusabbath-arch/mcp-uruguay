@@ -238,3 +238,64 @@ class TestCoherencia:
             z.writestr("2025/a-03-2025.json", json.dumps({"releases": adjs}))
         with pytest.raises(ValueError, match="parecidos: Intendencia de Salto,"):
             h.compras_estado(2025, organismo="Intendencia Salto")
+
+
+def _item_cat(descripcion, cantidad, precio, catalogo, moneda="UYU"):
+    it = _item(descripcion, cantidad, precio, moneda)
+    it["classification"]["id"] = catalogo
+    return it
+
+
+@pytest.fixture
+def compras_rubro(cache_temporal, monkeypatch):
+    """El caso del informe: «neumáticos» trae una retroexcavadora cuyo nombre dice neumático."""
+    monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+    carpeta = cache_temporal / "compras"
+    carpeta.mkdir(parents=True)
+    releases = [
+        _adj(
+            1,
+            IM,
+            [
+                _item_cat("NEUMATICOS 195/65 R15", 4, 100000, "7570"),
+                _item_cat("ARRENDAMIENTO DE RETROMARTILLO NEUMATICO", 1, 2625000, "15017"),
+                _item_cat("NEUMATICO SIN CATALOGO", 2, 50000, "0"),
+            ],
+        ),
+    ]
+    with zipfile.ZipFile(carpeta / "2025.zip", "w") as z:
+        z.writestr("2025/a-03-2025.json", json.dumps({"releases": releases}))
+    return carpeta
+
+
+class TestRubro:
+    """Informe de uso 0.24: con `buscar=neumaticos`, una retroexcavadora entraba al total."""
+
+    def test_el_rubro_deja_solo_los_items_de_su_codigo(self, compras_rubro):
+        r = h.compras_estado(2025, buscar="neumatic", rubro="7570")
+        assert r["rubro"] == "7570"
+        assert r["items"] == 1 and r["total_pesos"] == pytest.approx(400000.0)
+        assert r["mayores_items"][0]["catalogo"] == "7570"
+        assert "ARRENDAMIENTO" not in r["mayores_items"][0]["descripcion"]
+
+    def test_sin_rubro_entra_la_retroexcavadora(self, compras_rubro):
+        r = h.compras_estado(2025, buscar="neumatic")
+        assert r["items"] == 3
+        assert r["total_pesos"] == pytest.approx(400000 + 2625000 + 100000)
+
+    def test_el_codigo_es_un_prefijo(self, compras_rubro):
+        """Los catálogos cuelgan de un árbol: 757 es la familia de neumáticos y 7570 un hijo."""
+        assert h.compras_estado(2025, buscar="neumatic", rubro="757")["items"] == 1
+
+    def test_los_items_sin_catalogo_quedan_afuera_y_se_dice(self, compras_rubro):
+        """Un ítem sin código no se puede afirmar que sea del rubro: se excluye y se cuenta."""
+        r = h.compras_estado(2025, buscar="neumatic", rubro="757")
+        assert "1 de los ítems" in r["nota"] and "quedaron afuera" in r["nota"]
+
+    def test_un_rubro_que_no_existe_lista_los_que_hay(self, compras_rubro):
+        with pytest.raises(ValueError, match=r"7570 .*15017|15017 .*7570"):
+            h.compras_estado(2025, buscar="neumatic", rubro="9999")
+
+    def test_el_rubro_va_con_digitos(self, compras_rubro):
+        with pytest.raises(ValueError, match="catálogo|digitos|dígitos"):
+            h.compras_estado(2025, buscar="neumatic", rubro="neumaticos")

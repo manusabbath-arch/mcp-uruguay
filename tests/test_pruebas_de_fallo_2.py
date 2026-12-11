@@ -45,7 +45,7 @@ def test_las_capitales_que_la_capa_no_marca_salen_como_capital(cache_temporal):
         ],
     )
     capital = {x["nombre"]: x["capital"] for x in h.localidad(cantidad=10)["localidades"]}
-    assert capital == {"MALDONADO": True, "MELO": True, "SALTO": True, "SAN CARLOS": False}
+    assert capital == {"Maldonado": True, "Melo": True, "Salto": True, "San Carlos": False}
 
 
 def test_la_tabla_de_capitales_tiene_las_19():

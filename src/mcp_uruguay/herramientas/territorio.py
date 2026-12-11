@@ -12,7 +12,7 @@ from uydatos import censo, ideuy, limites
 from uydatos.errores import DatosInvalidos
 
 from mcp_uruguay import cache
-from mcp_uruguay.herramientas.comun import _cantidad, _coordenadas, _sin_tildes
+from mcp_uruguay.herramientas.comun import _cantidad, _coordenadas, _nombre_propio, _sin_tildes
 
 FUENTE_IDE = "IDE.uy, API pública de direcciones (direcciones.ide.uy)"
 
@@ -211,25 +211,30 @@ def ubicar_punto(lat: float, lon: float) -> Ubicacion:
             "tipo": None,
             "asignado_a": None,
             "nota": f"El punto cae fuera de todo departamento (mar, río o fuera de Uruguay); el más cercano es "
-            f"{cercano['nombre']}, a ~{km:.1f} km.",
+            f"{_nombre_propio(cercano['nombre'])}, a ~{km:.1f} km.",
         }
     elif dep["tipo"] == "limite_contestado":
         departamento = {
-            "nombre": dep["nombre"],
+            "nombre": _nombre_propio(dep["nombre"]),
             "tipo": dep["tipo"],
-            "asignado_a": dep["departamento"],
+            "asignado_a": _nombre_propio(dep["departamento"]),
             "nota": "Zona en disputa con Brasil (Rincón de Artigas). El INE la asigna a Artigas.",
         }
     else:
-        departamento = {"nombre": dep["nombre"], "tipo": dep["tipo"], "asignado_a": None, "nota": ""}
+        departamento = {
+            "nombre": _nombre_propio(dep["nombre"]),
+            "tipo": dep["tipo"],
+            "asignado_a": None,
+            "nota": "",
+        }
     loc = limites.ubicar(locs, lat, lon)
     km_loc = 0.0
     if loc is None:
         loc, km_loc = limites.mas_cercana(locs, lat, lon)
     oficial, aviso_censo = _poblacion_oficial(loc)
     localidad: LocalidadDelPunto = {
-        "nombre": loc["nombre"],
-        "departamento": loc["departamento"],
+        "nombre": _nombre_propio(loc["nombre"]),
+        "departamento": _nombre_propio(loc["departamento"]),
         "adentro": km_loc == 0.0,
         "distancia_km": round(km_loc, 1),
         "poblacion_2023": loc["datos"].get("poblacion_2023"),
@@ -281,10 +286,12 @@ def _parecidas(nombre: str, departamento: str, locs: list[dict]) -> list[str]:
     """
     candidatas = [a for a in locs if not departamento or _sin_tildes(a["departamento"]) == departamento]
     palabras = [p for p in nombre.split() if len(p) >= 4] or ([nombre] if nombre else [])
-    por_palabra = sorted({a["nombre"] for a in candidatas if any(p[:5] in _sin_tildes(a["nombre"]) for p in palabras)})
+    por_palabra = sorted(
+        {_nombre_propio(a["nombre"]) for a in candidatas if any(p[:5] in _sin_tildes(a["nombre"]) for p in palabras)}
+    )
     if por_palabra or not nombre:
         return por_palabra
-    nombres = {_sin_tildes(a["nombre"]): a["nombre"] for a in candidatas}
+    nombres = {_sin_tildes(a["nombre"]): _nombre_propio(a["nombre"]) for a in candidatas}
     return [nombres[c] for c in difflib.get_close_matches(nombre, list(nombres), n=10, cutoff=0.82)]
 
 
@@ -315,8 +322,8 @@ def localidad(nombre: str = "", departamento: str = "", cantidad: int = 20) -> L
     aviso_censo = "".join(avisos_censo)
     salida: list[DatosLocalidad] = [
         {
-            "nombre": a["nombre"],
-            "departamento": a["departamento"],
+            "nombre": _nombre_propio(a["nombre"]),
+            "departamento": _nombre_propio(a["departamento"]),
             "codigo": a["codigo"],
             "poblacion_2023": a["datos"].get("poblacion_2023"),
             "viviendas_2023": a["datos"].get("viviendas_2023"),
@@ -330,7 +337,7 @@ def localidad(nombre: str = "", departamento: str = "", cantidad: int = 20) -> L
         for a in elegidas[:cantidad]
     ]
     departamentos: list[PoblacionDepartamento] = [
-        {"departamento": nombre_dep, "poblacion_oficial_2023": oficial_dep.get(_sin_tildes(nombre_dep))}
+        {"departamento": _nombre_propio(nombre_dep), "poblacion_oficial_2023": oficial_dep.get(_sin_tildes(nombre_dep))}
         for nombre_dep in sorted({a["departamento"] for a in elegidas})
     ]
     # La suma de los departamentos es el total del país; la de las localidades no (hay gente sin localidad).

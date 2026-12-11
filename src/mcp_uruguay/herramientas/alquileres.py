@@ -13,7 +13,7 @@ from typing_extensions import NotRequired, TypedDict
 from uydatos import impo_valores, ine_ipc
 
 from mcp_uruguay import cache
-from mcp_uruguay.herramientas.comun import _mes
+from mcp_uruguay.herramientas.comun import _mes, _pide_ultimo
 
 FUENTE_IMPO = "IMPO, valores de la UR, la URA y el CRA fijados por decreto, impo.com.uy/valores"
 FUENTE_IPC = "INE, IPC del total del país (base octubre 2022 = 100), planilla del sitio del INE"
@@ -61,14 +61,6 @@ def _meses_entre(a: date, b: date) -> int:
 
 def _fila(filas: list[dict], mes: str) -> Optional[dict]:
     return next((f for f in filas if f["mes"] == mes), None)
-
-
-#: Lo que se escribe cuando el mes no se sabe: el que la fuente tenga publicado.
-_ULTIMO = ("ultimo", "último")
-
-
-def _pide_ultimo(periodo: str) -> bool:
-    return periodo.strip().lower() in _ULTIMO
 
 
 def _datos(indice: Indice) -> tuple[dict, Path]:

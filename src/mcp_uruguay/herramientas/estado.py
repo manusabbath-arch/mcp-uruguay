@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date
 from pathlib import Path
 from typing import Iterable, Optional
@@ -13,7 +13,7 @@ from typing_extensions import NotRequired, TypedDict
 from uydatos import bcu, compras, elecciones, parlamento
 
 from mcp_uruguay import cache
-from mcp_uruguay.herramientas.comun import _cantidad, _fecha, _orden, _sin_tildes
+from mcp_uruguay.herramientas.comun import _cantidad, _fecha, _nombre_propio, _orden, _sin_tildes
 
 FUENTE_COMPRAS = "ARCE, compras del Estado en OCDS (dataset arce-datos-historicos-de-compras)"
 
@@ -153,7 +153,7 @@ def _por_departamento(mesas: list[dict], desglose: list[dict], nivel: str) -> li
         emitidos = uno["emitidos"]
         salida.append(
             {
-                "departamento": elecciones.DEPARTAMENTOS[codigo],
+                "departamento": _nombre_propio(elecciones.DEPARTAMENTOS[codigo]),
                 "habilitados": uno["habilitados"],
                 "emitidos": emitidos,
                 "participacion_pct": uno["participacion_pct"],
@@ -212,7 +212,7 @@ def resultados_electorales(eleccion: str, departamento: str = "", por_departamen
     ]
     respuesta: ResultadoElectoral = {
         "eleccion": eleccion,
-        "departamento": elecciones._sin_tildes(departamento) if departamento else None,
+        "departamento": _nombre_propio(elecciones._sin_tildes(departamento)) if departamento else None,
         "mesas": {"comunes": r["mesas_comunes"], "de_observados": r["mesas_de_observados"]},
         "habilitados": r["habilitados"],
         "emitidos": emitidos,
@@ -284,6 +284,7 @@ class ItemMayor(TypedDict):
     ocid: str
     organismo: str
     descripcion: str
+    catalogo: str
     cantidad: float
     precio_unitario: float
     moneda: str
@@ -298,6 +299,7 @@ class ComprasEstado(cache.Procedencia, TypedDict):
     organismo: Optional[str]
     buscar: Optional[str]
     modalidad: Optional[str]
+    rubro: Optional[str]
     adjudicaciones: int
     items: int
     total_pesos: float
@@ -468,6 +470,15 @@ def _exigir_comprador(adjs: list[dict], organismo: str, org: str, anio: int) -> 
     )
 
 
+def _calza_rubro(item: dict, rubro: str) -> bool:
+    """El catálogo de la ARCE empieza con el código: `757` es la familia y `7570` un hijo.
+
+    Un ítem con `catalogo` vacío o `0` no declara clasificación: no se puede afirmar que sea del rubro.
+    """
+    catalogo = str(item.get("catalogo") or "").strip()
+    return bool(catalogo) and catalogo not in ("0",) and catalogo.startswith(rubro)
+
+
 def compras_estado(
     anio: int,
     organismo: str = "",
@@ -475,6 +486,7 @@ def compras_estado(
     cantidad: int = 10,
     hoy: Optional[date] = None,
     modalidad: str = "",
+    rubro: str = "",
 ) -> ComprasEstado:
     _cantidad(cantidad, 50)
     hoy_ = hoy or cache.hoy()
@@ -497,6 +509,38 @@ def compras_estado(
     org, txt = _sin_tildes(organismo), _sin_tildes(buscar)
     if org:
         _exigir_comprador(adjs, organismo, org, anio)
+    sin_catalogo = 0
+    if rubro:
+        rubro = rubro.strip()
+        if not rubro.isdigit():
+            raise ValueError(
+                f"rubro {rubro!r}: va el código del catálogo de la ARCE, que son dígitos (por ejemplo 7570 para "
+                "neumáticos). Con `buscar` a secas se busca en el nombre del ítem, y ese nombre trae maquinaria "
+                "«con neumáticos»."
+            )
+        del_rubro = [a for a in adjs if any(_calza_rubro(i, rubro) for i in a["items"])]
+        if not del_rubro:
+            codigos = Counter(
+                i["catalogo"]
+                for a in adjs
+                for i in a["items"]
+                if str(i.get("catalogo") or "").strip() not in ("", "0")
+                and (not txt or txt in _sin_tildes(i["descripcion"]))
+            )
+            hay = ", ".join(f"{c} ({n})" for c, n in codigos.most_common(5))
+            raise ValueError(
+                f"rubro {rubro!r}: ningún ítem de {anio} con «{buscar or 'todo'}» tiene un catálogo que empiece así. "
+                + (f"Los códigos que hay: {hay}" if hay else "La ARCE no trae catálogo para esa búsqueda.")
+            )
+        sin_catalogo = sum(
+            1
+            for a in del_rubro
+            for i in a["items"]
+            if not _calza_rubro(i, rubro)
+            and str(i.get("catalogo") or "").strip() in ("", "0")
+            and (not txt or txt in _sin_tildes(i["descripcion"]))
+        )
+        adjs = [{**a, "items": [i for i in a["items"] if _calza_rubro(i, rubro)]} for a in del_rubro]
     base = compras.resumen(adjs, organismo, buscar, modalidad)
 
     elegidos = []  # (adjudicacion, item) activos que pasan los filtros
@@ -550,6 +594,7 @@ def compras_estado(
             "ocid": a["ocid"],
             "organismo": comp["nombre"],
             "descripcion": i["descripcion"],
+            "catalogo": i["catalogo"],
             "cantidad": i["cantidad"],
             "precio_unitario": i["precio_unitario"],
             "moneda": i["moneda"],
@@ -602,6 +647,7 @@ def compras_estado(
         "organismo": organismo or None,
         "buscar": buscar or None,
         "modalidad": modalidad or None,
+        "rubro": rubro or None,
         "adjudicaciones": base["adjudicaciones"],
         "items": base["items"],
         "total_pesos": round(total, 2),
@@ -616,7 +662,13 @@ def compras_estado(
         "precios_unitarios": precios["grupos"][:GRUPOS_DE_PRECIOS],
         "precios_excluidos": precios["excluidos"],
         "aviso": aviso,
-        "nota": NOTA_COMPRAS,
+        "nota": NOTA_COMPRAS
+        + (
+            f" `rubro` filtra por el código del catálogo de la ARCE (por prefijo), no por el nombre del ítem: "
+            f"{sin_catalogo} de los ítems de esta búsqueda no traen catálogo y quedaron afuera."
+            if rubro
+            else ""
+        ),
         "fuente": FUENTE_COMPRAS,
         "bajado": bajado,
     }

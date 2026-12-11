@@ -171,3 +171,23 @@ class TestPesosConstantes:
         monkeypatch.setattr(bcu, "descargar", BcuFalso(hasta=date(2026, 9, 30)))
         with pytest.raises(ValueError, match="sin UI"):
             h.pesos_constantes({"2026-10": 100.0}, "2026-10", hoy=HOY)
+
+
+class TestUltimoEnLasOtrasDos:
+    """El centinela de `ajuste_alquiler` faltaba en las otras dos herramientas que llevan un mes a precios
+    de otro: el caso es el mismo, un sueldo o un precio «hasta hoy»."""
+
+    def test_la_variacion_real_resuelve_el_ultimo_ipc(self, ipc_uruguay_en_cache):
+        r = h.variacion_real(100.0, "2025-10", 110.0, "ultimo", indice="IPC")
+        assert "2026-11" in r["indice"]
+        assert "se usó 2026-11" in r["nota"]
+
+    def test_los_pesos_constantes_resuelven_la_base(self, ipc_uruguay_en_cache):
+        r = h.pesos_constantes({"2025-10": 1000.0}, "ultimo", indice="IPC")
+        assert r["base"] == "2026-11" and "se usó 2026-11" in r["metodo"]
+
+    def test_con_la_ui_el_ultimo_es_el_mes_publicado(self, monkeypatch):
+        """La UI se publica día a día: el último es el mes de hoy si ya tiene días, y si no, el anterior."""
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 6.0, hasta=HOY))
+        r = h.pesos_constantes({"2026-09": 100.0}, "ultimo", hoy=HOY)
+        assert r["base"] == f"{HOY:%Y-%m}"

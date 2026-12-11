@@ -63,6 +63,30 @@
   dice cuántos tiene cada una y `copias` los cuenta todos. Medido el 10/12/2026 en esta máquina, con 414
   copias y 22 fuentes: la respuesta pasa de 45.895 a 7.114 caracteres, **84,5% menos**, y lo que se pierde
   se pide. **Compatibilidad:** el campo `archivos` deja de venir siempre.
+- **Lluvia por mes y por año en `clima`.** `agregacion` acepta `mes` (AAAA-MM) y `anio` (AAAA): una fila por
+  período con la lluvia **sumada** y la temperatura **promediada** —no se mezclan—, más `dias_con_dato` y
+  `dias_del_periodo`. La lluvia va en null si al período le falta un día o alguno no tiene lluvia: la suma
+  de lo que hay es un piso, no el total. Medido el 10/12/2026: los 46 años de 1980 a 2025 salen completos en
+  una sola llamada, que es lo que faltaba para cruzar el río con la lluvia (antes, ~55 llamadas).
+- **Filtro por rubro en `compras_estado`.** `rubro` toma el código del catálogo de la ARCE y filtra por
+  prefijo: 7570 son neumáticos y 5501 es maquinaria, aunque su nombre diga «sobre neumáticos». Medido el
+  10/12/2026 con `buscar=neumatic` en 2025: sin `rubro`, 1.144 ítems y $92.353.315, y el mayor es una
+  retroexcavadora por $8.950.050; con `rubro=7570`, 435 ítems y $20.160.562. Los ítems sin catálogo (1 de
+  cada 7) quedan afuera, y la respuesta dice cuántos. Cada ítem de `mayores_items` trae su `catalogo`.
+- **`ultimo` en `variacion_real` y `pesos_constantes`.** El centinela que ya tenia `ajuste_alquiler` llega a
+  las otras dos herramientas que llevan un mes a precios de otro: `variacion_real(..., mes_final="ultimo")`
+  y `pesos_constantes(..., base="ultimo")` resuelven al ultimo mes publicado de ese indice -la UI del mes
+  en curso si ya tiene dias, el IPC de noviembre cuando la UI va por diciembre- y lo dicen en la `nota`.
+- **Los nombres de lugar se leen como se escriben.** `localidad`, `ubicar_punto` y `resultados_electorales`
+  publicaban lo que guarda la capa del INE: `PAYSANDU`, `SAN JOSE DE MAYO`. Ahora van `Paysandu`, `San Jose
+  de Mayo`, con las particulas en minuscula. Solo cambia la caja: las tildes no estan en la fuente y no se
+  adivinan. **Compatibilidad:** el texto de `nombre` y `departamento` cambia de caja; los codigos, no.
+- **`observaciones_inumet` en la lista de lentas.** Es la consulta que el informe midio en 35 s la primera
+  vez y era la unica lenta que `uru://tamano` no avisaba.
+- **`diagnostico` puede avisar si quedo viejo.** Con `consultar_version=true` le pregunta a PyPI cual es la
+  ultima publicada y deja `version_publicada` y `actualizada` (esa consulta si sale a la red; sin el
+  parametro la herramienta sigue sin tocar la red). Si PyPI no responde, lo dice en la `nota` y el
+  diagnostico sigue.
 
 ## 0.24.0 - 2026-12-10
 

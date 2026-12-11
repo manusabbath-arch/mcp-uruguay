@@ -268,3 +268,9 @@ async def test_el_cliente_lee_vecinos():
         leido = (await cliente.read_resource("uru://vecinos")).contents[0].text
     assert leido.startswith("Otros servidores y APIs")
     assert len(leido) > 800
+
+
+def test_las_lentas_nombran_la_consulta_que_el_informe_midio_en_35_segundos():
+    """El aviso de «qué tarda la primera vez» tiene que cubrir el caso que lo motivó, no solo las otras."""
+    assert "observaciones_inumet" in guias.LENTAS
+    assert "`observaciones_inumet`" in guias.RECURSOS["uru://tamano"][0]()

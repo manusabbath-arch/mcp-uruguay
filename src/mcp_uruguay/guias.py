@@ -292,6 +292,7 @@ LENTAS: dict[str, str] = {
     "compras_estado": "varios minutos la primera vez de cada año (baja un ZIP de decenas de MB)",
     "clima": "más de un minuto la primera vez (unos 57 archivos)",
     "calidad_agua": "la primera consulta baja unos 122 MB",
+    "observaciones_inumet": "la primera de cada variable baja su CSV entero (medido: 35 s en la de temperatura)",
     "pesos_constantes": "más de un minuto si los meses están separados por años: baja todos los intermedios",
     "variacion_real": "igual que `pesos_constantes` con el índice UI",
     "proyectos_parlamento": "sin `legislatura` baja nueve archivos",

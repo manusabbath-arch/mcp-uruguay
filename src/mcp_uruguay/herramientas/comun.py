@@ -67,3 +67,28 @@ class VariacionReal(cache.Procedencia, TypedDict):
 
 def _sin_tildes(texto: str) -> str:
     return unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode().upper().strip()
+
+
+#: Lo que se escribe cuando el mes no se sabe: el que la fuente tenga publicado.
+ULTIMO = ("ultimo", "último")
+
+#: Las partículas que van en minúscula dentro de un nombre propio del interior.
+_PARTICULAS = frozenset({"de", "del", "la", "las", "los", "y"})
+
+
+def _pide_ultimo(periodo: str) -> bool:
+    """«ultimo» (con o sin tilde) es el mes final que no se sabe: lo resuelve cada herramienta."""
+    return periodo.strip().lower() in ULTIMO
+
+
+def _nombre_propio(texto: str) -> str:
+    """Un nombre de lugar como se escribe, no como lo guarda la capa.
+
+    Las capas del INE traen `PAYSANDU` y `SAN JOSE DE MAYO` en mayúsculas: un nombre propio no se lee así.
+    Solo se cambia la caja, no las tildes, que la fuente no tiene y no se adivinan.
+    """
+    palabras = texto.strip().split()
+    return " ".join(
+        palabra.lower() if i and palabra.lower() in _PARTICULAS else palabra.capitalize()
+        for i, palabra in enumerate(palabras)
+    )

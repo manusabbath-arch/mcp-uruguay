@@ -460,14 +460,16 @@ def paridad_combustibles(producto: str = "", desde: str = "", hasta: str = "") -
 
 
 @herramienta("Clima en Salto Grande (INIA)", EN_RED)
-def clima(desde: str = "", hasta: str = "") -> h.Clima:
+def clima(desde: str = "", hasta: str = "", agregacion: Literal["dia", "mes", "anio"] = "dia") -> h.Clima:
     """Clima de la estacion INIA Salto Grande, la misma serie desde 1970.
 
     Sin fechas: la tendencia de la temperatura media anual, en grados Celsius por decada, con su
     error estandar. Con `desde` y `hasta` (AAAA-MM-DD, hasta 400 dias): la lluvia y las temperaturas
-    maxima y minima de cada dia, con la anomalia respecto de la normal 1971-2025. Se pasan las dos
-    fechas o ninguna."""
-    return h.clima(desde, hasta)
+    maxima y minima de cada dia, con la anomalia respecto de la normal 1971-2025. Con `agregacion`
+    `mes` (desde y hasta en AAAA-MM) o `anio` (AAAA): una fila por periodo con la lluvia sumada y la
+    temperatura promediada —la lluvia no se promedia ni la temperatura se suma—, y la lluvia en null
+    si al periodo le falta un dia. Se pasan las dos fechas o ninguna."""
+    return h.clima(desde, hasta, agregacion)
 
 
 @herramienta("Observaciones horarias de INUMET, por día local", EN_RED)
@@ -695,14 +697,16 @@ def resultados_electorales(
 
 @herramienta("Compras del Estado (ARCE)", EN_RED)
 def compras_estado(
-    anio: int, organismo: str = "", buscar: str = "", cantidad: int = 10, modalidad: str = ""
+    anio: int, organismo: str = "", buscar: str = "", cantidad: int = 10, modalidad: str = "", rubro: str = ""
 ) -> h.ComprasEstado:
     """Cuánto adjudicó el Estado uruguayo en un año, en pesos, con los organismos que más compraron y
     los mayores ítems. Filtros: `organismo` («Intendencia de Salto»), `buscar` en los ítems («ambulancia»;
-    trae precios unitarios por unidad) y `modalidad` («Compra Directa»); 2 de cada 3 adjudicaciones no
-    traen modalidad (sin_modalidad). Monedas a pesos con la cotización del día. Avisa si un ítem domina el
-    total: hay registros imposibles. La primera consulta de un año baja ~30 MB y tarda."""
-    return h.compras_estado(anio, organismo, buscar, cantidad, modalidad=modalidad)
+    trae precios unitarios por unidad), `modalidad` («Compra Directa») y `rubro`, el código del catálogo de
+    la ARCE (7570 son neumáticos; va por prefijo). 2 de cada 3 adjudicaciones no traen modalidad
+    (sin_modalidad) y 1 de cada 7 ítems no trae catálogo, así que `rubro` lo deja afuera y lo dice.
+    Monedas a pesos con la cotización del día. Avisa si un ítem domina el total: hay registros imposibles.
+    La primera consulta de un año baja ~30 MB y tarda."""
+    return h.compras_estado(anio, organismo, buscar, cantidad, modalidad=modalidad, rubro=rubro)
 
 
 @herramienta("Asistencia de legisladores (Parlamento)", EN_RED)
@@ -816,13 +820,15 @@ def recursos_catalogo(dataset: str) -> h.RecursosCatalogo:
 
 
 @herramienta("Que copia de cada fuente se esta usando", LOCAL)
-def diagnostico(archivos: bool = False) -> h.Diagnostico:
+def diagnostico(archivos: bool = False, consultar_version: bool = False) -> h.Diagnostico:
     """Que copia de cada fuente esta cacheada en esta maquina, agrupada por fuente: de cuando es, cuanto
     pesa y hasta que fecha llega el dato cuando el nombre del archivo lo dice (el mes del BCU). En el resto
     `ultimo_dato` va en null con el motivo: la fecha de la copia no es la del dato. Trae la `version` del
     servidor. Sirve para saber si un numero viejo viene de una copia vieja. No sale a la red.
-    Con `archivos=true`, la lista de cada archivo; `fuentes` ya dice cuantos tiene cada una."""
-    return h.diagnostico(remoto=EN_REMOTO, archivos=archivos)
+    Con `archivos=true`, la lista de cada archivo; `fuentes` ya dice cuantos tiene cada una.
+    Con `consultar_version=true`, le pregunta a PyPI la ultima version publicada (esa consulta sale a la
+    red) y deja `version_publicada` y `actualizada`: es la unica forma de saber si esta viejo."""
+    return h.diagnostico(remoto=EN_REMOTO, archivos=archivos, consultar_version=consultar_version)
 
 
 def _registrar_guias(destino: MCPServer) -> None:

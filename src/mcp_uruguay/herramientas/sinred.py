@@ -14,7 +14,7 @@ from typing import Literal, Optional, Union
 # En Python < 3.12, pydantic no arma el esquema de un `typing.TypedDict`: el SDK se queda sin
 # esquema de salida y la respuesta sin `structuredContent`. Medido en el CI de 3.10 y 3.11.
 from typing_extensions import NotRequired, TypedDict
-from uydatos import catalogo, ideuy, observatorio, rut, semanas, ursea
+from uydatos import catalogo, ideuy, observatorio, red, rut, semanas, ursea
 from uydatos import feriados as _feriados
 
 from mcp_uruguay import __version__, cache
@@ -213,6 +213,8 @@ class Diagnostico(cache.Procedencia, TypedDict):
     copias: int
     fuentes: list[FuenteCache]
     archivos: NotRequired[list[ArchivoCache]]
+    version_publicada: NotRequired[Optional[str]]
+    actualizada: NotRequired[bool]
     nota: str
 
 
@@ -805,12 +807,30 @@ def _fuentes(d: Path, archivos: list[ArchivoCache]) -> list[FuenteCache]:
     return fuentes
 
 
-def diagnostico(remoto: bool = False, archivos: bool = False) -> Diagnostico:
+#: Dónde se publica la versión nueva. Es la única consulta que `diagnostico` hace y solo si se pide.
+URL_PYPI = "https://pypi.org/pypi/mcp-uruguay/json"
+
+
+def _version_publicada() -> tuple[Optional[str], str]:
+    """La última versión en PyPI y, si no se pudo, el motivo. **Sale a la red.**"""
+    try:
+        cuerpo = red.pedir(URL_PYPI, timeout=10)
+        version = str(((json.loads(cuerpo.decode("utf-8")) or {}).get("info") or {}).get("version") or "")
+    except Exception as e:  # noqa: BLE001 - una consulta de cortesía no puede tumbar el diagnóstico
+        return None, f"PyPI no respondió ({e})"
+    if not version:
+        return None, "PyPI respondió sin `info.version`"
+    return version, ""
+
+
+def diagnostico(remoto: bool = False, archivos: bool = False, consultar_version: bool = False) -> Diagnostico:
     """Que copia de cada fuente esta en disco, de cuando es, y hasta que fecha llega el dato.
 
     Es la primera pregunta cuando un numero no cierra: no todos los archivos se refrescan igual (un
     mes cerrado del BCU no cambia nunca, el IPC se vuelve a pedir cada dia). `fuentes` agrupa por
-    origen; `ultimo_dato` solo se llena cuando el disco lo dice sin adivinar. **No sale a la red.**
+    origen; `ultimo_dato` solo se llena cuando el disco lo dice sin adivinar. **No sale a la red**,
+    salvo `consultar_version=True`, que le pregunta a PyPI cual es la ultima publicada: es la unica
+    forma de saber si la copia que responde quedo vieja, y por eso va apagada.
 
     La lista de archivos va solo con `archivos=True`: cada fuente ya trae cuantos tiene, `copias` los
     cuenta todos, y la lista entera son decenas de miles de caracteres que no hacen falta para saber
@@ -854,4 +874,16 @@ def diagnostico(remoto: bool = False, archivos: bool = False) -> Diagnostico:
     }
     if archivos:
         respuesta["archivos"] = en_disco
+    if consultar_version:
+        publicada, motivo = _version_publicada()
+        respuesta["version_publicada"] = publicada
+        if publicada:
+            respuesta["actualizada"] = publicada == __version__
+            respuesta["nota"] += f" PyPI publica {publicada}: " + (
+                "es la misma que responde."
+                if publicada == __version__
+                else "hay una version nueva; actualizar el paquete y reiniciar el cliente."
+            )
+        else:
+            respuesta["nota"] += f" No se pudo consultar PyPI: {motivo}."
     return respuesta

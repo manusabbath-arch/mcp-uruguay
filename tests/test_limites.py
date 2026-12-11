@@ -102,17 +102,17 @@ def sin_ide(monkeypatch):
 class TestUbicarPunto:
     def test_adentro_de_una_localidad(self, capas, sin_ide):
         r = h.ubicar_punto(-31.42, -58.17)
-        assert r["departamento"]["nombre"] == "SALTO"
-        assert r["localidad"]["nombre"] == "SALTO" and r["localidad"]["adentro"] is True
+        assert r["departamento"]["nombre"] == "Salto"
+        assert r["localidad"]["nombre"] == "Salto" and r["localidad"]["adentro"] is True
         assert r["localidad"]["poblacion_2023"] == 114043
         assert r["direccion_mas_cercana"]["direccion"] == "URUGUAY 100"
         assert r["direccion_mas_cercana"]["distancia_km"] < 0.1
 
     def test_en_el_campo_da_la_localidad_mas_cercana_con_distancia(self, capas, sin_ide):
         r = h.ubicar_punto(-31.30, -58.0)
-        assert r["departamento"]["nombre"] == "SALTO"
+        assert r["departamento"]["nombre"] == "Salto"
         assert r["localidad"]["adentro"] is False
-        assert r["localidad"]["nombre"] == "GARIBALDI" and r["localidad"]["distancia_km"] > 1
+        assert r["localidad"]["nombre"] == "Garibaldi" and r["localidad"]["distancia_km"] > 1
 
     def test_en_el_mar_no_hay_departamento(self, capas, sin_ide):
         r = h.ubicar_punto(-36.5, -54.0)
@@ -122,7 +122,7 @@ class TestUbicarPunto:
     def test_el_limite_contestado_se_dice(self, capas, sin_ide):
         r = h.ubicar_punto(-30.3, -55.9)
         assert r["departamento"]["tipo"] == "limite_contestado"
-        assert r["departamento"]["asignado_a"] == "DEPTO 2"
+        assert r["departamento"]["asignado_a"] == "Depto 2"
 
     def test_coordenadas_imposibles(self, capas):
         with pytest.raises(ValueError, match="latitud"):
@@ -134,19 +134,19 @@ class TestUbicarPunto:
 
         monkeypatch.setattr(ideuy, "_consultar", caida)
         r = h.ubicar_punto(-31.42, -58.17)
-        assert r["departamento"]["nombre"] == "SALTO" and r["direccion_mas_cercana"] is None
+        assert r["departamento"]["nombre"] == "Salto" and r["direccion_mas_cercana"] is None
         assert "IDE" in r["nota"]
 
 
 class TestLocalidad:
     def test_por_nombre_sin_tildes_ni_mayusculas(self, capas):
         r = h.localidad("garibaldi")
-        assert [x["nombre"] for x in r["localidades"]] == ["GARIBALDI"]
+        assert [x["nombre"] for x in r["localidades"]] == ["Garibaldi"]
         assert r["localidades"][0]["poblacion_2023"] == 549
 
     def test_un_nombre_en_dos_departamentos_devuelve_los_dos(self, capas):
         r = h.localidad("San Antonio")
-        assert {x["departamento"] for x in r["localidades"]} == {"SALTO", "CANELONES"}
+        assert {x["departamento"] for x in r["localidades"]} == {"Salto", "Canelones"}
 
     def test_el_departamento_desambigua(self, capas):
         r = h.localidad("San Antonio", "Canelones")
@@ -154,16 +154,16 @@ class TestLocalidad:
 
     def test_solo_departamento_lista_por_poblacion(self, capas):
         r = h.localidad("", "salto")
-        assert [x["nombre"] for x in r["localidades"]][:2] == ["SALTO", "ALBISU"]
+        assert [x["nombre"] for x in r["localidades"]][:2] == ["Salto", "Albisu"]
 
     def test_inexistente_sugiere(self, capas):
-        with pytest.raises(ValueError, match="GARIBALDI"):
+        with pytest.raises(ValueError, match="Garibaldi"):
             h.localidad("Garibaldy")
 
     def test_un_dedazo_sugiere_el_nombre_que_existe(self, capas):
         """Informe de uso 0.24: «Paisandu» no compartía cinco letras con «PAYSANDÚ» y no sugería nada.
         La sugerencia tolera una letra cambiada, y sigue siendo una sugerencia: no resuelve sola."""
-        with pytest.raises(ValueError, match="Parecidas: \\['GARIBALDI'\\]"):
+        with pytest.raises(ValueError, match="Parecidas: \\['Garibaldi'\\]"):
             h.localidad("Haribaldi")
 
     def test_el_parecido_no_cruza_de_departamento(self, capas):
@@ -177,16 +177,16 @@ class TestLocalidad:
         departamento sin una llamada por departamento."""
         r = h.localidad()
         assert r["total"] == 5 and len(r["localidades"]) == 5
-        assert [x["nombre"] for x in r["localidades"]][:2] == ["SALTO", "SAN ANTONIO"]
-        assert {d["departamento"] for d in r["departamentos"]} == {"SALTO", "CANELONES"}
+        assert [x["nombre"] for x in r["localidades"]][:2] == ["Salto", "San Antonio"]
+        assert {d["departamento"] for d in r["departamentos"]} == {"Salto", "Canelones"}
 
     def test_sin_nada_trae_el_total_del_pais(self, capas, censo_en_cache):
         """El total es la suma de los departamentos del cuadro 12, no la de las localidades."""
         r = h.localidad()
         assert r["poblacion_oficial_total"] == 608960 + 136195
         assert [(d["departamento"], d["poblacion_oficial_2023"]) for d in r["departamentos"]] == [
-            ("CANELONES", 608960),
-            ("SALTO", 136195),
+            ("Canelones", 608960),
+            ("Salto", 136195),
         ]
 
     def test_el_total_no_sale_de_un_cuadro_a_medias(self, capas, censo_en_cache):
@@ -267,7 +267,7 @@ class TestPoblacionOficial:
 
     def test_el_departamento_trae_su_poblacion_oficial(self, capas, censo_en_cache):
         r = h.localidad("", "salto")
-        assert r["departamentos"] == [{"departamento": "SALTO", "poblacion_oficial_2023": 136195}]
+        assert r["departamentos"] == [{"departamento": "Salto", "poblacion_oficial_2023": 136195}]
 
     @pytest.mark.parametrize("faltante", ["localidades", "departamentos"])
     def test_un_tabulado_caido_no_borra_el_otro(self, capas, censo_en_cache, faltante):
@@ -320,7 +320,7 @@ class TestPoblacionOficial:
         y la nota dice cuál se cita; antes llevaba solo la de la capa, que no es la oficial."""
         r = h.ubicar_punto(-31.42, -58.17)
         loc = r["localidad"]
-        assert loc["nombre"] == "SALTO" and loc["poblacion_2023"] == 114043
+        assert loc["nombre"] == "Salto" and loc["poblacion_2023"] == 114043
         assert loc["poblacion_oficial_2023"] == 112527
         assert "112.527 oficial" in r["nota"] and "Censo" in r["fuente"]
 

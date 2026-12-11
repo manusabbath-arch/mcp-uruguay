@@ -60,3 +60,17 @@ class TestComoLoVeElCliente:
         """La herramienta rechaza con el mensaje de `_mes` antes de tocar la red o la caché."""
         with pytest.raises(ValueError, match="desde: '2026/10' no es un mes AAAA-MM"):
             h.cotizacion_mensual("USD", "2026/10", "2026-12")
+
+
+class TestNombrePropio:
+    def test_un_nombre_de_la_capa_se_lee_como_se_escribe(self):
+        """Las capas del INE traen PAYSANDU en mayúsculas; un nombre propio no se lee así."""
+        assert comun._nombre_propio("PAYSANDU") == "Paysandu"
+        assert comun._nombre_propio("SAN JOSE DE MAYO") == "San Jose de Mayo"
+        assert comun._nombre_propio("JOSE BATLLE Y ORDOÑEZ") == "Jose Batlle y Ordoñez"
+        assert comun._nombre_propio("MONTEVIDEO") == "Montevideo"
+
+    def test_un_nombre_ya_escrito_no_se_toca(self):
+        assert comun._nombre_propio("Salto") == "Salto"
+        assert comun._nombre_propio("Flores") == "Flores"
+        assert comun._nombre_propio("") == ""

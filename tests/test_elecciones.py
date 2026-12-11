@@ -64,7 +64,7 @@ class TestBalotaje:
 
     def test_por_departamento(self, elecciones):
         r = h.resultados_electorales("balotaje-2024", "salto")
-        assert (r["departamento"], r["habilitados"], r["emitidos"]) == ("SALTO", 100, 90)
+        assert (r["departamento"], r["habilitados"], r["emitidos"]) == ("Salto", 100, 90)
         assert r["opciones"][0] == {"opcion": "TotalOrsiCosse", "votos": 45, "pct_sobre_emitidos": 50.0}
 
 
@@ -99,20 +99,20 @@ class TestPorDepartamento:
     def test_los_departamentos_en_una_llamada_y_la_suma_cierra_con_el_pais(self, elecciones):
         r = h.resultados_electorales("balotaje-2024", por_departamento=True)
         d = {x["departamento"]: x for x in r["por_departamento"]}
-        assert list(d) == ["MONTEVIDEO", "SALTO"]
-        assert (d["SALTO"]["habilitados"], d["SALTO"]["emitidos"], d["SALTO"]["participacion_pct"]) == (100, 90, 90.0)
+        assert list(d) == ["Montevideo", "Salto"]
+        assert (d["Salto"]["habilitados"], d["Salto"]["emitidos"], d["Salto"]["participacion_pct"]) == (100, 90, 90.0)
         assert sum(x["emitidos"] for x in r["por_departamento"]) == r["emitidos"]
         assert sum(x["habilitados"] for x in r["por_departamento"]) == r["habilitados"]
 
     def test_cada_departamento_trae_sus_opciones_con_su_propio_denominador(self, elecciones):
         r = h.resultados_electorales("balotaje-2024", por_departamento=True)
-        salto = next(x for x in r["por_departamento"] if x["departamento"] == "SALTO")
+        salto = next(x for x in r["por_departamento"] if x["departamento"] == "Salto")
         # 44 de la mesa común + 1 de la mesa de observados; el porcentaje es sobre los 90 de Salto.
         assert salto["opciones"][0] == {"opcion": "TotalOrsiCosse", "votos": 45, "pct_sobre_emitidos": 50.0}
 
     def test_cada_departamento_trae_sus_partidos(self, elecciones):
         r = h.resultados_electorales("nacionales-2024", por_departamento=True)
-        salto = next(x for x in r["por_departamento"] if x["departamento"] == "SALTO")
+        salto = next(x for x in r["por_departamento"] if x["departamento"] == "Salto")
         assert salto["partidos"][0] == {"lema": "Partido Frente Amplio", "votos": 42, "pct_sobre_emitidos": 46.67}
 
     def test_sin_el_parametro_la_respuesta_no_cambia(self, elecciones):

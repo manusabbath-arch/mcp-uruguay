@@ -50,9 +50,27 @@ async def test_el_nucleo_publica_sus_herramientas_y_las_dos_de_busqueda():
 
 
 async def test_el_nucleo_pesa_mucho_menos_que_la_superficie_completa():
-    """Medido el 09/12/2026: 80.212 la completa, 29.957 el núcleo. Si el núcleo crece, que sea a propósito."""
+    """Medido el 09/12/2026: 80.212 la completa, 29.957 el núcleo. Si el núcleo crece, que sea a propósito.
+
+    10/12/2026: 101.782 la completa y 31.806 el núcleo. Los 806 de más son de `clima`, que está en el núcleo:
+    la agregación por mes y por año suma un enum y el tipo de una fila por período. Lo demás que creció
+    (IPC, elecciones, diagnóstico) es de herramientas que el núcleo no publica.
+
+    10/12/2026: 102.120 la completa y 32.112 el núcleo: otros 306 de `compras_estado`, que también está en el
+    núcleo, por `rubro` y el `catalogo` de cada ítem. El núcleo creció 1.115 caracteres en el día; si sigue
+    así, la poda pasa a ser la herramienta que sale del núcleo, no el tope.
+
+    El tope es el del peor caso entre versiones: el núcleo es 32 caracteres más grande en 3.10 a 3.12 que en
+    3.13 (el docstring viejo conserva sangría). Medir con `uv run --python 3.10 ...` o mirar el CI, no solo el
+    intérprete de la máquina: con el número de 3.13 tres de los cinco trabajos de CI fallaron una vez.
+
+    11/12/2026: 102.512 la completa y **32.536** el núcleo en 3.10, por `ultimo` en dos herramientas,
+    `consultar_version` y el `catalogo` de compras: las cuatro están en el núcleo. En un día creció 1.507
+    caracteres. La poda ya no es un tope: es qué herramienta sale del núcleo (candidata: `diagnostico`,
+    que ahora lleva fuentes, versiones y la consulta a PyPI), y eso lo decide el dueño.
+    """
     completa, nucleo = await _tamano(construir_servidor("completa")), await _tamano(construir_servidor("nucleo"))
-    assert nucleo <= 31_000, nucleo
+    assert nucleo <= 32_536, nucleo
     assert nucleo < completa * 0.45, (nucleo, completa)
 
 
