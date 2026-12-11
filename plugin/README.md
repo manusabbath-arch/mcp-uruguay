@@ -15,7 +15,7 @@ asesoramiento legal, impositivo ni contable: para un trámite, confirmá el dato
 
 ## Instalar
 
-Hace falta [uv](https://docs.astral.sh/uv/). En Claude Code:
+Hace falta [uv](https://docs.astral.sh/uv/). En Claude Code 2.1.275 o posterior:
 
 ```
 /plugin install uruguay --marketplace manusabbath-arch/mcp-uruguay
