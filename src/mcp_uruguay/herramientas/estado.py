@@ -13,7 +13,7 @@ from typing_extensions import NotRequired, TypedDict
 from uydatos import bcu, compras, elecciones, parlamento
 
 from mcp_uruguay import cache
-from mcp_uruguay.herramientas.comun import _cantidad, _fecha, _orden, _sin_tildes
+from mcp_uruguay.herramientas.comun import _cantidad, _fecha, _nombre_propio, _orden, _sin_tildes
 
 FUENTE_COMPRAS = "ARCE, compras del Estado en OCDS (dataset arce-datos-historicos-de-compras)"
 
@@ -153,7 +153,7 @@ def _por_departamento(mesas: list[dict], desglose: list[dict], nivel: str) -> li
         emitidos = uno["emitidos"]
         salida.append(
             {
-                "departamento": elecciones.DEPARTAMENTOS[codigo],
+                "departamento": _nombre_propio(elecciones.DEPARTAMENTOS[codigo]),
                 "habilitados": uno["habilitados"],
                 "emitidos": emitidos,
                 "participacion_pct": uno["participacion_pct"],
@@ -212,7 +212,7 @@ def resultados_electorales(eleccion: str, departamento: str = "", por_departamen
     ]
     respuesta: ResultadoElectoral = {
         "eleccion": eleccion,
-        "departamento": elecciones._sin_tildes(departamento) if departamento else None,
+        "departamento": _nombre_propio(elecciones._sin_tildes(departamento)) if departamento else None,
         "mesas": {"comunes": r["mesas_comunes"], "de_observados": r["mesas_de_observados"]},
         "habilitados": r["habilitados"],
         "emitidos": emitidos,

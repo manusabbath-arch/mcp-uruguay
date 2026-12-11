@@ -183,10 +183,13 @@ pesa y hasta que fecha llega el dato cuando el nombre del archivo lo dice (el me
 `ultimo_dato` va en null con el motivo: la fecha de la copia no es la del dato. Trae la `version` del
 servidor. Sirve para saber si un numero viejo viene de una copia vieja. No sale a la red.
 Con `archivos=true`, la lista de cada archivo; `fuentes` ya dice cuantos tiene cada una.
+Con `consultar_version=true`, le pregunta a PyPI la ultima version publicada (esa consulta sale a la
+red) y deja `version_publicada` y `actualizada`: es la unica forma de saber si esta viejo.
 
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `archivos` | `boolean` | no |
+| `consultar_version` | `boolean` | no |
 
 ## `estaciones_cercanas` — Estaciones hidrometeorológicas cercanas (Salto Grande)
 

@@ -67,6 +67,20 @@
   10/12/2026 con `buscar=neumatic` en 2025: sin `rubro`, 1.144 ítems y $92.353.315, y el mayor es una
   retroexcavadora por $8.950.050; con `rubro=7570`, 435 ítems y $20.160.562. Los ítems sin catálogo (1 de
   cada 7) quedan afuera, y la respuesta dice cuántos. Cada ítem de `mayores_items` trae su `catalogo`.
+- **`ultimo` en `variacion_real` y `pesos_constantes`.** El centinela que ya tenia `ajuste_alquiler` llega a
+  las otras dos herramientas que llevan un mes a precios de otro: `variacion_real(..., mes_final="ultimo")`
+  y `pesos_constantes(..., base="ultimo")` resuelven al ultimo mes publicado de ese indice -la UI del mes
+  en curso si ya tiene dias, el IPC de noviembre cuando la UI va por diciembre- y lo dicen en la `nota`.
+- **Los nombres de lugar se leen como se escriben.** `localidad`, `ubicar_punto` y `resultados_electorales`
+  publicaban lo que guarda la capa del INE: `PAYSANDU`, `SAN JOSE DE MAYO`. Ahora van `Paysandu`, `San Jose
+  de Mayo`, con las particulas en minuscula. Solo cambia la caja: las tildes no estan en la fuente y no se
+  adivinan. **Compatibilidad:** el texto de `nombre` y `departamento` cambia de caja; los codigos, no.
+- **`observaciones_inumet` en la lista de lentas.** Es la consulta que el informe midio en 35 s la primera
+  vez y era la unica lenta que `uru://tamano` no avisaba.
+- **`diagnostico` puede avisar si quedo viejo.** Con `consultar_version=true` le pregunta a PyPI cual es la
+  ultima publicada y deja `version_publicada` y `actualizada` (esa consulta si sale a la red; sin el
+  parametro la herramienta sigue sin tocar la red). Si PyPI no responde, lo dice en la `nota` y el
+  diagnostico sigue.
 
 ## 0.24.0 - 2026-12-10
 

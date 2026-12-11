@@ -14,7 +14,7 @@ from uydatos import feriados as _feriados
 
 from mcp_uruguay import cache
 from mcp_uruguay.herramientas.alquileres import FUENTE_IPC
-from mcp_uruguay.herramientas.comun import VariacionReal, _fecha, _mes, _orden
+from mcp_uruguay.herramientas.comun import VariacionReal, _fecha, _mes, _orden, _pide_ultimo
 
 Moneda = Literal["USD", "UI", "ARS", "BRL"]
 
@@ -297,6 +297,28 @@ def _ipc_ine() -> tuple[dict[str, float], str]:
 Deflactor = Literal["UI", "IPC"]
 
 
+def _ultimo_mes(indice: str, hoy: Optional[date]) -> str:
+    """El último mes con valor publicado de ese índice: el que se usa cuando se pide «ultimo».
+
+    La UI se publica día a día y el mes en curso puede no tener ninguno: se miran los últimos 62 días
+    (el mes en curso y los dos anteriores) y se toma el más nuevo con promedio. Las series del IPC se
+    leen enteras, así que ahí el último es el máximo de la serie.
+    """
+    if indice == "UI":
+        hoy_ = hoy or cache.hoy()
+        serie, _ = cache.bcu_serie(MONEDAS["UI"], hoy_ - timedelta(days=62), hoy_, hoy=hoy_)
+        meses = [f["mes"] for f in bcu.promedio_mensual(serie)]
+        if not meses:
+            raise ValueError(
+                f"sin UI publicada entre {hoy_ - timedelta(days=62)} y {hoy_}: el BCU no devolvió ningún día"
+            )
+        return max(meses)
+    valores, _, _ = _indice_mensual(indice, [], hoy)
+    if not valores:
+        raise ValueError(f"{indice}: la serie llegó vacía")
+    return max(valores)
+
+
 def pesos_constantes(
     montos: dict[str, float], base: str, hoy: Optional[date] = None, indice: Deflactor = "UI"
 ) -> PesosConstantes:
@@ -304,6 +326,9 @@ def pesos_constantes(
         raise ValueError(f"indice {indice!r}: se espera UI (Unidad Indexada del BCU) o IPC (INE)")
     if not montos:
         raise ValueError("montos vacío: se espera {'AAAA-MM': pesos corrientes}")
+    pedido_ultimo = _pide_ultimo(base)
+    if pedido_ultimo:
+        base = _ultimo_mes(indice, hoy)
     for mes, monto in montos.items():
         _mes(mes, "montos")
         _finito(monto, f"monto de {mes}")
@@ -325,6 +350,8 @@ def pesos_constantes(
         convertidos = {m: v * valores[base] / valores[m] for m, v in montos.items()}
         metodo = "monto x IPC(base) / IPC(mes), con el IPC del total del país del INE (base octubre 2022 = 100)."
         fuente = FUENTE_IPC
+    if pedido_ultimo:
+        metodo = f"{metodo} La base se pidió como «ultimo» y se usó {base}, el último mes publicado."
     for mes, valor in convertidos.items():
         _resultado_finito(valor, f"conversión de {mes}")
     return {
@@ -415,6 +442,9 @@ def variacion_real(
         raise ValueError(f"monto_final {monto_final}: no puede ser negativo (cero sí: es una caída del 100%)")
     if indice not in INDICES:
         raise ValueError(f"indice {indice!r}: {', '.join(INDICES)}")
+    pedido_ultimo = _pide_ultimo(mes_final)
+    if pedido_ultimo:
+        mes_final = _ultimo_mes(indice, hoy)
     _orden(_mes(mes_inicial, "mes_inicial"), _mes(mes_final, "mes_final"), ("mes_inicial", "mes_final"))
     valores, bajado, fuente = _indice_mensual(indice, [mes_inicial, mes_final], hoy)
     faltan = [m for m in (mes_inicial, mes_final) if m not in valores]
@@ -443,6 +473,11 @@ def variacion_real(
             "real = (final / inicial) / (índice final / índice inicial) - 1. monto_inicial_en_moneda_final es lo "
             f"que valdría el monto inicial en {moneda} de {mes_final}. Con la UI, el mes en curso usa los días "
             "publicados hasta hoy."
+            + (
+                f" El mes final se pidió como «ultimo» y se usó {mes_final}, el último publicado de ese índice."
+                if pedido_ultimo
+                else ""
+            )
         ),
         "fuente": fuente,
         "bajado": bajado,

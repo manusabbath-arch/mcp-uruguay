@@ -820,13 +820,15 @@ def recursos_catalogo(dataset: str) -> h.RecursosCatalogo:
 
 
 @herramienta("Que copia de cada fuente se esta usando", LOCAL)
-def diagnostico(archivos: bool = False) -> h.Diagnostico:
+def diagnostico(archivos: bool = False, consultar_version: bool = False) -> h.Diagnostico:
     """Que copia de cada fuente esta cacheada en esta maquina, agrupada por fuente: de cuando es, cuanto
     pesa y hasta que fecha llega el dato cuando el nombre del archivo lo dice (el mes del BCU). En el resto
     `ultimo_dato` va en null con el motivo: la fecha de la copia no es la del dato. Trae la `version` del
     servidor. Sirve para saber si un numero viejo viene de una copia vieja. No sale a la red.
-    Con `archivos=true`, la lista de cada archivo; `fuentes` ya dice cuantos tiene cada una."""
-    return h.diagnostico(remoto=EN_REMOTO, archivos=archivos)
+    Con `archivos=true`, la lista de cada archivo; `fuentes` ya dice cuantos tiene cada una.
+    Con `consultar_version=true`, le pregunta a PyPI la ultima version publicada (esa consulta sale a la
+    red) y deja `version_publicada` y `actualizada`: es la unica forma de saber si esta viejo."""
+    return h.diagnostico(remoto=EN_REMOTO, archivos=archivos, consultar_version=consultar_version)
 
 
 def _registrar_guias(destino: MCPServer) -> None:
