@@ -62,6 +62,11 @@
   `dias_del_periodo`. La lluvia va en null si al período le falta un día o alguno no tiene lluvia: la suma
   de lo que hay es un piso, no el total. Medido el 10/12/2026: los 46 años de 1980 a 2025 salen completos en
   una sola llamada, que es lo que faltaba para cruzar el río con la lluvia (antes, ~55 llamadas).
+- **Filtro por rubro en `compras_estado`.** `rubro` toma el código del catálogo de la ARCE y filtra por
+  prefijo: 7570 son neumáticos y 5501 es maquinaria, aunque su nombre diga «sobre neumáticos». Medido el
+  10/12/2026 con `buscar=neumatic` en 2025: sin `rubro`, 1.144 ítems y $92.353.315, y el mayor es una
+  retroexcavadora por $8.950.050; con `rubro=7570`, 435 ítems y $20.160.562. Los ítems sin catálogo (1 de
+  cada 7) quedan afuera, y la respuesta dice cuántos. Cada ítem de `mayores_items` trae su `catalogo`.
 
 ## 0.24.0 - 2026-12-10
 

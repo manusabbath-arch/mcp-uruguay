@@ -132,9 +132,11 @@ Con `producto`, la serie mensual; con `anio` y `mes`, ese mes.
 
 Cuánto adjudicó el Estado uruguayo en un año, en pesos, con los organismos que más compraron y
 los mayores ítems. Filtros: `organismo` («Intendencia de Salto»), `buscar` en los ítems («ambulancia»;
-trae precios unitarios por unidad) y `modalidad` («Compra Directa»); 2 de cada 3 adjudicaciones no
-traen modalidad (sin_modalidad). Monedas a pesos con la cotización del día. Avisa si un ítem domina el
-total: hay registros imposibles. La primera consulta de un año baja ~30 MB y tarda.
+trae precios unitarios por unidad), `modalidad` («Compra Directa») y `rubro`, el código del catálogo de
+la ARCE (7570 son neumáticos; va por prefijo). 2 de cada 3 adjudicaciones no traen modalidad
+(sin_modalidad) y 1 de cada 7 ítems no trae catálogo, así que `rubro` lo deja afuera y lo dice.
+Monedas a pesos con la cotización del día. Avisa si un ítem domina el total: hay registros imposibles.
+La primera consulta de un año baja ~30 MB y tarda.
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -143,6 +145,7 @@ total: hay registros imposibles. La primera consulta de un año baja ~30 MB y ta
 | `buscar` | `string` | no |
 | `cantidad` | `integer` | no |
 | `modalidad` | `string` | no |
+| `rubro` | `string` | no |
 
 ## `cotizacion` — Cotización del BCU de un día
 

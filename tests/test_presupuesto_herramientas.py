@@ -48,7 +48,9 @@ from mcp_uruguay.servidor import servidor
 # 32.600 caracteres en cada respuesta, y el contador que la reemplaza.
 # 2026-12-10: 30.428 (+349) con `agregacion` en `clima` y el tipo de una fila por mes o por año: es lo que
 # permite la lluvia anual de 46 años en una llamada, en vez de bajar la serie y sumarla afuera.
-TOPE_CARACTERES = 30_428
+# 2026-12-10: 30.651 (+223) con `rubro` en `compras_estado`: el código del catálogo de la ARCE, que es lo
+# único que separa una retroexcavadora «sobre neumáticos» de un neumático.
+TOPE_CARACTERES = 30_651
 TOPE_HERRAMIENTAS = 40
 
 
@@ -97,7 +99,8 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-10: 100.514 (+189) con `archivos` y `copias` en `diagnostico`.
 #: 2026-12-10: 101.782 (+1.268) con `agregacion` en `clima`: el tipo de una fila por período (seis campos)
 #: y su enum. La lluvia anual de 46 años pasa a ser una llamada.
-TOPE_LISTA_COMPLETA = 101_782
+#: 2026-12-10: 102.120 (+338) con `rubro` en `compras_estado` y el `catalogo` en los mayores ítems.
+TOPE_LISTA_COMPLETA = 102_120
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

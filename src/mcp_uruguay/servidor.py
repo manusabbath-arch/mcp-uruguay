@@ -697,14 +697,16 @@ def resultados_electorales(
 
 @herramienta("Compras del Estado (ARCE)", EN_RED)
 def compras_estado(
-    anio: int, organismo: str = "", buscar: str = "", cantidad: int = 10, modalidad: str = ""
+    anio: int, organismo: str = "", buscar: str = "", cantidad: int = 10, modalidad: str = "", rubro: str = ""
 ) -> h.ComprasEstado:
     """Cuánto adjudicó el Estado uruguayo en un año, en pesos, con los organismos que más compraron y
     los mayores ítems. Filtros: `organismo` («Intendencia de Salto»), `buscar` en los ítems («ambulancia»;
-    trae precios unitarios por unidad) y `modalidad` («Compra Directa»); 2 de cada 3 adjudicaciones no
-    traen modalidad (sin_modalidad). Monedas a pesos con la cotización del día. Avisa si un ítem domina el
-    total: hay registros imposibles. La primera consulta de un año baja ~30 MB y tarda."""
-    return h.compras_estado(anio, organismo, buscar, cantidad, modalidad=modalidad)
+    trae precios unitarios por unidad), `modalidad` («Compra Directa») y `rubro`, el código del catálogo de
+    la ARCE (7570 son neumáticos; va por prefijo). 2 de cada 3 adjudicaciones no traen modalidad
+    (sin_modalidad) y 1 de cada 7 ítems no trae catálogo, así que `rubro` lo deja afuera y lo dice.
+    Monedas a pesos con la cotización del día. Avisa si un ítem domina el total: hay registros imposibles.
+    La primera consulta de un año baja ~30 MB y tarda."""
+    return h.compras_estado(anio, organismo, buscar, cantidad, modalidad=modalidad, rubro=rubro)
 
 
 @herramienta("Asistencia de legisladores (Parlamento)", EN_RED)
