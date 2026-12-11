@@ -59,9 +59,13 @@ async def test_el_nucleo_pesa_mucho_menos_que_la_superficie_completa():
     10/12/2026: 102.120 la completa y 32.112 el núcleo: otros 306 de `compras_estado`, que también está en el
     núcleo, por `rubro` y el `catalogo` de cada ítem. El núcleo creció 1.115 caracteres en el día; si sigue
     así, la poda pasa a ser la herramienta que sale del núcleo, no el tope.
+
+    El tope es el del peor caso entre versiones: 32.112 es el núcleo en 3.13 y **32.144** en 3.10, 3.11 y 3.12
+    (el docstring viejo conserva sangría). Medir con `uv run --python 3.10 ...` o mirar el CI, no solo el
+    intérprete de la máquina: con 32.112 tres de los cinco trabajos de CI fallaron.
     """
     completa, nucleo = await _tamano(construir_servidor("completa")), await _tamano(construir_servidor("nucleo"))
-    assert nucleo <= 32_112, nucleo
+    assert nucleo <= 32_144, nucleo
     assert nucleo < completa * 0.45, (nucleo, completa)
 
 
