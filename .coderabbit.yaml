@@ -1,0 +1,23 @@
+language: "es"
+reviews:
+  profile: "chill"
+  high_level_summary: true
+  collapse_walkthrough: true
+  auto_review:
+    enabled: true
+    drafts: false
+    ignore_usernames:
+      - "dependabot[bot]"
+  path_filters:
+    - "!**/*.lock"
+    - "!**/package-lock.json"
+    - "!**/uv.lock"
+    - "!**/docs/**"
+    - "!**/exp/**"
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        Focus only on bugs, regressions, security issues, and broken contracts.
+        Skip style nits, naming preferences, and formatting.
+        Flag hardcoded secrets, unvalidated external inputs, and breaking changes in public schemas or tool signatures.
+        For bug fixes, verify there is a regression test.
