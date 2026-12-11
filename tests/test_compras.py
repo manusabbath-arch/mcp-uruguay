@@ -272,4 +272,17 @@ class TestFechaDeAdjudicacionImposible:
             z.writestr("2025/a-03-2025.json", json.dumps({"releases": [vieja, *usd]}))
         r = h.compras_estado(2025)
         assert r["total_pesos"] == pytest.approx(10 + 40000 + 40)
-        assert sorted(falso.bajadas) == ["2021-05", "2025-02", "2025-03"]
+        assert sorted(falso.bajadas) == ["2021-05", "2025-03"]
+
+    @pytest.mark.parametrize(("dia", "meses"), [("05", ["2025-03"]), ("01", ["2025-02", "2025-03"])])
+    def test_el_mes_anterior_se_pide_solo_si_hace_falta(self, cache_temporal, monkeypatch, dia, meses):
+        """El 01/03/2025 fue sábado: la cotización está en febrero. El 05/03 tiene la suya en marzo."""
+        falso = BcuFalso(valor=lambda d: 40.0)
+        monkeypatch.setattr(bcu, "descargar", falso)
+        carpeta = cache_temporal / "compras"
+        carpeta.mkdir(parents=True)
+        adj = _adj(1, IM, [_item("A", 1, 1000, "USD")], fecha=f"2025-03-{dia}T10:00:00Z")
+        with zipfile.ZipFile(carpeta / "2025.zip", "w") as z:
+            z.writestr("2025/a-03-2025.json", json.dumps({"releases": [adj]}))
+        assert h.compras_estado(2025)["total_pesos"] == pytest.approx(40000)
+        assert sorted(falso.bajadas) == meses

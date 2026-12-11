@@ -525,14 +525,22 @@ def compras_estado(
     for a, _, i in elegidos:
         codigo = compras.BCU_POR_MONEDA.get(i["moneda"])
         if i["moneda"] != "UYU" and codigo:
-            dia = min(_fecha_cotizacion(a), hoy_)
-            for d in (dia - timedelta(days=bcu.MAX_DIAS_ATRAS), dia):  # `hacia_atras` puede cruzar de mes
-                necesarios.add((codigo, d.replace(day=1)))
+            necesarios.add((codigo, min(_fecha_cotizacion(a), hoy_)))
     series: dict[int, dict] = {}
-    for codigo, mes in sorted(necesarios):
-        fin_de_mes = (mes + timedelta(days=32)).replace(day=1) - timedelta(days=1)
-        dias, _ = cache.bcu_serie(codigo, mes, fin_de_mes, hoy=hoy_)
-        series.setdefault(codigo, {}).update(dias)
+    pedidos: set[tuple[int, date]] = set()
+
+    def pedir(codigo: int, dia: date) -> None:
+        mes = dia.replace(day=1)
+        if (codigo, mes) not in pedidos:
+            pedidos.add((codigo, mes))
+            fin_de_mes = (mes + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+            dias, _ = cache.bcu_serie(codigo, mes, fin_de_mes, hoy=hoy_)
+            series.setdefault(codigo, {}).update(dias)
+
+    for codigo, dia in sorted(necesarios):
+        pedir(codigo, dia)
+        if bcu.cotizacion_del_dia(series[codigo], dia, hacia_atras=True) is None:
+            pedir(codigo, dia - timedelta(days=bcu.MAX_DIAS_ATRAS))  # `hacia_atras` cruza de mes
 
     def cotizar(codigo: int, fecha: date) -> Optional[float]:
         serie = series.get(codigo)
