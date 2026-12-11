@@ -70,6 +70,24 @@ recurso, correr `guiado` antes y después del cambio. `nucleo` contra `con` mide
 chica; la columna de elección cuenta la herramienta que viaja dentro de `usar_herramienta`, no solo la
 llamada visible.
 
+## Correrlo con el CLI de Claude Code
+
+Cuando no hay clave de la API pero sí una sesión de Claude Code, `claude_code.py` corre el mismo banco
+por el CLI:
+
+```sh
+uv run --no-project python evals/claude_code.py --superficie completa,nucleo --conjunto desarrollo
+```
+
+Monta el servidor con `--strict-mcp-config`, deja el CLI **sin herramientas propias** (`--tools ""`,
+así no puede buscar en la web), le agrega `SISTEMA` con `--append-system-prompt` y lee el
+`stream-json`: qué herramienta llamó, la que viaja dentro de `usar_herramienta`, tokens y costo.
+
+**No es comparable con `con`/`sin`**: acá el ciclo lo maneja Claude Code, con su sistema de ~45.000
+tokens y su búsqueda nativa de herramientas. Mide cómo responde el servidor tal como lo instala un
+cliente real, no cuánto aporta el servidor frente a no tenerlo. Lo que el CLI informa como costo es a
+precio de lista; contra la suscripción se gasta cuota, y el script imprime la ventana de cinco horas.
+
 ## Antes de publicar un resultado
 
 1. **Confirmar cada respuesta en la fuente.** Las cifras se buscaron el 2026-11-04 desde una máquina sin
