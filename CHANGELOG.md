@@ -57,6 +57,11 @@
   dice cuántos tiene cada una y `copias` los cuenta todos. Medido el 10/12/2026 en esta máquina, con 414
   copias y 22 fuentes: la respuesta pasa de 45.895 a 7.114 caracteres, **84,5% menos**, y lo que se pierde
   se pide. **Compatibilidad:** el campo `archivos` deja de venir siempre.
+- **Lluvia por mes y por año en `clima`.** `agregacion` acepta `mes` (AAAA-MM) y `anio` (AAAA): una fila por
+  período con la lluvia **sumada** y la temperatura **promediada** —no se mezclan—, más `dias_con_dato` y
+  `dias_del_periodo`. La lluvia va en null si al período le falta un día o alguno no tiene lluvia: la suma
+  de lo que hay es un piso, no el total. Medido el 10/12/2026: los 46 años de 1980 a 2025 salen completos en
+  una sola llamada, que es lo que faltaba para cruzar el río con la lluvia (antes, ~55 llamadas).
 
 ## 0.24.0 - 2026-12-10
 

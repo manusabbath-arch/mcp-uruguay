@@ -46,7 +46,9 @@ from mcp_uruguay.servidor import servidor
 # separado y acá se suman.
 # 2026-12-10: 30.079 (+159) con `archivos` y `copias` en `diagnostico`: el booleano que evita la lista de
 # 32.600 caracteres en cada respuesta, y el contador que la reemplaza.
-TOPE_CARACTERES = 30_079
+# 2026-12-10: 30.428 (+349) con `agregacion` en `clima` y el tipo de una fila por mes o por año: es lo que
+# permite la lluvia anual de 46 años en una llamada, en vez de bajar la serie y sumarla afuera.
+TOPE_CARACTERES = 30_428
 TOPE_HERRAMIENTAS = 40
 
 
@@ -93,7 +95,9 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-10: 100.177 (+2.340) con `cercania`: la salida lleva nueve campos por resultado y la procedencia.
 #: 2026-12-10: 100.325 (+148) al juntar `cercania` con el IPC como deflactor.
 #: 2026-12-10: 100.514 (+189) con `archivos` y `copias` en `diagnostico`.
-TOPE_LISTA_COMPLETA = 100_514
+#: 2026-12-10: 101.782 (+1.268) con `agregacion` en `clima`: el tipo de una fila por período (seis campos)
+#: y su enum. La lluvia anual de 46 años pasa a ser una llamada.
+TOPE_LISTA_COMPLETA = 101_782
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

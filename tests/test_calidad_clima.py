@@ -108,3 +108,89 @@ def test_clima_registra_todos_los_csv_incluso_con_la_serie_en_memoria(tmp_path, 
         ]
         assert all(len(copia["sha256"]) == 64 for copia in copias)
     assert lecturas == [carpeta]
+
+
+class TestClimaAgregado:
+    """Informe de uso 0.24: la lluvia por mes y por año no se podía pedir, y cruzar el río con la lluvia
+    exigía bajar la serie entera y sumarla afuera."""
+
+    @pytest.fixture
+    def serie(self, monkeypatch):
+        def servir(dias):
+            monkeypatch.setattr(rio, "_clima", lambda: (dias, "2026-12-10T10:00:00-03:00"))
+            return dias
+
+        return servir
+
+    def _dias(self, anio: int, mes: int, dias: int, lluvia: float, tmax: float = 20.0) -> list[dict]:
+        return [
+            {
+                "fecha": date(anio, mes, d),
+                "temperaturaMaxima": tmax,
+                "temperaturaMinima": 10.0,
+                "pluviometro": lluvia,
+                "anom_tmax": 0.0,
+                "anom_tmin": 0.0,
+            }
+            for d in range(1, dias + 1)
+        ]
+
+    def test_la_lluvia_de_un_mes_suma_los_dias(self, serie):
+        serie(self._dias(2026, 3, 31, lluvia=2.0))
+        r = h.clima("2026-03", "2026-03", agregacion="mes")
+        (marzo,) = r["periodos"]
+        assert marzo == {
+            "periodo": "2026-03",
+            "lluvia_mm": 62.0,
+            "tmax_media": 20.0,
+            "tmin_media": 10.0,
+            "dias_con_dato": 31,
+            "dias_del_periodo": 31,
+        }
+
+    def test_un_mes_al_que_le_falta_un_dia_no_es_un_total(self, serie):
+        """Un día sin dato hace un piso, no un total: null y los conteos, como el día de INUMET."""
+        serie(self._dias(2026, 3, 30, lluvia=2.0))
+        (marzo,) = h.clima("2026-03", "2026-03", agregacion="mes")["periodos"]
+        assert marzo["lluvia_mm"] is None and marzo["dias_con_dato"] == 30
+        assert marzo["dias_del_periodo"] == 31
+
+    def test_el_anio_suma_los_doce_meses(self, serie):
+        serie(
+            [
+                {
+                    "fecha": date(2025, 1, 1) + timedelta(days=i),
+                    "temperaturaMaxima": 20.0,
+                    "temperaturaMinima": 10.0,
+                    "pluviometro": 1.0,
+                    "anom_tmax": 0.0,
+                    "anom_tmin": 0.0,
+                }
+                for i in range(365)
+            ]
+        )
+        (anio,) = h.clima("2025", "2025", agregacion="anio")["periodos"]
+        assert anio["periodo"] == "2025" and anio["lluvia_mm"] == 365.0
+        assert anio["dias_con_dato"] == anio["dias_del_periodo"] == 365
+
+    def test_la_temperatura_promedia_y_no_suma(self, serie):
+        serie(self._dias(2026, 3, 31, lluvia=0.0, tmax=30.0))
+        (marzo,) = h.clima("2026-03", "2026-03", agregacion="mes")["periodos"]
+        assert marzo["tmax_media"] == 30.0
+
+    def test_un_periodo_sin_dias_no_inventa_numero(self, serie):
+        serie(self._dias(2026, 3, 31, lluvia=1.0))
+        (abril,) = h.clima("2026-04", "2026-04", agregacion="mes")["periodos"]
+        assert (abril["lluvia_mm"], abril["tmax_media"], abril["dias_con_dato"]) == (None, None, 0)
+        assert abril["dias_del_periodo"] == 30
+
+    def test_el_formato_del_periodo_es_el_de_la_agregacion(self, serie):
+        serie(self._dias(2026, 3, 31, lluvia=1.0))
+        with pytest.raises(ValueError, match="AAAA-MM"):
+            h.clima("2026-03-01", "2026-03-31", agregacion="mes")
+        with pytest.raises(ValueError, match="AAAA"):
+            h.clima("2026-03", "2026-04", agregacion="anio")
+
+    def test_la_agregacion_pide_un_rango(self, serie):
+        with pytest.raises(ValueError, match="agregacion"):
+            h.clima(agregacion="mes")

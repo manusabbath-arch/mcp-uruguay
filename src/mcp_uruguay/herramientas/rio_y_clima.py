@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import calendar
 import json
 from datetime import date, timedelta
 from pathlib import Path
@@ -13,7 +14,7 @@ from typing_extensions import NotRequired, TypedDict
 from uydatos import calidad, ina, inia, inumet, red, salto_grande
 
 from mcp_uruguay import cache
-from mcp_uruguay.herramientas.comun import _cantidad, _coordenadas, _fecha, _orden, _sin_tildes
+from mcp_uruguay.herramientas.comun import _cantidad, _coordenadas, _fecha, _mes, _orden, _sin_tildes
 
 FUENTE_INIA = "INIA, Unidad GRAS, estación Salto Grande (dataset inia-precipitacion-temps-extremas-sg)"
 
@@ -62,6 +63,22 @@ class TendenciaTemperatura(TypedDict):
     anios: int
 
 
+class PeriodoClima(TypedDict):
+    """Un mes o un año de la serie de INIA, armado con sus días.
+
+    `lluvia_mm` es null si al período le falta un día o algún día no tiene lluvia: sumar lo que hay da un
+    piso, no el total, y el total no se inventa. La temperatura se promedia, que no se infla con los días
+    que faltan, pero `dias_con_dato` dice sobre cuántos se promedió.
+    """
+
+    periodo: str
+    lluvia_mm: Optional[float]
+    tmax_media: Optional[float]
+    tmin_media: Optional[float]
+    dias_con_dato: int
+    dias_del_periodo: int
+
+
 class Clima(cache.Procedencia, TypedDict, total=False):
     """La respuesta de `clima()`, en sus dos caminos.
 
@@ -72,6 +89,8 @@ class Clima(cache.Procedencia, TypedDict, total=False):
 
     estacion: str
     dias: list[DiaClima] | int
+    agregacion: str
+    periodos: list[PeriodoClima]
     ultimo_dato: str
     periodo: str
     tendencia_c_por_decada: dict[str, TendenciaTemperatura]
@@ -243,22 +262,105 @@ DISPONIBLES = {
     "tendencia": "cuanto cambio la temperatura media anual, en grados por decada, desde 1970",
 }
 
+#: Meses o anos por consulta con `agregacion`: la respuesta ya no lleva un renglon por dia.
+MAX_PERIODOS = 700
 
-def clima(desde: str = "", hasta: str = "") -> Clima:
-    """La puerta de entrada al clima de Salto Grande: dias, o tendencia. **Sale a la red.**
 
-    Con `desde` y `hasta` (AAAA-MM-DD) devuelve los dias de ese rango; sin ninguna de las dos, la
-    tendencia de la serie completa. No se pueden pasar una sola de las dos: una fecha sola no dice
-    que se quiere, y adivinarlo desde aca seria inventar el rango.
+def _rango_agregado(desde: str, hasta: str, agregacion: str) -> tuple[date, date]:
+    """El primero y el ultimo dia del rango, con el formato que pide cada agregacion."""
+    if agregacion == "mes":
+        ini, fin = _mes(desde, "desde"), _mes(hasta, "hasta")
+        return ini, date(fin.year, fin.month, calendar.monthrange(fin.year, fin.month)[1])
+    for valor, campo in ((desde, "desde"), (hasta, "hasta")):
+        if not (valor.strip().isdigit() and len(valor.strip()) == 4):
+            raise ValueError(f"{campo}: con `agregacion` anio van AAAA (se leyó {valor!r}); con mes, AAAA-MM")
+    return date(int(desde), 1, 1), date(int(hasta), 12, 31)
+
+
+def _periodos(ini: date, fin: date, agregacion: str) -> list[tuple[str, int]]:
+    """Cada periodo del rango con los dias que deberia tener: 31 para un mes, 365 o 366 para un ano."""
+    salida: list[tuple[str, int]] = []
+    if agregacion == "mes":
+        anio, mes = ini.year, ini.month
+        while (anio, mes) <= (fin.year, fin.month):
+            salida.append((f"{anio}-{mes:02d}", calendar.monthrange(anio, mes)[1]))
+            anio, mes = (anio + 1, 1) if mes == 12 else (anio, mes + 1)
+        return salida
+    for anio in range(ini.year, fin.year + 1):
+        salida.append((str(anio), 366 if calendar.isleap(anio) else 365))
+    return salida
+
+
+def clima_agregado(desde: str, hasta: str, agregacion: Literal["mes", "anio"]) -> dict:
+    """La lluvia sumada y las temperaturas promediadas por mes o por ano. **Sale a la red.**"""
+    ini, fin = _rango_agregado(desde, hasta, agregacion)
+    _orden(ini, fin)
+    periodos = _periodos(ini, fin, agregacion)
+    if len(periodos) > MAX_PERIODOS:
+        raise ValueError(f"rango demasiado largo: hasta {MAX_PERIODOS} {agregacion}es por consulta")
+    serie, bajado = _clima()
+    formato = "%Y-%m" if agregacion == "mes" else "%Y"
+    por_periodo: dict[str, list[dict]] = {}
+    for f in serie:
+        if ini <= f["fecha"] <= fin:
+            por_periodo.setdefault(f["fecha"].strftime(formato), []).append(f)
+    filas: list[PeriodoClima] = []
+    for clave, esperados in periodos:
+        dias = por_periodo.get(clave, [])
+        lluvias = [d["pluviometro"] for d in dias if d["pluviometro"] is not None]
+        tmax = [d["temperaturaMaxima"] for d in dias if d["temperaturaMaxima"] is not None]
+        tmin = [d["temperaturaMinima"] for d in dias if d["temperaturaMinima"] is not None]
+        completo = len(dias) == esperados and len(lluvias) == len(dias)
+        filas.append(
+            {
+                "periodo": clave,
+                "lluvia_mm": round(sum(lluvias), 1) if completo else None,
+                "tmax_media": round(sum(tmax) / len(tmax), 1) if tmax else None,
+                "tmin_media": round(sum(tmin) / len(tmin), 1) if tmin else None,
+                "dias_con_dato": len(dias),
+                "dias_del_periodo": esperados,
+            }
+        )
+    return {
+        "estacion": "INIA Salto Grande (-31,27 / -57,89)",
+        "agregacion": agregacion,
+        "periodos": filas,
+        "ultimo_dato": serie[-1]["fecha"].isoformat(),
+        "nota": (
+            f"Una fila por {agregacion}. La lluvia suma y la temperatura promedia: no se mezclan. "
+            "`lluvia_mm` es null si al período le falta un día o alguno no tiene lluvia, porque la suma de "
+            "lo que hay es un piso y no el total; `dias_con_dato` y `dias_del_periodo` dicen cuánto falta. "
+            "El día de INIA va de 9:00 a 9:00, así que el mes no corta a medianoche."
+        ),
+        "fuente": FUENTE_INIA,
+        "bajado": bajado,
+    }
+
+
+def clima(desde: str = "", hasta: str = "", agregacion: Literal["dia", "mes", "anio"] = "dia") -> Clima:
+    """La puerta de entrada al clima de Salto Grande: dias, agregado por mes o ano, o tendencia. **Sale a la red.**
+
+    Con `desde` y `hasta` (AAAA-MM-DD) devuelve los dias de ese rango; con `agregacion` `mes` o `anio`
+    devuelve una fila por mes (AAAA-MM) o por ano (AAAA) con la lluvia sumada y la temperatura
+    promediada; sin ninguna de las dos, la tendencia de la serie completa. No se pueden pasar una sola
+    de las dos: una fecha sola no dice que se quiere, y adivinarlo desde aca seria inventar el rango.
     """
+    if agregacion not in ("dia", "mes", "anio"):
+        raise ValueError(f"agregacion {agregacion!r}: se espera dia, mes o anio")
     if bool(desde) != bool(hasta):
         raise ValueError(
-            "clima: o van las dos fechas (`desde` y `hasta`, AAAA-MM-DD) o no va ninguna. "
-            "Una sola no alcanza: no se adivina el otro extremo."
+            "clima: o van las dos fechas (`desde` y `hasta`) o no va ninguna. Una sola no alcanza: no se adivina "
+            "el otro extremo."
         )
-    if desde:
+    if not desde:
+        if agregacion != "dia":
+            raise ValueError(
+                f"agregacion {agregacion!r} pide un rango: sin fechas, `clima` devuelve la tendencia de la serie"
+            )
+        return clima_tendencia()
+    if agregacion == "dia":
         return clima_salto(desde, hasta)
-    return clima_tendencia()
+    return clima_agregado(desde, hasta, agregacion)
 
 
 # Una sola variable en memoria: una real son ~400.000 filas y ~290 MB (medido el 2026-11-27).

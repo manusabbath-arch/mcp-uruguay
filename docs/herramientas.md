@@ -105,13 +105,16 @@ Clima de la estacion INIA Salto Grande, la misma serie desde 1970.
 
 Sin fechas: la tendencia de la temperatura media anual, en grados Celsius por decada, con su
 error estandar. Con `desde` y `hasta` (AAAA-MM-DD, hasta 400 dias): la lluvia y las temperaturas
-maxima y minima de cada dia, con la anomalia respecto de la normal 1971-2025. Se pasan las dos
-fechas o ninguna.
+maxima y minima de cada dia, con la anomalia respecto de la normal 1971-2025. Con `agregacion`
+`mes` (desde y hasta en AAAA-MM) o `anio` (AAAA): una fila por periodo con la lluvia sumada y la
+temperatura promediada —la lluvia no se promedia ni la temperatura se suma—, y la lluvia en null
+si al periodo le falta un dia. Se pasan las dos fechas o ninguna.
 
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
+| `agregacion` | `string` | no |
 
 ## `combustible_ancap` — Precios de combustibles de ANCAP
 

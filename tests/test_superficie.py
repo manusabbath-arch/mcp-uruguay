@@ -50,9 +50,14 @@ async def test_el_nucleo_publica_sus_herramientas_y_las_dos_de_busqueda():
 
 
 async def test_el_nucleo_pesa_mucho_menos_que_la_superficie_completa():
-    """Medido el 09/12/2026: 80.212 la completa, 29.957 el núcleo. Si el núcleo crece, que sea a propósito."""
+    """Medido el 09/12/2026: 80.212 la completa, 29.957 el núcleo. Si el núcleo crece, que sea a propósito.
+
+    10/12/2026: 101.782 la completa y 31.806 el núcleo. Los 806 de más son de `clima`, que está en el núcleo:
+    la agregación por mes y por año suma un enum y el tipo de una fila por período. Lo demás que creció
+    (IPC, elecciones, diagnóstico) es de herramientas que el núcleo no publica.
+    """
     completa, nucleo = await _tamano(construir_servidor("completa")), await _tamano(construir_servidor("nucleo"))
-    assert nucleo <= 31_000, nucleo
+    assert nucleo <= 31_806, nucleo
     assert nucleo < completa * 0.45, (nucleo, completa)
 
 
