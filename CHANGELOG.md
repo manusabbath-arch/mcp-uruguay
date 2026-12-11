@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+- **La evaluación corre también con el CLI de Claude Code.** `evals/claude_code.py` usa `claude -p` con
+  el servidor montado por `--strict-mcp-config`, sin herramientas propias, y lee el `stream-json`.
+  Sirve cuando no hay clave de la API pero sí la suscripción. Sus números **no** son comparables con
+  `con`/`sin` (el arnés del cliente trae su propio sistema y su búsqueda nativa): miden el producto tal
+  como se instala. La prueba de humo, dos preguntas en las dos superficies: 2/2 en ambas, `nucleo`
+  necesitó 1,5 llamadas por pregunta (buscó y usó) y gastó 40.531 tokens contra 47.084.
 - **La evaluación mide la elección de herramienta y la superficie `nucleo`.** `herramienta_correcta` daba
   `None` en las 33 preguntas: `preguntas.json` declara `herramientas_esperadas` y el evaluador buscaba una
   clave `herramienta` que ese banco no tiene (`observatorio.json` sí la usa; se aceptan las dos). La
