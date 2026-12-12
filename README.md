@@ -401,6 +401,8 @@ Dos cosas ayudan:
 
 ## Servidor remoto (HTTP)
 
+Qué registra y qué comparte el servidor público: [privacidad del servidor remoto](docs/privacidad-servidor-remoto.md).
+
 Para servir a varios clientes desde una máquina, en vez de que cada uno corra su copia por stdio:
 
 ```sh
