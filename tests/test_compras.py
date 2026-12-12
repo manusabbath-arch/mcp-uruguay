@@ -6,7 +6,7 @@ import json
 import zipfile
 
 import pytest
-from conftest import BcuFalso
+from conftest import BcuFalso, xml_bcu
 from uydatos import bcu
 
 from mcp_uruguay import herramientas as h
@@ -347,3 +347,65 @@ class TestFechaDeAdjudicacionImposible:
             z.writestr("2025/a-03-2025.json", json.dumps({"releases": [adj]}))
         assert h.compras_estado(2025)["total_pesos"] == pytest.approx(40000)
         assert sorted(falso.bajadas) == meses
+
+
+class BcuQueRechaza(BcuFalso):
+    """Como `BcuFalso`, pero en los meses de `rechazados` contesta lo que contestó el BCU en el issue #41:
+    status 0, codigoerror 100 («No existe cotización para la fecha indicada»)."""
+
+    def __init__(self, rechazados: set[str], **kw):
+        super().__init__(**kw)
+        self.rechazados = rechazados
+
+    def __call__(self, moneda, desde, hasta, destino):
+        if desde not in self.rechazados:
+            return super().__call__(moneda, desde, hasta, destino)
+        self.bajadas.append(desde)
+        p = destino / f"{moneda}_{desde}.xml"
+        p.write_text(xml_bcu([], status=0, codigo=100), encoding="utf-8")
+        return [p]
+
+
+class TestMesQueElBcuRechaza:
+    """Issue #41: un solo mes que el BCU rechaza no puede tumbar el año entero."""
+
+    def _zip(self, cache_temporal, releases):
+        carpeta = cache_temporal / "compras"
+        carpeta.mkdir(parents=True)
+        with zipfile.ZipFile(carpeta / "2025.zip", "w") as z:
+            z.writestr("2025/a-03-2025.json", json.dumps({"releases": releases}))
+
+    def test_los_items_de_ese_mes_quedan_sin_convertir_y_el_resto_se_suma(self, cache_temporal, monkeypatch):
+        monkeypatch.setattr(bcu, "descargar", BcuQueRechaza({"2021-05"}))
+        francos = _adj(1, IM, [_item("REPUESTO", 2, 50, "CHF")])
+        francos["awards"][0]["date"] = "2021-05-25T00:00:00Z"
+        self._zip(
+            cache_temporal,
+            [francos, _adj(2, IM, [_item("AMBULANCIA", 1, 1000, "USD")]), _adj(3, IM, [_item("GUANTES", 1, 10)])],
+        )
+        r = h.compras_estado(2025)
+        assert r["total_pesos"] == pytest.approx(40000 + 10)
+        assert r["sin_convertir"] == {"CHF": 100.0}
+        assert "CHF" in r["aviso"] and "2021-05" in r["aviso"] and "sin_convertir" in r["aviso"]
+        assert [o["adjudicaciones"] for o in r["organismos"]] == [2]  # el ítem en francos no suma al organismo
+
+    def test_tampoco_tumba_el_año_si_el_rechazado_es_el_mes_anterior(self, cache_temporal, monkeypatch):
+        """El 01/03/2025 fue sábado: hay que mirar febrero, y si el BCU rechaza febrero el ítem no se convierte."""
+        monkeypatch.setattr(bcu, "descargar", BcuQueRechaza({"2025-02"}))
+        sabado = _adj(1, IM, [_item("A", 1, 1000, "USD")], fecha="2025-03-01T10:00:00Z")
+        self._zip(cache_temporal, [sabado, _adj(2, IM, [_item("B", 1, 5, "USD")], fecha="2025-03-05T10:00:00Z")])
+        r = h.compras_estado(2025)
+        assert r["total_pesos"] == pytest.approx(5 * 40.0)
+        assert r["sin_convertir"] == {"USD": 1000.0}
+        assert "2025-02" in r["aviso"]
+
+    def test_un_fallo_de_red_sigue_subiendo(self, cache_temporal, monkeypatch):
+        """Sin red no hay año que contar: se avisa con el error, no con un total al que le falta la moneda."""
+
+        def sin_red(*a, **kw):
+            raise OSError("sin red")
+
+        monkeypatch.setattr(bcu, "descargar", sin_red)
+        self._zip(cache_temporal, [_adj(1, IM, [_item("A", 1, 1000, "USD")])])
+        with pytest.raises(OSError, match="sin red"):
+            h.compras_estado(2025)

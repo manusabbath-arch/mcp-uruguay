@@ -18,7 +18,10 @@
   `con` contra `nucleo` y `guiado` contra `guiado_nucleo`.
 - **`compras_estado` vuelve a responder para 2023, 2024 y 2025.** Unas pocas filas de la ARCE traen la
   adjudicación fechada el 01/01/1970; se pedía al BCU la cotización de ese mes y fallaba la consulta
-  entera. Esas filas se convierten ahora con la fecha del registro publicado.
+  entera. Esas filas se convierten ahora con la fecha del registro publicado, y al BCU se le piden solo
+  los meses que usa algún ítem en otra moneda. Si el BCU igual rechaza un mes («No existe cotización
+  para la fecha indicada»), los ítems de ese mes quedan en `sin_convertir`, el resto se suma y `aviso`
+  nombra la moneda y el mes (#41). Un fallo de red sigue cortando la consulta.
 - **`cercania`: los espacios culturales de Montevideo más cercanos a un punto.** Herramienta nueva (40) con la capa `cultura` (bibliotecas, museos, teatros, parques; 249 filas medidas el 2026-12-10 del CSV de la Intendencia, con latitud y longitud nativas). `tipo` filtra: sin él, 183 de las 249 filas son espacios descentralizados y lo cercano casi nunca es una biblioteca o un museo, y la respuesta lo avisa y lista los tipos. Rechaza un punto fuera de Montevideo, un tipo inexistente y una capa desconocida. Solo ubicación: no hay agenda ni horarios. Las capas siguientes entran como valores de `capa`, no como herramientas nuevas. **Necesita `uydatos` con el módulo `espacios_culturales` (sin publicar): el pin debe subir cuando salga.**
 
 - **Plugin de Claude Code.** `/plugin marketplace add manusabbath-arch/mcp-uruguay` y `/plugin install uruguay`

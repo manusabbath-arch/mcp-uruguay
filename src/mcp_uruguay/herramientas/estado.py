@@ -572,13 +572,21 @@ def compras_estado(
             necesarios.add((codigo, min(_fecha_cotizacion(a), hoy_)))
     series: dict[int, dict] = {}
     pedidos: set[tuple[int, date]] = set()
+    rechazados: set[tuple[int, date]] = set()  # meses que el BCU contestó con error (issue #41)
 
     def pedir(codigo: int, dia: date) -> None:
         mes = dia.replace(day=1)
         if (codigo, mes) not in pedidos:
             pedidos.add((codigo, mes))
             fin_de_mes = (mes + timedelta(days=32)).replace(day=1) - timedelta(days=1)
-            dias, _ = cache.bcu_serie(codigo, mes, fin_de_mes, hoy=hoy_)
+            try:
+                dias, _ = cache.bcu_serie(codigo, mes, fin_de_mes, hoy=hoy_)
+            except bcu.BcuInvalido:
+                # El BCU contestó, pero sin cotización usable para ese mes («No existe cotización para la
+                # fecha indicada»): sus ítems quedan en `sin_convertir` y el aviso lo dice. Un fallo de red
+                # no entra acá: sin conexión no hay año que contar y el error sube.
+                dias = {}
+                rechazados.add((codigo, mes))
             series.setdefault(codigo, {}).update(dias)
 
     for codigo, dia in sorted(necesarios):
@@ -631,6 +639,14 @@ def compras_estado(
             "En estos archivos hay registros con cantidad × precio imposibles; revisar los mayores ítems antes "
             "de citar el total."
         )
+    if rechazados:
+        iso = {c: m for m, c in compras.BCU_POR_MONEDA.items()}
+        meses = ", ".join(f"{iso.get(c, c)} {m:%Y-%m}" for c, m in sorted(rechazados))
+        sin_bcu = (
+            f"El BCU no dio cotización para {meses}: los ítems que se convertían con esos meses quedan en "
+            "`sin_convertir` y no se suman al total en pesos."
+        )
+        aviso = f"{aviso} Además: {sin_bcu}" if aviso else sin_bcu
     if mod and base["sin_modalidad"]:
         todas = compras.resumen(adjs, organismo, buscar)["adjudicaciones"]  # sin filtrar por modalidad
         piso = (
