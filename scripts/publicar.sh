@@ -24,6 +24,9 @@ fi
 # publicar.yml rechaza la Release si server.json no dice la misma versión: mejor saberlo antes.
 [ "$(jq -r .version server.json)" = "$version" ] || { echo "server.json .version no es $version"; exit 1; }
 [ "$(jq -r '.packages[0].version' server.json)" = "$version" ] || { echo "server.json packages[0].version no es $version"; exit 1; }
+if jq -r '.remotes[]?.url' server.json | grep -q '\.invalid/'; then
+  echo "server.json .remotes tiene la URL de ejemplo: completar el dominio (docs/despliegue-docker.md)"; exit 1
+fi
 
 # Las notas son la sección del CHANGELOG, sin el título. El separador del título pasó de guion
 # largo a guion simple en la 0.20: se acepta cualquier encabezado que empiece con «## <versión> », y así este

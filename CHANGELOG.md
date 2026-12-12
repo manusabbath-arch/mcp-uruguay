@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+- **El servidor remoto queda listo para anunciarse en el registro de MCP.** `server.json` trae `remotes` con
+  el transporte `streamable-http` y una URL de ejemplo en `.invalid`: `publicar.yml` y `scripts/publicar.sh`
+  no publican hasta que se reemplace por el dominio real, y un test exige `https` y la ruta `/mcp`.
+  `docs/despliegue-docker.md` suma la lista para publicarlo (DNS, firewall, precalentar, prueba externa con
+  `scripts/sonda_remota.py`), cómo se conecta un cliente y por qué el compose es para un VPS y no Railway.
 - **La evaluación corre también con el CLI de Claude Code.** `evals/claude_code.py` usa `claude -p` con
   el servidor montado por `--strict-mcp-config`, sin herramientas propias, y lee el `stream-json`.
   Sirve cuando no hay clave de la API pero sí la suscripción. Sus números **no** son comparables con
