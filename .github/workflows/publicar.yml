@@ -24,6 +24,13 @@ jobs:
           test "v$version" = "${GITHUB_REF_NAME}" || { echo "etiqueta ${GITHUB_REF_NAME} != pyproject $version"; exit 1; }
           test "$(jq -r .version server.json)" = "$version" || { echo "server.json .version != $version"; exit 1; }
           test "$(jq -r '.packages[0].version' server.json)" = "$version" || { echo "server.json packages[0].version != $version"; exit 1; }
+      - name: server.json no anuncia una URL remota de ejemplo
+        # `remotes` es la URL que el registro ofrece para usar el servidor sin instalar nada. Mientras no haya
+        # dominio, server.json trae un marcador en `.invalid`: publicarlo dejaría en el registro una URL muerta.
+        run: |
+          if jq -r '.remotes[]?.url' server.json | grep -q '\.invalid/'; then
+            echo "server.json .remotes tiene la URL de ejemplo: completar el dominio (docs/despliegue-docker.md)"; exit 1
+          fi
       - name: Tests
         run: |
           # La más vieja que se declara y la más nueva: en la 0.3.0 a 0.8.0 los tests pasaban en 3.13

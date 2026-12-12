@@ -32,3 +32,17 @@ def test_corre_con_uv_y_el_punto_de_entrada_existe():
     m = manifiesto.manifiesto()
     assert m["server"]["type"] == "uv"
     assert (manifiesto.RAIZ / m["server"]["entry_point"]).is_file()
+
+
+def test_el_servidor_remoto_del_registro_es_streamable_http_por_https():
+    """`remotes` es lo que el registro anuncia como URL para usar sin instalar: tiene que ser el `/mcp` del modo
+    `--remoto` detrás de TLS. La URL `.invalid` es el marcador hasta tener dominio; publicar.yml la rechaza."""
+    from urllib.parse import urlsplit
+
+    server = json.loads((manifiesto.RAIZ / "server.json").read_text(encoding="utf-8"))
+    for remoto in server.get("remotes", []):
+        assert remoto["type"] == "streamable-http", remoto
+        url = urlsplit(remoto["url"])
+        assert url.scheme == "https", remoto["url"]
+        assert url.path == "/mcp", remoto["url"]
+        assert not url.query and not url.fragment, remoto["url"]

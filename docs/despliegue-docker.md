@@ -22,8 +22,63 @@ docker compose -f deploy/compose.yaml ps # "servidor" tiene que figurar como hea
 El cliente MCP se configura contra `https://<DOMINIO>/mcp`.
 
 Para actualizar: `git pull` y repetir `up -d --build`. La caché vive en el volumen `cache` y sobrevive
-a la reconstrucción; para precalentarla: `docker compose -f deploy/compose.yaml run --rm servidor
-mcp-uruguay --precalentar`.
+a la reconstrucción; para precalentar lo que usan las herramientas del modo remoto:
+`docker compose -f deploy/compose.yaml run --rm servidor mcp-uruguay --precalentar-piloto`
+(`--precalentar` a secas baja los datos de todas las herramientas, aunque en remoto se publican cinco).
+
+## Publicarlo como servidor público
+
+Lista para pasar de "corre en mi máquina" a una URL que cualquiera pueda usar. Los pasos 1 a 5 son
+reversibles (apagar con `docker compose -f deploy/compose.yaml down`); el 6 deja la URL en el registro de MCP.
+
+1. **DNS:** un registro A (y AAAA si la máquina tiene IPv6) del dominio elegido, por ejemplo
+   `mcp.<tu-dominio>`, apuntando a la IP del VPS. Comprobar con `dig +short mcp.<tu-dominio>`.
+2. **Firewall:** abrir 80 y 443 (con `ufw`: `ufw allow 80,443/tcp`). El 8420 queda cerrado.
+3. **Levantar:** los pasos de arriba, con `DOMINIO` en `deploy/.env`. Caddy pide el certificado la
+   primera vez que arranca; `docker compose -f deploy/compose.yaml logs caddy` muestra si lo consiguió.
+4. **Precalentar:** `docker compose -f deploy/compose.yaml run --rm servidor mcp-uruguay --precalentar-piloto`,
+   así el primer usuario no espera la descarga.
+5. **Probar desde afuera**, desde otra máquina:
+
+   ```bash
+   curl -s https://mcp.<tu-dominio>/health                     # {"estado":"ok"}
+   uv run --with mcp python scripts/sonda_remota.py https://mcp.<tu-dominio>/mcp   # {"estado": "ok", ...}
+   ```
+
+6. **Anunciarlo:** cambiar la URL de ejemplo de `remotes` en `server.json`
+   (`https://completar-dominio.invalid/mcp`) por `https://mcp.<tu-dominio>/mcp` y publicar una versión.
+   `publicar.yml` y `scripts/publicar.sh` se niegan a publicar mientras quede la URL `.invalid`.
+   Para que la URL deje de figurar hay que publicar otra versión sin ella.
+
+### Cómo se conecta un cliente
+
+- **Claude Code:** `claude mcp add --transport http uruguay https://mcp.<tu-dominio>/mcp`
+- **Claude (web y escritorio):** agregar un conector personalizado con esa misma URL.
+- **Otros clientes:** cualquier cliente con transporte Streamable HTTP, con la URL que termina en `/mcp`.
+
+No hace falta cuenta ni clave: el servidor no tiene autenticación porque solo sirve datos públicos de
+lectura. Lo que sí tiene es el límite por IP (30 pedidos por minuto) y como mucho dos llamadas a la vez.
+
+### Qué publica el modo remoto
+
+Cinco herramientas del observatorio: `nivel_rio`, `clima`, `calidad_agua`, `buscar_datasets_catalogo` y
+`recursos_catalogo` (`servidor_piloto` en `servidor.py`). Cotizaciones del BCU, IPC, combustibles,
+compras del Estado y el resto siguen disponibles solo instalando el paquete. Sumar herramientas al
+modo remoto es un cambio de código aparte: cada una agrega descargas que el VPS hace en nombre de
+todos los clientes.
+
+### ¿VPS o Railway?
+
+Este compose está pensado para un VPS propio y conviene quedarse ahí:
+
+- El limitador solo confía en `X-Forwarded-For` si el pedido llega desde 127.0.0.1 (punto siguiente).
+  En Railway el proxy de la plataforma llega desde otra IP: todos los clientes compartirían una sola
+  cubeta de 30 pedidos por minuto, y arreglarlo exige cambiar `remoto.py` para confiar en ese proxy.
+- Railway entrega el puerto en `$PORT` y espera que el proceso escuche en `0.0.0.0`; habría que pasar
+  `MCP_URUGUAY_HTTP_HOST=0.0.0.0`, el dominio de Railway en `MCP_URUGUAY_HTTP_HOSTS_EXTRA` y montar un
+  volumen en `/cache` para no perder la caché en cada despliegue.
+
+Railway sirve si no hay VPS, pero no sin ese cambio en el limitador.
 
 ## Por qué `network_mode: host`
 
