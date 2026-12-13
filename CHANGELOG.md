@@ -1,12 +1,5 @@
 # Cambios
 
-## Sin publicar
-
-- **`agenda_comisiones` y `comision_parlamentaria`:** qué comisiones del Parlamento se reúnen y, de una, el
-  correo para pedir audiencia, las próximas citaciones con su orden del día, los asuntos a estudio y las actas.
-  A quién recibió queda en texto libre. Prompt nuevo `participar_sobre_un_tema`.
-  Depende de `uydatos 0.22.12`, publicado el 2026-12-13; el pin sube a `>=0.22.12,<0.23`.
-
 ## 0.27.0 - 2026-12-13
 
 - **`bajado` cita la copia que aportó el dato más nuevo, no la más vieja.** Cuando una respuesta se
@@ -21,6 +14,10 @@
   `salto_grande.xml`, el archivo que resuelve el nombre de la estación, que no aporta ninguna lectura a
   la respuesta. Ahora es el de la copia de las lecturas de la ventana actual.
 
+- **`agenda_comisiones` y `comision_parlamentaria`:** qué comisiones del Parlamento se reúnen y, de una, el
+  correo para pedir audiencia, las próximas citaciones con su orden del día, los asuntos a estudio y las actas.
+  A quién recibió queda en texto libre. Prompt nuevo `participar_sobre_un_tema`.
+  Depende de `uydatos 0.22.12`, publicado el 2026-12-13; el pin sube a `>=0.22.12,<0.23`.
 - **`llamados_abiertos`:** las compras del Estado que todavía reciben ofertas, la que cierra primero adelante,
   por texto, organismo o fecha de cierre (RSS de ARCE).
 - **`debida_diligencia`:** por cédula o RUT, la lista PEP de SENACLAFT, el registro de proveedores del Estado y
