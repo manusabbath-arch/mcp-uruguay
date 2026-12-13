@@ -88,11 +88,18 @@ def agenda_comisiones(camara: str = "", texto: str = "", desde: str = "", hasta:
     if (fin - inicio).days > MAX_DIAS_AGENDA:
         raise ValueError(f"{(fin - inicio).days} días: hasta {MAX_DIAS_AGENDA} por consulta")
     palabras = _sin_tildes(texto).split()
-    elegidas, sellos = [], []
+    elegidas, sellos = [], {}
     for c in _camaras(camara):
-        filas, bajado = _citaciones(c, inicio, fin)
-        sellos.append(bajado)
+        filas, sello = _citaciones(c, inicio, fin)
+        sellos[c] = sello
         elegidas += [{**x, "camara": c} for x in filas if all(p in _sin_tildes(x["comision"] or "") for p in palabras)]
+    # `bajado` cita a la cámara que aportó la citación más nueva de la respuesta, no a la copia
+    # leída más reciente: una cámara sin citaciones en el rango no aportó nada. Sin citaciones, la
+    # copia leída más nueva (docs/estabilidad.md).
+    if elegidas:
+        bajado = sellos[max(elegidas, key=lambda x: x["fecha_hora"])["camara"]]
+    else:
+        bajado = max(sellos.values())
     return {
         "desde": inicio.isoformat(),
         "hasta": fin.isoformat(),
@@ -102,7 +109,7 @@ def agenda_comisiones(camara: str = "", texto: str = "", desde: str = "", hasta:
             "se trata, `comision_parlamentaria`. Sin citación en el rango puede ser que todavía no la citaron."
         ),
         "fuente": FUENTE_COMISIONES,
-        "bajado": min(sellos),
+        "bajado": bajado,
     }
 
 
@@ -138,9 +145,10 @@ class ComisionParlamentaria(cache.Procedencia, TypedDict):
     aviso: NotRequired[str]
 
 
-def _resolver(comision: str, camara: str) -> dict:
-    """La comisión vigente que nombra `comision` (su código o palabras de su nombre). Rechaza si no es una."""
-    catalogo, _ = _leido(f"catalogo-{camara}.json", pc.url_comisiones(camara), pc.leer_comisiones, TTL_CATALOGO)
+def _resolver(comision: str, camara: str) -> tuple[dict, str]:
+    """La comisión vigente que nombra `comision` (su código o palabras de su nombre) y el sello de la
+    copia del catálogo. Rechaza si no es una."""
+    catalogo, sello = _leido(f"catalogo-{camara}.json", pc.url_comisiones(camara), pc.leer_comisiones, TTL_CATALOGO)
     vigentes = [c for c in catalogo if c["vigente"]]
     pedido = _sin_tildes(comision.strip())
     if not pedido:
@@ -153,7 +161,7 @@ def _resolver(comision: str, camara: str) -> dict:
             c for c in vigentes if all(p in _sin_tildes(c["nombre"] or "") for p in pedido.split())
         ]
     if len(candidatas) == 1:
-        return candidatas[0]
+        return candidatas[0], sello
     lista = "; ".join(f"{c['codigo']} {c['nombre']}" for c in (candidatas or vigentes))
     cuantas = "ninguna" if not candidatas else str(len(candidatas))
     raise ValueError(f"{comision!r} coincide con {cuantas} comisión vigente de {camara}. Elegí una: {lista}")
@@ -169,7 +177,7 @@ def comision_parlamentaria(comision: str, camara: str, texto: str = "", actas: i
     _cantidad(actas, MAX_ACTAS, "actas")
     if camara not in pc.CAMARAS:
         raise ValueError(f"camara {camara!r}: se espera senado o diputados")
-    elegida = _resolver(comision, camara)
+    elegida, sello_catalogo = _resolver(comision, camara)
     codigo = elegida["codigo"]
     nodo, _ = _leido(
         f"nodo-{camara}-{codigo}.html",
@@ -177,20 +185,22 @@ def comision_parlamentaria(comision: str, camara: str, texto: str = "", actas: i
         lambda cuerpo: pc.leer_nodo(cuerpo, codigo),
         TTL_CATALOGO,
     )
-    ficha, _ = _leido(f"ficha-{nodo}.html", pc.url_de_ficha(nodo), pc.leer_ficha)
-    estudio, bajado = _leido(f"asuntos-{nodo}.json", pc.url_asuntos(nodo), pc.leer_asuntos)
-    registro, _ = _leido(f"actas-{nodo}.html", pc.url_actuaciones(nodo), pc.leer_actuaciones)
+    ficha, sello_ficha = _leido(f"ficha-{nodo}.html", pc.url_de_ficha(nodo), pc.leer_ficha)
+    estudio, sello_asuntos = _leido(f"asuntos-{nodo}.json", pc.url_asuntos(nodo), pc.leer_asuntos)
+    registro, sello_actas = _leido(f"actas-{nodo}.html", pc.url_actuaciones(nodo), pc.leer_actuaciones)
     hoy = cache.hoy()
-    citaciones, _ = _citaciones(camara, hoy, hoy + timedelta(days=60))
+    citaciones, sello_cit = _citaciones(camara, hoy, hoy + timedelta(days=60))
     ahora = cache.ahora().strftime("%Y-%m-%dT%H:%M")
-    proximas = []
+    proximas, sellos_orden = [], []
     for c in citaciones:
         if c["comision_codigo"] != codigo or c["anulada"] or c["fecha_hora"] < ahora:
             continue
         orden = None
         if c["url"]:
-            leida, _ = _leido(f"citacion-{c['url'].rsplit('/', 1)[-1]}.html", c["url"], pc.leer_citacion)
+            leida, sello_orden = _leido(f"citacion-{c['url'].rsplit('/', 1)[-1]}.html", c["url"], pc.leer_citacion)
             orden = leida["orden_del_dia"]
+            if orden:  # la copia de la citación se cita si su página aportó el orden del día
+                sellos_orden.append(sello_orden)
         proximas.append({"fecha_hora": c["fecha_hora"], "sala": c["sala"], "orden_del_dia": orden, "url": c["url"]})
         if len(proximas) == 3:
             break
@@ -201,6 +211,17 @@ def comision_parlamentaria(comision: str, camara: str, texto: str = "", actas: i
         for s in registro["actuaciones"]
         if _nombra(palabras, json.dumps([s["temas"], s["asuntos"], s["entrados"]], ensure_ascii=False))
     ]
+    # `bajado` cita a la copia leída más nueva de las que aportaron algo (docs/estabilidad.md): el
+    # catálogo (el nombre) y la ficha aportan siempre; los asuntos y las actas, si traen filas; las
+    # citaciones, si hay próximas, y su orden del día, si la página lo trajo.
+    sellos = [sello_catalogo, sello_ficha]
+    if estudio:
+        sellos.append(sello_asuntos)
+    if registro["actuaciones"]:
+        sellos.append(sello_actas)
+    if proximas:
+        sellos.append(sello_cit)
+        sellos += sellos_orden
     return {
         "camara": camara,
         "codigo": codigo,
@@ -220,5 +241,5 @@ def comision_parlamentaria(comision: str, camara: str, texto: str = "", actas: i
             "aparezca no prueba que no haya sido recibido."
         ),
         "fuente": FUENTE_COMISIONES,
-        "bajado": bajado,
+        "bajado": max(sellos),
     }

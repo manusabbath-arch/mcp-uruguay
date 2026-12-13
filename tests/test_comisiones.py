@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
+import time
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 from uydatos import red
@@ -41,6 +44,18 @@ los perros.</a></li></ul></div></div>
 @pytest.fixture
 def parlamento(monkeypatch):
     pedidos: list[str] = []
+    base = {"Tipo": "PROYECTO DE LEY", "Iniciantes": "", "Destinado": "", "Última actuación": ""}
+    estado = {
+        "citaciones_d": [
+            _cit(212, "GANADERIA, AGRICULTURA Y PESCA", "2026-12-15T10:00"),
+            _cit(73, "ASUNTOS INTERNACIONALES", "2026-12-14T09:00", "1"),
+        ],
+        "citaciones_s": [],
+        "asuntos": [
+            {**base, "Código asunto": 1, "Título": "Perros potencialmente peligrosos", "Carpeta": "1/2026"},
+            {**base, "Código asunto": 2, "Título": "Riego", "Carpeta": "2/2026"},
+        ],
+    }
 
     def pedir(url, **kw):
         pedidos.append(url)
@@ -56,28 +71,14 @@ def parlamento(monkeypatch):
             )
             return json.dumps(filas).encode()
         if "datos-abiertos/actividad/json" in url:
-            filas = (
-                [
-                    _cit(212, "GANADERIA, AGRICULTURA Y PESCA", "2026-12-15T10:00"),
-                    _cit(73, "ASUNTOS INTERNACIONALES", "2026-12-14T09:00", "1"),
-                ]
-                if "Cpo_Codigo=D" in url
-                else []
-            )
-            return json.dumps(filas).encode()
+            return json.dumps(estado["citaciones_d"] if "Cpo_Codigo=D" in url else estado["citaciones_s"]).encode()
         if "comision-citaciones" in url:
             return b'<div class="views-field-OrdenDelDia"><p class="field-content">1.- PERROS. (C/1/2026).</p></div>'
         if url.endswith("/ficha"):
             ficha = "<div>Tipo de Comisión</div><div>PERMANENTE</div>"
             return (ficha + "<div>Correo Electrónico:</div><div>prueba@example.invalid</div>").encode()
         if url.endswith("/actividad/export/json"):
-            base = {"Tipo": "PROYECTO DE LEY", "Iniciantes": "", "Destinado": "", "Última actuación": ""}
-            return json.dumps(
-                [
-                    {**base, "Código asunto": 1, "Título": "Perros potencialmente peligrosos", "Carpeta": "1/2026"},
-                    {**base, "Código asunto": 2, "Título": "Riego", "Carpeta": "2/2026"},
-                ]
-            ).encode()
+            return json.dumps(estado["asuntos"]).encode()
         if url.endswith("/actuacion"):
             return ACTAS.encode()
         return b'<div data-comision-tab-url="/comisiones/ajax/777/ficha"></div>'
@@ -85,7 +86,7 @@ def parlamento(monkeypatch):
     monkeypatch.setattr(red, "pedir", pedir)
     monkeypatch.setattr(cache, "ahora", lambda: datetime(2026, 12, 13, 12, 0, tzinfo=cache._zona()))
     monkeypatch.setattr(cache, "hoy", lambda: datetime(2026, 12, 13).date())
-    return pedidos
+    return estado
 
 
 def test_la_agenda_por_defecto_son_los_proximos_catorce_dias_de_las_dos_camaras(parlamento):
@@ -140,3 +141,68 @@ def test_solo_entran_las_comisiones_vigentes_y_un_nombre_ambiguo_las_lista(parla
         h.comision_parlamentaria("a", "diputados")
     with pytest.raises(ValueError, match="ninguna"):
         h.comision_parlamentaria("ganados vieja", "diputados")
+
+
+def _hace(minutos: int) -> float:
+    """El epoch de hace `minutos`: dentro del TTL de las copias, la segunda llamada no re-descarga."""
+    return time.time() - minutos * 60
+
+
+def _copia(nombre: str) -> Path:
+    """La única copia de la caché de comisiones cuyo nombre calza con `nombre`."""
+    encontradas = list((cache.directorio() / "comisiones").glob(nombre))
+    assert len(encontradas) == 1, (nombre, encontradas)
+    return encontradas[0]
+
+
+def _fijar(ruta: Path, epoch: float) -> None:
+    """Fija el mtime de una copia, que es lo que `cache.sello` lee como `bajado`."""
+    os.utime(ruta, (epoch, epoch))
+
+
+def test_la_agenda_cita_solo_a_la_camara_que_aporto_las_citaciones(parlamento):
+    h.agenda_comisiones()  # Senado vuelve sin citaciones; Diputados, con dos
+    _fijar(_copia("citaciones-senado-*"), _hace(20))
+    _fijar(_copia("citaciones-diputados-*"), _hace(5))
+    r = h.agenda_comisiones()
+    assert [c["camara"] for c in r["citaciones"]] == ["diputados", "diputados"]
+    assert r["bajado"] == cache.sello(_copia("citaciones-diputados-*"))
+    assert r["bajado"] != cache.sello(_copia("citaciones-senado-*"))
+
+
+def test_la_agenda_cita_a_la_camara_de_la_citacion_mas_nueva_no_a_la_copia_mas_reciente(parlamento):
+    parlamento["citaciones_s"] = [_cit(354, "AMBIENTE", "2026-12-18T10:00")]
+    h.agenda_comisiones()
+    # Senado aportó la citación más nueva (18/12) desde la copia más vieja: se cita a Senado.
+    _fijar(_copia("citaciones-senado-*"), _hace(40))
+    _fijar(_copia("citaciones-diputados-*"), _hace(5))
+    r = h.agenda_comisiones()
+    assert [c["camara"] for c in r["citaciones"]] == ["diputados", "diputados", "senado"]
+    assert r["bajado"] == cache.sello(_copia("citaciones-senado-*"))
+    assert r["bajado"] != cache.sello(_copia("citaciones-diputados-*"))
+
+
+def test_sin_citaciones_la_agenda_cita_la_copia_leida_mas_nueva(parlamento):
+    parlamento["citaciones_d"] = []
+    h.agenda_comisiones()
+    _fijar(_copia("citaciones-senado-*"), _hace(20))
+    _fijar(_copia("citaciones-diputados-*"), _hace(5))
+    r = h.agenda_comisiones()
+    assert r["citaciones"] == []
+    assert r["bajado"] == cache.sello(_copia("citaciones-diputados-*"))
+
+
+def test_asuntos_vacios_la_ficha_la_fecha_la_copia_de_actas_que_trae_filas(parlamento):
+    parlamento["asuntos"] = []
+    h.comision_parlamentaria("ganaderia", "diputados")
+    _fijar(_copia("catalogo-diputados.json"), _hace(50))
+    _fijar(_copia("ficha-777.html"), _hace(50))
+    _fijar(_copia("asuntos-777.json"), _hace(45))
+    _fijar(_copia("citaciones-diputados-*"), _hace(40))
+    _fijar(_copia("citacion-*.html"), _hace(35))
+    _fijar(_copia("actas-777.html"), _hace(10))
+    r = h.comision_parlamentaria("ganaderia", "diputados")
+    assert r["asuntos_en_estudio"] == [] and r["asuntos_total"] == 0
+    assert r["actas_total"] == 2
+    assert r["bajado"] == cache.sello(_copia("actas-777.html"))
+    assert r["bajado"] != cache.sello(_copia("asuntos-777.json"))
