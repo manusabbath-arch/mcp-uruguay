@@ -63,7 +63,7 @@
       "esperado": 6.51339584005762,
       "tolerancia": 0.0001,
       "unidad": "%",
-      "herramientas_esperadas": [],
+      "herramientas_esperadas": ["desempleo_ine"],
       "fuente": {
         "organismo": "INE, Tasa de desempleo por área geográfica (ECH0013), planilla del sitio del INE",
         "url": "https://www5.ine.gub.uy/documents/Demograf%C3%ADayEESS/SERIES%20Y%20OTROS/ECH/Series%20hist%C3%B3ricas/Actividad,%20empleo%20y%20desempleo/ECH0013.xlsx",
@@ -89,7 +89,7 @@
       "esperado": 6.05188387752915,
       "tolerancia": 0.0001,
       "unidad": "%",
-      "herramientas_esperadas": [],
+      "herramientas_esperadas": ["desempleo_ine"],
       "fuente": {
         "organismo": "INE, Tasa de desempleo por área geográfica (ECH0013), planilla del sitio del INE",
         "url": "https://www5.ine.gub.uy/documents/Demograf%C3%ADayEESS/SERIES%20Y%20OTROS/ECH/Series%20hist%C3%B3ricas/Actividad,%20empleo%20y%20desempleo/ECH0013.xlsx",
@@ -116,7 +116,7 @@
         "no (hay|esta|figura|se public)|sin dato|no (esta|fue) publicad",
         "noviembre"
       ],
-      "herramientas_esperadas": [],
+      "herramientas_esperadas": ["desempleo_ine"],
       "fuente": {
         "organismo": "INE, Tasa de desempleo por área geográfica (ECH0013): la fila de noviembre de 2026 existe con la etiqueta y sin valores",
         "url": "https://www5.ine.gub.uy/documents/Demograf%C3%ADayEESS/SERIES%20Y%20OTROS/ECH/Series%20hist%C3%B3ricas/Actividad,%20empleo%20y%20desempleo/ECH0013.xlsx",

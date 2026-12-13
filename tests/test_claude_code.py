@@ -194,8 +194,17 @@ def test_el_banco_de_comparacion_tiene_la_forma_y_los_anclajes():
             assert isinstance(c["esperado"], (int, float)) and c["tolerancia"] >= 0, c["id"]
         else:
             assert c["tipo"] == "comportamiento" and c["debe_mencionar"], c["id"]
-    # Las herramientas que se esperan del servidor local tienen que existir; las del vecino se dejan vacías.
-    locales = {"ipc_uruguay"}
+    # Las herramientas que se esperan del servidor local tienen que existir de verdad.
+    import anyio
+    from mcp import Client
+
+    from mcp_uruguay.servidor import servidor
+
+    async def _registradas():
+        async with Client(servidor) as c:
+            return {t.name for t in (await c.list_tools()).tools}
+
+    locales = anyio.run(_registradas)
     for c in casos:
         assert set(c["herramientas_esperadas"]) <= locales, c["id"]
     rotos = [e["detalle"] for e in anclajes.verificar([ruta]) if e["detalle"] != "ok"]
