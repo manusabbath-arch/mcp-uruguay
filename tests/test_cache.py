@@ -445,3 +445,110 @@ class TestUnTemporalPorDescarga:
                 cache.sg_lecturas("salto", date(2026, 10, 1), date(2026, 10, 31), hoy=date(2026, 11, 5))
         assert len(destinos) == 2 and destinos[0] != destinos[1]
         assert all(d.name != "salto_2026-10.xml.nuevo" for d in destinos)
+
+
+def _sin_replace(*_args, **_kwargs):
+    """El reemplazo atómico que nunca se logra: otro proceso tiene la copia abierta (Windows)."""
+    raise PermissionError("otro proceso tiene el archivo abierto")
+
+
+class TestProcedenciaDeLosBytesServidos:
+    """#57: la procedencia describe los bytes exactos que sustentaron la respuesta.
+
+    Dos ventanas de `archivo()`: otro proceso que comparte la caché reemplaza la copia entre `leer` y
+    el hash, y `_poner_en_su_lugar` puede rendirse dejando en disco una copia distinta de la servida.
+    En las dos, el sha256 publicado describía un archivo, y el dato venía de otro.
+    """
+
+    def test_otro_proceso_publica_entre_la_lectura_y_el_hash(self, tmp_path):
+        import hashlib
+
+        ruta = tmp_path / "x.txt"
+        ruta.write_text("viejo", encoding="utf-8")
+        publico = []
+
+        def leer(p):
+            texto = p.read_text(encoding="utf-8")
+            if texto == "viejo" and not publico:  # la otra sesión publica justo después de leer
+                publico.append(1)
+                ruta.write_text("nuevo", encoding="utf-8")
+                os.utime(ruta, (time.time() + 1, time.time() + 1))
+            return texto
+
+        with cache.vigilar_procedencia() as leidas:
+            dato, _ = cache.archivo(ruta, _sin_red, leer, ttl=3600)
+
+        (copia,) = leidas
+        assert copia["sha256"] == hashlib.sha256(dato.encode()).hexdigest()
+        assert copia["sha256"] == hashlib.sha256(ruta.read_bytes()).hexdigest()
+
+    def test_si_no_se_puede_publicar_se_sirve_la_copia_del_disco(self, tmp_path, monkeypatch):
+        import hashlib
+
+        ruta = tmp_path / "x.txt"
+        ruta.write_text("de-otro", encoding="utf-8")
+        _envejecer(ruta, 10_000)  # vencida: hay que volver a bajar
+        monkeypatch.setattr(cache.os, "replace", _sin_replace)
+        monkeypatch.setattr(cache.time, "sleep", lambda _: None)
+
+        with cache.vigilar_procedencia() as leidas:
+            dato, _ = cache.archivo(
+                ruta,
+                lambda p: p.write_text("nueva", encoding="utf-8"),
+                lambda p: p.read_text(encoding="utf-8"),
+                ttl=3600,
+            )
+
+        (copia,) = leidas
+        assert dato == ruta.read_text(encoding="utf-8") == "de-otro"
+        assert copia["sha256"] == hashlib.sha256(b"de-otro").hexdigest()
+        assert not list(tmp_path.glob("*.nuevo"))  # no queda la descarga que no se pudo publicar
+
+    def test_poner_en_su_lugar_dice_si_publico(self, tmp_path, monkeypatch):
+        ruta = tmp_path / "x.txt"
+        nueva = tmp_path / "x.txt.AAAA.nuevo"
+        nueva.write_text("nueva", encoding="utf-8")
+        assert cache._poner_en_su_lugar(nueva, ruta) is True
+        assert not nueva.exists() and ruta.read_text(encoding="utf-8") == "nueva"
+
+        monkeypatch.setattr(cache.os, "replace", _sin_replace)
+        monkeypatch.setattr(cache.time, "sleep", lambda _: None)
+        nueva.write_text("otra", encoding="utf-8")
+        assert cache._poner_en_su_lugar(nueva, ruta) is False
+
+    def test_si_la_copia_del_disco_no_se_lee_queda_la_descarga_propia(self, tmp_path, monkeypatch):
+        ruta = tmp_path / "x.txt"
+        ruta.write_text("ilegible", encoding="utf-8")
+        _envejecer(ruta, 10_000)
+        monkeypatch.setattr(cache.os, "replace", _sin_replace)
+        monkeypatch.setattr(cache.time, "sleep", lambda _: None)
+
+        def leer(p):
+            texto = p.read_text(encoding="utf-8")
+            if texto == "ilegible":
+                raise ValueError("ilegible")
+            return texto
+
+        with cache.vigilar_procedencia() as leidas:
+            dato, _ = cache.archivo(ruta, lambda p: p.write_text("nueva", encoding="utf-8"), leer, ttl=3600)
+
+        assert dato == "nueva"
+        assert leidas == []  # sin bloque de disco antes que un sha256 de otro archivo
+        assert not list(tmp_path.glob("*.nuevo"))
+
+    def test_si_la_copia_cambia_en_cada_lectura_se_sirve_sin_bloque(self, tmp_path):
+        ruta = tmp_path / "x.txt"
+        ruta.write_text("cero", encoding="utf-8")
+        lecturas = []
+
+        def leer(p):
+            lecturas.append(p.read_text(encoding="utf-8"))
+            os.utime(ruta, (time.time() + len(lecturas), time.time() + len(lecturas)))
+            return lecturas[-1]
+
+        with cache.vigilar_procedencia() as leidas:
+            dato, _ = cache.archivo(ruta, _sin_red, leer, ttl=3600)
+
+        assert dato == "cero"
+        assert leidas == []  # cada lectura vio otra copia: no hay una que el hash pueda describir
+        assert len(lecturas) > 1
