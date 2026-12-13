@@ -1060,10 +1060,10 @@ def proyectos_parlamento(
     legs = [legislatura] if legislatura is not None else list(LEGISLATURAS_PROYECTOS)
     txt, tip = _sin_tildes(buscar), _sin_tildes(tipo)
     por_asunto: dict[int, Proyecto] = {}
-    sellos = []
+    sello_de_leg: dict[int, str] = {}
     for leg in legs:
         ruta = _archivo_parlamento("proyectos", leg)
-        sellos.append(cache.sello(ruta))
+        sello_de_leg[leg] = cache.sello(ruta)
         try:
             filas = parlamento.leer_proyectos(ruta)
         except parlamento.ParlamentoInvalido as e:
@@ -1084,6 +1084,11 @@ def proyectos_parlamento(
                 "legislaturas": [leg],
             }
     proyectos = sorted(por_asunto.values(), key=lambda p: p["fecha"], reverse=True)
+    # La copia que trae el proyecto más nuevo de la respuesta; sin proyectos, la leída más nueva.
+    if proyectos:
+        bajado = sello_de_leg[max(proyectos[0]["legislaturas"])]
+    else:
+        bajado = max(sello_de_leg.values()) if sello_de_leg else ""
     return {
         "total": len(proyectos),
         "proyectos": proyectos[:cantidad],
@@ -1093,5 +1098,5 @@ def proyectos_parlamento(
             "haya entrado no dice si se aprobó: para eso, leyes."
         ),
         "fuente": FUENTE_PARLAMENTO,
-        "bajado": min(sellos) if sellos else "",
+        "bajado": bajado,
     }

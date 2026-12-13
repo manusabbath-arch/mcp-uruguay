@@ -13,6 +13,7 @@ from uydatos.errores import DatosInvalidos
 
 from mcp_uruguay import cache
 from mcp_uruguay.herramientas.comun import _cantidad, _coordenadas, _nombre_propio, _sin_tildes
+from mcp_uruguay.herramientas.geografia import FUENTES_CAPAS, CuencaDelPunto, cuenca_del_punto
 
 FUENTE_IDE = "IDE.uy, API pública de direcciones (direcciones.ide.uy)"
 
@@ -52,6 +53,7 @@ class Ubicacion(cache.Procedencia, TypedDict):
     departamento: DepartamentoDelPunto
     localidad: LocalidadDelPunto
     direccion_mas_cercana: Optional[DireccionCercana]
+    cuenca: Optional[CuencaDelPunto]
     nota: str
     fuente: str
     bajado: str
@@ -262,17 +264,28 @@ def ubicar_punto(lat: float, lon: float) -> Ubicacion:
         notas.append(f"IDE.uy no respondió para la dirección más cercana ({e}); departamento y localidad igual valen.")
     if dep is None:
         notas.append("El punto está fuera de todo departamento: en el mar, en un río limítrofe o fuera de Uruguay.")
-    fuente = FUENTE_LIMITES + "; " + FUENTE_IDE
+    cuenca = None
+    try:
+        cuenca = cuenca_del_punto(lat, lon)
+    except (OSError, DatosInvalidos) as e:
+        # El error crudo puede llevar rutas del servidor: se dice la clase del problema, no el texto.
+        motivo = "no cumple el formato esperado" if isinstance(e, DatosInvalidos) else "no se pudo acceder"
+        notas.append(f"La capa de cuencas {motivo}: cuenca queda sin dato; departamento y localidad igual valen.")
+    fuentes = [FUENTE_LIMITES]
     if not aviso_censo:
-        fuente = FUENTE_LIMITES + "; " + FUENTE_CENSO + "; " + FUENTE_IDE
+        fuentes.append(FUENTE_CENSO)
+    fuentes.append(FUENTE_IDE)
+    if cuenca:
+        fuentes.append(FUENTES_CAPAS["cuencas"])
     return {
         "lat": lat,
         "lon": lon,
         "departamento": departamento,
         "localidad": localidad,
         "direccion_mas_cercana": direccion,
+        "cuenca": cuenca,
         "nota": " ".join(notas),
-        "fuente": fuente,
+        "fuente": "; ".join(fuentes),
         "bajado": bajado,
     }
 

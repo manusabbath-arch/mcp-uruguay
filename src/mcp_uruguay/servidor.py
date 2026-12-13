@@ -12,7 +12,7 @@ from typing import Annotated, Any, Callable, Literal, Optional
 import anyio
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from mcp.types import CallToolResult, TextContent, ToolAnnotations
+from mcp.types import CallToolResult, Icon, TextContent, ToolAnnotations
 from pydantic import Field
 
 from mcp_uruguay import __version__, cache, contrato, guias
@@ -54,14 +54,38 @@ INSTRUCCIONES += (
     "la copia de cada fuente y hasta qué fecha llega el dato cuando el nombre del archivo lo dice."
 )
 
-servidor = MCPServer(name="mcp-uruguay", version=__version__, instructions=INSTRUCCIONES)
+#: Lo que un cliente muestra del servidor. El icono va por una URL de GitHub y no por la del despliegue: un cliente
+#: que muestra el favicon del dominio mostraba el del sitio principal.
+TITULO = "Uruguay: datos públicos"
+SITIO = "https://github.com/manusabbath-arch/mcp-uruguay"
+ICONOS = [
+    Icon(
+        src="https://raw.githubusercontent.com/manusabbath-arch/mcp-uruguay/main/plugin/.claude-plugin/icon.png",
+        mime_type="image/png",
+        sizes=["1024x1024"],
+    )
+]
+
+servidor = MCPServer(
+    name="mcp-uruguay",
+    title=TITULO,
+    website_url=SITIO,
+    icons=ICONOS,
+    version=__version__,
+    instructions=INSTRUCCIONES,
+)
 
 servidor_piloto = MCPServer(
-    name="mcp-uruguay-salto",
+    name="mcp-uruguay",
+    title=TITULO,
+    website_url=SITIO,
+    icons=ICONOS,
     version=__version__,
     instructions=(
-        "Datos del observatorio de Salto. Cita la fuente, la fecha de descarga y la cobertura. "
-        "Una ausencia de mediciones nunca equivale a cero."
+        "Datos públicos de Uruguay, leídos de la fuente primaria. Este servidor público trae cinco herramientas: "
+        "el río en la cuenca del río Uruguay, el clima de Salto, el agua potable de OSE y el catálogo de datos "
+        "abiertos. Cita la fuente, la fecha de descarga y la cobertura. Una ausencia de mediciones nunca equivale "
+        "a cero."
     ),
 )
 _HERRAMIENTAS_PILOTO = {"nivel_rio", "clima", "calidad_agua", "buscar_datasets_catalogo", "recursos_catalogo"}
@@ -723,9 +747,37 @@ def ubicar_punto(lat: float, lon: float) -> h.Ubicacion:
     """Dado un punto (latitud y longitud en grados), en qué departamento y en qué localidad de Uruguay cae,
     según los polígonos oficiales del INE, con la población 2023 de la localidad y la oficial del Censo 2023
     (`poblacion_oficial_2023`, que es la que se cita). Si cae en el campo, la localidad más cercana y a qué
-    distancia. Suma la dirección más cercana de IDE.uy con su distancia. Combinar con geocodificar_direccion
-    para pasar de una dirección a su departamento."""
+    distancia. Suma la cuenca hidrográfica (DINAGUA) y la dirección más cercana de IDE.uy con su distancia.
+    Combinar con geocodificar_direccion para pasar de una dirección a su departamento."""
     return h.ubicar_punto(lat, lon)
+
+
+@herramienta("Playas, cuencas, áreas protegidas y otras capas geográficas", EN_RED)
+def capa_geografica(
+    capa: Literal[
+        "playas",
+        "planos_balnearios",
+        "areas_protegidas",
+        "cuencas_1",
+        "cuencas_2",
+        "cuencas_3",
+        "cuencas_4",
+        "cuencas_5",
+        "cursos_navegables",
+        "lagunas",
+        "asentamientos",
+    ],
+    nombre: str = "",
+    departamento: str = "",
+    lat: Optional[float] = None,
+    lon: Optional[float] = None,
+    cantidad: int = 20,
+) -> h.CapaGeografica:
+    """Lista lugares de una capa oficial: playas, balnearios (`planos_balnearios`), áreas protegidas, cuencas
+    hidrográficas (nivel 1, la más grande, a 5), cursos de agua navegables, lagunas públicas y asentamientos
+    irregulares (foto de 2014). Filtra por parte del `nombre` o por `departamento` (playas, balnearios y
+    asentamientos). Con `lat` y `lon`, ordena del más cercano al más lejano y dice si el punto está adentro."""
+    return h.capa_geografica(capa, nombre, departamento, lat, lon, cantidad)
 
 
 @herramienta("Lo más cercano a un punto de Montevideo", EN_RED)

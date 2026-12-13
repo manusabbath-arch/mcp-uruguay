@@ -5,6 +5,22 @@
 - **`agenda_comisiones` y `comision_parlamentaria`:** qué comisiones del Parlamento se reúnen y, de una, el
   correo para pedir audiencia, las próximas citaciones con su orden del día, los asuntos a estudio y las actas.
   A quién recibió queda en texto libre. Prompt nuevo `participar_sobre_un_tema`.
+  Depende de `uydatos 0.22.12`, publicado el 2026-12-13; el pin sube a `>=0.22.12,<0.23`.
+
+## 0.27.0 - 2026-12-13
+
+- **`bajado` cita la copia que aportó el dato más nuevo, no la más vieja.** Cuando una respuesta se
+  arma con varias copias —`nivel_rio` con su rango por defecto de 14 días, `cotizacion` y
+  `cotizacion_mensual`, `pesos_constantes` y `variacion_real` con la UI, `calidad_agua` y
+  `proyectos_parlamento`— `bajado` era el sello de la copia más vieja. `nivel_rio("Salto")` devolvía
+  una lectura del 13/12 con la fecha de la copia de noviembre. Ahora es la de la copia que aportó el
+  dato más nuevo; cada copia conserva la suya, con su sha256, en `procedencia`, y la más vieja de esa
+  lista es el límite de frescura. Cambia el valor de un campo existente, no su forma: versión menor.
+  La regla queda escrita en `docs/estabilidad.md` y en `uru://citar`.
+- **`nivel_rio_comparado` citaba la lista de estaciones.** Su `bajado` era el sello de
+  `salto_grande.xml`, el archivo que resuelve el nombre de la estación, que no aporta ninguna lectura a
+  la respuesta. Ahora es el de la copia de las lecturas de la ventana actual.
+
 - **`llamados_abiertos`:** las compras del Estado que todavía reciben ofertas, la que cierra primero adelante,
   por texto, organismo o fecha de cierre (RSS de ARCE).
 - **`debida_diligencia`:** por cédula o RUT, la lista PEP de SENACLAFT, el registro de proveedores del Estado y
@@ -69,6 +85,16 @@
   archivo y los filtros que ofrece). Medido el 13/12/2026: 16 de los 118 bloques de los paneles
   responden; el resto devuelve encontrado=false en vez de inventar filas. Reusa `uydatos.bps_observatorio`
   de 0.22.9.
+
+## 0.26.0 - 2026-12-13
+
+- **`capa_geografica`: playas, balnearios, áreas protegidas, cuencas, aguas navegables, lagunas y asentamientos.** Once capas oficiales, filtradas por nombre, departamento o cercanía a un punto. La capa que el MTOP llama «balnearios» son planos de fraccionamiento: se agrupan por balneario y no se piden los nombres de propietarios. Los asentamientos son de 2014. No devuelve geometrías, sino un centro aproximado y la URL de la capa en GeoJSON.
+- **`ubicar_punto` dice en qué cuenca cae el punto** (`cuenca`: la de nivel 1 y el tramo de nivel 3, de DINAGUA). Si las capas no se pueden leer, `cuenca` queda en nulo y el resto responde igual.
+- Pide `uydatos>=0.22.10`.
+- **El servidor público se presenta como `mcp-uruguay`.** Antes se anunciaba como `mcp-uruguay-salto`, el nombre del
+  piloto, y un cliente que muestra el favicon del dominio mostraba el del sitio principal. Ahora los dos servidores
+  anuncian el título «Uruguay: datos públicos», el sitio del repositorio y el ícono del plugin, y las instrucciones
+  del modo remoto dicen qué cubren sus cinco herramientas. **Compatibilidad:** ninguna herramienta cambia.
 
 ## 0.25.0 - 2026-12-13
 

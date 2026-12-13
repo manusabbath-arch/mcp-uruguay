@@ -122,6 +122,10 @@ TRAMPAS: dict[str, str] = {
         "sin srsName=EPSG:4326 la capa llega en metros y ningún punto cae adentro; poblacion_2023 es la de la "
         "capa: la cifra que se cita es poblacion_oficial_2023"
     ),
+    "capa_geografica": (
+        "planos_balnearios son planos de fraccionamiento, no balnearios habilitados; asentamientos es la foto de "
+        "2014, no la situación de hoy; una capa sin un elemento no dice que no exista"
+    ),
     "localidad": (
         "el año sale del nombre del campo; el centro aproximado es el del rectángulo, no un centroide; "
         "pob_tot_23 no es la cifra oficial, y las localidades no suman el departamento ni el país"
@@ -206,8 +210,9 @@ def fuentes() -> str:
     return (
         "# Fuentes\n\n"
         "Cada respuesta trae `fuente` (quién publica) y `bajado` (cuándo se obtuvo la copia usada, en hora de "
-        "Uruguay, `-03:00`). Si se usó una copia vencida porque la fuente no respondió, trae también "
-        "`copia_vencida: true` y un `aviso`. "
+        "Uruguay, `-03:00`). Si la respuesta se arma con varias copias, `bajado` es la de la que aportó el "
+        "dato más nuevo, y cada una conserva la suya en `procedencia`. Si se usó una copia vencida porque la "
+        "fuente no respondió, trae también `copia_vencida: true` y un `aviso`. "
         "Citá las dos junto con el número.\n\n"
         f"{filas}\n"
     )
@@ -342,6 +347,7 @@ TAMANO: dict[str, str] = {
     "calidad_agua": "siempre con `localidad`, `parametro` y un rango de uno o dos años",
     "localidad": "con `departamento`, bajar `cantidad` si solo importan las principales",
     "leyes": "acotar con `desde`/`hasta` o `buscar`; `cantidad` por defecto es 20",
+    "capa_geografica": "filtrar por `departamento`, `nombre` o `lat`/`lon`; 100 balnearios son unos 28.000 caracteres",
 }
 
 #: herramienta -> cuánto tarda la primera vez. Medido el 9/12/2026 con la caché vacía y la 0.19.0, desde
@@ -380,6 +386,10 @@ COMO_CITAR = (
     "Ejemplo: «El dólar billete cerró a $41,139 el 7 de diciembre de 2026 (Banco Central del Uruguay; "
     "consultado el 9 de diciembre de 2026).»\n\n"
     "- El período del dato y la fecha de consulta son dos fechas distintas: van las dos.\n"
+    "- Cuando la respuesta se arma con **varias copias** (un rango que cruza meses, varios años, varios "
+    "archivos), `bajado` es la fecha de la copia que aportó el dato **más nuevo**. Las demás, cada una con "
+    "su fecha y su sha256, están en `procedencia`: la más vieja de esa lista es el límite de frescura de "
+    "la respuesta.\n"
     "- Si el valor es un cálculo del servidor (pesos constantes, variación real, paridad), decilo y nombrá "
     "el método: no es una cifra oficial.\n"
     "- Si hubo `copia_vencida`, `pocos_dias` o un aviso, va en la misma frase que la cifra, no al final.\n"

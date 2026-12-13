@@ -257,16 +257,22 @@ def _ui_promedio(meses: list[date], hoy: Optional[date]) -> tuple[dict[str, floa
     """La UI promedio de cada mes pedido, bajando solo esos meses.
 
     Comparar enero de 2020 con octubre de 2026 pedía el rango entero: 82 archivos mensuales bajados y
-    citados en la procedencia (~14 KB) para usar dos. `bajado` es el de la copia más vieja de las usadas.
+    citados en la procedencia (~14 KB) para usar dos. `bajado` es el de la copia que aportó el
+    promedio más nuevo de los que entraron en el resultado, no el de la más vieja.
     """
     ui: dict[str, float] = {}
-    sellos = []
+    sello_de_mes: dict[str, str] = {}
     for mes in sorted(set(meses)):
         serie, bajado = cache.bcu_serie(MONEDAS["UI"], mes, _fin_de_mes(mes), hoy=hoy)
-        ui.update({f["mes"]: f["promedio"] for f in bcu.promedio_mensual(serie)})
+        promedios = {f["mes"]: f["promedio"] for f in bcu.promedio_mensual(serie)}
+        ui.update(promedios)
         if bajado:
-            sellos.append(bajado)
-    return ui, min(sellos) if sellos else ""
+            sello_de_mes[f"{mes:%Y-%m}"] = bajado
+    # La copia que contiene el promedio más nuevo del resultado; si no hay ninguno, la leída más nueva.
+    bajado_final = (
+        sello_de_mes[max(ui)] if ui and max(ui) in sello_de_mes else max(sello_de_mes.values()) if sello_de_mes else ""
+    )
+    return ui, bajado_final
 
 
 def _finito(valor: float, campo: str) -> float:
