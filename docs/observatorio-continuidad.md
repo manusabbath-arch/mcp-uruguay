@@ -5,7 +5,7 @@ La próxima entrega propuesta es una **ficha de antecedentes para una compra mun
 ## Punto de partida comprobado
 
 - El piloto ya responde consultas de río, lluvia y agua potable. La búsqueda CKAN devuelve fichas de datasets y `recursos_catalogo` entrega sus archivos. Un recorrido instalado por stdio encontró los 58 recursos de INIA Salto Grande y conservó las URL de los CSV de OSE tras precalentar. [Ficha del piloto](observatorio-salto.md)
-- El transporte remoto de cinco herramientas se probó en loopback desde Codex y Claude Code. La beta por invitación requiere un destino autorizado y observación diaria. El precalentamiento de las tres fuentes se puede ejecutar con `--precalentar-piloto`. [Guía HTTP](observatorio-http.md)
+- El transporte remoto —doce herramientas desde el 13/12/2026— se probó en loopback desde Codex y Claude Code. La beta por invitación requiere un destino autorizado y observación diaria. El precalentamiento de las fuentes se puede ejecutar con `--precalentar-piloto`. [Guía HTTP](observatorio-http.md)
 - El lector histórico de Salto Chico se probó por stdio con un wheel local de `uydatos`. El lector de esa dependencia está commiteado en la rama `codex/observatorio-caru` de `uy-datos-abiertos`, en `4c74be6`. La opción aún depende del wheel local y de Poppler. [Guía CARU](observatorio-caru.md)
 - El banco comparativo tiene 60 preguntas, con 30 escenarios en español e inglés. Hermes pudo contestar una pregunta real usando su sesión ya configurada. Esa prueba usó el catálogo MCP anterior y no mide el efecto de CKAN. La comparación completa sigue pendiente y requiere dos configuraciones con el mismo modelo y la búsqueda como única diferencia. [Protocolo de evaluación](evaluacion-observatorio.md)
 

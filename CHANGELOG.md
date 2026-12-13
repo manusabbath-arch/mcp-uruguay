@@ -2,6 +2,18 @@
 
 ## Sin publicar
 
+- **La instancia pública pasa de cinco herramientas a doce.** Se suman `validar_documento`, `feriados` y
+  `semana`, que son cálculo local y no tocan la red, y `cotizacion`, `cotizacion_mensual`,
+  `pesos_constantes` y `ajuste_alquiler`, que salen a la red la primera vez y quedan en la caché del
+  servidor. Medido con la caché vacía el 2026-12-13: 14 a 391 ms y 4 a 258 KB por herramienta; las doce
+  suman 12.008 caracteres en `tools/list`. El precalentamiento del piloto ahora también llena la caché de
+  las tres de índices. Cambia lo que publica el modo remoto, no lo que devuelve ninguna herramienta.
+- **Seis herramientas dejaron de citar «fuente no reconocida».** El contrato de procedencia no clasificaba
+  las carpetas de caché `impo/`, `inumet_avisos/`, `diea/`, `dinagua/`, `bps/` y `dgi/`, así que
+  `ajuste_alquiler`, `avisos_inumet`, `precio_tierra`, `rios_del_pais`, `valor_bps` y `vencimientos_dgi`
+  devolvían, junto a su fuente, un bloque «Fuente no reconocida por el contrato de procedencia». El test
+  que lo detectaba los tenía en `xfail`; ahora la lista está vacía y falla si aparece una carpeta nueva
+  sin clasificar.
 - **Las sesiones terminadas se pueden cerrar, y ahora se distingue lo que no se puede tocar.**
   `scripts/sesiones.py sesiones` clasifica cada worktree (`integrada`, `redundante`, `pendiente`,
   `sucia`, `detached`, `bloqueada`, `desaparecida`) sin escribir nada, y `cerrar --de-verdad` retira
@@ -11,7 +23,6 @@
   `main` solo prueba lo versionado y `git worktree remove` borra `.venv/` o `evals/resultados/` sin
   preguntar; `--con-ignorados` lo acepta de forma explícita. En este repo había 37 integrados
   acumulados, 33 de ellos con rutas ignoradas. No cambia ninguna herramienta.
-
 - **Publicar deja de poder quedar a medias en silencio.** `publicar.yml` mide la descripción de
   `server.json` antes de construir —el registro rechaza más de 100 caracteres y en la 0.23.0 eso pasó
   después de que PyPI ya tenía la versión— y, después de `mcp-publisher publish`, consulta el registro
