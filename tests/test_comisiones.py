@@ -206,3 +206,11 @@ def test_asuntos_vacios_la_ficha_la_fecha_la_copia_de_actas_que_trae_filas(parla
     assert r["actas_total"] == 2
     assert r["bajado"] == cache.sello(_copia("actas-777.html"))
     assert r["bajado"] != cache.sello(_copia("asuntos-777.json"))
+
+
+def test_los_rangos_vencidos_que_nadie_renueva_no_llenan_la_cache(parlamento):
+    h.agenda_comisiones(desde="2026-12-14", hasta="2026-12-20")  # un rango explícito deja su copia
+    _fijar(_copia("citaciones-diputados-2026-12-14-*"), _hace(70))  # vencida: nadie la renueva
+    r = h.agenda_comisiones()  # el rango por defecto purga las copias vencidas de otros rangos
+    assert len(r["citaciones"]) == 2
+    assert not list((cache.directorio() / "comisiones").glob("citaciones-diputados-2026-12-14-*"))
