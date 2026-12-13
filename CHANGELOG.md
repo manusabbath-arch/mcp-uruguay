@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+- **Instancia pública en `https://mcp.cuantocuestauruguay.com/mcp`.** `server.json` la anuncia en `remotes`
+  (transporte `streamable-http`), así el registro de MCP la ofrece para usar sin instalar nada. Un test exige
+  `https` y la ruta `/mcp`, y `publicar.yml` y `scripts/publicar.sh` se niegan a publicar una URL de ejemplo
+  en `.invalid`. El README la muestra con el comando para Claude Code.
+  `docs/despliegue-docker.md` suma la lista para publicarlo (DNS, firewall, precalentar, prueba externa con
+  `scripts/sonda_remota.py`), la variante con nginx y certbot que usa la instancia pública (y por qué el
+  registro en Cloudflare va sin proxy), cómo se conecta un cliente y por qué el compose es para un VPS y no
+  Railway.
 - **La evaluación corre también con el CLI de Claude Code.** `evals/claude_code.py` usa `claude -p` con
   el servidor montado por `--strict-mcp-config`, sin herramientas propias, y lee el `stream-json`.
   Sirve cuando no hay clave de la API pero sí la suscripción. Sus números **no** son comparables con
