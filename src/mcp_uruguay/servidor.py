@@ -82,13 +82,33 @@ servidor_piloto = MCPServer(
     icons=ICONOS,
     version=__version__,
     instructions=(
-        "Datos públicos de Uruguay, leídos de la fuente primaria. Este servidor público trae cinco herramientas: "
-        "el río en la cuenca del río Uruguay, el clima de Salto, el agua potable de OSE y el catálogo de datos "
-        "abiertos. Cita la fuente, la fecha de descarga y la cobertura. Una ausencia de mediciones nunca equivale "
-        "a cero."
+        "Datos públicos de Uruguay, leídos de la fuente primaria. Este servidor público trae doce "
+        "herramientas: el río en la cuenca del río Uruguay, el clima de Salto, el agua potable de OSE y el "
+        "catálogo de datos abiertos; y, sin salir a la red o con una copia chica, la validación de cédula y "
+        "RUT, los feriados, la semana del año, la cotización del dólar, el promedio mensual, los pesos "
+        "constantes y el ajuste de alquiler por CRA, IPC, UR o URA. Cita la fuente, la fecha de descarga y "
+        "la cobertura. Una ausencia de mediciones nunca equivale a cero."
     ),
 )
-_HERRAMIENTAS_PILOTO = {"nivel_rio", "clima", "calidad_agua", "buscar_datasets_catalogo", "recursos_catalogo"}
+_HERRAMIENTAS_PILOTO = {
+    # Datos del observatorio.
+    "nivel_rio",
+    "clima",
+    "calidad_agua",
+    "buscar_datasets_catalogo",
+    "recursos_catalogo",
+    # Cálculos locales: no salen a la red y no pesan (medido el 2026-12-13 con la caché vacía:
+    # 3 a 118 ms, 0 KB de caché).
+    "validar_documento",
+    "feriados",
+    "semana",
+    # Índices y cotizaciones: salen a la red la primera vez y quedan en caché (149 a 391 ms fríos,
+    # 4 a 258 KB). Son las tres consultas que sostienen la calculadora de alquiler y los pesos.
+    "cotizacion",
+    "cotizacion_mensual",
+    "pesos_constantes",
+    "ajuste_alquiler",
+}
 _cupos_piloto = anyio.CapacityLimiter(2)
 _turnos_piloto = {nombre: anyio.Lock() for nombre in _HERRAMIENTAS_PILOTO}
 
