@@ -341,8 +341,8 @@ COMO_CITAR = (
 
 VECINOS = """\
 Otros servidores y APIs para lo que este servidor no cubre. Se documenta en vez de copiar: una serie que \
-otro publica mejor que acá no se duplica, se enlaza. Medido el 09/12/2026; si algo de esta lista deja de \
-responder, es más viejo que el dato.
+otro publica mejor que acá no se duplica, se enlaza. Medido el 09/12/2026; lo agregado, el 13/12/2026; si \
+algo de esta lista deja de responder, es más viejo que el dato.
 
 ## Energía: Balance Energético Nacional y matriz eléctrica
 
@@ -368,6 +368,24 @@ balance. Para los datos crudos del BEN, el catálogo nacional también los tiene
 - **FMI** — no se enlaza: el 09/12/2026 la API del DataMapper contestó 403 a un pedido programático y el host
   del servicio SDMX (`dataservices.imf.org`) no resolvió. Si se necesita, mirar el portal a mano, no
   automatizarlo.
+- **econuy** — biblioteca de Python para armar series macro de Uruguay desde el BCU y el INE (Apache-2.0,
+  en PyPI: https://pypi.org/project/econuy/). No es una API ni una fuente oficial: es código para leer
+  las fuentes; una cifra armada con econuy se cita con la fuente que él cita.
+
+## Cotizaciones de calle: BROU y casas de cambio
+
+`cotizacion` sirve la referencia del BCU; lo que paga una casa de cambio es otra cifra. Para eso:
+
+- **datosUruguay** — API JSON propia, gratuita y sin clave, con 31 series de BCU, INE e INUMET y la
+  compraventa del BROU cada 10 minutos: https://datosuruguay.com/api/v1/indicators. Licencia CC BY 4.0
+  con atribución obligatoria, y límites de 20 pedidos cada 10 segundos y 300 por hora. Medido el
+  13/12/2026: la serie del dólar del BCU llegaba al 11/12/2026. Es una tercera parte: no reemplaza al
+  organismo.
+- **DolarAPI Uruguay** — https://uy.dolarapi.com/v1/cotizaciones da compra y venta de casas de cambio.
+  Es un scraper de DolarHoy, no una fuente oficial: medido el 13/12/2026, USD 40,30/42,80 con fecha de
+  actualización propia.
+
+Una cifra de estas se cita con la fuente que la publica, no como «del BCU».
 
 ## Estadísticas del INE
 
@@ -405,11 +423,41 @@ llegaba al 02/11/2026, la mayoría de las normas tiene una sola versión, y falt
 la normativa departamental y la jurisprudencia. Contesta 429 si se le pide muy seguido. Cada respuesta trae sus
 advertencias (`caveats`): hay que leerlas. No es una fuente oficial: para citar, confirmar el texto en IMPO.
 
-## Lo horario: ADME y UTE
+La propia IMPO publica su Banco de Datos como datos abiertos desde 2018: toda norma se sirve en JSON
+agregando `?json=true` a su URL, con esquema en https://www.impo.com.uy/resources/basesIMPO.json (medido
+el 13/12/2026: la Constitución completa llega en 351 KB, con articulado y URL por artículo, y la respuesta
+declara ISO-8859-1, no UTF-8). Es la fuente oficial para leer el texto; este servidor todavía no la lee:
+`leyes` enlaza y el texto se confirma ahí.
+
+## Jurisprudencia y búsqueda en lenguaje natural
+
+Lexifina no cubre la jurisprudencia. Uruleyes sí: indexa leyes, decretos, artículos y la Base
+Jurisprudencial Nacional (BJN) con búsqueda híbrida. Sitio: https://uruleyes.com; API pública en
+https://api.uruleyes.com (medida el 13/12/2026: `/health` responde `{"ok":true}`), con límite propio de
+consultas. Código AGPL-3.0. No es una fuente oficial: para citar, el texto de IMPO o del BJN.
+
+## Vivienda, autos usados y otras series de precio
+
+Cambio Uruguay, del mismo autor del servidor del INE, publica comparadores de casas de cambio, alquileres
+por barrio, autos usados y precios. API pública sin clave en https://api.cambio-uruguay.com; servidor MCP
+hospedado en https://mcp.cambio-uruguay.com/mcp, con 39 herramientas (medido el 13/12/2026: la API respondió
+con cotizaciones de casas de cambio). Código MIT, no oficial: cada cifra se cita con la suya.
+
+## Catálogo de datos abiertos entre países
+
+`buscar_datasets_catalogo` busca metadatos en catalogodatos.gub.uy. opendata-latam-mcp, un servidor local
+(Python: https://github.com/alcastaro/opendata-latam-mcp), cruza siete portales CKAN —Uruguay entre
+ellos— y lee filas donde el portal tiene DataStore: encontrar el dataset no es ver sus filas. No se
+instala acá.
+
+## Lo horario: ADME, UTE y el transporte de la IM
 
 No se sirve y no se copia: UTE publica solo las últimas 24 horas de su demanda, así que tener la serie
 exige una captura diaria propia, que este servidor no hace. ADME publica sus informes aparte. Quien
 necesite la curva horaria, que la capture y la cite como propia: acá no está.
+
+El transporte de Montevideo tampoco: la API que la Intendencia documentó (`transporteRest`, próximas
+pasadas por parada) devolvió 302 y después 404 el 13/12/2026, sin JSON.
 
 ## La regla
 

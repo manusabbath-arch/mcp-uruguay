@@ -15,6 +15,15 @@
   con `bajado` ni `copia_vencida`, así que hay que mirar el período de la tabla y el cuadro oficial. No es
   infraestructura oficial del INE y este servidor no lo proxya ni lo ejecuta.
   **Compatibilidad:** ninguna herramienta cambia.
+- **`uru://vecinos` suma seis vecinos medidos y una fuente pendiente.** Cotizaciones de calle con datosUruguay
+  (31 series de BCU, INE e INUMET y la compraventa del BROU, CC BY 4.0, límites de uso) y DolarAPI Uruguay
+  (casas de cambio, scraper de DolarHoy); jurisprudencia con uruleyes (Base Jurisprudencial Nacional, API
+  pública, AGPL-3.0), que Lexifina no cubre; vivienda, autos usados y precios con Cambio Uruguay (API y MCP
+  con 39 herramientas); el cruce de catálogos CKAN con filas de DataStore (opendata-latam-mcp); econuy para
+  macro; y el API de datos abiertos de IMPO como fuente oficial del texto que este servidor todavía no lee.
+  El transporte de la IM se documenta con su medición: su API histórica devolvió 302 y 404 el 13/12/2026.
+  Todo medido el 13/12/2026.
+  **Compatibilidad:** ninguna herramienta cambia.
 
 ## 0.25.0 - 2026-12-13
 

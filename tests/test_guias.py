@@ -276,11 +276,67 @@ def test_vecinos_enlaza_el_servidor_del_ine_con_su_cobertura_y_su_copia_vieja():
     assert "cuadro oficial" in texto
 
 
+def test_vecinos_enlaza_cotizaciones_de_calle_con_su_licencia_y_sus_limites():
+    """`cotizacion` sirve el BCU; lo que paga una casa de cambio es otra cifra y se dice de quién
+    viene, con su licencia y sus límites."""
+    texto = guias.RECURSOS["uru://vecinos"][0]()
+    assert "https://datosuruguay.com/api/v1/indicators" in texto
+    assert "CC BY 4.0" in texto and "atribución" in texto
+    assert "20 pedidos cada 10 segundos" in texto
+    assert "https://uy.dolarapi.com/v1/cotizaciones" in texto and "scraper de DolarHoy" in texto
+    assert "Es una tercera parte" in texto
+
+
+def test_vecinos_agrega_econuy_a_la_macro():
+    """El hueco macro no es solo el Banco Mundial: hay una biblioteca que lee el BCU y el INE."""
+    texto = guias.RECURSOS["uru://vecinos"][0]()
+    assert "https://pypi.org/project/econuy/" in texto and "Apache-2.0" in texto
+
+
+def test_vecinos_cierra_la_jurisprudencia_que_lexifina_no_cubre():
+    """Lexifina avisa que no cubre jurisprudencia; el vecino que sí, con su licencia y su límite."""
+    texto = guias.RECURSOS["uru://vecinos"][0]()
+    assert "https://uruleyes.com" in texto and "https://api.uruleyes.com" in texto
+    assert "Jurisprudencial Nacional (BJN)" in texto and "AGPL-3.0" in texto
+    assert "No es una fuente oficial" in texto
+
+
+def test_vecinos_enlaza_cambio_uruguay_para_alquileres_y_autos():
+    """Vivienda y autos usados no tienen herramienta acá: se enlaza el vecino con su alcance."""
+    texto = guias.RECURSOS["uru://vecinos"][0]()
+    assert "https://api.cambio-uruguay.com" in texto
+    assert "https://mcp.cambio-uruguay.com/mcp" in texto and "39" in texto
+
+
+def test_vecinos_documenta_el_api_de_impo_como_fuente_pendiente():
+    """IMPO publica la normativa en JSON desde 2018: es la fuente oficial del texto y este servidor
+    todavía no la lee. Se dice, con el charset que declara."""
+    texto = guias.RECURSOS["uru://vecinos"][0]()
+    assert "https://www.impo.com.uy/resources/basesIMPO.json" in texto
+    assert "?json=true" in texto
+    assert "ISO-8859-1" in texto
+    assert "todavía no la lee" in texto
+
+
+def test_vecinos_enlaza_el_catalogo_entre_paises():
+    """El catálogo propio busca metadatos; el vecino cruza portales y lee filas de DataStore."""
+    texto = guias.RECURSOS["uru://vecinos"][0]()
+    assert "https://github.com/alcastaro/opendata-latam-mcp" in texto and "DataStore" in texto
+
+
+def test_vecinos_avisa_que_el_transporte_en_vivo_no_se_sirve():
+    """La API histórica de transporte de la IM ya no responde: se dice con la medición, no se enlaza
+    como si funcionara."""
+    texto = guias.RECURSOS["uru://vecinos"][0]()
+    assert "transporteRest" in texto and "404" in texto
+
+
 async def test_el_cliente_lee_vecinos():
     async with Client(servidor) as cliente:
         leido = (await cliente.read_resource("uru://vecinos")).contents[0].text
     assert leido.startswith("Otros servidores y APIs")
-    assert 800 < len(leido) < 6000
+    # Siete vecinos medidos (09/12/2026 y 13/12/2026): el recurso se lee a demanda, no entra en el turno.
+    assert 800 < len(leido) < 8000
 
 
 def test_las_lentas_nombran_la_consulta_que_el_informe_midio_en_35_segundos():
