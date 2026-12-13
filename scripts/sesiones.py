@@ -132,6 +132,107 @@ def integrar(raiz: Path) -> str:
         return esperado["head"]
 
 
+def _entorno() -> dict:
+    return {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+
+
+def _es_ancestro(raiz: Path, rama: str) -> bool:
+    """Solo un 0 de Git autoriza a retirar: un error se trata como «no integrada»."""
+    return (
+        subprocess.run(
+            ["git", "-C", str(raiz), "merge-base", "--is-ancestor", f"refs/heads/{rama}", "refs/heads/main"],
+            env=_entorno(),
+            capture_output=True,
+            timeout=30,
+        ).returncode
+        == 0
+    )
+
+
+def _arboles(raiz: Path) -> list[dict]:
+    """Worktrees registrados, con su rama y sus marcas, tal como los informa Git."""
+    arboles: list[dict] = []
+    entrada: dict | None = None
+    for campo in git(raiz, "worktree", "list", "--porcelain", "-z").split("\0"):
+        if campo.startswith("worktree "):
+            entrada = {"ruta": Path(campo.removeprefix("worktree ")), "rama": None}
+            entrada.update(detached=False, bloqueado=False)
+            # Una línea por worktree: la marca de bloqueo puede venir sin motivo.
+            arboles.append(entrada)
+        elif entrada is None:
+            continue
+        elif campo.startswith("branch "):
+            entrada["rama"] = campo.removeprefix("branch refs/heads/")
+        elif campo == "detached":
+            entrada["detached"] = True
+        elif campo == "locked" or campo.startswith("locked "):
+            entrada["bloqueado"] = True
+        elif campo == "":
+            entrada = None
+    return arboles
+
+
+def _parches_fuera(raiz: Path, rama: str) -> bool:
+    """`git cherry` marca con «+» el commit cuyo parche no está en main."""
+    salida = git(raiz, "cherry", "main", f"refs/heads/{rama}")
+    return any(linea.startswith("+") for linea in salida.splitlines())
+
+
+def sesiones(raiz: Path) -> list[dict]:
+    """Clasifica cada worktree. Solo `integrada` es retirable: el resto se informa y no se toca."""
+    principal = _integracion(raiz).resolve()
+    propio = Path(git(raiz, "rev-parse", "--show-toplevel")).resolve()
+    filas = []
+    for arbol in _arboles(raiz):
+        ruta = arbol["ruta"].resolve()
+        fila = {"ruta": ruta, "rama": arbol["rama"], "estado": "", "detalle": ""}
+        if ruta == principal:
+            fila.update(estado="integracion", detalle="árbol de main")
+        elif ruta == propio:
+            fila.update(estado="actual", detalle="esta sesión")
+        elif not ruta.is_dir():
+            fila.update(estado="desaparecida", detalle="el directorio ya no existe")
+        elif arbol["detached"]:
+            fila.update(estado="detached", detalle="HEAD sin rama: no se retira")
+        elif arbol["bloqueado"]:
+            fila.update(estado="bloqueada", detalle="bloqueo de Git: no se retira")
+        elif git(ruta, "status", "--porcelain", "--untracked-files=all"):
+            fila.update(estado="sucia", detalle="cambios sin commit")
+        elif arbol["rama"] is None:
+            fila.update(estado="detached", detalle="HEAD sin rama: no se retira")
+        elif _es_ancestro(raiz, arbol["rama"]):
+            fila.update(estado="integrada", detalle="todo su contenido está en main")
+        else:
+            fuera = git(raiz, "rev-list", "--count", f"main..refs/heads/{arbol['rama']}")
+            if _parches_fuera(raiz, arbol["rama"]):
+                fila.update(estado="pendiente", detalle=f"{fuera} commits fuera de main")
+            else:
+                # Mismo parche, otro SHA (cherry-pick o rebase): se informa, no se retira solo.
+                fila.update(estado="redundante", detalle=f"{fuera} commits con parche ya en main")
+        filas.append(fila)
+    return filas
+
+
+def cerrar(raiz: Path, de_verdad: bool = False) -> list[dict]:
+    """Retira los worktrees integrados y sus ramas. Sin --de-verdad solo informa qué retiraría."""
+    if not de_verdad:
+        return [dict(f, accion="se-retiraria") for f in sesiones(raiz) if f["estado"] == "integrada"]
+    with bloqueo(raiz):
+        # Registros de directorios borrados a mano: Git los suelta sin tocar ramas.
+        git(raiz, "worktree", "prune")
+        # Otra sesión pudo integrar, ensuciar o crear trabajo entre la lista y el cierre.
+        retiradas = []
+        for fila in sesiones(raiz):
+            if fila["estado"] != "integrada":
+                continue
+            # Sin --force: si Git ve algo que la clasificación no vio, se detiene.
+            git(raiz, "worktree", "remove", str(fila["ruta"]))
+            # La rama estaba en main bajo el mismo bloqueo; Git ya no la tiene en uso.
+            git(raiz, "branch", "-D", fila["rama"])
+            retiradas.append(dict(fila, accion="retirada"))
+        return retiradas
+
+
 def instalar_hook(raiz: Path) -> str:
     """Instala solo en este clon, sin ocultar hooks anteriores ni depender de cada rama."""
     with bloqueo(raiz):
@@ -157,13 +258,29 @@ def instalar_hook(raiz: Path) -> str:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("accion", choices=["estado", "comprobar", "verificar", "integrar", "instalar-hook"])
+    parser.add_argument(
+        "accion", choices=["estado", "sesiones", "cerrar", "comprobar", "verificar", "integrar", "instalar-hook"]
+    )
     parser.add_argument("--repo", type=Path, default=Path.cwd())
+    parser.add_argument(
+        "--de-verdad",
+        action="store_true",
+        help="cerrar: retira los worktrees integrados; sin esto solo informa cuáles retiraría",
+    )
     args = parser.parse_args(argv)
     try:
         if args.accion == "estado":
             print(git(args.repo, "worktree", "list", "--porcelain"))
             print("hooks:", git(args.repo, "config", "--get", "--default", "(no instalado)", "core.hooksPath"))
+        elif args.accion == "sesiones":
+            for fila in sesiones(args.repo):
+                print(fila["estado"], fila["rama"] or "-", fila["ruta"], fila["detalle"], sep="\t")
+        elif args.accion == "cerrar":
+            retiradas = cerrar(args.repo, args.de_verdad)
+            for fila in retiradas:
+                print(fila["accion"], fila["rama"], fila["ruta"], fila["detalle"], sep="\t")
+            verbo = "retiradas" if args.de_verdad else "se retirarían"
+            print(f"{len(retiradas)} {verbo}; el resto queda como está")
         elif args.accion == "comprobar":
             print("OK: worktree propio, rama", comprobar(args.repo))
         elif args.accion == "verificar":

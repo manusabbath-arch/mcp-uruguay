@@ -55,6 +55,34 @@ impiden integrar. No rebasea, no hace stash, no aborta operaciones ajenas,
 no borra ramas ni worktrees y no hace push. Los tests de este coordinador entran en el `pytest`
 habitual y, por lo tanto, en el CI existente.
 
+## Cierre de una sesión
+
+`integrar` deja la rama y el worktree en su lugar: cerrar la sesión es un paso aparte. Se corre
+desde cualquier árbol del repo; el propio árbol de integración nunca se retira.
+
+    uv run --no-project python scripts/sesiones.py sesiones
+    uv run --no-project python scripts/sesiones.py cerrar             # informa, no toca nada
+    uv run --no-project python scripts/sesiones.py cerrar --de-verdad # retira
+
+`sesiones` clasifica cada worktree en una columna y no escribe nada:
+
+| estado | qué significa | ¿se retira? |
+|---|---|---|
+| `integrada` | árbol limpio y su rama ya es ancestro de `main` | sí, con `--de-verdad` |
+| `redundante` | ningún commit aporta un parche que falte: está en `main` con otro SHA | no: lo decide una persona |
+| `pendiente` | hay al menos un commit cuyo parche no está en `main` | no |
+| `sucia` | hay cambios sin commit | no |
+| `detached` | HEAD sin rama | no |
+| `bloqueada` | `git worktree lock` | no |
+| `desaparecida` | el directorio ya no existe; `prune` suelta el registro | — |
+| `actual` / `integracion` | el árbol desde el que se ejecuta o el de `main` | no |
+
+`cerrar --de-verdad` toma el bloqueo común, poda registros huérfanos, **vuelve a clasificar** con el
+bloqueo tomado, y recién entonces retira cada `integrada` con `git worktree remove` sin `--force` y
+borra su rama. Las dos comprobaciones son independientes: si Git ve algo que la clasificación no vio,
+se detiene. `redundante` no se retira automáticamente porque el mismo parche no prueba que no quede
+una decisión abierta; `git cherry` no reemplaza la revisión humana.
+
 ## Hook de commit: instalación y prueba
 
 Una vez integrada la tanda en un main limpio:

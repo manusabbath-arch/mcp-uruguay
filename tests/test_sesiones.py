@@ -309,3 +309,103 @@ def test_comprobar_rechaza_el_arbol_compartido(repo):
     sesiones = cargar()
     with pytest.raises(sesiones.SesionInvalida, match="integración"):
         sesiones.comprobar(repo)
+
+
+def _estados(raiz):
+    return {f["ruta"].name: f["estado"] for f in cargar().sesiones(raiz)}
+
+
+def test_sesiones_clasifica_sin_tocar_nada(repo, vinculada):
+    assert _estados(repo) == {"repo": "integracion", "sesion": "integrada"}
+    assert git(repo, "worktree", "list", "--porcelain").count("worktree ") == 2
+
+
+def test_cerrar_sin_de_verdad_solo_informa(repo, vinculada):
+    sesiones = cargar()
+    filas = sesiones.cerrar(repo)
+    assert [(f["ruta"].name, f["accion"]) for f in filas] == [("sesion", "se-retiraria")]
+    # Desde la propia sesión el árbol es «actual» y no se propone nunca.
+    assert sesiones.cerrar(vinculada) == []
+    assert vinculada.is_dir()
+    assert git(repo, "branch", "--list", "agente/tarea") != ""
+
+
+def test_cerrar_retira_arbol_integrado_y_su_rama(repo, vinculada):
+    sesiones = cargar()
+    antes = git(repo, "rev-parse", "HEAD")
+    filas = sesiones.cerrar(repo, de_verdad=True)
+    assert [(f["rama"], f["accion"]) for f in filas] == [("agente/tarea", "retirada")]
+    assert not vinculada.exists()
+    assert git(repo, "branch", "--list", "agente/tarea") == ""
+    assert git(repo, "rev-parse", "HEAD") == antes
+    assert git(repo, "status", "--porcelain") == ""
+
+
+def test_cerrar_no_retira_commits_fuera_de_main(repo, vinculada):
+    (vinculada / "dato.txt").write_text("cambio sin integrar\n", encoding="utf-8")
+    git(vinculada, "commit", "-am", "trabajo pendiente")
+    assert _estados(repo)["sesion"] == "pendiente"
+    assert cargar().cerrar(repo, de_verdad=True) == []
+    assert vinculada.is_dir()
+    assert git(repo, "branch", "--list", "agente/tarea") != ""
+
+
+def test_sesiones_informa_redundante_pero_no_la_retira(repo, vinculada):
+    (vinculada / "dato.txt").write_text("cambio\n", encoding="utf-8")
+    git(vinculada, "commit", "-am", "cambio")
+    # El mismo parche con otro SHA y otro mensaje: no es ancestro, pero nada se perdería.
+    git(repo, "cherry-pick", "--no-commit", git(vinculada, "rev-parse", "HEAD"))
+    git(repo, "commit", "-m", "el cambio, traído a main")
+    assert _estados(repo)["sesion"] == "redundante"
+    assert cargar().cerrar(repo, de_verdad=True) == []
+    assert git(repo, "branch", "--list", "agente/tarea") != ""
+
+
+def test_cerrar_no_retira_un_arbol_sucio(repo, vinculada):
+    (vinculada / "ajeno.txt").write_text("no tocar\n", encoding="utf-8")
+    assert _estados(repo)["sesion"] == "sucia"
+    assert cargar().cerrar(repo, de_verdad=True) == []
+    assert (vinculada / "ajeno.txt").read_text(encoding="utf-8") == "no tocar\n"
+
+
+def test_cerrar_no_retira_detached_ni_bloqueado(repo, vinculada):
+    git(vinculada, "checkout", "--detach")
+    assert _estados(repo)["sesion"] == "detached"
+    git(vinculada, "checkout", "agente/tarea")
+    git(repo, "worktree", "lock", str(vinculada))
+    assert _estados(repo)["sesion"] == "bloqueada"
+    assert cargar().cerrar(repo, de_verdad=True) == []
+    assert vinculada.is_dir()
+
+
+def test_cerrar_informa_un_directorio_borrado_y_lo_poda(repo, vinculada):
+    import shutil
+
+    shutil.rmtree(vinculada)
+    assert _estados(repo)["sesion"] == "desaparecida"
+    cargar().cerrar(repo, de_verdad=True)
+    assert "sesion" not in git(repo, "worktree", "list")
+
+
+def test_cerrar_no_entra_si_otra_sesion_tiene_el_bloqueo(repo, vinculada):
+    sesiones = cargar()
+    with sesiones.bloqueo(repo):
+        with pytest.raises(sesiones.SesionInvalida, match="integración ocupada"):
+            sesiones.cerrar(repo, de_verdad=True)
+    assert vinculada.is_dir()
+    assert git(repo, "branch", "--list", "agente/tarea") != ""
+
+
+def test_cerrar_reclasifica_dentro_del_bloqueo(repo, vinculada, monkeypatch):
+    sesiones = cargar()
+    original = sesiones.sesiones
+    bajo_bloqueo = []
+
+    def clasifica(raiz):
+        bajo_bloqueo.append((raiz / ".git" / "mcp-integracion.lock").exists())
+        return original(raiz)
+
+    monkeypatch.setattr(sesiones, "sesiones", clasifica)
+    sesiones.cerrar(repo, de_verdad=True)
+    # Una sola clasificación, y ya con el bloqueo tomado: nunca se retira con una foto vieja.
+    assert bajo_bloqueo == [True]
