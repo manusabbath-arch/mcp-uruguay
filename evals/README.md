@@ -88,6 +88,26 @@ tokens y su búsqueda nativa de herramientas. Mide cómo responde el servidor ta
 cliente real, no cuánto aporta el servidor frente a no tenerlo. Lo que el CLI informa como costo es a
 precio de lista; contra la suscripción se gasta cuota, y el script imprime la ventana de cinco horas.
 
+### El brazo del vecino del INE
+
+`--brazo ine` (o `ambos`) monta `https://mcp.cambio-uruguay.com/mcp/ine` por HTTP como **otro
+servidor**, con el nombre `ine`, sus instrucciones y sus cinco herramientas tal como las publica. No
+se disfraza de superficie de `mcp-uruguay` ni se le inyecta `MCP_URUGUAY_SUPERFICIE`; sus llamadas
+llegan como `mcp__ine__<herramienta>` y se guardan con el nombre completo en `nombres_originales`.
+La fila del brazo externo no puntúa la elección contra las herramientas locales: el vecino tiene las
+suyas y compararlas mediría otra cosa.
+
+```sh
+uv run --no-project python evals/claude_code.py --brazo ine --archivo evals/ine_comparacion.json
+```
+
+`evals/ine_comparacion.json` es un banco de desarrollo con cinco preguntas: dos del IPC (que el
+servidor local ya responde con `ipc_uruguay`) y tres de desempleo (que todavía no tiene herramienta
+local). Los valores esperados se leyeron de las celdas del XLSX oficial, guardado en `evals/fuentes/`
+con su `sha256`, no de la salida de ninguno de los dos servidores. **Antes de una corrida pagada**:
+correr una sola pregunta en los dos brazos, leer los tokens, las llamadas y el costo reales, pronosticar
+el resto y pedir aprobación de motor, modelo, repeticiones y tope. No hay gasto automático ni cron.
+
 ## Antes de publicar un resultado
 
 1. **Confirmar cada respuesta en la fuente.** Las cifras se buscaron el 2026-11-04 desde una máquina sin

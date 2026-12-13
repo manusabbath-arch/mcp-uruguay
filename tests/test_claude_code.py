@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))
+import anclajes  # noqa: E402
 import claude_code  # noqa: E402
 import evaluar  # noqa: E402
 
@@ -106,3 +107,96 @@ def test_la_fila_del_cli_usa_la_verificacion_y_la_eleccion_de_evaluar():
     )
     assert evaluar.verificar(p, m["texto"])["correcta"] is True
     assert evaluar.eleccion(p, [*m["llamadas"], *m["usadas"]])["herramienta_correcta"] is True
+
+
+# --- El brazo del vecino por HTTP -------------------------------------------------------------------
+
+
+def test_la_configuracion_http_es_otro_servidor_y_no_una_superficie():
+    config = claude_code.config_mcp_http("https://mcp.cambio-uruguay.com/mcp/ine")
+    assert config == {
+        "mcpServers": {
+            "ine": {"type": "http", "url": "https://mcp.cambio-uruguay.com/mcp/ine"},
+        }
+    }
+    assert "uruguay" not in config["mcpServers"]
+    assert "MCP_URUGUAY_SUPERFICIE" not in json.dumps(config)
+    # La configuración local sigue byte a byte como estaba.
+    local = claude_code.config_mcp("nucleo", python="C:/py/python.exe")
+    assert local == {
+        "mcpServers": {
+            "uruguay": {
+                "command": "C:/py/python.exe",
+                "args": ["-m", "mcp_uruguay"],
+                "env": {"MCP_URUGUAY_SUPERFICIE": "nucleo"},
+            }
+        }
+    }
+
+
+def test_el_prefijo_del_vecino_se_quita_y_se_conserva_el_nombre_original():
+    lineas = [
+        _asistente(
+            {"type": "tool_use", "id": "t1", "name": "mcp__ine__ine_listar_operaciones", "input": {}},
+            {"type": "tool_use", "id": "t2", "name": "mcp__uruguay__cotizacion", "input": {}},
+        ),
+        _final("RESPUESTA: 120,18978447"),
+    ]
+    m = claude_code.leer_eventos(lineas, prefijo=claude_code.PREFIJO_EXTERNO)
+    assert m["llamadas"] == ["ine_listar_operaciones"]
+    assert m["nombres_originales"] == ["mcp__ine__ine_listar_operaciones"]
+    # El prefijo local no se cuela en el brazo externo.
+    assert "cotizacion" not in m["llamadas"]
+
+
+def test_la_fila_externa_no_puntua_la_eleccion_contra_las_herramientas_locales(monkeypatch):
+    def falso(_pregunta, _url, _modelo, _servidor=claude_code.SERVIDOR_EXTERNO):
+        return {
+            "texto": "RESPUESTA: 120,18978447",
+            "llamadas": ["ine_consultar"],
+            "nombres_originales": ["mcp__ine__ine_consultar"],
+            "usadas": [],
+            "errores_herramienta": 0,
+            "tokens_entrada": 100,
+            "tokens_salida": 20,
+            "tokens_cache_leidos": 0,
+            "costo_usd": 0.01,
+            "ventana_5h": None,
+            "motivo_fin": "success",
+            "segundos": 1.0,
+        }
+
+    monkeypatch.setattr(claude_code, "preguntar_externo", falso)
+    pregunta = {
+        "id": "x",
+        "conjunto": "desarrollo",
+        "tipo": "numero",
+        "esperado": 120.18978447,
+        "tolerancia": 0.0001,
+        "pregunta": "¿índice?",
+        "herramientas_esperadas": ["ipc_uruguay"],
+    }
+    (fila,) = claude_code.correr_externo([pregunta], modelo="m")
+    assert fila["modo"] == "ine" and fila["correcta"] is True
+    assert "herramienta_correcta" not in fila
+    assert "| ine |" in evaluar.resumen([fila])
+
+
+def test_el_banco_de_comparacion_tiene_la_forma_y_los_anclajes():
+    ruta = Path(__file__).resolve().parents[1] / "evals" / "ine_comparacion.json"
+    casos = json.loads(ruta.read_text(encoding="utf-8"))["preguntas"]
+    assert casos and all(c["conjunto"] == "desarrollo" for c in casos)
+    assert len({c["id"] for c in casos}) == len(casos)
+    for c in casos:
+        assert c["fuente"]["organismo"] and c["fuente"]["cita"] and c["fuente"].get("anclaje"), c["id"]
+        assert c["fuente"]["confirmada_en_fuente"] is True, c["id"]
+        if c["tipo"] == "numero":
+            assert isinstance(c["esperado"], (int, float)) and c["tolerancia"] >= 0, c["id"]
+        else:
+            assert c["tipo"] == "comportamiento" and c["debe_mencionar"], c["id"]
+    # Las herramientas que se esperan del servidor local tienen que existir; las del vecino se dejan vacías.
+    locales = {"ipc_uruguay"}
+    for c in casos:
+        assert set(c["herramientas_esperadas"]) <= locales, c["id"]
+    rotos = [e["detalle"] for e in anclajes.verificar([ruta]) if e["detalle"] != "ok"]
+    assert not rotos, rotos
