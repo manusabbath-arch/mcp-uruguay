@@ -69,6 +69,14 @@ from mcp_uruguay.herramientas.combustibles import (  # noqa: F401
 from mcp_uruguay.herramientas.comun import (  # noqa: F401
     VariacionReal,
 )
+from mcp_uruguay.herramientas.diligencia import (  # noqa: F401
+    FUENTE_DILIGENCIA,
+    FUENTE_LLAMADOS,
+    DebidaDiligencia,
+    LlamadosAbiertos,
+    debida_diligencia,
+    llamados_abiertos,
+)
 from mcp_uruguay.herramientas.estado import (  # noqa: F401
     FUENTE_COMPRAS,
     FUENTE_ELECCIONES,

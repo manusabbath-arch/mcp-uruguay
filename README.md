@@ -93,6 +93,8 @@ detalle y sus límites están en [`plugin/evals/README.md`](plugin/evals/README.
 | `localidad` | Población oficial del Censo 2023 de una localidad, de un departamento o del país entero, separada de la población y viviendas de la capa cartográfica | INE |
 | `calidad_agua` | Análisis del agua potable de OSE por localidad y trimestre desde 2017 (coliformes, E. coli, pH, turbidez, color, olor), con los límites de detección aparte de las mediciones | OSE |
 | `resultados_electorales` | Nacionales 2024, balotaje 2024 y departamentales 2025: participación y votos por partido o candidato, del país o un departamento | Corte Electoral |
+| `llamados_abiertos` | Licitaciones y compras del Estado que todavía reciben ofertas, con su plazo | ARCE (RSS) |
+| `debida_diligencia` | Por cédula o RUT: lista PEP, registro de proveedores del Estado y sanciones de Defensa del Consumidor | SENACLAFT, ARCE, Defensa del Consumidor |
 | `compras_estado` | Cuánto adjudicó el Estado en un año, en pesos, por organismo o por texto, con los mayores ítems y un aviso si uno domina el total | ARCE (OCDS) |
 | `asistencia_parlamentaria` | Asistencia a sesiones del Senado o Diputados por legislatura, con un mínimo de citaciones y aviso de homónimos | Parlamento |
 | `pedidos_de_informes` | Pedidos de informes de Diputados a ministerios: cuántos se contestaron por organismo, semestre y partido, con el enlace al oficio y la respuesta | Parlamento |

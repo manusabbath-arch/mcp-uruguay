@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+- **`llamados_abiertos`:** las compras del Estado que todavía reciben ofertas, la que cierra primero adelante,
+  por texto, organismo o fecha de cierre (RSS de ARCE).
+- **`debida_diligencia`:** por cédula o RUT, la lista PEP de SENACLAFT, el registro de proveedores del Estado y
+  las sanciones de Defensa del Consumidor. Una fuente que no contesta queda «no consultada», no limpia. PEP y
+  RUPE se consultan en vivo y el documento no se escribe en el disco. El prompt `escribania` la usa.
+  Depende de `uydatos 0.22.11`.
 - **PEP y RUPE en las guías.** El prompt `escribania` y `uru://elegir` dicen cómo consultar la lista PEP de
   SENACLAFT y el registro de proveedores del Estado con `filas_catalogo`. La CI va en solo dígitos: medido el
   2026-12-13, la misma persona con puntos y guion devuelve cero filas. Sin herramienta nueva.

@@ -35,6 +35,7 @@ from typing import Any, Callable, Iterable, Optional
 from uydatos import (
     ancap,
     ancap_ventas,
+    arce_llamados,
     bps_valores,
     censo,
     compras,
@@ -59,6 +60,9 @@ from uydatos import (
     ose,
     parlamento,
     red,
+    rupe,
+    sanciones,
+    senaclaft_pep,
     ursea,
 )
 
@@ -151,6 +155,12 @@ FUENTES: dict[str, Fuente] = {
         motivo_publicado=_MOTIVO_PUBLICADO_CKAN,
     ),
     "inac_hacienda": Fuente("INAC, serie mensual de precios de hacienda, planilla del sitio de INAC"),
+    "arce_llamados": Fuente("ARCE, RSS de llamados de compras estatales"),
+    "senaclaft_pep": Fuente(
+        "SENACLAFT, lista de Personas Expuestas Políticamente, catálogo de datos abiertos", en_vivo=True
+    ),
+    "rupe": Fuente("ARCE, Registro Único de Proveedores del Estado, catálogo de datos abiertos", en_vivo=True),
+    "sanciones": Fuente("Defensa del Consumidor, sanciones a empresas, catálogo de datos abiertos"),
     "bps_valores": Fuente("BPS, valores históricos, página oficial"),
     "bps_observatorio": Fuente(
         "BPS, Observatorio «BPS en Cifras», observatorio.bps.gub.uy",
@@ -392,6 +402,22 @@ def _paridad(resultado: dict, _: dict) -> list[Cita]:
     ]
 
 
+def _diligencia(resultado: dict, _: dict) -> list[Cita]:
+    """Una cita por fuente que contestó. Las URL son las de los datasets: nunca llevan el documento."""
+    citas = []
+    for campo, clave, dataset in (
+        ("pep", "senaclaft_pep", senaclaft_pep.DATASET),
+        ("proveedor_estado", "rupe", None),
+        ("sanciones_consumidor", "sanciones", sanciones.DATASET),
+    ):
+        consulta = resultado.get(campo) or {}
+        if consulta.get("consultado"):
+            mes = consulta.get("copia_del") or ""
+            url = _ckan(dataset or rupe.DATASET.format(anio=mes[:4]))
+            citas.append(Cita(clave, periodo=mes if clave == "rupe" else None, url=url))
+    return citas
+
+
 def _ubicar(resultado: dict, argumentos: dict) -> list[Cita]:
     citas = [
         Cita("limites_departamentos", url=limites.CAPAS["departamentos"]["url"]),
@@ -516,6 +542,12 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
         lambda r, a: _rango(_de(r.get("meses"), "mes")),
         lambda r, a: inac_hacienda.PAGINA,
     ),
+    "llamados_abiertos": _simple(
+        "arce_llamados",
+        lambda r, a: _rango([x["cierra"][:10] for x in r.get("llamados") or []]),
+        lambda r, a: arce_llamados.url(a.get("inciso") or None),
+    ),
+    "debida_diligencia": _diligencia,
     "precio_tierra": lambda r, a: [
         Cita(
             "diea_tierra",
@@ -687,6 +719,8 @@ def _clasificar(archivo: str) -> Optional[str]:
         "ina": "ina",
         "inac": "inac_hacienda",
         "ose": "ose",
+        "llamados": "arce_llamados",
+        "sanciones": "sanciones",
         "elecciones": "elecciones",
         "compras": "compras",
         "parlamento": "parlamento",

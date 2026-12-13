@@ -17,6 +17,14 @@ from mcp_uruguay import herramientas as h
 # --- Trampas por herramienta -----------------------------------------------------------------------
 # herramienta -> la trampa que declara (una línea). `tests/test_guias.py` exige una por herramienta.
 TRAMPAS: dict[str, str] = {
+    "llamados_abiertos": (
+        "el plazo y las aclaraciones pueden cambiar después: se confirma en la publicación; cero con un inciso "
+        "puede ser que el número no exista"
+    ),
+    "debida_diligencia": (
+        "«no figura» es de la copia consultada, no un certificado; `null` es no consultado; la mayoría de las "
+        "sanciones traen el RUT ilegible en la fuente y no se pueden cruzar"
+    ),
     "cotizacion": (
         "un fin de semana o feriado no tiene cotización: devuelve null salvo `hacia_atras`, y no salta "
         "más de una semana"
@@ -235,14 +243,12 @@ ENTREGA = (
 #: pregunta -> (herramienta que corresponde, herramienta con la que se confunde y por qué no).
 ELEGIR: dict[str, tuple[str, str]] = {
     "¿Esta persona es PEP?": (
-        "filas_catalogo",
-        "Dataset `senaclaft-personas_expuestas_politicamente` (el id está en la URL, tras `/resource/`), con "
-        '`filtros` {"CI": …} en solo dígitos, sin puntos ni guion. Cero filas es «no figura en esta copia».',
+        "debida_diligencia",
+        "Con la cédula. Cero es «no figura en la copia consultada», no un certificado.",
     ),
-    "¿Este proveedor está en RUPE?": (
-        "filas_catalogo",
-        "Dataset `arce-registro-unico-de-proveedores-del-estado-rupe-AAAA`, el recurso del último mes, con "
-        '`filtros` {"identificacion_prov": …} en solo dígitos. Cero filas no prueba que el RUT no exista.',
+    "¿Qué licitaciones puedo ofertar?": (
+        "llamados_abiertos",
+        "Lo que todavía recibe ofertas. No `compras_estado`, que es lo ya adjudicado.",
     ),
     "¿Cómo está el río hoy en Salto?": (
         "nivel_rio",
@@ -672,13 +678,9 @@ def escribania(fecha_firma: str, monto_usd: str, serie_dolar: str = "billete") -
         "devuelta y la calidad: unas coordenadas no identifican un padrón, un titular ni linderos.\n"
         "7. `leyes` por número o por texto del título. Dá el enlace a IMPO y no opines sobre vigencia ni "
         "aplicación. Si la fuente falla, es un error, no una búsqueda sin resultados.\n"
-        "8. PEP y RUPE por cada cédula o RUT, con `recursos_catalogo` y `filas_catalogo`. PEP: dataset "
-        "`senaclaft-personas_expuestas_politicamente`, filtro `CI`. Proveedor del Estado: dataset "
-        "`arce-registro-unico-de-proveedores-del-estado-rupe-AAAA` (el año en curso), el recurso del último mes, "
-        "filtro `identificacion_prov`. El id del recurso está en su URL, tras `/resource/`. El filtro compara "
-        "texto exacto: el número va en solo dígitos, sin puntos ni guion, o devuelve cero filas aunque esté. "
-        "Cero filas es «no figura en la copia consultada», no «no es PEP»: decí de cuándo es el recurso. No "
-        "listes ni busques en esas listas a nadie más que a las partes.\n\n"
+        "8. `debida_diligencia` por cada cédula o RUT de las partes: PEP, proveedor del Estado y sanciones. "
+        "Cero es «no figura en la copia consultada» (decí `copia_del`), no «no es PEP»; `figura: null` es que no "
+        "se consultó. No consultes a nadie más que a las partes.\n\n"
         "Junto a cada cifra citá `fuente` y `bajado` (o `procedencia[].descargado`; si es `null`, el motivo). "
         "Si una herramienta rechaza o avisa `copia_vencida`, decilo: no estimes. Si la fecha de firma es futura "
         "todavía no hay cotización.\n\n"

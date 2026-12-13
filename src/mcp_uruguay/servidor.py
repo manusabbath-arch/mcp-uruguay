@@ -764,6 +764,24 @@ def resultados_electorales(
     return h.resultados_electorales(eleccion, departamento, por_departamento)
 
 
+@herramienta("Llamados de compras del Estado que todavía reciben ofertas (ARCE)", EN_RED)
+def llamados_abiertos(
+    texto: str = "", inciso: int = 0, cierra_antes: str = "", cantidad: int = 20
+) -> h.LlamadosAbiertos:
+    """Licitaciones y compras directas con plazo sin vencer, la que cierra primero adelante. `texto` busca en
+    título y objeto; `inciso` es el número del organismo (0, todos); `cierra_antes` es AAAA-MM-DD. Para lo ya
+    adjudicado, `compras_estado`."""
+    return h.llamados_abiertos(texto, inciso, cierra_antes, cantidad)
+
+
+@herramienta("Debida diligencia por cédula o RUT: PEP, proveedor del Estado y sanciones", EN_RED)
+def debida_diligencia(documento: str) -> h.DebidaDiligencia:
+    """De una cédula o un RUT (con o sin puntos): si figura en la lista PEP de SENACLAFT (solo cédula), en el
+    registro de proveedores del Estado y, si es RUT, en las sanciones de Defensa del Consumidor. Son datos
+    personales: consultá solo a las partes de la operación. `figura: null` es «no se sabe» (mirá `motivo`), no «no»."""
+    return h.debida_diligencia(documento)
+
+
 @herramienta("Compras del Estado (ARCE)", EN_RED)
 def compras_estado(
     anio: int, organismo: str = "", buscar: str = "", cantidad: int = 10, modalidad: str = "", rubro: str = ""

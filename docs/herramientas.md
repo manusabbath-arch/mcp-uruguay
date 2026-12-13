@@ -204,6 +204,16 @@ en cotizacion.
 | `hasta` | `string` | si |
 | `serie_dolar` | `string` | no |
 
+## `debida_diligencia` — Debida diligencia por cédula o RUT: PEP, proveedor del Estado y sanciones
+
+De una cédula o un RUT (con o sin puntos): si figura en la lista PEP de SENACLAFT (solo cédula), en el
+registro de proveedores del Estado y, si es RUT, en las sanciones de Defensa del Consumidor. Son datos
+personales: consultá solo a las partes de la operación. `figura: null` es «no se sabe» (mirá `motivo`), no «no».
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `documento` | `string` | si |
+
 ## `desempleo_ine` — Tasa de desempleo del INE por área
 
 Tasa de desempleo de la ECH (INE) por área y frecuencia. Sin fechas, el último período publicado;
@@ -337,6 +347,19 @@ por número. Devuelve el enlace al texto actualizado en IMPO.
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
 | `numero` | `integer | null` | no |
+| `cantidad` | `integer` | no |
+
+## `llamados_abiertos` — Llamados de compras del Estado que todavía reciben ofertas (ARCE)
+
+Licitaciones y compras directas con plazo sin vencer, la que cierra primero adelante. `texto` busca en
+título y objeto; `inciso` es el número del organismo (0, todos); `cierra_antes` es AAAA-MM-DD. Para lo ya
+adjudicado, `compras_estado`.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `texto` | `string` | no |
+| `inciso` | `integer` | no |
+| `cierra_antes` | `string` | no |
 | `cantidad` | `integer` | no |
 
 ## `localidad` — Población y viviendas de una localidad (INE)

@@ -424,7 +424,7 @@ requires-dist = [
     { name = "truststore", specifier = ">=0.10" },
     { name = "typing-extensions", specifier = ">=4.7" },
     { name = "uvicorn", marker = "extra == 'remoto'", specifier = ">=0.54" },
-    { name = "uydatos", extras = ["hojas"], specifier = ">=0.22.9,<0.23" },
+    { name = "uydatos", extras = ["hojas"], specifier = ">=0.22.11,<0.23" },
 ]
 provides-extras = ["remoto", "test"]
 
@@ -1158,11 +1158,11 @@ wheels = [
 
 [[package]]
 name = "uydatos"
-version = "0.22.9"
+version = "0.22.11"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/06/80/bca835fefd4e52014b38001358b5aba303ef84305744d3ee723e0243e27c/uydatos-0.22.9.tar.gz", hash = "sha256:1b1824983e61ca2a4966d0f15c32b01bf771b697e27337d0b8e12e00875816bc", size = 296104, upload-time = "2026-12-13T09:41:38.677Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/59/9a/7fdbdd5b324a06103dab30bf797393414b445abd199d83269b545b3cd359/uydatos-0.22.11.tar.gz", hash = "sha256:135c6596d0c7579418eb207f1528f564773f1b24749dac6a8f3291dfcdb5e63b", size = 303482, upload-time = "2026-12-13T17:33:15.586Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d6/42/b978a27cfde32aa41441cc2b4f5dce8b4ced6fe1905e6f34aeb908f6f1de/uydatos-0.22.9-py3-none-any.whl", hash = "sha256:50eda759877d126f0aa0fd83ec2b5499e2d38a4fe84ddc47d97f4b2fa1ac8e82", size = 248718, upload-time = "2026-12-13T09:41:37.595Z" },
+    { url = "https://files.pythonhosted.org/packages/5d/0e/67c28c72b1bd2072c771b918a07d7d80ea0b7fce4ba665cf4723d73870f4/uydatos-0.22.11-py3-none-any.whl", hash = "sha256:92099ffef61b43909729e39d5cc9abb57ee1fa045c06e547da87ff505c5b3423", size = 257779, upload-time = "2026-12-13T17:33:14.343Z" },
 ]
 
 [package.optional-dependencies]

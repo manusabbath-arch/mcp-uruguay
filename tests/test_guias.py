@@ -139,7 +139,7 @@ FLUJOS = {
     "constancia_de_consulta": ({}, {"diagnostico"}),
     "escribania": (
         {"fecha_firma": "2026-09-04", "monto_usd": "120000"},
-        {"validar_documento", "cotizacion", "feriados", "geocodificar_direccion", "leyes"},
+        {"validar_documento", "cotizacion", "feriados", "geocodificar_direccion", "leyes", "debida_diligencia"},
     ),
 }
 
@@ -345,23 +345,14 @@ def test_las_lentas_nombran_la_consulta_que_el_informe_midio_en_35_segundos():
     assert "`observaciones_inumet`" in guias.RECURSOS["uru://tamano"][0]()
 
 
-async def test_la_escribania_busca_pep_y_rupe_solo_por_coincidencia_exacta():
-    """The PEP list stores the CI as digits only: searching it with dots and a dash returns zero rows,
-    which reads as «not a PEP» (measured 2026-12-13). The guide has to say so."""
+async def test_la_escribania_hace_la_debida_diligencia_de_las_partes_y_no_la_da_por_certificado():
     async with Client(servidor) as cliente:
         r = await cliente.get_prompt("escribania", {"fecha_firma": "2026-09-04", "monto_usd": "120000"})
     texto = r.messages[0].content.text
-    for esperado in (
-        "senaclaft-personas_expuestas_politicamente",
-        "arce-registro-unico-de-proveedores-del-estado-rupe",
-        "filas_catalogo",
-        "solo dígitos",
-        "/resource/",
-        "no figura",
-    ):
+    for esperado in ("debida_diligencia", "no figura", "copia_del", "a las partes"):
         assert esperado in texto, esperado
 
 
-def test_elegir_dice_como_saber_si_alguien_es_pep_o_proveedor():
+def test_elegir_dice_como_saber_si_alguien_es_pep_o_que_se_puede_ofertar():
     texto = guias.elegir()
-    assert "PEP" in texto and "RUPE" in texto and "solo dígitos" in texto
+    assert "PEP" in texto and "debida_diligencia" in texto and "llamados_abiertos" in texto

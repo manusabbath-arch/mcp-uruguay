@@ -163,6 +163,14 @@
       "description": "Resultados electorales (Corte Electoral)"
     },
     {
+      "name": "llamados_abiertos",
+      "description": "Llamados de compras del Estado que todavía reciben ofertas (ARCE)"
+    },
+    {
+      "name": "debida_diligencia",
+      "description": "Debida diligencia por cédula o RUT: PEP, proveedor del Estado y sanciones"
+    },
+    {
       "name": "compras_estado",
       "description": "Compras del Estado (ARCE)"
     },
