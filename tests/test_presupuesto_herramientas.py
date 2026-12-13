@@ -58,6 +58,8 @@ from mcp_uruguay.servidor import servidor
 # herramienta 42.
 # 2026-12-13: 32.964 (+781) con `desempleo_ine`: zona, periodicidad, puntos con etiqueta y las notas del INE.
 # 2026-12-13: 33.582 (+618) con `precio_hacienda`: categoría como enum y dos meses. 44 herramientas.
+# 2026-12-13: 41.252 con `costo_construccion` e `indice_salarios`: dos lectores del INE que uydatos ya tenía
+# (ICCV e IMS) y el servidor no exponía. 56 herramientas.
 # 2026-12-13: 35.197 (+1.615) con `tasas_dgi` y `norma_impo`: serie con enum, puntos con tasa y el articulado
 # con texto y URL. 46 herramientas.
 # 2026-12-13: 36.497 (+1.300) con el Observatorio del BPS: menú, paneles y las filas del indicador. 49 herramientas.
@@ -65,8 +67,8 @@ from mcp_uruguay.servidor import servidor
 # 2026-12-13: 38.797 al unir los dos main: las 51 de main local mas `capa_geografica`: 52 herramientas.
 # 2026-12-13: 38.846 (+1.232) con `agenda_comisiones` y `comision_parlamentaria`: 53 herramientas.
 # 2026-12-13: 40.029 al unir las comisiones al arbol unificado (capa incluida): 54 herramientas.
-TOPE_CARACTERES = 40_029
-TOPE_HERRAMIENTAS = 54
+TOPE_CARACTERES = 41_252
+TOPE_HERRAMIENTAS = 56
 
 
 async def _definiciones():
@@ -129,7 +131,9 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-13: 126.084 (+4.329) con las dos de comisiones: la agenda tipada y la ficha con citaciones,
 #: asuntos y actas.
 #: 2026-12-13: 129.374 al unir las comisiones al arbol unificado: 54 herramientas.
-TOPE_LISTA_COMPLETA = 129_374
+#: 2026-12-13: 133.067 (+3.693) con `costo_construccion` e `indice_salarios`: dos series mensuales con su
+#: procedencia. 56 herramientas.
+TOPE_LISTA_COMPLETA = 133_067
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

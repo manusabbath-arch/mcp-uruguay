@@ -42,7 +42,7 @@ Esa instancia pública atiende doce herramientas: río, clima, agua de OSE y el 
 más los cálculos que no salen a la red —cédula y RUT, feriados, semana del año— y las cotizaciones e
 índices —dólar, promedio mensual, pesos constantes y ajuste de alquiler— ([detalle](#servidor-remoto-http)).
 
-**Con las 54 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
+**Con las 56 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 claude mcp add uruguay -- uvx mcp-uruguay
@@ -68,6 +68,8 @@ detalle y sus límites están en [`plugin/evals/README.md`](plugin/evals/README.
 | `ipca_brasil` | IPCA número-índice, base dic-1993 = 100 | IBGE |
 | `ipc_uruguay` | IPC del total del país, base oct-2022 = 100: el último mes o un rango mensual | INE |
 | `desempleo_ine` | Tasa de desempleo por área y frecuencia (mensual, trimestral o anual), con su etiqueta trimestral | INE |
+| `costo_construccion` | Índice del Costo de la Construcción de Vivienda (base jun-2023 = 100) por mes; `general` y `privada` empiezan en 2023 y solo `publica` llega a 1976 | INE |
+| `indice_salarios` | Índice Medio de Salarios general, nominal (base jul-2008 = 100), por mes y su cociente entre dos meses | INE |
 | `combustible_ancap` | Precio máximo al público de cada combustible, por mes | ANCAP |
 | `paridad_combustibles` | ¿ANCAP vende por encima o por debajo de lo que costaría importar? Ex planta contra el precio de paridad de importación, sin impuestos, mes a mes, con el desglose desde el FOB | URSEA, ANCAP |
 | `ventas_combustible` | Cuánto vendió ANCAP de cada combustible por mes y mercado, con los meses que la fuente no publicó | ANCAP |
@@ -211,13 +213,13 @@ declara una en lo que el servidor lee, y se informa así.
 
 ## Qué herramientas se publican
 
-Cada herramienta publicada viaja en el `tools/list` de cada sesión: las 41 pesan unos 100.000 caracteres. Los
+Cada herramienta publicada viaja en el `tools/list` de cada sesión: las 56 pesan unos 133.000 caracteres. Los
 clientes con búsqueda propia (Claude Code, OpenCode) difieren esas definiciones solos y no necesitan nada.
 Para los que no, o para un modelo chico, hay una superficie reducida. Se elige con variables de entorno:
 
 | Variable | Valores | Qué hace |
 |---|---|---|
-| `MCP_URUGUAY_SUPERFICIE` | `completa` (por defecto) | Las 41 herramientas, cada una con su esquema, sus anotaciones y su salida tipada. |
+| `MCP_URUGUAY_SUPERFICIE` | `completa` (por defecto) | Las 56 herramientas, cada una con su esquema, sus anotaciones y su salida tipada. |
 | | `nucleo` | Las 11 de uso más frecuente, más `buscar_herramientas` y `usar_herramienta` para el resto: 13 herramientas y unos 29.600 caracteres (−71 %). |
 | `MCP_URUGUAY_MODULOS` | lista separada por comas | Solo esos módulos, en cualquiera de las dos superficies: `moneda`, `combustibles`, `clima`, `rio`, `agua`, `impuestos`, `territorio`, `estado`, `parlamento`, `utilidades`, `indicadores`, `catalogo`, `trabajo`, `sistema`. |
 

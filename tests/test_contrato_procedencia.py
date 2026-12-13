@@ -55,6 +55,40 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"puntos": [{"periodo": "2024-01", "valor": 1.0}, {"periodo": "2024-03", "valor": 2.0}], "bajado": BAJADO},
         ["ibge_ipca.json"],
     ),
+    "costo_construccion": (
+        {"serie": "general", "desde": "2025-10", "hasta": "2026-10"},
+        {
+            "serie": "general",
+            "base": "Junio 2023 = 100",
+            "meses": [
+                {"mes": "2025-10", "indice": 113.5, "variacion_mensual": 0.4},
+                {"mes": "2026-10", "indice": 119.3, "variacion_mensual": 0.15},
+            ],
+            "factor": 1.05088,
+            "variacion_pct": 5.088,
+            "corregidos": {},
+            "nota": "…",
+            "fuente": "INE, ICCV",
+            "bajado": BAJADO,
+        },
+        ["ine/icc.xlsx"],
+    ),
+    "indice_salarios": (
+        {"desde": "2019-10", "hasta": "2026-10"},
+        {
+            "base": "Julio 2008 = 100",
+            "meses": [
+                {"mes": "2019-10", "indice": 327.9, "variacion_mensual": 0.6},
+                {"mes": "2026-10", "indice": 533.71, "variacion_mensual": 0.1},
+            ],
+            "factor": 1.62776,
+            "variacion_pct": 62.776,
+            "nota": "…",
+            "fuente": "INE, IMS",
+            "bajado": BAJADO,
+        },
+        ["ine/ims.xls"],
+    ),
     "ipc_uruguay": (
         {"desde": "2024-01", "hasta": "2024-03"},
         {"puntos": [{"periodo": "2024-01", "valor": 1.0}, {"periodo": "2024-03", "valor": 2.0}], "bajado": BAJADO},
@@ -313,7 +347,7 @@ async def test_las_muestras_cubren_las_herramientas_registradas():
     async with Client(servidor) as c:
         registradas = {t.name for t in (await c.list_tools()).tools}
     assert registradas == set(MUESTRAS) == set(contrato.ESPECIFICACIONES)
-    assert len(registradas) == 54
+    assert len(registradas) == 56
 
 
 # Medido el 2026-12-10: la carpeta de cache de estas seis herramientas no esta en `contrato._clasificar`, asi que

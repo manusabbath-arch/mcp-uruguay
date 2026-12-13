@@ -59,6 +59,14 @@
       "description": "Tasa de desempleo del INE por área"
     },
     {
+      "name": "costo_construccion",
+      "description": "Costo de la construcción (ICCV) del INE: índice mensual"
+    },
+    {
+      "name": "indice_salarios",
+      "description": "Índice Medio de Salarios (IMS) del INE: mensual, nominal"
+    },
+    {
       "name": "combustible_ancap",
       "description": "Precios de combustibles de ANCAP"
     },

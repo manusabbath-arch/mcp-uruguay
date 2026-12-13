@@ -216,6 +216,19 @@ La primera consulta de un año baja ~30 MB y tarda.
 | `modalidad` | `string` | no |
 | `rubro` | `string` | no |
 
+## `costo_construccion` — Costo de la construcción (ICCV) del INE: índice mensual
+
+Índice del Costo de la Construcción de Vivienda (INE), base junio 2023 = 100, entre dos meses AAAA-MM;
+sin fechas, los últimos 13. `general` y `privada` empiezan en junio de 2023; `publica` llega a 1976 y es
+la única serie larga. Con los dos extremos, `factor` y `variacion_pct` entre ellos. Devuelve el índice, no
+la inflación. Para actualizar un alquiler: `ajuste_alquiler`.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `serie` | `string` | no |
+| `desde` | `string` | no |
+| `hasta` | `string` | no |
+
 ## `cotizacion` — Cotización del BCU de un día
 
 Cotización oficial del Banco Central del Uruguay, en pesos uruguayos, para una fecha AAAA-MM-DD.
@@ -346,6 +359,17 @@ coincide con la tabla.
 |---|---|---|
 | `indicador` | `string` | si |
 | `filtro` | `string` | no |
+
+## `indice_salarios` — Índice Medio de Salarios (IMS) del INE: mensual, nominal
+
+Salarios nominales de Uruguay (INE), base julio 2008 = 100, entre dos meses AAAA-MM; sin fechas, los
+últimos 13. Con los dos extremos, `factor` y `variacion_pct` entre ellos. No descuenta la inflación: el
+índice real es otra planilla. Para el salario mínimo o la BPC: `valor_bps`.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `desde` | `string` | no |
+| `hasta` | `string` | no |
 
 ## `ipc_argentina` — IPC de Argentina (INDEC)
 

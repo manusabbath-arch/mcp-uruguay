@@ -53,6 +53,8 @@ from uydatos import (
     inac_hacienda,
     indec,
     ine_ech,
+    ine_icc,
+    ine_ims,
     ine_ipc,
     inia,
     inumet,
@@ -178,6 +180,8 @@ FUENTES: dict[str, Fuente] = {
     "impo_normas": Fuente("IMPO, Banco de Datos Jurídico Normativo, datos abiertos JSON"),
     "ine_ipc": Fuente("INE, IPC del total del país, planilla del sitio del INE"),
     "ine_ech": Fuente("INE, tasa de desempleo por área geográfica (ECH0013), planilla del sitio del INE"),
+    "ine_icc": Fuente("INE, Índice del Costo de la Construcción de Vivienda (ICCV), planilla del sitio del INE"),
+    "ine_ims": Fuente("INE, Índice Medio de Salarios (IMS) general, planilla del sitio del INE"),
     "dinagua": Fuente("DINAGUA (Ministerio de Ambiente), Observatorio Hidrológico, API del visor"),
     "inumet_avisos": Fuente("INUMET, avisos meteorológicos vigentes, sitio web"),
     "ose": Fuente(
@@ -525,6 +529,16 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
         lambda r, a: _rango(_de(r.get("puntos"), "periodo")),
         lambda r, a: ine_ech.URL,
     ),
+    "costo_construccion": _simple(
+        "ine_icc",
+        lambda r, a: _rango(_de(r.get("meses"), "mes")),
+        lambda r, a: ine_icc.URL,
+    ),
+    "indice_salarios": _simple(
+        "ine_ims",
+        lambda r, a: _rango(_de(r.get("meses"), "mes")),
+        lambda r, a: ine_ims.URL,
+    ),
     "combustible_ancap": _simple(
         "ancap",
         lambda r, a: _rango(_de(r.get("precios"), "mes")),
@@ -748,7 +762,10 @@ def _clasificar(archivo: str) -> Optional[str]:
     if nombre in simples:
         return simples[nombre]
     if primera == "ine":
-        return "ine_ech" if resto.startswith("ech") else "ine_ipc"
+        for prefijo, clave in (("ech", "ine_ech"), ("icc", "ine_icc"), ("ims", "ine_ims")):
+            if resto.startswith(prefijo):
+                return clave
+        return "ine_ipc"
     carpetas = {
         "bcu": "bcu",
         "salto_grande": "ctm",

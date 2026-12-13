@@ -47,6 +47,14 @@ TRAMPAS: dict[str, str] = {
         "mensual, trimestral y anual son frecuencias distintas: el trimestre es el promedio publicado de las "
         "estimaciones mensuales sin redondear y no se recalcula; un período con etiqueta y sin valor no se estima"
     ),
+    "costo_construccion": (
+        "es un índice con base junio 2023 = 100, no una inflación ni un precio; `general` y `privada` empiezan "
+        "en 2023 y solo `publica` llega a 1976; los meses con nota al pie traen el índice corregido"
+    ),
+    "indice_salarios": (
+        "son salarios nominales: no descuentan inflación (el real es otra planilla); es un índice con base julio "
+        "2008 = 100, no pesos; sirve para cocientes, no para leerse solo"
+    ),
     "combustible_ancap": "es el máximo al público con IVA; el precio ex planta es otro dataset y otro número",
     "ventas_combustible": "la columna Unidad mezcla miles de m3 con toneladas; la ventana tiene huecos",
     "paridad_combustibles": "se compara sin impuestos contra sin impuestos; el GLP no se compara ($/L contra $/kg)",

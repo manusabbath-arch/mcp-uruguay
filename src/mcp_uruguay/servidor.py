@@ -493,6 +493,25 @@ def desempleo_ine(
     return h.desempleo_ine(zona, periodicidad, desde, hasta)
 
 
+@herramienta("Costo de la construcción (ICCV) del INE: índice mensual", EN_RED)
+def costo_construccion(
+    serie: Literal["general", "publica", "privada"] = "general", desde: str = "", hasta: str = ""
+) -> h.CostoConstruccion:
+    """Índice del Costo de la Construcción de Vivienda (INE), base junio 2023 = 100, entre dos meses AAAA-MM;
+    sin fechas, los últimos 13. `general` y `privada` empiezan en junio de 2023; `publica` llega a 1976 y es
+    la única serie larga. Con los dos extremos, `factor` y `variacion_pct` entre ellos. Devuelve el índice, no
+    la inflación. Para actualizar un alquiler: `ajuste_alquiler`."""
+    return h.costo_construccion(serie, desde, hasta)
+
+
+@herramienta("Índice Medio de Salarios (IMS) del INE: mensual, nominal", EN_RED)
+def indice_salarios(desde: str = "", hasta: str = "") -> h.IndiceSalarios:
+    """Salarios nominales de Uruguay (INE), base julio 2008 = 100, entre dos meses AAAA-MM; sin fechas, los
+    últimos 13. Con los dos extremos, `factor` y `variacion_pct` entre ellos. No descuenta la inflación: el
+    índice real es otra planilla. Para el salario mínimo o la BPC: `valor_bps`."""
+    return h.indice_salarios(desde, hasta)
+
+
 @herramienta("Precios de combustibles de ANCAP", EN_RED)
 def combustible_ancap(
     producto: Optional[str] = None, anio: Optional[int] = None, mes: Optional[int] = None
