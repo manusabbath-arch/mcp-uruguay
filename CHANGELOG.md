@@ -1,11 +1,10 @@
 # Cambios
 
-## Sin publicar
+## 0.26.0 - 2026-12-13
 
 - **`capa_geografica`: playas, balnearios, áreas protegidas, cuencas, aguas navegables, lagunas y asentamientos.** Once capas oficiales, filtradas por nombre, departamento o cercanía a un punto. La capa que el MTOP llama «balnearios» son planos de fraccionamiento: se agrupan por balneario y no se piden los nombres de propietarios. Los asentamientos son de 2014. No devuelve geometrías, sino un centro aproximado y la URL de la capa en GeoJSON.
 - **`ubicar_punto` dice en qué cuenca cae el punto** (`cuenca`: la de nivel 1 y el tramo de nivel 3, de DINAGUA). Si las capas no se pueden leer, `cuenca` queda en nulo y el resto responde igual.
 - Pide `uydatos>=0.22.10`.
-- Pide `uydatos>=0.22.7`.
 - **El servidor público se presenta como `mcp-uruguay`.** Antes se anunciaba como `mcp-uruguay-salto`, el nombre del
   piloto, y un cliente que muestra el favicon del dominio mostraba el del sitio principal. Ahora los dos servidores
   anuncian el título «Uruguay: datos públicos», el sitio del repositorio y el ícono del plugin, y las instrucciones
