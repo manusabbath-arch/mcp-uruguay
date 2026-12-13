@@ -1,5 +1,14 @@
 # Cambios
 
+## Sin publicar
+
+- **`uru://vecinos` enlaza las estadísticas del INE.** Un servidor MCP independiente cubre desempleo, IPC,
+  salario mínimo y otras series del INE. Se documenta con lo medido: su catálogo declaraba 228 cuadros
+  legibles de 341 el 29/11/2026, el flujo cuesta cinco pasos por pregunta y una copia vencida no se marca
+  con `bajado` ni `copia_vencida`, así que hay que mirar el período de la tabla y el cuadro oficial. No es
+  infraestructura oficial del INE y este servidor no lo proxya ni lo ejecuta.
+  **Compatibilidad:** ninguna herramienta cambia.
+
 ## 0.25.0 - 2026-12-13
 
 - **Instancia pública en `https://mcp.cuantocuestauruguay.com/mcp`.** `server.json` la anuncia en `remotes`

@@ -365,6 +365,27 @@ balance. Para los datos crudos del BEN, el catálogo nacional también los tiene
   del servicio SDMX (`dataservices.imf.org`) no resolvió. Si se necesita, mirar el portal a mano, no
   automatizarlo.
 
+## Estadísticas del INE
+
+Un servidor MCP independiente sobre los cuadros del INE: desempleo, IPC, salario mínimo, población y otras
+series. Responde preguntas simples, pero con un flujo de cinco pasos —buscar la operación, ubicar el cuadro,
+listar sus series, elegir una y consultarla—: una pregunta simple cuesta varias llamadas.
+
+- Servidor: https://mcp.cambio-uruguay.com/mcp/ine
+- Código: https://github.com/eduair94/ine-uruguay-mcp
+
+No es infraestructura oficial del INE. Su catálogo es una foto: el 29/11/2026 declaraba 228 cuadros legibles
+de 341, con unas 14.005 series. Eso es lo que el parser informa, no una cobertura permanente ni la promesa de
+que un cuadro siga con la misma forma. El 13/12/2026 su prueba de humo contestó desempleo, IPC y salario
+mínimo desde cuadros reales del INE; el resto del catálogo no se validó uno por uno.
+
+Su caché no es tan explícita como la de este servidor: si la descarga de un cuadro falla, puede servir una
+copia anterior sin decirlo, y la respuesta no trae un `bajado` ni un `copia_vencida` equivalentes. Antes de
+citar una cifra, mirá el período de la tabla y comprobala contra el cuadro oficial del INE.
+
+Este servidor no lo proxya ni lo ejecuta: lo documenta. Una cifra que venga de ahí se cita con la fuente de
+ese servidor, no con este de por medio.
+
 ## Texto de las leyes y qué decía un artículo en una fecha
 
 `leyes` encuentra la ley y enlaza a IMPO, pero no trae su texto. Global law, de Lexifina, sí: el articulado de la

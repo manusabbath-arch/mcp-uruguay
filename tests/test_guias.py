@@ -263,11 +263,24 @@ def test_vecinos_no_promete_una_api_de_cepalstat():
     assert "portal" in cepal.lower() and "no se verificó una API" in texto
 
 
+def test_vecinos_enlaza_el_servidor_del_ine_con_su_cobertura_y_su_copia_vieja():
+    """El vecino del INE responde hoy, pero su cobertura es una foto y una copia vencida no se marca:
+    el enlace no puede ir sin las dos cosas."""
+    texto = guias.RECURSOS["uru://vecinos"][0]()
+    assert "https://mcp.cambio-uruguay.com/mcp/ine" in texto
+    assert "228" in texto and "341" in texto and "29/11/2026" in texto
+    assert "cinco pasos" in texto and "varias llamadas" in texto
+    assert "No es infraestructura oficial del INE" in texto
+    assert "`bajado`" in texto and "`copia_vencida`" in texto
+    assert "no lo proxya ni lo ejecuta" in texto
+    assert "cuadro oficial" in texto
+
+
 async def test_el_cliente_lee_vecinos():
     async with Client(servidor) as cliente:
         leido = (await cliente.read_resource("uru://vecinos")).contents[0].text
     assert leido.startswith("Otros servidores y APIs")
-    assert len(leido) > 800
+    assert 800 < len(leido) < 6000
 
 
 def test_las_lentas_nombran_la_consulta_que_el_informe_midio_en_35_segundos():
