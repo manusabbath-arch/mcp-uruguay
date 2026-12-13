@@ -237,14 +237,18 @@ def test_una_purga_concurrente_no_tumba_la_consulta(parlamento, monkeypatch):
     otra = _copia("citaciones-diputados-2026-12-14-*")
     _fijar(otra, _hace(25 * 60))
     real = Path.stat
+    inspecciones = []
 
     def stat(self, **kw):
         if self == otra:
-            # otra consulta borró la copia mientras la mirábamos: como lo levanta el sistema
-            raise FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT), str(self))
+            inspecciones.append(self)
+            if len(inspecciones) > 1:  # estaba al mirar si existía; desapareció al leer su fecha
+                raise FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT), str(self))
         return real(self, **kw)
 
     monkeypatch.setattr(Path, "stat", stat)
     r = h.agenda_comisiones()  # que desaparezca durante la inspección cuenta como ya purgada
     assert len(r["citaciones"]) == 2
+    assert len(inspecciones) == 1, "la copia se inspecciona una sola vez: no queda ventana"
+    monkeypatch.setattr(Path, "stat", real)  # el borrado, con el stat de verdad
     assert not otra.exists()
