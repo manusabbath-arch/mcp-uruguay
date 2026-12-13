@@ -52,11 +52,12 @@ def _citaciones(camara: str, desde: date, hasta: date) -> tuple[list[dict], str]
     leido = _leido(
         f"citaciones-{camara}-{desde}-{hasta}.json", pc.url_citaciones(camara, desde, hasta), pc.leer_citaciones
     )
-    # Cada rango pedido deja su propia copia y nadie la renueva: se borran las ya vencidas, para que
-    # un cliente que enumera rangos no llene la caché compartida. Perderlas no cuesta: vencidas, la
-    # próxima consulta las vuelve a bajar igual.
+    # Cada rango pedido deja su propia copia y nadie la renueva. La vigencia (una hora) solo decide
+    # cuándo actualizar: una copia vencida sigue siendo el respaldo si la fuente no responde
+    # (`copia_vencida`), así que se borra recién al día siguiente, cuando ya no describe la semana
+    # que se pregunta. Así un cliente que enumera rangos no llena la caché compartida.
     for vieja in (cache.directorio() / "comisiones").glob("citaciones-*.json"):
-        if cache.vencido(vieja, TTL_COMISIONES):
+        if cache.vencido(vieja, cache.DIA):
             vieja.unlink(missing_ok=True)
     return leido
 

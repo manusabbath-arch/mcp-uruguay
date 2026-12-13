@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import json
 import os
 import time
@@ -208,9 +209,42 @@ def test_asuntos_vacios_la_ficha_la_fecha_la_copia_de_actas_que_trae_filas(parla
     assert r["bajado"] != cache.sello(_copia("asuntos-777.json"))
 
 
-def test_los_rangos_vencidos_que_nadie_renueva_no_llenan_la_cache(parlamento):
+def test_los_rangos_abandonados_no_llenan_la_cache(parlamento):
     h.agenda_comisiones(desde="2026-12-14", hasta="2026-12-20")  # un rango explícito deja su copia
-    _fijar(_copia("citaciones-diputados-2026-12-14-*"), _hace(70))  # vencida: nadie la renueva
-    r = h.agenda_comisiones()  # el rango por defecto purga las copias vencidas de otros rangos
+    _fijar(_copia("citaciones-diputados-2026-12-14-*"), _hace(25 * 60))  # de más de un día
+    r = h.agenda_comisiones()  # el rango por defecto purga los rangos que nadie volvió a preguntar
     assert len(r["citaciones"]) == 2
     assert not list((cache.directorio() / "comisiones").glob("citaciones-diputados-2026-12-14-*"))
+
+
+def test_con_la_red_caida_la_agenda_responde_con_las_copias_que_quedan(parlamento, monkeypatch):
+    h.agenda_comisiones()
+    _fijar(_copia("citaciones-senado-*"), _hace(90))  # vencidas para actualizar, no de descartar
+    _fijar(_copia("citaciones-diputados-*"), _hace(90))
+
+    def caida(url, **kw):
+        raise OSError("sin red")
+
+    monkeypatch.setattr(red, "pedir", caida)
+    for _ in range(2):  # la primera consulta no puede borrar el respaldo de la segunda
+        r = h.agenda_comisiones()
+        assert len(r["citaciones"]) == 2
+    assert _copia("citaciones-senado-*").exists() and _copia("citaciones-diputados-*").exists()
+
+
+def test_una_purga_concurrente_no_tumba_la_consulta(parlamento, monkeypatch):
+    h.agenda_comisiones(desde="2026-12-14", hasta="2026-12-20")
+    otra = _copia("citaciones-diputados-2026-12-14-*")
+    _fijar(otra, _hace(25 * 60))
+    real = Path.stat
+
+    def stat(self, **kw):
+        if self == otra:
+            # otra consulta borró la copia mientras la mirábamos: como lo levanta el sistema
+            raise FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT), str(self))
+        return real(self, **kw)
+
+    monkeypatch.setattr(Path, "stat", stat)
+    r = h.agenda_comisiones()  # que desaparezca durante la inspección cuenta como ya purgada
+    assert len(r["citaciones"]) == 2
+    assert not otra.exists()
