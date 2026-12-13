@@ -150,6 +150,11 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"capa": "cultura", "resultados": [], "bajado": BAJADO},
         ["montevideo/espacios_culturales.csv"],
     ),
+    "capa_geografica": (
+        {"capa": "playas"},
+        {"capa": "playas", "resultados": [], "bajado": BAJADO},
+        ["capas/playas.geojson"],
+    ),
     "localidad": (
         {"nombre": "Salto"},
         {"localidades": [], "bajado": BAJADO},
@@ -243,7 +248,7 @@ async def test_las_muestras_cubren_las_herramientas_registradas():
     async with Client(servidor) as c:
         registradas = {t.name for t in (await c.list_tools()).tools}
     assert registradas == set(MUESTRAS) == set(contrato.ESPECIFICACIONES)
-    assert len(registradas) == 40
+    assert len(registradas) == 41
 
 
 # Medido el 2026-12-10: la carpeta de cache de estas seis herramientas no esta en `contrato._clasificar`, asi que

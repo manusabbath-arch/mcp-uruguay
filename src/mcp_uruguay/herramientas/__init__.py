@@ -84,6 +84,13 @@ from mcp_uruguay.herramientas.estado import (  # noqa: F401
     proyectos_parlamento,
     resultados_electorales,
 )
+from mcp_uruguay.herramientas.geografia import (  # noqa: F401
+    FUENTES_CAPAS,
+    CapaGeografica,
+    CuencaDelPunto,
+    ElementoCapa,
+    capa_geografica,
+)
 from mcp_uruguay.herramientas.impuestos import (  # noqa: F401
     FUENTE_BPS,
     FUENTE_DGI,

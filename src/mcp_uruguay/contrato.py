@@ -36,6 +36,7 @@ from uydatos import (
     ancap,
     ancap_ventas,
     bps_valores,
+    capas,
     censo,
     compras,
     dgi_vencimientos,
@@ -155,6 +156,10 @@ FUENTES: dict[str, Fuente] = {
     "ose": Fuente(
         "OSE, calidad de agua, datos abiertos de OSE", licencia="dag-uy", motivo_publicado=_MOTIVO_PUBLICADO_CKAN
     ),
+    "capas_dinagua": Fuente("DINAGUA, cuencas hidrográficas, WFS de ambiente.gub.uy"),
+    "capas_ambiente": Fuente("Ministerio de Ambiente, áreas protegidas y playas, WFS de ambiente.gub.uy"),
+    "capas_mtop": Fuente("MTOP, planos de balnearios, aguas navegables y lagunas, WFS"),
+    "capas_pmb": Fuente("PMB, asentamientos irregulares (2014), WFS del MIDES"),
     "limites_departamentos": Fuente("INE, límites departamentales, vía la IDE"),
     "limites_localidades": Fuente("INE, localidades con población 2023, vía el MIDES"),
     "censo": Fuente("INE, Censo 2023, tabulados de población"),
@@ -385,7 +390,25 @@ def _ubicar(resultado: dict, argumentos: dict) -> list[Cita]:
     ]
     if resultado.get("direccion_mas_cercana"):
         citas.append(Cita("ide", url=_url_inversa(resultado, argumentos)))
+    if resultado.get("cuenca"):
+        citas.append(Cita("capas_dinagua", url=capas.CAPAS["cuencas_1"]["url"], motivo_periodo=_SIN_SERIE))
     return citas
+
+
+_SIN_SERIE = "es una capa geográfica, no una serie con período; la fecha es la de la copia"
+
+
+def _fuente_de_capa(capa: str) -> str:
+    if capa.startswith("cuencas_"):
+        return "capas_dinagua"
+    if capa == "asentamientos":
+        return "capas_pmb"
+    return "capas_ambiente" if capa in ("areas_protegidas", "playas") else "capas_mtop"
+
+
+def _capa_geografica(resultado: dict, argumentos: dict) -> list[Cita]:
+    capa = argumentos["capa"]
+    return [Cita(_fuente_de_capa(capa), url=capas.CAPAS[capa]["url"], motivo_periodo=_SIN_SERIE)]
 
 
 def _localidad(resultado: dict, _: dict) -> list[Cita]:
@@ -540,6 +563,7 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
         motivo_periodo="es un catálogo de lugares, no una serie con período; la fecha es la de la copia",
     ),
     "ubicar_punto": _ubicar,
+    "capa_geografica": _capa_geografica,
     "localidad": _localidad,
     "resultados_electorales": _simple(
         "elecciones",
@@ -631,6 +655,8 @@ def _clasificar(archivo: str) -> Optional[str]:
         return carpetas[primera]
     if primera == "limites" and resto:
         return "limites_localidades" if resto.startswith("localidades") else "limites_departamentos"
+    if primera == "capas" and resto:
+        return _fuente_de_capa(resto.partition(".")[0])
     if primera == "censo" and resto:
         return "censo"
     if primera == "observatorio" and resto:
