@@ -678,9 +678,37 @@ def ubicar_punto(lat: float, lon: float) -> h.Ubicacion:
     """Dado un punto (latitud y longitud en grados), en qué departamento y en qué localidad de Uruguay cae,
     según los polígonos oficiales del INE, con la población 2023 de la localidad y la oficial del Censo 2023
     (`poblacion_oficial_2023`, que es la que se cita). Si cae en el campo, la localidad más cercana y a qué
-    distancia. Suma la dirección más cercana de IDE.uy con su distancia. Combinar con geocodificar_direccion
-    para pasar de una dirección a su departamento."""
+    distancia. Suma la cuenca hidrográfica (DINAGUA) y la dirección más cercana de IDE.uy con su distancia.
+    Combinar con geocodificar_direccion para pasar de una dirección a su departamento."""
     return h.ubicar_punto(lat, lon)
+
+
+@herramienta("Playas, cuencas, áreas protegidas y otras capas geográficas", EN_RED)
+def capa_geografica(
+    capa: Literal[
+        "playas",
+        "planos_balnearios",
+        "areas_protegidas",
+        "cuencas_1",
+        "cuencas_2",
+        "cuencas_3",
+        "cuencas_4",
+        "cuencas_5",
+        "cursos_navegables",
+        "lagunas",
+        "asentamientos",
+    ],
+    nombre: str = "",
+    departamento: str = "",
+    lat: Optional[float] = None,
+    lon: Optional[float] = None,
+    cantidad: int = 20,
+) -> h.CapaGeografica:
+    """Lista lugares de una capa oficial: playas, balnearios (`planos_balnearios`), áreas protegidas, cuencas
+    hidrográficas (nivel 1, la más grande, a 5), cursos de agua navegables, lagunas públicas y asentamientos
+    irregulares (foto de 2014). Filtra por parte del `nombre` o por `departamento` (playas, balnearios y
+    asentamientos). Con `lat` y `lon`, ordena del más cercano al más lejano y dice si el punto está adentro."""
+    return h.capa_geografica(capa, nombre, departamento, lat, lon, cantidad)
 
 
 @herramienta("Lo más cercano a un punto de Montevideo", EN_RED)

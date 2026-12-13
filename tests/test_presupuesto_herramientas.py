@@ -52,8 +52,10 @@ from mcp_uruguay.servidor import servidor
 # único que separa una retroexcavadora «sobre neumáticos» de un neumático.
 # 2026-12-11: 30.933 (+282) con `ultimo` en `variacion_real` y `pesos_constantes` y con
 # `consultar_version` en `diagnostico`: dos parámetros que un modelo no puede adivinar del esquema.
-TOPE_CARACTERES = 30_933
-TOPE_HERRAMIENTAS = 40
+# 2026-12-13: 32.116 (+1.183) con `capa_geografica` (41 herramientas): once capas en un enum. No entran en `cercania`,
+# que es de Montevideo, exige un punto y devuelve datos de un espacio cultural.
+TOPE_CARACTERES = 32_116
+TOPE_HERRAMIENTAS = 41
 
 
 async def _definiciones():
@@ -103,7 +105,8 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: y su enum. La lluvia anual de 46 años pasa a ser una llamada.
 #: 2026-12-10: 102.120 (+338) con `rubro` en `compras_estado` y el `catalogo` en los mayores ítems.
 #: 2026-12-11: 102.512 (+392) con `ultimo`, `consultar_version` y los nombres de lugar como se escriben.
-TOPE_LISTA_COMPLETA = 102_512
+#: 2026-12-13: 105.802 (+3.290) con `capa_geografica` y la `cuenca` en la salida de `ubicar_punto`.
+TOPE_LISTA_COMPLETA = 105_802
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():
