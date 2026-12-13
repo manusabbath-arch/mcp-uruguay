@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Optional, Union
 
 # En Python < 3.12, pydantic no arma el esquema de un `typing.TypedDict`: ver `territorio.py`.
@@ -112,19 +113,30 @@ class CuencaDelPunto(TypedDict):
 _leidas: dict[tuple[str, float], list[dict]] = {}
 
 
+def _leer(capa: str, ruta: Path) -> list[dict]:
+    """`capas.leer`, con un solo tipo de rechazo: `uydatos` 0.22.7 suelta `KeyError`, `TypeError` o un
+    `ValueError` sin motivo ante una geometría rota, y quien llama no puede atrapar eso como dato malo."""
+    try:
+        return capas.leer(capa, ruta)
+    except capas.CapasInvalido:
+        raise
+    except (KeyError, IndexError, TypeError, ValueError):
+        raise capas.CapasInvalido(f"capa {capa}: un elemento tiene una geometría que no se puede leer") from None
+
+
 def _capa(capa: str) -> tuple[list[dict], str]:
     """Una capa de `uydatos.capas`, de la caché y leída una sola vez por copia."""
     ruta = cache.directorio() / "capas" / f"{capa}.geojson"
     url = capas.CAPAS[capa]["url"]
     if cache.vencido(ruta, TTL_CAPAS):
-        cache.archivo(ruta, lambda p: capas.descargar(capa, p), lambda p: capas.leer(capa, p), TTL_CAPAS, url=url)
+        cache.archivo(ruta, lambda p: capas.descargar(capa, p), lambda p: _leer(capa, p), TTL_CAPAS, url=url)
     clave = (capa, ruta.stat().st_mtime)
     # La referencia se toma una vez: las llamadas corren en hilos y otra puede vaciar el diccionario.
     elementos = _leidas.get(clave)
     if elementos is None:
         if len(_leidas) > 4:  # la de nivel 5 pesa 8 MB en disco: no se acumulan las once en memoria
             _leidas.clear()
-        elementos = _leidas[clave] = capas.leer(capa, ruta)
+        elementos = _leidas[clave] = _leer(capa, ruta)
     cache.anotar_lectura(ruta, url)
     return elementos, cache.sello(ruta)
 
@@ -132,9 +144,7 @@ def _capa(capa: str) -> tuple[list[dict], str]:
 def cuenca_del_punto(lat: float, lon: float) -> CuencaDelPunto:
     """La gran cuenca (nivel 1) y el tramo (nivel 3) en que cae un punto.
 
-    Levanta `OSError` o `ValueError` si no se pudieron bajar o leer las capas: quien llama decide. Es
-    `ValueError` y no solo `DatosInvalidos` porque el lector de `uydatos` 0.22.7 revienta así ante una
-    geometría sin coordenadas."""
+    Levanta `OSError` o `DatosInvalidos` si no se pudieron bajar o leer las capas: quien llama decide."""
     grandes, _ = _capa("cuencas_1")
     tramos, _ = _capa("cuencas_3")
     grande = limites.ubicar(grandes, lat, lon)

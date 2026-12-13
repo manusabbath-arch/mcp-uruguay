@@ -192,9 +192,13 @@ def test_las_capas_reales_responden(cache_temporal, monkeypatch):
 class TestRevision:
     """Los casos que señaló la revisión del PR 52."""
 
-    def test_una_geometria_vacia_en_las_cuencas_no_tira_ubicar_punto(self, cache_temporal, monkeypatch):
+    @pytest.mark.parametrize("geometria", [{"type": "MultiPolygon", "coordinates": []}, {"type": "MultiPolygon"}])
+    def test_una_geometria_rota_en_las_cuencas_no_tira_ubicar_punto(self, cache_temporal, monkeypatch, geometria):
         props = {"codcuenca": 1, "area": 1, "cabecera": 1, "nombrec1": "x"}
-        _escribir(cache_temporal, "cuencas_1", (props, "MultiPolygon", []))
+        ruta = cache_temporal / "capas" / "cuencas_1.geojson"
+        ruta.parent.mkdir(parents=True)
+        feature = {"type": "Feature", "properties": props, "geometry": geometria}
+        ruta.write_text(json.dumps({"type": "FeatureCollection", "features": [feature]}), encoding="utf-8")
         departamento = {"nombre": "Salto", "tipo": "departamento", "codigo": 15, "departamento": "SALTO", "datos": {}}
         area = {**departamento, "bbox": (-59.0, -32.0, -57.0, -31.0), "poligonos": [_cuadrado(-59.0, -32.0, 2.0)[0]]}
         monkeypatch.setattr(territorio, "_capa", lambda capa: ([area], "2026-01-01T00:00-03:00"))
