@@ -448,6 +448,11 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
         lambda r, a: f"{indec.URL}?ids={indec.ID_NACIONAL_VIVA}&format=json&limit=1000",
     ),
     "ipca_brasil": _simple("ibge", lambda r, a: _rango(_de(r.get("puntos"), "periodo")), lambda r, a: ibge.URL),
+    "ipc_uruguay": _simple(
+        "ine_ipc",
+        lambda r, a: _rango(_de(r.get("puntos"), "periodo")),
+        lambda r, a: ine_ipc.URL,
+    ),
     "combustible_ancap": _simple(
         "ancap",
         lambda r, a: _rango(_de(r.get("precios"), "mes")),
@@ -621,6 +626,7 @@ def _clasificar(archivo: str) -> Optional[str]:
         "inia": "inia",
         "inumet": "inumet",
         "ina": "ina",
+        "ine": "ine_ipc",
         "ose": "ose",
         "elecciones": "elecciones",
         "compras": "compras",

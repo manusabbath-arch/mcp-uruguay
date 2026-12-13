@@ -427,6 +427,13 @@ def ipca_brasil(desde: str, hasta: str) -> h.IpcaBrasil:
     return h.ipca_brasil(desde, hasta)
 
 
+@herramienta("IPC del Uruguay (INE): índice mensual", EN_RED)
+def ipc_uruguay(desde: str = "", hasta: str = "") -> h.IpcUruguay:
+    """Índice de precios al consumo del total del país (INE), base octubre 2022 = 100, entre dos meses
+    AAAA-MM. Sin fechas, el último mes publicado. Devuelve el índice, no la inflación."""
+    return h.ipc_uruguay(desde, hasta)
+
+
 @herramienta("Precios de combustibles de ANCAP", EN_RED)
 def combustible_ancap(
     producto: Optional[str] = None, anio: Optional[int] = None, mes: Optional[int] = None

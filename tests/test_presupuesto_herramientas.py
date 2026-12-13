@@ -52,8 +52,10 @@ from mcp_uruguay.servidor import servidor
 # único que separa una retroexcavadora «sobre neumáticos» de un neumático.
 # 2026-12-11: 30.933 (+282) con `ultimo` en `variacion_real` y `pesos_constantes` y con
 # `consultar_version` en `diagnostico`: dos parámetros que un modelo no puede adivinar del esquema.
-TOPE_CARACTERES = 30_933
-TOPE_HERRAMIENTAS = 40
+# 2026-12-13: 31.333 (+400) con `ipc_uruguay`: el índice del INE en una llamada, con su nota de base y
+# cobertura. La herramienta 41.
+TOPE_CARACTERES = 31_333
+TOPE_HERRAMIENTAS = 41
 
 
 async def _definiciones():
@@ -103,7 +105,8 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: y su enum. La lluvia anual de 46 años pasa a ser una llamada.
 #: 2026-12-10: 102.120 (+338) con `rubro` en `compras_estado` y el `catalogo` en los mayores ítems.
 #: 2026-12-11: 102.512 (+392) con `ultimo`, `consultar_version` y los nombres de lugar como se escriben.
-TOPE_LISTA_COMPLETA = 102_512
+#: 2026-12-13: 103.858 (+1.346) con `ipc_uruguay`: su salida tipada y la procedencia de la planilla del INE.
+TOPE_LISTA_COMPLETA = 103_858
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

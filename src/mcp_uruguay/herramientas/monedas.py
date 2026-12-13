@@ -132,6 +132,18 @@ class IpcaBrasil(cache.Procedencia, TypedDict):
     aviso: NotRequired[str]
 
 
+class IpcUruguay(cache.Procedencia, TypedDict):
+    """La respuesta de `ipc_uruguay()`."""
+
+    serie: str
+    puntos: list[PuntoIndice]
+    nota: str
+    fuente: str
+    bajado: str
+    copia_vencida: NotRequired[bool]
+    aviso: NotRequired[str]
+
+
 MAX_MESES = 240
 
 
@@ -396,6 +408,44 @@ def ipca_brasil(desde: str, hasta: str) -> IpcaBrasil:
         "nota": "Es un índice, no una inflación. La variación entre dos meses es índice(b)/índice(a) - 1.",
         "fuente": FUENTE_IBGE,
         "bajado": cache.sello(ruta),
+    }
+
+
+def ipc_uruguay(desde: str = "", hasta: str = "") -> IpcUruguay:
+    """El IPC del total del país del INE, como índice mensual (base octubre 2022 = 100).
+
+    Sin fechas devuelve el último mes publicado; con las dos, el rango inclusivo. Un solo extremo,
+    un rango invertido o un rango sin ningún mes publicado se rechazan con el motivo."""
+    inicio, fin = desde.strip(), hasta.strip()
+    if bool(inicio) != bool(fin):
+        vacio = "desde" if not inicio else "hasta"
+        raise ValueError(f"{vacio} vacío: se piden los dos meses AAAA-MM o ninguno (para el último publicado)")
+    if inicio:
+        desde_mes, hasta_mes = _mes(inicio, "desde"), _mes(fin, "hasta")
+        _orden(desde_mes, hasta_mes)
+        inicio, fin = desde_mes.strftime("%Y-%m"), hasta_mes.strftime("%Y-%m")
+    serie, bajado = _ipc_ine()
+    if not serie:
+        raise ValueError("IPC del INE: la planilla llegó sin ningún mes")
+    cobertura = f"{min(serie)} a {max(serie)}"
+    if not inicio:
+        ultimo = max(serie)
+        puntos = [{"periodo": ultimo, "valor": serie[ultimo]}]
+    else:
+        puntos = [{"periodo": mes, "valor": serie[mes]} for mes in sorted(serie) if inicio <= mes <= fin]
+        if not puntos:
+            raise ValueError(
+                f"sin IPC del INE entre {inicio} y {fin}: la planilla va de {cobertura}. No se estiman meses."
+            )
+    return {
+        "serie": "IPC del total del país, base octubre 2022 = 100",
+        "puntos": puntos,
+        "nota": (
+            "Es un índice, no una inflación: la variación entre dos meses es índice(b)/índice(a) - 1, y no es "
+            f"una variación publicada por el INE. La planilla va de {cobertura}; un mes que falta no se interpola."
+        ),
+        "fuente": FUENTE_IPC,
+        "bajado": bajado,
     }
 
 

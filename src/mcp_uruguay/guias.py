@@ -26,6 +26,10 @@ TRAMPAS: dict[str, str] = {
     "variacion_real": "con la UI, el mes en curso usa los días publicados",
     "ipc_argentina": "es un índice, no una inflación; la API sigue sirviendo bases discontinuadas",
     "ipca_brasil": "la tabla trae varias variables: una variación leída como índice no da error",
+    "ipc_uruguay": (
+        "es un índice, no una inflación; la base es octubre 2022 = 100 y la planilla arranca en 2022-01: "
+        "no se estiman meses anteriores ni faltantes"
+    ),
     "combustible_ancap": "es el máximo al público con IVA; el precio ex planta es otro dataset y otro número",
     "ventas_combustible": "la columna Unidad mezcla miles de m3 con toneladas; la ventana tiene huecos",
     "paridad_combustibles": "se compara sin impuestos contra sin impuestos; el GLP no se compara ($/L contra $/kg)",

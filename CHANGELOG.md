@@ -2,6 +2,13 @@
 
 ## Sin publicar
 
+- **`ipc_uruguay` en una sola llamada.** Expone el IPC del total del país del INE (base octubre 2022 = 100)
+  como índice mensual: sin fechas devuelve el último mes publicado; con `desde` y `hasta`, el rango
+  inclusivo. Rechaza un solo extremo, un rango invertido y un rango sin meses publicados con la cobertura
+  real de la planilla. Reusa el lector y la caché que ya usaban `pesos_constantes` y `ajuste_alquiler`, sin
+  otro descargador. La nota dice que es un índice y no una inflación: la variación se calcula
+  `índice(b)/índice(a) - 1` y no es una variación publicada por el INE. La carpeta `ine` de la caché pasa a
+  clasificarse en el contrato de procedencia.
 - **`uru://vecinos` enlaza las estadísticas del INE.** Un servidor MCP independiente cubre desempleo, IPC,
   salario mínimo y otras series del INE. Se documenta con lo medido: su catálogo declaraba 228 cuadros
   legibles de 341 el 29/11/2026, el flujo cuesta cinco pasos por pregunta y una copia vencida no se marca

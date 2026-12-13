@@ -251,6 +251,16 @@ Devuelve el índice, no la inflación.
 | `desde` | `string` | si |
 | `hasta` | `string` | si |
 
+## `ipc_uruguay` — IPC del Uruguay (INE): índice mensual
+
+Índice de precios al consumo del total del país (INE), base octubre 2022 = 100, entre dos meses
+AAAA-MM. Sin fechas, el último mes publicado. Devuelve el índice, no la inflación.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `desde` | `string` | no |
+| `hasta` | `string` | no |
+
 ## `ipca_brasil` — IPCA de Brasil (IBGE)
 
 IPCA de Brasil como número-índice (base dic-1993 = 100), entre dos meses AAAA-MM.

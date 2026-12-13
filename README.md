@@ -65,6 +65,7 @@ detalle y sus límites están en [`plugin/evals/README.md`](plugin/evals/README.
 | `variacion_real` | Cuánto cambió un monto entre dos meses descontando la inflación (UI, IPC argentino o IPCA) | BCU, INDEC, IBGE |
 | `ipc_argentina` | IPC nacional, base dic-2016 = 100 | INDEC |
 | `ipca_brasil` | IPCA número-índice, base dic-1993 = 100 | IBGE |
+| `ipc_uruguay` | IPC del total del país, base oct-2022 = 100: el último mes o un rango mensual | INE |
 | `combustible_ancap` | Precio máximo al público de cada combustible, por mes | ANCAP |
 | `paridad_combustibles` | ¿ANCAP vende por encima o por debajo de lo que costaría importar? Ex planta contra el precio de paridad de importación, sin impuestos, mes a mes, con el desglose desde el FOB | URSEA, ANCAP |
 | `ventas_combustible` | Cuánto vendió ANCAP de cada combustible por mes y mercado, con los meses que la fuente no publicó | ANCAP |

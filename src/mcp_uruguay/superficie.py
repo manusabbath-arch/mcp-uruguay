@@ -59,6 +59,10 @@ CATALOGO: dict[str, tuple[str, str]] = {
     ),
     "ipc_argentina": ("moneda", "ipc argentina inflacion indec indice precios consumidor pesos argentinos"),
     "ipca_brasil": ("moneda", "ipca brasil inflacion ibge indice precios real reales"),
+    "ipc_uruguay": (
+        "moneda",
+        "ipc uruguay ine inflacion indice precios consumidor uruguayo total pais base octubre 2022",
+    ),
     "variacion_real": (
         "moneda",
         "variacion real inflacion nominal subio bajo descontando ventas sueldos alquiler salario poder de compra",

@@ -51,6 +51,10 @@
       "description": "IPCA de Brasil (IBGE)"
     },
     {
+      "name": "ipc_uruguay",
+      "description": "IPC del Uruguay (INE): índice mensual"
+    },
+    {
       "name": "combustible_ancap",
       "description": "Precios de combustibles de ANCAP"
     },
