@@ -32,7 +32,7 @@ herramienta y qué fuentes hoy no responden.
 Elegir bien la herramienta:
 - Río hoy: `nivel_rio`. Contra otros años: `nivel_rio_comparado`. Historia larga o alertas: `nivel_rio_ina`.
   Otros ríos, embalses: `rios_del_pais`. Avisos meteorológicos: `avisos_inumet`.
-- A cuánto se arrienda o se vende una hectárea: `precio_tierra`.
+- A cuánto se arrienda o se vende una hectárea: `precio_tierra`. Ganado gordo: `precio_hacienda`.
 - Salario mínimo o BPC de un mes: `valor_bps`.
 - Cuándo vence un impuesto: `vencimientos_dgi`.
 - Ajustar un alquiler: `ajuste_alquiler` (CRA, IPC, UR o URA); no usa el dólar ni `pesos_constantes`.
@@ -451,6 +451,28 @@ def ipca_brasil(desde: str, hasta: str) -> h.IpcaBrasil:
     return h.ipca_brasil(desde, hasta)
 
 
+@herramienta("IPC del Uruguay (INE): índice mensual", EN_RED)
+def ipc_uruguay(desde: str = "", hasta: str = "") -> h.IpcUruguay:
+    """Índice de precios al consumo del total del país (INE), base octubre 2022 = 100, entre dos meses
+    AAAA-MM. Sin fechas, el último mes publicado. Devuelve el índice, no la inflación."""
+    return h.ipc_uruguay(desde, hasta)
+
+
+@herramienta("Tasa de desempleo del INE por área", EN_RED)
+def desempleo_ine(
+    zona: Literal[
+        "total_pais", "montevideo", "interior", "localidades_5000_o_mas", "localidades_pequenas_rurales"
+    ] = "total_pais",
+    periodicidad: Literal["mensual", "trimestral", "anual"] = "mensual",
+    desde: str = "",
+    hasta: str = "",
+) -> h.DesempleoIne:
+    """Tasa de desempleo de la ECH (INE) por área y frecuencia. Sin fechas, el último período publicado;
+    con `desde` y `hasta`, el rango inclusivo con la forma de la frecuencia: AAAA-MM, AAAA-T# o AAAA.
+    No mezcla el mes con el trimestre ni con el total anual."""
+    return h.desempleo_ine(zona, periodicidad, desde, hasta)
+
+
 @herramienta("Precios de combustibles de ANCAP", EN_RED)
 def combustible_ancap(
     producto: Optional[str] = None, anio: Optional[int] = None, mes: Optional[int] = None
@@ -619,6 +641,16 @@ def precio_tierra(
     return h.precio_tierra(tipo, departamento, desde, hasta)
 
 
+@herramienta("Precio de la hacienda gorda por mes (INAC)", EN_RED)
+def precio_hacienda(
+    categoria: Literal["novillo", "vaca", "vaquillona", "ovinos"] = "novillo", desde: str = "", hasta: str = ""
+) -> h.PrecioHacienda:
+    """Precio de la hacienda para faena en Uruguay (INAC), promedio de cada mes en USD corrientes por kilo, en
+    pie y en 4ta balanza (ovinos, en gancho). Sin fechas, los últimos 12 meses; `desde` y `hasta` son AAAA-MM.
+    No hay precio semanal ni de hacienda de reposición."""
+    return h.precio_hacienda(categoria, desde, hasta)
+
+
 @herramienta("Salario mínimo, BPC, BFC o UR vigentes en un mes (BPS)", EN_RED)
 def valor_bps(
     indicador: Literal["salario_minimo", "bpc", "bfc", "ur"] = "salario_minimo", mes: str = "", desde: str = ""
@@ -629,6 +661,31 @@ def valor_bps(
     N$ (nuevos pesos) y no se convierten. Un mes futuro se rechaza. La UR del BPS y la de IMPO difieren en 8 meses
     y no se decide cuál vale."""
     return h.valor_bps(indicador, mes, desde)
+
+
+@herramienta("Menú del Observatorio del BPS", EN_RED)
+def bps_menu() -> h.MenuBps:
+    """El menú del tablero «BPS en Cifras»: 91 nodos con id, padre, orden y nombre (algunos con path).
+    Trae días conmemorativos y nodos de prueba, que no se filtran. Los nombres son del sitio, no un
+    índice de indicadores: los indicadores se consultan por bloque con `bps_indicador`."""
+    return h.bps_menu()
+
+
+@herramienta("Paneles del Observatorio del BPS", EN_RED)
+def bps_paneles() -> h.PanelesBps:
+    """Los paneles del tablero «BPS en Cifras» con sus bloques (ids enteros). La mayoría de esos bloques
+    no publica datos: `bps_indicador` lo dice con encontrado=false y no inventa filas."""
+    return h.bps_paneles()
+
+
+@herramienta("Indicador del Observatorio del BPS por bloque", EN_RED)
+def bps_indicador(bloque: int, pagina: int = 1) -> h.IndicadorBps:
+    """El indicador de un bloque del tablero «BPS en Cifras»: nombre, descripción, columnas y filas tal
+    como las publica (valores heterogéneos, sin convertir), la fecha de subida del archivo fuente y los
+    filtros que ofrece. Una lista vacía no es un error: es un bloque sin datos (medido: 16 de los 118
+    bloques de los paneles responden). `pagina` no siempre pagina. No calcula ni agrega: devuelve la
+    tabla del tablero."""
+    return h.bps_indicador(bloque, pagina)
 
 
 @herramienta("Vencimientos de la DGI: fecha de un mes para CEDE, NO CEDE o entes", EN_RED)
@@ -642,6 +699,18 @@ def vencimientos_dgi(
     el del período, y la página no dice a qué períodos corresponde cada columna: eso lo fija la norma del
     impuesto. Rangos y cuotas salen como texto. No reemplaza la consulta a la DGI."""
     return h.vencimientos_dgi(mes, grupo, ordinal)
+
+
+@herramienta("Tasas de interés mensuales de la DGI (mora, facilidades, reducida)", EN_RED)
+def tasas_dgi(
+    serie: Literal["mora", "facilidades", "reducida"] = "mora", desde: str = "", hasta: str = ""
+) -> h.TasasDgi:
+    """Las tasas de interés que fija la DGI para el año en curso, mes a mes: recargo por mora (Art. 94),
+    facilidades de pago (Art. 33) y la reducida. El valor es un porcentaje mensual tal como lo publica la
+    tabla (0,80 es 0,80 %); la reducida es capitalizable cuatrimestralmente. El año entero va publicado por
+    adelantado y `desde`/`hasta` (AAAA-MM) recortan el rango. La historia anterior a este año está en los
+    .ods de la DGI y no se sirve. No decide qué tasa corresponde a una deuda: eso lo fija la norma."""
+    return h.tasas_dgi(serie, desde, hasta)
 
 
 @herramienta("Calidad del agua potable de OSE por localidad", EN_RED)
@@ -747,6 +816,24 @@ def resultados_electorales(
     return h.resultados_electorales(eleccion, departamento, por_departamento)
 
 
+@herramienta("Llamados de compras del Estado que todavía reciben ofertas (ARCE)", EN_RED)
+def llamados_abiertos(
+    texto: str = "", inciso: int = 0, cierra_antes: str = "", cantidad: int = 20
+) -> h.LlamadosAbiertos:
+    """Licitaciones y compras directas con plazo sin vencer, la que cierra primero adelante. `texto` busca en
+    título y objeto; `inciso` es el número del organismo (0, todos); `cierra_antes` es AAAA-MM-DD. Para lo ya
+    adjudicado, `compras_estado`."""
+    return h.llamados_abiertos(texto, inciso, cierra_antes, cantidad)
+
+
+@herramienta("Debida diligencia por cédula o RUT: PEP, proveedor del Estado y sanciones", EN_RED)
+def debida_diligencia(documento: str) -> h.DebidaDiligencia:
+    """De una cédula o un RUT (con o sin puntos): si figura en la lista PEP de SENACLAFT (solo cédula), en el
+    registro de proveedores del Estado y, si es RUT, en las sanciones de Defensa del Consumidor. Son datos
+    personales: consultá solo a las partes de la operación. `figura: null` es «no se sabe» (mirá `motivo`), no «no»."""
+    return h.debida_diligencia(documento)
+
+
 @herramienta("Compras del Estado (ARCE)", EN_RED)
 def compras_estado(
     anio: int, organismo: str = "", buscar: str = "", cantidad: int = 10, modalidad: str = "", rubro: str = ""
@@ -795,6 +882,16 @@ def leyes(
     """Leyes promulgadas desde 1985: por texto del título (sin importar tildes), por rango de fechas AAAA-MM-DD o
     por número. Devuelve el enlace al texto actualizado en IMPO."""
     return h.leyes(buscar, desde, hasta, numero, cantidad)
+
+
+@herramienta("Texto oficial de una norma de IMPO por número", EN_RED)
+def norma_impo(anio: int, numero: str, tipo: str = "leyes") -> h.NormaImpo:
+    """El articulado oficial de una norma del Banco de Datos de IMPO, por tipo (`leyes` por defecto; también
+    `constitucion`, `decretos`, `resoluciones`, `codigos`...), año y número: nombre, leyenda, fechas de
+    promulgación y publicación, firmantes, la ficha del Diario Oficial y cada artículo con su texto. Es la
+    fuente oficial del texto; `leyes` sigue siendo la búsqueda por título, fecha o número y enlaza acá. No
+    resuelve vigencia ni reformas: la concordancia puede actualizarse y `leyenda` lo dice."""
+    return h.norma_impo(anio, numero, tipo)
 
 
 @herramienta("Proyectos entrados al Parlamento", EN_RED)
@@ -869,6 +966,17 @@ def recursos_catalogo(dataset: str) -> h.RecursosCatalogo:
     """Los archivos vigentes (nombre, URL, formato, fecha) de un dataset de catalogodatos.gub.uy, por su
     identificador (por ejemplo `inia-precipitacion-temps-extremas-sg`)."""
     return h.recursos_catalogo(dataset)
+
+
+@herramienta("Filas de una tabla del catálogo ya cargada en su datastore", EN_RED)
+def filas_catalogo(
+    recurso: str, limite: int = 100, desde: int = 0, filtros: Optional[dict[str, str]] = None
+) -> h.FilasCatalogo:
+    """Consulta las filas de un recurso del catálogo que CKAN cargó en su datastore (el id sale de
+    recursos_catalogo). Es la copia que el catálogo cargó de un archivo, no el archivo original: puede no
+    estar al día. Los valores vuelven como texto, `total` cuenta la fila de encabezado y `filtros` compara
+    texto exacto. No todos los recursos están en el datastore: si el recurso no está, el catálogo lo rechaza."""
+    return h.filas_catalogo(recurso, limite, desde, filtros)
 
 
 @herramienta("Que copia de cada fuente se esta usando", LOCAL)

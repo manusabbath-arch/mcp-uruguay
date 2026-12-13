@@ -55,6 +55,31 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"puntos": [{"periodo": "2024-01", "valor": 1.0}, {"periodo": "2024-03", "valor": 2.0}], "bajado": BAJADO},
         ["ibge_ipca.json"],
     ),
+    "ipc_uruguay": (
+        {"desde": "2024-01", "hasta": "2024-03"},
+        {"puntos": [{"periodo": "2024-01", "valor": 1.0}, {"periodo": "2024-03", "valor": 2.0}], "bajado": BAJADO},
+        ["ine/ipc.xlsx"],
+    ),
+    "desempleo_ine": (
+        {"zona": "total_pais", "periodicidad": "mensual", "desde": "2024-01", "hasta": "2024-03"},
+        {"puntos": [{"periodo": "2024-01", "valor": 1.0}, {"periodo": "2024-03", "valor": 2.0}], "bajado": BAJADO},
+        ["ine/ech.xlsx"],
+    ),
+    "precio_hacienda": (
+        {"categoria": "novillo"},
+        {"meses": [{"mes": "2026-10"}, {"mes": "2026-11"}], "bajado": BAJADO},
+        ["inac/hacienda.xlsx"],
+    ),
+    "llamados_abiertos": (
+        {"inciso": 3},
+        {"llamados": [{"cierra": "2026-12-15T10:00"}, {"cierra": "2027-01-20T10:00"}], "bajado": BAJADO},
+        ["llamados/3.xml"],
+    ),
+    "debida_diligencia": (
+        {"documento": "x"},
+        {"sanciones_consumidor": {"consultado": True, "copia_del": "resoluciones hasta 2025-12-01"}, "bajado": BAJADO},
+        ["sanciones/sanciones.csv"],
+    ),
     "combustible_ancap": (
         {"producto": "SUPER 95 *"},
         {"producto": "SUPER 95 *", "precios": [{"mes": "2026-06"}, {"mes": "2026-07"}], "bajado": BAJADO},
@@ -114,6 +139,26 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"mes": "2026-12", "grupo": "cede"},
         {"anio": 2026, "vencimiento": {"mes": "2026-12"}, "bajado": BAJADO},
         ["dgi/vencimientos.html"],
+    ),
+    "bps_menu": (
+        {},
+        {"nodos": [{"id": 3}], "bajado": BAJADO},
+        ["bps_observatorio/menu.json"],
+    ),
+    "bps_paneles": (
+        {},
+        {"paneles": [{"id": 2}], "bajado": BAJADO},
+        ["bps_observatorio/paneles.json"],
+    ),
+    "bps_indicador": (
+        {"bloque": 2},
+        {"bloque": 2, "encontrado": True, "filas": [], "bajado": BAJADO},
+        ["bps_observatorio/bloque_2_1.json"],
+    ),
+    "tasas_dgi": (
+        {"serie": "mora"},
+        {"serie": "mora", "desde": "2026-01", "hasta": "2026-12", "puntos": [{"periodo": "2026-01", "tasa": 1.0}]},
+        ["dgi_tasas/mora.html"],
     ),
     "ajuste_alquiler": (
         {"monto": 30000, "desde": "2025-11", "hasta": "2026-11"},
@@ -180,6 +225,11 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"leyes": [{"fecha": "2025-02-01"}, {"fecha": "2025-09-30"}], "bajado": BAJADO},
         ["parlamento/leyes.csv"],
     ),
+    "norma_impo": (
+        {"anio": 2019, "numero": "19850"},
+        {"tipo": "Ley", "numero": "19850", "anio": 2019, "articulos": []},
+        ["impo_normas/leyes-19850-2019.json"],
+    ),
     "pedidos_de_informes": (
         {"desde": "2025-01-01"},
         {"desde": "2025-01-01", "hasta": "2025-12-31", "bajado": BAJADO},
@@ -214,6 +264,11 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
     ),
     "buscar_datasets_catalogo": ({"consulta": "agua"}, {"datasets": [], "total": 0, "pagina": 1}, []),
     "recursos_catalogo": ({"dataset": "ancap-precio-combustible-pe"}, {"dataset": "x", "recursos": []}, []),
+    "filas_catalogo": (
+        {"recurso": "f800fc53-556b-4d1c-8bd6-28b41f9cf146"},
+        {"recurso": "f800fc53-556b-4d1c-8bd6-28b41f9cf146", "total": 0, "campos": [], "filas": []},
+        [],
+    ),
     "diagnostico": ({}, {"archivos": []}, []),
 }
 
@@ -248,7 +303,7 @@ async def test_las_muestras_cubren_las_herramientas_registradas():
     async with Client(servidor) as c:
         registradas = {t.name for t in (await c.list_tools()).tools}
     assert registradas == set(MUESTRAS) == set(contrato.ESPECIFICACIONES)
-    assert len(registradas) == 41
+    assert len(registradas) == 52
 
 
 # Medido el 2026-12-10: la carpeta de cache de estas seis herramientas no esta en `contrato._clasificar`, asi que

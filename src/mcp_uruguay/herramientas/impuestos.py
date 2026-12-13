@@ -8,10 +8,10 @@ from typing import Literal, Optional
 # En Python < 3.12, pydantic no arma el esquema de un `typing.TypedDict`: el SDK se queda sin
 # esquema de salida y la respuesta sin `structuredContent`. Medido en el CI de 3.10 y 3.11.
 from typing_extensions import NotRequired, TypedDict
-from uydatos import bps_valores, dgi_vencimientos, diea_tierra
+from uydatos import bps_valores, dgi_tasas, dgi_vencimientos, diea_tierra
 
 from mcp_uruguay import cache
-from mcp_uruguay.herramientas.comun import _mes, _sin_tildes
+from mcp_uruguay.herramientas.comun import _mes, _orden, _sin_tildes
 
 FUENTE_DGI = "DGI, calendario general de vencimientos, gub.uy/direccion-general-impositiva"
 FUENTE_DIEA = "MGAP-DIEA, serie Precio de la tierra (DGR), catalogodatos.gub.uy"
@@ -168,6 +168,81 @@ def vencimientos_dgi(
             "vencido": fecha < hoy_,
         },
         "seccion": None,
+    }
+
+
+# --- tasas de interés de la DGI ------------------------------------------------------------------------
+
+
+FUENTE_DGI_TASAS = "DGI, tasas de interés mensuales (recargo por mora, facilidades y reducida), página oficial"
+
+#: Las tasas se fijan por resolución y la tabla publica el año completo: un día alcanza para ver un cambio.
+TTL_DGI_TASAS = cache.DIA
+
+TASAS = ("mora", "facilidades", "reducida")
+TasaDgi = Literal["mora", "facilidades", "reducida"]
+
+_NOTA_TASAS = (
+    "Tasas de interés de la DGI del año en curso, tal como las publica su tabla: son PORCENTAJE mensual "
+    "(0,80 es 0,80 %, no una fracción) y la de reducida es capitalizable cuatrimestralmente. El año entero "
+    "va publicado por adelantado: un mes futuro no es un dato faltante. La historia (1987-2025 para mora) "
+    "está en los .ods de la DGI y no se sirve acá."
+)
+
+
+class PuntoTasa(TypedDict):
+    periodo: str
+    tasa: float
+
+
+class TasasDgi(cache.Procedencia, TypedDict):
+    """La respuesta de `tasas_dgi()`."""
+
+    serie: str
+    unidad: str
+    desde: str
+    hasta: str
+    puntos: list[PuntoTasa]
+    nota: str
+    fuente: str
+    bajado: str
+    copia_vencida: NotRequired[bool]
+    aviso: NotRequired[str]
+
+
+def tasas_dgi(serie: TasaDgi = "mora", desde: str = "", hasta: str = "") -> TasasDgi:
+    if serie not in TASAS:
+        raise ValueError(f"serie {serie!r}: se espera mora, facilidades o reducida")
+    datos, ruta = cache.archivo(
+        cache.directorio() / "dgi_tasas" / f"{serie}.html",
+        lambda destino: dgi_tasas.descargar(destino, serie),
+        lambda destino: dgi_tasas.leer(destino, serie),
+        TTL_DGI_TASAS,
+        url=dgi_tasas.SERIES[serie],
+    )
+    ini = _mes(desde, "desde") if desde else None
+    fin = _mes(hasta, "hasta") if hasta else None
+    if ini and fin:
+        _orden(ini, fin)
+    puntos = [
+        p
+        for p in datos
+        if (ini is None or p["periodo"] >= f"{ini:%Y-%m}") and (fin is None or p["periodo"] <= f"{fin:%Y-%m}")
+    ]
+    if not puntos:
+        raise ValueError(
+            f"serie {serie!r}: no hay meses entre {desde} y {hasta}; la tabla trae "
+            f"{datos[0]['periodo']} a {datos[-1]['periodo']}"
+        )
+    return {
+        "serie": serie,
+        "unidad": "% mensual capitalizable cuatrimestralmente" if serie == "reducida" else "% mensual",
+        "desde": puntos[0]["periodo"],
+        "hasta": puntos[-1]["periodo"],
+        "puntos": puntos,
+        "nota": _NOTA_TASAS,
+        "fuente": FUENTE_DGI_TASAS,
+        "bajado": cache.sello(ruta),
     }
 
 

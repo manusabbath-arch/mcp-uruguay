@@ -42,6 +42,34 @@ sitio, no una garantía de buen tiempo; no reemplaza el aviso oficial.
 
 _Sin parametros._
 
+## `bps_indicador` — Indicador del Observatorio del BPS por bloque
+
+El indicador de un bloque del tablero «BPS en Cifras»: nombre, descripción, columnas y filas tal
+como las publica (valores heterogéneos, sin convertir), la fecha de subida del archivo fuente y los
+filtros que ofrece. Una lista vacía no es un error: es un bloque sin datos (medido: 16 de los 118
+bloques de los paneles responden). `pagina` no siempre pagina. No calcula ni agrega: devuelve la
+tabla del tablero.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `bloque` | `integer` | si |
+| `pagina` | `integer` | no |
+
+## `bps_menu` — Menú del Observatorio del BPS
+
+El menú del tablero «BPS en Cifras»: 91 nodos con id, padre, orden y nombre (algunos con path).
+Trae días conmemorativos y nodos de prueba, que no se filtran. Los nombres son del sitio, no un
+índice de indicadores: los indicadores se consultan por bloque con `bps_indicador`.
+
+_Sin parametros._
+
+## `bps_paneles` — Paneles del Observatorio del BPS
+
+Los paneles del tablero «BPS en Cifras» con sus bloques (ids enteros). La mayoría de esos bloques
+no publica datos: `bps_indicador` lo dice con encontrado=false y no inventa filas.
+
+_Sin parametros._
+
 ## `buscar_datasets_catalogo` — Buscar datasets del catalogo de Uruguay
 
 Encuentra fuentes por tema en el catalogo nacional CKAN. Devuelve fichas y licencias, no cifras.
@@ -192,6 +220,29 @@ en cotizacion.
 | `hasta` | `string` | si |
 | `serie_dolar` | `string` | no |
 
+## `debida_diligencia` — Debida diligencia por cédula o RUT: PEP, proveedor del Estado y sanciones
+
+De una cédula o un RUT (con o sin puntos): si figura en la lista PEP de SENACLAFT (solo cédula), en el
+registro de proveedores del Estado y, si es RUT, en las sanciones de Defensa del Consumidor. Son datos
+personales: consultá solo a las partes de la operación. `figura: null` es «no se sabe» (mirá `motivo`), no «no».
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `documento` | `string` | si |
+
+## `desempleo_ine` — Tasa de desempleo del INE por área
+
+Tasa de desempleo de la ECH (INE) por área y frecuencia. Sin fechas, el último período publicado;
+con `desde` y `hasta`, el rango inclusivo con la forma de la frecuencia: AAAA-MM, AAAA-T# o AAAA.
+No mezcla el mes con el trimestre ni con el total anual.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `zona` | `string` | no |
+| `periodicidad` | `string` | no |
+| `desde` | `string` | no |
+| `hasta` | `string` | no |
+
 ## `diagnostico` — Que copia de cada fuente se esta usando
 
 Que copia de cada fuente esta cacheada en esta maquina, agrupada por fuente: de cuando es, cuanto
@@ -230,6 +281,20 @@ definiciones de hábil. Una de las dos formas, no ninguna.
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
 
+## `filas_catalogo` — Filas de una tabla del catálogo ya cargada en su datastore
+
+Consulta las filas de un recurso del catálogo que CKAN cargó en su datastore (el id sale de
+recursos_catalogo). Es la copia que el catálogo cargó de un archivo, no el archivo original: puede no
+estar al día. Los valores vuelven como texto, `total` cuenta la fila de encabezado y `filtros` compara
+texto exacto. No todos los recursos están en el datastore: si el recurso no está, el catálogo lo rechaza.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `recurso` | `string` | si |
+| `limite` | `integer` | no |
+| `desde` | `integer` | no |
+| `filtros` | `object | null` | no |
+
 ## `geocodificar_direccion` — Geocodificar una dirección de Uruguay (IDE.uy)
 
 Coordenadas (lat, lon) de una dirección o esquina de Uruguay con la API oficial de IDE.uy, con la
@@ -267,6 +332,16 @@ Devuelve el índice, no la inflación.
 | `desde` | `string` | si |
 | `hasta` | `string` | si |
 
+## `ipc_uruguay` — IPC del Uruguay (INE): índice mensual
+
+Índice de precios al consumo del total del país (INE), base octubre 2022 = 100, entre dos meses
+AAAA-MM. Sin fechas, el último mes publicado. Devuelve el índice, no la inflación.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `desde` | `string` | no |
+| `hasta` | `string` | no |
+
 ## `ipca_brasil` — IPCA de Brasil (IBGE)
 
 IPCA de Brasil como número-índice (base dic-1993 = 100), entre dos meses AAAA-MM.
@@ -288,6 +363,19 @@ por número. Devuelve el enlace al texto actualizado en IMPO.
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
 | `numero` | `integer | null` | no |
+| `cantidad` | `integer` | no |
+
+## `llamados_abiertos` — Llamados de compras del Estado que todavía reciben ofertas (ARCE)
+
+Licitaciones y compras directas con plazo sin vencer, la que cierra primero adelante. `texto` busca en
+título y objeto; `inciso` es el número del organismo (0, todos); `cierra_antes` es AAAA-MM-DD. Para lo ya
+adjudicado, `compras_estado`.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `texto` | `string` | no |
+| `inciso` | `integer` | no |
+| `cierra_antes` | `string` | no |
 | `cantidad` | `integer` | no |
 
 ## `localidad` — Población y viviendas de una localidad (INE)
@@ -353,6 +441,20 @@ Salto de la CTM (nivel_rio, nivel_rio_comparado).
 | `hasta` | `string` | no |
 | `agregacion` | `string` | no |
 
+## `norma_impo` — Texto oficial de una norma de IMPO por número
+
+El articulado oficial de una norma del Banco de Datos de IMPO, por tipo (`leyes` por defecto; también
+`constitucion`, `decretos`, `resoluciones`, `codigos`...), año y número: nombre, leyenda, fechas de
+promulgación y publicación, firmantes, la ficha del Diario Oficial y cada artículo con su texto. Es la
+fuente oficial del texto; `leyes` sigue siendo la búsqueda por título, fecha o número y enlaza acá. No
+resuelve vigencia ni reformas: la concordancia puede actualizarse y `leyenda` lo dice.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `anio` | `integer` | si |
+| `numero` | `string` | si |
+| `tipo` | `string` | no |
+
 ## `observaciones_inumet` — Observaciones horarias de INUMET, por día local
 
 Observaciones meteorológicas de INUMET en siete estaciones del país (Salto, Artigas, Colonia,
@@ -413,6 +515,18 @@ Indexada promedio del BCU, por defecto) o IPC (total del país, INE). `montos` e
 | `montos` | `object` | si |
 | `base` | `string` | si |
 | `indice` | `string` | no |
+
+## `precio_hacienda` — Precio de la hacienda gorda por mes (INAC)
+
+Precio de la hacienda para faena en Uruguay (INAC), promedio de cada mes en USD corrientes por kilo, en
+pie y en 4ta balanza (ovinos, en gancho). Sin fechas, los últimos 12 meses; `desde` y `hasta` son AAAA-MM.
+No hay precio semanal ni de hacienda de reposición.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `categoria` | `string` | no |
+| `desde` | `string` | no |
+| `hasta` | `string` | no |
 
 ## `precio_tierra` — Precio de la tierra: arrendamientos y compraventas por departamento (DIEA)
 
@@ -494,6 +608,20 @@ Semana ISO 8601 (W1, W2...) de una fecha AAAA-MM-DD, con su lunes y su domingo.
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `fecha` | `string` | si |
+
+## `tasas_dgi` — Tasas de interés mensuales de la DGI (mora, facilidades, reducida)
+
+Las tasas de interés que fija la DGI para el año en curso, mes a mes: recargo por mora (Art. 94),
+facilidades de pago (Art. 33) y la reducida. El valor es un porcentaje mensual tal como lo publica la
+tabla (0,80 es 0,80 %); la reducida es capitalizable cuatrimestralmente. El año entero va publicado por
+adelantado y `desde`/`hasta` (AAAA-MM) recortan el rango. La historia anterior a este año está en los
+.ods de la DGI y no se sirve. No decide qué tasa corresponde a una deuda: eso lo fija la norma.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `serie` | `string` | no |
+| `desde` | `string` | no |
+| `hasta` | `string` | no |
 
 ## `ubicar_punto` — En qué departamento y localidad cae un punto
 

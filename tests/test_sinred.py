@@ -197,6 +197,30 @@ class TestRecursosCatalogo:
         }
 
 
+class TestFilasCatalogo:
+    def test_consulta_el_datastore_y_declara_la_nota(self, monkeypatch):
+        visto = {}
+
+        def falso(recurso, *, limite, desde, filtros):
+            visto.update(recurso=recurso, limite=limite, desde=desde, filtros=filtros)
+            return {"total": 3, "campos": ["_id", "fecha"], "filas": [{"_id": "1", "fecha": "2020-01-01"}]}
+
+        monkeypatch.setattr(catalogo, "datastore_search", falso)
+        r = h.filas_catalogo("f800fc53", limite=50, desde=10, filtros={"estacion_id": "Rocha G3"})
+        assert visto == {"recurso": "f800fc53", "limite": 50, "desde": 10, "filtros": {"estacion_id": "Rocha G3"}}
+        assert r["total"] == 3 and r["campos"] == ["_id", "fecha"] and r["filas"][0]["_id"] == "1"
+        assert "no del archivo original" in r["nota"] and "encabezado" in r["nota"]
+        assert r["fuente"] == "catalogodatos.gub.uy, datastore_search?resource_id=f800fc53"
+
+    def test_rechaza_un_recurso_vacio_y_un_limite_fuera_de_rango(self):
+        with pytest.raises(ValueError, match="id del recurso"):
+            h.filas_catalogo(" ")
+        with pytest.raises(ValueError, match="limite"):
+            h.filas_catalogo("x", limite=0)
+        with pytest.raises(ValueError, match="desde"):
+            h.filas_catalogo("x", desde=-1)
+
+
 class TestBuscarIndicadorSocial:
     def test_todas_las_palabras_y_los_cortos_primero(self, indicadores):
         r = h.buscar_indicador_social("pobreza departamento")

@@ -41,7 +41,7 @@ claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp
 Esa instancia pública atiende cinco herramientas: río, clima, agua de OSE y el catálogo de datos abiertos
 ([detalle](#servidor-remoto-http)).
 
-**Con las 41 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
+**Con las 52 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 claude mcp add uruguay -- uvx mcp-uruguay
@@ -65,6 +65,8 @@ detalle y sus límites están en [`plugin/evals/README.md`](plugin/evals/README.
 | `variacion_real` | Cuánto cambió un monto entre dos meses descontando la inflación (UI, IPC argentino o IPCA) | BCU, INDEC, IBGE |
 | `ipc_argentina` | IPC nacional, base dic-2016 = 100 | INDEC |
 | `ipca_brasil` | IPCA número-índice, base dic-1993 = 100 | IBGE |
+| `ipc_uruguay` | IPC del total del país, base oct-2022 = 100: el último mes o un rango mensual | INE |
+| `desempleo_ine` | Tasa de desempleo por área y frecuencia (mensual, trimestral o anual), con su etiqueta trimestral | INE |
 | `combustible_ancap` | Precio máximo al público de cada combustible, por mes | ANCAP |
 | `paridad_combustibles` | ¿ANCAP vende por encima o por debajo de lo que costaría importar? Ex planta contra el precio de paridad de importación, sin impuestos, mes a mes, con el desglose desde el FOB | URSEA, ANCAP |
 | `ventas_combustible` | Cuánto vendió ANCAP de cada combustible por mes y mercado, con los meses que la fuente no publicó | ANCAP |
@@ -73,9 +75,14 @@ detalle y sus límites están en [`plugin/evals/README.md`](plugin/evals/README.
 | `nivel_rio` | Altura del río en una estación de la cuenca del río Uruguay, por día, y cuánto subió o bajó | CTM Salto Grande |
 | `nivel_rio_comparado` | ¿El río está alto o bajo para la época? Contra los mismos días de cada año desde 2017 | CTM Salto Grande |
 | `nivel_rio_ina` | Altura o caudal del río Uruguay en las escalas de Prefectura (Concordia desde 1931, Salto Grande Arriba y Abajo), con los niveles de alerta, cuántos días de atraso trae el dato y marcas de calidad de las lecturas crudas (rango, plano) | INA (Argentina) |
+| `precio_hacienda` | Precio de la hacienda gorda (novillo, vaca, vaquillona, ovinos) por mes, en USD por kilo | INAC |
 | `precio_tierra` | Arrendamientos o compraventas de campos por año, de todo el país o de un departamento: contratos, hectáreas, monto en USD y precio por hectárea (de operaciones de 10 o más hectáreas) | MGAP-DIEA |
 | `valor_bps` | El salario mínimo nacional, la BPC, la BFC o la UR vigentes en un mes según el BPS (con cada cambio desde otro mes), con los nuevos pesos de antes de 1993 declarados | BPS |
+| `bps_menu` | El menú del tablero «BPS en Cifras»: nodos con id, padre y nombre | BPS (Observatorio) |
+| `bps_paneles` | Los paneles del tablero con sus bloques de indicadores | BPS (Observatorio) |
+| `bps_indicador` | Un indicador del tablero por bloque: nombre, columnas y filas, con la fecha de subida del archivo | BPS (Observatorio) |
 | `vencimientos_dgi` | Cuándo vence una obligación según el calendario general de la DGI: la fecha de un mes para CEDE, NO CEDE o entes, con los días que faltan y la resolución si está prorrogada, o un ordinal entero (IVA mínimo, IRPF, IMESI...) | DGI |
+| `tasas_dgi` | Tasa de interés mensual de la DGI del año en curso: recargo por mora, facilidades y reducida, mes a mes | DGI |
 | `ajuste_alquiler` | Cuánto queda un alquiler al ajustarlo entre dos meses por CRA, IPC, UR o URA, con los valores usados y su decreto; no elige el índice del contrato | IMPO, INE |
 | `rios_del_pais` | Altura o caudal de más de cien estaciones de ríos de todo el país (Negro, Santa Lucía, Cuareim, Tacuarembó, Yí) y las reservas de agua de OSE; unos 6 días, sin historia | DINAGUA (Ministerio de Ambiente) |
 | `avisos_inumet` | Los avisos meteorológicos que INUMET publica ahora, con emisión, vencimiento y texto | INUMET |
@@ -87,10 +94,13 @@ detalle y sus límites están en [`plugin/evals/README.md`](plugin/evals/README.
 | `localidad` | Población oficial del Censo 2023 de una localidad, de un departamento o del país entero, separada de la población y viviendas de la capa cartográfica | INE |
 | `calidad_agua` | Análisis del agua potable de OSE por localidad y trimestre desde 2017 (coliformes, E. coli, pH, turbidez, color, olor), con los límites de detección aparte de las mediciones | OSE |
 | `resultados_electorales` | Nacionales 2024, balotaje 2024 y departamentales 2025: participación y votos por partido o candidato, del país o un departamento | Corte Electoral |
+| `llamados_abiertos` | Licitaciones y compras del Estado que todavía reciben ofertas, con su plazo | ARCE (RSS) |
+| `debida_diligencia` | Por cédula o RUT: lista PEP, registro de proveedores del Estado y sanciones de Defensa del Consumidor | SENACLAFT, ARCE, Defensa del Consumidor |
 | `compras_estado` | Cuánto adjudicó el Estado en un año, en pesos, por organismo o por texto, con los mayores ítems y un aviso si uno domina el total | ARCE (OCDS) |
 | `asistencia_parlamentaria` | Asistencia a sesiones del Senado o Diputados por legislatura, con un mínimo de citaciones y aviso de homónimos | Parlamento |
 | `pedidos_de_informes` | Pedidos de informes de Diputados a ministerios: cuántos se contestaron por organismo, semestre y partido, con el enlace al oficio y la respuesta | Parlamento |
 | `leyes` | Leyes promulgadas desde 1985 por texto, fecha o número, con el enlace a IMPO | Parlamento |
+| `norma_impo` | Texto oficial de una norma de IMPO (leyes, decretos, resoluciones, códigos) por año y número | IMPO |
 | `proyectos_parlamento` | Proyectos entrados desde 1985 por texto, legislatura o tipo | Parlamento |
 | `validar_documento` | Dígito verificador de RUT o cédula | sin red |
 | `semana` | Semana ISO (`W41`) de una fecha, con su lunes y su domingo | sin red |
@@ -99,6 +109,7 @@ detalle y sus límites están en [`plugin/evals/README.md`](plugin/evals/README.
 | `indicador_social` | Un indicador social (pobreza, empleo, educación, vivienda...) con su unidad, cálculo y fuente, por dimensión y año, hasta 2024 | MIDES (Observatorio Social) |
 | `buscar_datasets_catalogo` | Busca fuentes por tema, organismo, licencia y enlace | Catálogo de Datos Abiertos |
 | `recursos_catalogo` | Archivos vigentes de un dataset de catalogodatos.gub.uy | Catálogo de datos abiertos |
+| `filas_catalogo` | Filas de una tabla del catálogo ya cargada en su datastore, con columnas y total | Catálogo de datos abiertos (CKAN DataStore) |
 | `diagnostico` | De cuándo es cada copia en caché y si está vencida | sin red |
 
 **Todas son de solo lectura**, y así lo declaran al cliente.
@@ -205,7 +216,7 @@ Para los que no, o para un modelo chico, hay una superficie reducida. Se elige c
 |---|---|---|
 | `MCP_URUGUAY_SUPERFICIE` | `completa` (por defecto) | Las 41 herramientas, cada una con su esquema, sus anotaciones y su salida tipada. |
 | | `nucleo` | Las 11 de uso más frecuente, más `buscar_herramientas` y `usar_herramienta` para el resto: 13 herramientas y unos 29.600 caracteres (−71 %). |
-| `MCP_URUGUAY_MODULOS` | lista separada por comas | Solo esos módulos, en cualquiera de las dos superficies: `moneda`, `combustibles`, `clima`, `rio`, `agua`, `impuestos`, `territorio`, `estado`, `parlamento`, `utilidades`, `indicadores`, `catalogo`, `sistema`. |
+| `MCP_URUGUAY_MODULOS` | lista separada por comas | Solo esos módulos, en cualquiera de las dos superficies: `moneda`, `combustibles`, `clima`, `rio`, `agua`, `impuestos`, `territorio`, `estado`, `parlamento`, `utilidades`, `indicadores`, `catalogo`, `trabajo`, `sistema`. |
 
 Por ejemplo, para un panel del litoral: `MCP_URUGUAY_SUPERFICIE=nucleo MCP_URUGUAY_MODULOS=rio,clima`.
 
@@ -297,7 +308,7 @@ el cliente lee cuando las necesita). Cada prompt se genera además como Agent Sk
 | `uru://tamano` | qué rango y qué agregación pedir, y qué tarda la primera vez |
 | `uru://sin-dato` | qué significa cada forma de «no hay»: null, lista vacía, hueco, pocos días, copia vencida |
 | `uru://citar` | la plantilla para citar valor, fuente y fechas |
-| `uru://vecinos` | otros servidores y APIs para lo que este no cubre: texto de leyes, BEN, macro y lo horario |
+| `uru://vecinos` | otros servidores y APIs para lo que este no cubre: estadísticas del INE, texto de leyes y jurisprudencia, BEN, macro, cotizaciones de calle, alquileres y autos, catálogo entre países y lo horario |
 | `uru://glosario` | UI, IPC, ex planta, paridad, altura y caudal, votos observados, cota |
 
 Un test falla si un prompt nombra una herramienta que ya no existe, si una herramienta queda sin su trampa,

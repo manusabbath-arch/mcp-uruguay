@@ -42,6 +42,11 @@ CATALOGO: dict[str, tuple[str, str]] = {
         "alquiler ajuste reajuste arrendamiento inquilino propietario cra ura unidad reajustable ipc contrato "
         "actualizar",
     ),
+    "precio_hacienda": (
+        "impuestos",
+        "hacienda ganado novillo vaca vaquillona cordero oveja ovino precio kilo en pie balanza gancho frigorifico "
+        "faena inac productor rural",
+    ),
     "precio_tierra": (
         "impuestos",
         "tierra hectarea campo arrendamiento arriendo renta compraventa precio hectarea departamento soriano "
@@ -52,13 +57,31 @@ CATALOGO: dict[str, tuple[str, str]] = {
         "salario minimo nacional bpc base prestaciones contribuciones bfc ficta ur bps valor vigente smn sueldo "
         "multa jornal",
     ),
+    "bps_menu": ("trabajo", "bps observatorio cifras menu nodos previsional seguridad social"),
+    "bps_paneles": ("trabajo", "bps observatorio paneles bloques indicadores previsional seguridad social"),
+    "bps_indicador": (
+        "trabajo",
+        "bps observatorio indicador jubilaciones pensiones cotizantes recaudacion prestaciones bloque tabla serie",
+    ),
     "vencimientos_dgi": (
         "impuestos",
         "vencimiento dgi impuesto iva irpf iae irae cede no cede presentar pagar declaracion jurada fecha limite "
         "prorroga contador calendario",
     ),
+    "tasas_dgi": (
+        "impuestos",
+        "tasa interes dgi recargo mora facilidades reducida mensual porcentaje deuda aportes convenio",
+    ),
     "ipc_argentina": ("moneda", "ipc argentina inflacion indec indice precios consumidor pesos argentinos"),
     "ipca_brasil": ("moneda", "ipca brasil inflacion ibge indice precios real reales"),
+    "ipc_uruguay": (
+        "moneda",
+        "ipc uruguay ine inflacion indice precios consumidor uruguayo total pais base octubre 2022",
+    ),
+    "desempleo_ine": (
+        "trabajo",
+        "desempleo tasa desocupacion empleo trabajo ine ech mercado laboral montevideo interior localidades",
+    ),
     "variacion_real": (
         "moneda",
         "variacion real inflacion nominal subio bajo descontando ventas sueldos alquiler salario poder de compra",
@@ -129,6 +152,7 @@ CATALOGO: dict[str, tuple[str, str]] = {
     ),
     "pedidos_de_informes": ("parlamento", "pedidos de informes diputados ministerios respuesta oficio articulo 118"),
     "leyes": ("parlamento", "leyes promulgadas ley numero texto impo parlamento fecha"),
+    "norma_impo": ("parlamento", "norma ley decreto resolucion texto articulo impo constitucion codigo"),
     "proyectos_parlamento": ("parlamento", "proyectos de ley parlamento entrados legislatura minuta declaracion"),
     "validar_documento": ("utilidades", "validar cedula ci rut digito verificador documento dgi"),
     "semana": ("utilidades", "semana iso numero de semana fecha lunes domingo"),
@@ -140,6 +164,16 @@ CATALOGO: dict[str, tuple[str, str]] = {
     "indicador_social": ("indicadores", "indicador social tabla pobreza mides valores departamento año ficha"),
     "buscar_datasets_catalogo": ("catalogo", "catalogo datos abiertos dataset buscar fuente tema ckan"),
     "recursos_catalogo": ("catalogo", "recursos archivos dataset catalogo url csv descargar"),
+    "filas_catalogo": ("catalogo", "filas datastore tabla columnas registro consulta dataset catalogo"),
+    "llamados_abiertos": (
+        "estado",
+        "licitacion llamado abierto vigente oferta ofertar plazo cierra compra directa concurso arce proveedor",
+    ),
+    "debida_diligencia": (
+        "estado",
+        "pep persona expuesta politicamente rupe proveedor estado inscripto sancion multa antecedentes rut cedula "
+        "lavado senaclaft escribano contador",
+    ),
     "diagnostico": ("sistema", "diagnostico cache copia version fuente atraso ultimo dato frescura"),
 }
 

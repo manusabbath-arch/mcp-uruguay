@@ -704,19 +704,19 @@ def nivel_rio_comparado(
     ini = fin - timedelta(days=dias - 1)
     e = _estacion(estacion)
 
-    def media(desde: date, hasta_: date) -> tuple[Optional[float], float]:
-        lecturas, _ = _lecturas(e, desde, hasta_, hoy)
+    def media(desde: date, hasta_: date) -> tuple[Optional[float], float, str]:
+        lecturas, bajado_ventana = _lecturas(e, desde, hasta_, hoy)
         valores = [f["H"] for f in lecturas if f["H"] is not None]
         esperadas = ((min(hasta_, hoy_) - desde).days + 1) * salto_grande.LECTURAS_POR_DIA
-        return (round(sum(valores) / len(valores), 3) if valores else None), len(valores) / esperadas
+        return (round(sum(valores) / len(valores), 3) if valores else None), len(valores) / esperadas, bajado_ventana
 
-    actual, cob_actual = media(ini, fin)
+    actual, cob_actual, bajado_actual = media(ini, fin)
     if actual is None:
         raise ValueError(f"la estación {e['nombre']} no tiene lecturas de altura entre {ini} y {fin}")
     anteriores, excluidos = [], []
     for anio in range(PRIMER_ANIO_RIO, fin.year):
         a_ini, a_fin = _misma_ventana(anio, ini, fin)
-        m, cob = media(a_ini, a_fin)
+        m, cob, _ = media(a_ini, a_fin)
         if m is None or cob < COBERTURA_MINIMA:
             excluidos.append(anio)
         else:
@@ -739,7 +739,9 @@ def nivel_rio_comparado(
             "lista en anios_excluidos. La primera consulta baja un mes por año y puede tardar; después queda en caché."
         ),
         "fuente": FUENTE_CTM,
-        "bajado": cache.sello(cache.directorio() / "salto_grande.xml"),
+        # La copia que trae la ventana actual: antes se citaba `salto_grande.xml`, la lista de
+        # estaciones, que no aporta ninguna lectura a esta respuesta.
+        "bajado": bajado_actual,
     }
 
 

@@ -17,6 +17,14 @@ from mcp_uruguay import herramientas as h
 # --- Trampas por herramienta -----------------------------------------------------------------------
 # herramienta -> la trampa que declara (una línea). `tests/test_guias.py` exige una por herramienta.
 TRAMPAS: dict[str, str] = {
+    "llamados_abiertos": (
+        "el plazo y las aclaraciones pueden cambiar después: se confirma en la publicación; cero con un inciso "
+        "puede ser que el número no exista"
+    ),
+    "debida_diligencia": (
+        "«no figura» es de la copia consultada, no un certificado; `null` es no consultado; la mayoría de las "
+        "sanciones traen el RUT ilegible en la fuente y no se pueden cruzar"
+    ),
     "cotizacion": (
         "un fin de semana o feriado no tiene cotización: devuelve null salvo `hacia_atras`, y no salta "
         "más de una semana"
@@ -26,6 +34,14 @@ TRAMPAS: dict[str, str] = {
     "variacion_real": "con la UI, el mes en curso usa los días publicados",
     "ipc_argentina": "es un índice, no una inflación; la API sigue sirviendo bases discontinuadas",
     "ipca_brasil": "la tabla trae varias variables: una variación leída como índice no da error",
+    "ipc_uruguay": (
+        "es un índice, no una inflación; la base es octubre 2022 = 100 y la planilla arranca en 2022-01: "
+        "no se estiman meses anteriores ni faltantes"
+    ),
+    "desempleo_ine": (
+        "mensual, trimestral y anual son frecuencias distintas: el trimestre es el promedio publicado de las "
+        "estimaciones mensuales sin redondear y no se recalcula; un período con etiqueta y sin valor no se estima"
+    ),
     "combustible_ancap": "es el máximo al público con IVA; el precio ex planta es otro dataset y otro número",
     "ventas_combustible": "la columna Unidad mezcla miles de m3 con toneladas; la ventana tiene huecos",
     "paridad_combustibles": "se compara sin impuestos contra sin impuestos; el GLP no se compara ($/L contra $/kg)",
@@ -43,6 +59,10 @@ TRAMPAS: dict[str, str] = {
         "de atraso y el dato del día se carga por la tarde: mirar `dias_de_atraso`; un período que el rango "
         "corta viene con `completo: false`"
     ),
+    "precio_hacienda": (
+        "en pie, 4ta balanza y en gancho son bases distintas y no se comparan; es el promedio mensual en USD "
+        "corrientes, no el precio de la semana, y una celda vacía no es cero"
+    ),
     "precio_tierra": (
         "solo operaciones de 10 o más hectáreas; el precio es monto total sobre superficie total y en arrendamientos "
         "es por año; dólares corrientes; el semestre 999 es sin dato y se suma al año; un año que falta no es cero"
@@ -51,9 +71,21 @@ TRAMPAS: dict[str, str] = {
         "antes de 1993 los valores están en N$ y no se convierten; la vigencia es un mes y el valor rige hasta la "
         "siguiente; la UR del BPS difiere de la de IMPO en 8 meses; un mes futuro se rechaza"
     ),
+    "bps_menu": "trae días conmemorativos y nodos de prueba; los nombres son del sitio, no un índice de indicadores",
+    "bps_paneles": (
+        "la mayoría de los bloques de los paneles no publica datos: el indicador lo dice con encontrado=false"
+    ),
+    "bps_indicador": (
+        "una lista vacía es un bloque sin datos (16 de 118 responden); los valores son heterogéneos y no se "
+        "convierten; pagina no siempre pagina"
+    ),
     "vencimientos_dgi": (
         "el mes es el del vencimiento y no el del período; una fecha con resolución está prorrogada y la página no "
         "dice la original; vale desde `bajado`, la DGI prorroga durante el año; rangos y cuotas salen como texto"
+    ),
+    "tasas_dgi": (
+        "el año entero va publicado por adelantado; es porcentaje mensual con coma y la historia solo está en los "
+        ".ods, que no se leen"
     ),
     "ajuste_alquiler": (
         "el CRA no siempre es el cociente del IPC (desde 2023-02 sí; antes difiere hasta 0,03); antes de 1993 los "
@@ -105,6 +137,9 @@ TRAMPAS: dict[str, str] = {
         "hay más personas que bancas (suplentes) y no hay identificador de persona: los homónimos se confunden"
     ),
     "leyes": "las filas no son leyes: hay duplicadas y una ley 0",
+    "norma_impo": (
+        "el texto es el publicado en esa ficha; no resuelve vigencia ni reformas y buscar por texto sigue en leyes"
+    ),
     "pedidos_de_informes": "las respuestas llegan tarde: se compara la misma cohorte, no el total",
     "proyectos_parlamento": "un proyecto puede aparecer en dos legislaturas: las filas no son proyectos",
     "validar_documento": (
@@ -117,6 +152,7 @@ TRAMPAS: dict[str, str] = {
     ),
     "buscar_datasets_catalogo": "cero coincidencias para una consulta no demuestra que no existan datos",
     "recursos_catalogo": "las URLs cambian cuando el organismo resube el archivo",
+    "filas_catalogo": "es la copia del datastore, no el archivo; los valores son texto y total cuenta el encabezado",
     "buscar_indicador_social": "los nombres salen del título sin tildes; la copia del catálogo abierto es vieja",
     "indicador_social": "trae filas Total mezcladas, puede venir parcial y los mapas pueden traer un solo año",
     "diagnostico": "es la caché de esta máquina: una fuente que no aparece nunca se pidió",
@@ -169,8 +205,9 @@ def fuentes() -> str:
     return (
         "# Fuentes\n\n"
         "Cada respuesta trae `fuente` (quién publica) y `bajado` (cuándo se obtuvo la copia usada, en hora de "
-        "Uruguay, `-03:00`). Si se usó una copia vencida porque la fuente no respondió, trae también "
-        "`copia_vencida: true` y un `aviso`. "
+        "Uruguay, `-03:00`). Si la respuesta se arma con varias copias, `bajado` es la de la que aportó el "
+        "dato más nuevo, y cada una conserva la suya en `procedencia`. Si se usó una copia vencida porque la "
+        "fuente no respondió, trae también `copia_vencida: true` y un `aviso`. "
         "Citá las dos junto con el número.\n\n"
         f"{filas}\n"
     )
@@ -210,6 +247,14 @@ ENTREGA = (
 
 #: pregunta -> (herramienta que corresponde, herramienta con la que se confunde y por qué no).
 ELEGIR: dict[str, tuple[str, str]] = {
+    "¿Esta persona es PEP?": (
+        "debida_diligencia",
+        "Con la cédula. Cero es «no figura en la copia consultada», no un certificado.",
+    ),
+    "¿Qué licitaciones puedo ofertar?": (
+        "llamados_abiertos",
+        "Lo que todavía recibe ofertas. No `compras_estado`, que es lo ya adjudicado.",
+    ),
     "¿Cómo está el río hoy en Salto?": (
         "nivel_rio",
         "No `nivel_rio_ina`: es otra escala (Concordia, Prefectura) y su caudal trae meses de atraso.",
@@ -328,6 +373,10 @@ COMO_CITAR = (
     "Ejemplo: «El dólar billete cerró a $41,139 el 7 de diciembre de 2026 (Banco Central del Uruguay; "
     "consultado el 9 de diciembre de 2026).»\n\n"
     "- El período del dato y la fecha de consulta son dos fechas distintas: van las dos.\n"
+    "- Cuando la respuesta se arma con **varias copias** (un rango que cruza meses, varios años, varios "
+    "archivos), `bajado` es la fecha de la copia que aportó el dato **más nuevo**. Las demás, cada una con "
+    "su fecha y su sha256, están en `procedencia`: la más vieja de esa lista es el límite de frescura de "
+    "la respuesta.\n"
     "- Si el valor es un cálculo del servidor (pesos constantes, variación real, paridad), decilo y nombrá "
     "el método: no es una cifra oficial.\n"
     "- Si hubo `copia_vencida`, `pocos_dias` o un aviso, va en la misma frase que la cifra, no al final.\n"
@@ -342,8 +391,8 @@ COMO_CITAR = (
 
 VECINOS = """\
 Otros servidores y APIs para lo que este servidor no cubre. Se documenta en vez de copiar: una serie que \
-otro publica mejor que acá no se duplica, se enlaza. Medido el 09/12/2026; si algo de esta lista deja de \
-responder, es más viejo que el dato.
+otro publica mejor que acá no se duplica, se enlaza. Medido el 09/12/2026; lo agregado, el 13/12/2026; si \
+algo de esta lista deja de responder, es más viejo que el dato.
 
 ## Energía: Balance Energético Nacional y matriz eléctrica
 
@@ -369,6 +418,45 @@ balance. Para los datos crudos del BEN, el catálogo nacional también los tiene
 - **FMI** — no se enlaza: el 09/12/2026 la API del DataMapper contestó 403 a un pedido programático y el host
   del servicio SDMX (`dataservices.imf.org`) no resolvió. Si se necesita, mirar el portal a mano, no
   automatizarlo.
+- **econuy** — biblioteca de Python para armar series macro de Uruguay desde el BCU y el INE (Apache-2.0,
+  en PyPI: https://pypi.org/project/econuy/). No es una API ni una fuente oficial: es código para leer
+  las fuentes; una cifra armada con econuy se cita con la fuente que él cita.
+
+## Cotizaciones de calle: BROU y casas de cambio
+
+`cotizacion` sirve la referencia del BCU; lo que paga una casa de cambio es otra cifra. Para eso:
+
+- **datosUruguay** — API JSON propia, gratuita y sin clave, con 31 series de BCU, INE e INUMET y la
+  compraventa del BROU cada 10 minutos: https://datosuruguay.com/api/v1/indicators. Licencia CC BY 4.0
+  con atribución obligatoria, y límites de 20 pedidos cada 10 segundos y 300 por hora. Medido el
+  13/12/2026: la serie del dólar del BCU llegaba al 11/12/2026. Es una tercera parte: no reemplaza al
+  organismo.
+- **DolarAPI Uruguay** — https://uy.dolarapi.com/v1/cotizaciones da compra y venta de casas de cambio.
+  Es un scraper de DolarHoy, no una fuente oficial: medido el 13/12/2026, USD 40,30/42,80 con fecha de
+  actualización propia.
+
+Una cifra de estas se cita con la fuente que la publica, no como «del BCU».
+
+## Estadísticas del INE
+
+Un servidor MCP independiente sobre los cuadros del INE: desempleo, IPC, salario mínimo, población y otras
+series. Responde preguntas simples, pero con un flujo de cinco pasos —buscar la operación, ubicar el cuadro,
+listar sus series, elegir una y consultarla—: una pregunta simple cuesta varias llamadas.
+
+- Servidor: https://mcp.cambio-uruguay.com/mcp/ine
+- Código: https://github.com/eduair94/ine-uruguay-mcp
+
+No es infraestructura oficial del INE. Su catálogo es una foto: el 29/11/2026 declaraba 228 cuadros legibles
+de 341, con unas 14.005 series. Eso es lo que el parser informa, no una cobertura permanente ni la promesa de
+que un cuadro siga con la misma forma. El 13/12/2026 su prueba de humo contestó desempleo, IPC y salario
+mínimo desde cuadros reales del INE; el resto del catálogo no se validó uno por uno.
+
+Su caché no es tan explícita como la de este servidor: si la descarga de un cuadro falla, puede servir una
+copia anterior sin decirlo, y la respuesta no trae un `bajado` ni un `copia_vencida` equivalentes. Antes de
+citar una cifra, mirá el período de la tabla y comprobala contra el cuadro oficial del INE.
+
+Este servidor no lo proxya ni lo ejecuta: lo documenta. Una cifra que venga de ahí se cita con la fuente de
+ese servidor, no con este de por medio.
 
 ## Texto de las leyes y qué decía un artículo en una fecha
 
@@ -385,11 +473,41 @@ llegaba al 02/11/2026, la mayoría de las normas tiene una sola versión, y falt
 la normativa departamental y la jurisprudencia. Contesta 429 si se le pide muy seguido. Cada respuesta trae sus
 advertencias (`caveats`): hay que leerlas. No es una fuente oficial: para citar, confirmar el texto en IMPO.
 
-## Lo horario: ADME y UTE
+La propia IMPO publica su Banco de Datos como datos abiertos desde 2018: toda norma se sirve en JSON
+agregando `?json=true` a su URL, con esquema en https://www.impo.com.uy/resources/basesIMPO.json (medido
+el 13/12/2026: la Constitución completa llega en 351 KB, con articulado y URL por artículo, y la respuesta
+declara ISO-8859-1, no UTF-8). Es la fuente oficial para leer el texto; este servidor todavía no la lee:
+`leyes` enlaza y el texto se confirma ahí.
+
+## Jurisprudencia y búsqueda en lenguaje natural
+
+Lexifina no cubre la jurisprudencia. Uruleyes sí: indexa leyes, decretos, artículos y la Base
+Jurisprudencial Nacional (BJN) con búsqueda híbrida. Sitio: https://uruleyes.com; API pública en
+https://api.uruleyes.com (medida el 13/12/2026: `/health` responde `{"ok":true}`), con límite propio de
+consultas. Código AGPL-3.0. No es una fuente oficial: para citar, el texto de IMPO o del BJN.
+
+## Vivienda, autos usados y otras series de precio
+
+Cambio Uruguay, del mismo autor del servidor del INE, publica comparadores de casas de cambio, alquileres
+por barrio, autos usados y precios. API pública sin clave en https://api.cambio-uruguay.com; servidor MCP
+hospedado en https://mcp.cambio-uruguay.com/mcp, con 39 herramientas (medido el 13/12/2026: la API respondió
+con cotizaciones de casas de cambio). Código MIT, no oficial: cada cifra se cita con la suya.
+
+## Catálogo de datos abiertos entre países
+
+`buscar_datasets_catalogo` busca metadatos en catalogodatos.gub.uy. opendata-latam-mcp, un servidor local
+(Python: https://github.com/alcastaro/opendata-latam-mcp), cruza siete portales CKAN —Uruguay entre
+ellos— y lee filas donde el portal tiene DataStore: encontrar el dataset no es ver sus filas. No se
+instala acá.
+
+## Lo horario: ADME, UTE y el transporte de la IM
 
 No se sirve y no se copia: UTE publica solo las últimas 24 horas de su demanda, así que tener la serie
 exige una captura diaria propia, que este servidor no hace. ADME publica sus informes aparte. Quien
 necesite la curva horaria, que la capture y la cite como propia: acá no está.
+
+El transporte de Montevideo tampoco: la API que la Intendencia documentó (`transporteRest`, próximas
+pasadas por parada) devolvió 302 y después 404 el 13/12/2026, sin JSON.
 
 ## La regla
 
@@ -569,7 +687,10 @@ def escribania(fecha_firma: str, monto_usd: str, serie_dolar: str = "billete") -
         "6. `geocodificar_direccion` con dirección, localidad y departamento del inmueble. Mostrá la dirección "
         "devuelta y la calidad: unas coordenadas no identifican un padrón, un titular ni linderos.\n"
         "7. `leyes` por número o por texto del título. Dá el enlace a IMPO y no opines sobre vigencia ni "
-        "aplicación. Si la fuente falla, es un error, no una búsqueda sin resultados.\n\n"
+        "aplicación. Si la fuente falla, es un error, no una búsqueda sin resultados.\n"
+        "8. `debida_diligencia` por cada cédula o RUT de las partes: PEP, proveedor del Estado y sanciones. "
+        "Cero es «no figura en la copia consultada» (decí `copia_del`), no «no es PEP»; `figura: null` es que no "
+        "se consultó. No consultes a nadie más que a las partes.\n\n"
         "Junto a cada cifra citá `fuente` y `bajado` (o `procedencia[].descargado`; si es `null`, el motivo). "
         "Si una herramienta rechaza o avisa `copia_vencida`, decilo: no estimes. Si la fecha de firma es futura "
         "todavía no hay cotización.\n\n"

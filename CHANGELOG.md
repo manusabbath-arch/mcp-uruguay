@@ -1,5 +1,84 @@
 # Cambios
 
+## 0.27.0 - 2026-12-13
+
+- **`bajado` cita la copia que aportó el dato más nuevo, no la más vieja.** Cuando una respuesta se
+  arma con varias copias —`nivel_rio` con su rango por defecto de 14 días, `cotizacion` y
+  `cotizacion_mensual`, `pesos_constantes` y `variacion_real` con la UI, `calidad_agua` y
+  `proyectos_parlamento`— `bajado` era el sello de la copia más vieja. `nivel_rio("Salto")` devolvía
+  una lectura del 13/12 con la fecha de la copia de noviembre. Ahora es la de la copia que aportó el
+  dato más nuevo; cada copia conserva la suya, con su sha256, en `procedencia`, y la más vieja de esa
+  lista es el límite de frescura. Cambia el valor de un campo existente, no su forma: versión menor.
+  La regla queda escrita en `docs/estabilidad.md` y en `uru://citar`.
+- **`nivel_rio_comparado` citaba la lista de estaciones.** Su `bajado` era el sello de
+  `salto_grande.xml`, el archivo que resuelve el nombre de la estación, que no aporta ninguna lectura a
+  la respuesta. Ahora es el de la copia de las lecturas de la ventana actual.
+
+- **`llamados_abiertos`:** las compras del Estado que todavía reciben ofertas, la que cierra primero adelante,
+  por texto, organismo o fecha de cierre (RSS de ARCE).
+- **`debida_diligencia`:** por cédula o RUT, la lista PEP de SENACLAFT, el registro de proveedores del Estado y
+  las sanciones de Defensa del Consumidor. Una fuente que no contesta queda «no consultada», no limpia. PEP y
+  RUPE se consultan en vivo y el documento no se escribe en el disco. El prompt `escribania` la usa.
+  Depende de `uydatos 0.22.11`.
+- **PEP y RUPE en las guías.** El prompt `escribania` y `uru://elegir` dicen cómo consultar la lista PEP de
+  SENACLAFT y el registro de proveedores del Estado con `filas_catalogo`. La CI va en solo dígitos: medido el
+  2026-12-13, la misma persona con puntos y guion devuelve cero filas. Sin herramienta nueva.
+- **`precio_hacienda` en una llamada.** Precio de la hacienda gorda de INAC por mes, desde 1998-11, para
+  novillo, vaca, vaquillona u ovinos, en USD corrientes por kilo. Sin fechas, los últimos 12 meses; con
+  `desde` y `hasta`, hasta 120. «En pie», «4ta balanza» y «en gancho» se devuelven separados porque no
+  son comparables, y una serie que todavía no había empezado es nula. No hay precio semanal. Reusa el
+  lector `uydatos.inac_hacienda`, ya publicado.
+- **`desempleo_ine` en una llamada.** Expone la tasa de desempleo de la ECH0013 del INE por área
+  (`total_pais`, `montevideo`, `interior`, `localidades_5000_o_mas`, `localidades_pequenas_rurales`) y
+  frecuencia (`mensual`, `trimestral`, `anual`). Sin fechas devuelve el último período publicado; con
+  `desde` y `hasta`, el rango inclusivo con la forma de la frecuencia (`AAAA-MM`, `AAAA-T#` o `AAAA`).
+  Rechaza un solo extremo, un rango invertido, un formato de otra frecuencia y un rango sin datos con la
+  cobertura real. Devuelve una sola frecuencia: nunca mezcla el mes con el trimestre ni con el total
+  anual; el trimestre conserva su etiqueta y no se recalcula con los meses redondeados. Los períodos
+  con etiqueta y sin valor no se interpolan. Reusa el lector `uydatos.ine_ech` y su caché persistente.
+  Depende de `uydatos 0.22.6`, publicado el 2026-12-13.
+- **`ipc_uruguay` en una sola llamada.** Expone el IPC del total del país del INE (base octubre 2022 = 100)
+  como índice mensual: sin fechas devuelve el último mes publicado; con `desde` y `hasta`, el rango
+  inclusivo. Rechaza un solo extremo, un rango invertido y un rango sin meses publicados con la cobertura
+  real de la planilla. Reusa el lector y la caché que ya usaban `pesos_constantes` y `ajuste_alquiler`, sin
+  otro descargador. La nota dice que es un índice y no una inflación: la variación se calcula
+  `índice(b)/índice(a) - 1` y no es una variación publicada por el INE. La carpeta `ine` de la caché pasa a
+  clasificarse en el contrato de procedencia.
+- **`uru://vecinos` enlaza las estadísticas del INE.** Un servidor MCP independiente cubre desempleo, IPC,
+  salario mínimo y otras series del INE. Se documenta con lo medido: su catálogo declaraba 228 cuadros
+  legibles de 341 el 29/11/2026, el flujo cuesta cinco pasos por pregunta y una copia vencida no se marca
+  con `bajado` ni `copia_vencida`, así que hay que mirar el período de la tabla y el cuadro oficial. No es
+  infraestructura oficial del INE y este servidor no lo proxya ni lo ejecuta.
+  **Compatibilidad:** ninguna herramienta cambia.
+- **`uru://vecinos` suma seis vecinos medidos y una fuente pendiente.** Cotizaciones de calle con datosUruguay
+  (31 series de BCU, INE e INUMET y la compraventa del BROU, CC BY 4.0, límites de uso) y DolarAPI Uruguay
+  (casas de cambio, scraper de DolarHoy); jurisprudencia con uruleyes (Base Jurisprudencial Nacional, API
+  pública, AGPL-3.0), que Lexifina no cubre; vivienda, autos usados y precios con Cambio Uruguay (API y MCP
+  con 39 herramientas); el cruce de catálogos CKAN con filas de DataStore (opendata-latam-mcp); econuy para
+  macro; y el API de datos abiertos de IMPO como fuente oficial del texto que este servidor todavía no lee.
+  El transporte de la IM se documenta con su medición: su API histórica devolvió 302 y 404 el 13/12/2026.
+  Todo medido el 13/12/2026.
+  **Compatibilidad:** ninguna herramienta cambia.
+- **`filas_catalogo`.** Consulta las filas de un recurso que CKAN ya cargó en su datastore, con las
+  columnas, el total y una nota que dice lo que el datastore no es: la copia que el catálogo cargó de
+  un archivo, no el archivo; los valores vuelven como texto y `total` cuenta la fila de encabezado.
+  El lector (`uydatos.catalogo.datastore_search`) ya existía con sus trampas medidas; faltaba
+  exponerlo. Medido el 13/12/2026: 16 de los recursos de una muestra de 25 datasets están en el
+  datastore. **Compatibilidad:** ninguna herramienta cambia; se suma una.
+- **`tasas_dgi` y `norma_impo`: las fuentes nuevas de `uydatos` 0.22.9, en el servidor.** `tasas_dgi`
+  sirve las tasas mensuales de la DGI del año en curso —mora (Art. 94), facilidades (Art. 33) y
+  reducida— como porcentaje mensual, con `desde`/`hasta` y la aclaración de que la historia solo está
+  en los `.ods`. `norma_impo` trae el articulado oficial de IMPO por tipo, año y número, y complementa
+  a `leyes`, que sigue siendo la búsqueda por texto, fecha o número. Las dos leen copias del disco con
+  su `bajado` y su procedencia. Dependen de `uydatos 0.22.9`, publicado el 2026-12-13 (el pin sube a
+  `>=0.22.9,<0.23`).
+- **`bps_menu`, `bps_paneles` y `bps_indicador`: el Observatorio del BPS en el servidor.** El tablero
+  «BPS en Cifras» se expone en tres pasos: el menú (91 nodos), los paneles con sus bloques y el
+  indicador de un bloque, tal como lo publica (columnas y filas sin convertir, fecha de subida del
+  archivo y los filtros que ofrece). Medido el 13/12/2026: 16 de los 118 bloques de los paneles
+  responden; el resto devuelve encontrado=false en vez de inventar filas. Reusa `uydatos.bps_observatorio`
+  de 0.22.9.
+
 ## 0.26.0 - 2026-12-13
 
 - **`capa_geografica`: playas, balnearios, áreas protegidas, cuencas, aguas navegables, lagunas y asentamientos.** Once capas oficiales, filtradas por nombre, departamento o cercanía a un punto. La capa que el MTOP llama «balnearios» son planos de fraccionamiento: se agrupan por balneario y no se piden los nombres de propietarios. Los asentamientos son de 2014. No devuelve geometrías, sino un centro aproximado y la URL de la capa en GeoJSON.
