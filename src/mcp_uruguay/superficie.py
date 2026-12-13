@@ -148,7 +148,11 @@ CATALOGO: dict[str, tuple[str, str]] = {
     "indicador_social": ("indicadores", "indicador social tabla pobreza mides valores departamento año ficha"),
     "buscar_datasets_catalogo": ("catalogo", "catalogo datos abiertos dataset buscar fuente tema ckan"),
     "recursos_catalogo": ("catalogo", "recursos archivos dataset catalogo url csv descargar"),
-    "filas_catalogo": ("catalogo", "filas datastore tabla columnas registro consulta dataset catalogo"),
+    "filas_catalogo": (
+        "catalogo",
+        "filas datastore tabla columnas registro consulta dataset catalogo pep persona expuesta politicamente "
+        "rupe proveedor estado inscripto",
+    ),
     "diagnostico": ("sistema", "diagnostico cache copia version fuente atraso ultimo dato frescura"),
 }
 

@@ -343,3 +343,25 @@ def test_las_lentas_nombran_la_consulta_que_el_informe_midio_en_35_segundos():
     """El aviso de «qué tarda la primera vez» tiene que cubrir el caso que lo motivó, no solo las otras."""
     assert "observaciones_inumet" in guias.LENTAS
     assert "`observaciones_inumet`" in guias.RECURSOS["uru://tamano"][0]()
+
+
+async def test_la_escribania_busca_pep_y_rupe_solo_por_coincidencia_exacta():
+    """The PEP list stores the CI as digits only: searching it with dots and a dash returns zero rows,
+    which reads as «not a PEP» (measured 2026-12-13). The guide has to say so."""
+    async with Client(servidor) as cliente:
+        r = await cliente.get_prompt("escribania", {"fecha_firma": "2026-09-04", "monto_usd": "120000"})
+    texto = r.messages[0].content.text
+    for esperado in (
+        "senaclaft-personas_expuestas_politicamente",
+        "arce-registro-unico-de-proveedores-del-estado-rupe",
+        "filas_catalogo",
+        "solo dígitos",
+        "/resource/",
+        "no figura",
+    ):
+        assert esperado in texto, esperado
+
+
+def test_elegir_dice_como_saber_si_alguien_es_pep_o_proveedor():
+    texto = guias.elegir()
+    assert "PEP" in texto and "RUPE" in texto and "solo dígitos" in texto

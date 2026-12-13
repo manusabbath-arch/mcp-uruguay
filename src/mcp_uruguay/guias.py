@@ -219,6 +219,16 @@ ENTREGA = (
 
 #: pregunta -> (herramienta que corresponde, herramienta con la que se confunde y por qué no).
 ELEGIR: dict[str, tuple[str, str]] = {
+    "¿Esta persona es PEP?": (
+        "filas_catalogo",
+        "Dataset `senaclaft-personas_expuestas_politicamente` (el id está en la URL, tras `/resource/`), con "
+        '`filtros` {"CI": …} en solo dígitos, sin puntos ni guion. Cero filas es «no figura en esta copia».',
+    ),
+    "¿Este proveedor está en RUPE?": (
+        "filas_catalogo",
+        "Dataset `arce-registro-unico-de-proveedores-del-estado-rupe-AAAA`, el recurso del último mes, con "
+        '`filtros` {"identificacion_prov": …} en solo dígitos. Cero filas no prueba que el RUT no exista.',
+    ),
     "¿Cómo está el río hoy en Salto?": (
         "nivel_rio",
         "No `nivel_rio_ina`: es otra escala (Concordia, Prefectura) y su caudal trae meses de atraso.",
@@ -646,7 +656,14 @@ def escribania(fecha_firma: str, monto_usd: str, serie_dolar: str = "billete") -
         "6. `geocodificar_direccion` con dirección, localidad y departamento del inmueble. Mostrá la dirección "
         "devuelta y la calidad: unas coordenadas no identifican un padrón, un titular ni linderos.\n"
         "7. `leyes` por número o por texto del título. Dá el enlace a IMPO y no opines sobre vigencia ni "
-        "aplicación. Si la fuente falla, es un error, no una búsqueda sin resultados.\n\n"
+        "aplicación. Si la fuente falla, es un error, no una búsqueda sin resultados.\n"
+        "8. PEP y RUPE por cada cédula o RUT, con `recursos_catalogo` y `filas_catalogo`. PEP: dataset "
+        "`senaclaft-personas_expuestas_politicamente`, filtro `CI`. Proveedor del Estado: dataset "
+        "`arce-registro-unico-de-proveedores-del-estado-rupe-AAAA` (el año en curso), el recurso del último mes, "
+        "filtro `identificacion_prov`. El id del recurso está en su URL, tras `/resource/`. El filtro compara "
+        "texto exacto: el número va en solo dígitos, sin puntos ni guion, o devuelve cero filas aunque esté. "
+        "Cero filas es «no figura en la copia consultada», no «no es PEP»: decí de cuándo es el recurso. No "
+        "listes ni busques en esas listas a nadie más que a las partes.\n\n"
         "Junto a cada cifra citá `fuente` y `bajado` (o `procedencia[].descargado`; si es `null`, el motivo). "
         "Si una herramienta rechaza o avisa `copia_vencida`, decilo: no estimes. Si la fecha de firma es futura "
         "todavía no hay cotización.\n\n"

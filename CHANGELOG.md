@@ -2,6 +2,9 @@
 
 ## Sin publicar
 
+- **PEP y RUPE en las guías.** El prompt `escribania` y `uru://elegir` dicen cómo consultar la lista PEP de
+  SENACLAFT y el registro de proveedores del Estado con `filas_catalogo`. La CI va en solo dígitos: medido el
+  2026-12-13, la misma persona con puntos y guion devuelve cero filas. Sin herramienta nueva.
 - **`precio_hacienda` en una llamada.** Precio de la hacienda gorda de INAC por mes, desde 1998-11, para
   novillo, vaca, vaquillona u ovinos, en USD corrientes por kilo. Sin fechas, los últimos 12 meses; con
   `desde` y `hasta`, hasta 120. «En pie», «4ta balanza» y «en gancho» se devuelven separados porque no
