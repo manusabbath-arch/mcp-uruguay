@@ -765,7 +765,13 @@ def _clasificar(archivo: str) -> Optional[str]:
         "parlamento": "parlamento",
         "montevideo": "im_espacios_culturales",
         "dgi_tasas": "dgi_tasas",
+        "dgi": "dgi_vencimientos",
+        "impo": "impo_valores",
         "impo_normas": "impo_normas",
+        "inumet_avisos": "inumet_avisos",
+        "diea": "diea_tierra",
+        "dinagua": "dinagua",
+        "bps": "bps_valores",
         "bps_observatorio": "bps_observatorio",
     }
     if resto and primera in carpetas:
