@@ -12,7 +12,7 @@ from typing import Annotated, Any, Callable, Literal, Optional
 import anyio
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from mcp.types import CallToolResult, TextContent, ToolAnnotations
+from mcp.types import CallToolResult, Icon, TextContent, ToolAnnotations
 from pydantic import Field
 
 from mcp_uruguay import __version__, cache, contrato, guias
@@ -54,14 +54,38 @@ INSTRUCCIONES += (
     "la copia de cada fuente y hasta qué fecha llega el dato cuando el nombre del archivo lo dice."
 )
 
-servidor = MCPServer(name="mcp-uruguay", version=__version__, instructions=INSTRUCCIONES)
+#: Lo que un cliente muestra del servidor. El icono va por una URL de GitHub y no por la del despliegue: un cliente
+#: que muestra el favicon del dominio mostraba el del sitio principal.
+TITULO = "Uruguay: datos públicos"
+SITIO = "https://github.com/manusabbath-arch/mcp-uruguay"
+ICONOS = [
+    Icon(
+        src="https://raw.githubusercontent.com/manusabbath-arch/mcp-uruguay/main/plugin/.claude-plugin/icon.png",
+        mime_type="image/png",
+        sizes=["1024x1024"],
+    )
+]
+
+servidor = MCPServer(
+    name="mcp-uruguay",
+    title=TITULO,
+    website_url=SITIO,
+    icons=ICONOS,
+    version=__version__,
+    instructions=INSTRUCCIONES,
+)
 
 servidor_piloto = MCPServer(
-    name="mcp-uruguay-salto",
+    name="mcp-uruguay",
+    title=TITULO,
+    website_url=SITIO,
+    icons=ICONOS,
     version=__version__,
     instructions=(
-        "Datos del observatorio de Salto. Cita la fuente, la fecha de descarga y la cobertura. "
-        "Una ausencia de mediciones nunca equivale a cero."
+        "Datos públicos de Uruguay, leídos de la fuente primaria. Este servidor público trae cinco herramientas: "
+        "el río en la cuenca del río Uruguay, el clima de Salto, el agua potable de OSE y el catálogo de datos "
+        "abiertos. Cita la fuente, la fecha de descarga y la cobertura. Una ausencia de mediciones nunca equivale "
+        "a cero."
     ),
 )
 _HERRAMIENTAS_PILOTO = {"nivel_rio", "clima", "calidad_agua", "buscar_datasets_catalogo", "recursos_catalogo"}

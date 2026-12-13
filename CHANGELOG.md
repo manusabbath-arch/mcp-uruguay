@@ -1,5 +1,12 @@
 # Cambios
 
+## Sin publicar
+
+- **El servidor público se presenta como `mcp-uruguay`.** Antes se anunciaba como `mcp-uruguay-salto`, el nombre del
+  piloto, y un cliente que muestra el favicon del dominio mostraba el del sitio principal. Ahora los dos servidores
+  anuncian el título «Uruguay: datos públicos», el sitio del repositorio y el ícono del plugin, y las instrucciones
+  del modo remoto dicen qué cubren sus cinco herramientas. **Compatibilidad:** ninguna herramienta cambia.
+
 ## 0.25.0 - 2026-12-13
 
 - **Instancia pública en `https://mcp.cuantocuestauruguay.com/mcp`.** `server.json` la anuncia en `remotes`
