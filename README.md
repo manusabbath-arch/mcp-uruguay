@@ -75,6 +75,7 @@ detalle y sus límites están en [`plugin/evals/README.md`](plugin/evals/README.
 | `nivel_rio` | Altura del río en una estación de la cuenca del río Uruguay, por día, y cuánto subió o bajó | CTM Salto Grande |
 | `nivel_rio_comparado` | ¿El río está alto o bajo para la época? Contra los mismos días de cada año desde 2017 | CTM Salto Grande |
 | `nivel_rio_ina` | Altura o caudal del río Uruguay en las escalas de Prefectura (Concordia desde 1931, Salto Grande Arriba y Abajo), con los niveles de alerta, cuántos días de atraso trae el dato y marcas de calidad de las lecturas crudas (rango, plano) | INA (Argentina) |
+| `precio_hacienda` | Precio de la hacienda gorda (novillo, vaca, vaquillona, ovinos) por mes, en USD por kilo | INAC |
 | `precio_tierra` | Arrendamientos o compraventas de campos por año, de todo el país o de un departamento: contratos, hectáreas, monto en USD y precio por hectárea (de operaciones de 10 o más hectáreas) | MGAP-DIEA |
 | `valor_bps` | El salario mínimo nacional, la BPC, la BFC o la UR vigentes en un mes según el BPS (con cada cambio desde otro mes), con los nuevos pesos de antes de 1993 declarados | BPS |
 | `vencimientos_dgi` | Cuándo vence una obligación según el calendario general de la DGI: la fecha de un mes para CEDE, NO CEDE o entes, con los días que faltan y la resolución si está prorrogada, o un ordinal entero (IVA mínimo, IRPF, IMESI...) | DGI |

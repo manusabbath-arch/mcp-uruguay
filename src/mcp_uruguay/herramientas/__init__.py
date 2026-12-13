@@ -8,6 +8,14 @@ error de la herramienta."""
 
 from __future__ import annotations
 
+from mcp_uruguay.herramientas.agro import (  # noqa: F401
+    FUENTE_HACIENDA,
+    CategoriaHacienda,
+    MesHacienda,
+    PrecioHacienda,
+    precio_hacienda,
+)
+
 # Cada dominio vive en su módulo; esta fachada los reexporta con los nombres de siempre, así que
 # `servidor.py`, las guías y los tests siguen usando `herramientas.<nombre>` sin cambios.
 from mcp_uruguay.herramientas.agua import (  # noqa: F401

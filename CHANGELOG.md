@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+- **`precio_hacienda` en una llamada.** Precio de la hacienda gorda de INAC por mes, desde 1998-11, para
+  novillo, vaca, vaquillona u ovinos, en USD corrientes por kilo. Sin fechas, los últimos 12 meses; con
+  `desde` y `hasta`, hasta 120. «En pie», «4ta balanza» y «en gancho» se devuelven separados porque no
+  son comparables, y una serie que todavía no había empezado es nula. No hay precio semanal. Reusa el
+  lector `uydatos.inac_hacienda`, ya publicado.
 - **`desempleo_ine` en una llamada.** Expone la tasa de desempleo de la ECH0013 del INE por área
   (`total_pais`, `montevideo`, `interior`, `localidades_5000_o_mas`, `localidades_pequenas_rurales`) y
   frecuencia (`mensual`, `trimestral`, `anual`). Sin fechas devuelve el último período publicado; con

@@ -42,6 +42,11 @@ CATALOGO: dict[str, tuple[str, str]] = {
         "alquiler ajuste reajuste arrendamiento inquilino propietario cra ura unidad reajustable ipc contrato "
         "actualizar",
     ),
+    "precio_hacienda": (
+        "impuestos",
+        "hacienda ganado novillo vaca vaquillona cordero oveja ovino precio kilo en pie balanza gancho frigorifico "
+        "faena inac productor rural",
+    ),
     "precio_tierra": (
         "impuestos",
         "tierra hectarea campo arrendamiento arriendo renta compraventa precio hectarea departamento soriano "

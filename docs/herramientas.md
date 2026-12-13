@@ -435,6 +435,18 @@ Indexada promedio del BCU, por defecto) o IPC (total del país, INE). `montos` e
 | `base` | `string` | si |
 | `indice` | `string` | no |
 
+## `precio_hacienda` — Precio de la hacienda gorda por mes (INAC)
+
+Precio de la hacienda para faena en Uruguay (INAC), promedio de cada mes en USD corrientes por kilo, en
+pie y en 4ta balanza (ovinos, en gancho). Sin fechas, los últimos 12 meses; `desde` y `hasta` son AAAA-MM.
+No hay precio semanal ni de hacienda de reposición.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `categoria` | `string` | no |
+| `desde` | `string` | no |
+| `hasta` | `string` | no |
+
 ## `precio_tierra` — Precio de la tierra: arrendamientos y compraventas por departamento (DIEA)
 
 Precio de la tierra de uso agropecuario por año, de todo el país o de un `departamento`, según DIEA-MGAP

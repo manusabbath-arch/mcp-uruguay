@@ -32,7 +32,7 @@ herramienta y qué fuentes hoy no responden.
 Elegir bien la herramienta:
 - Río hoy: `nivel_rio`. Contra otros años: `nivel_rio_comparado`. Historia larga o alertas: `nivel_rio_ina`.
   Otros ríos, embalses: `rios_del_pais`. Avisos meteorológicos: `avisos_inumet`.
-- A cuánto se arrienda o se vende una hectárea: `precio_tierra`.
+- A cuánto se arrienda o se vende una hectárea: `precio_tierra`. Ganado gordo: `precio_hacienda`.
 - Salario mínimo o BPC de un mes: `valor_bps`.
 - Cuándo vence un impuesto: `vencimientos_dgi`.
 - Ajustar un alquiler: `ajuste_alquiler` (CRA, IPC, UR o URA); no usa el dólar ni `pesos_constantes`.
@@ -615,6 +615,16 @@ def precio_tierra(
     defecto, los últimos diez). Montevideo no tiene arrendamientos. Dólares corrientes, no constantes; un año
     sin dato no es cero. El precio es el monto total sobre la superficie total, como lo publica el MGAP."""
     return h.precio_tierra(tipo, departamento, desde, hasta)
+
+
+@herramienta("Precio de la hacienda gorda por mes (INAC)", EN_RED)
+def precio_hacienda(
+    categoria: Literal["novillo", "vaca", "vaquillona", "ovinos"] = "novillo", desde: str = "", hasta: str = ""
+) -> h.PrecioHacienda:
+    """Precio de la hacienda para faena en Uruguay (INAC), promedio de cada mes en USD corrientes por kilo, en
+    pie y en 4ta balanza (ovinos, en gancho). Sin fechas, los últimos 12 meses; `desde` y `hasta` son AAAA-MM.
+    No hay precio semanal ni de hacienda de reposición."""
+    return h.precio_hacienda(categoria, desde, hasta)
 
 
 @herramienta("Salario mínimo, BPC, BFC o UR vigentes en un mes (BPS)", EN_RED)

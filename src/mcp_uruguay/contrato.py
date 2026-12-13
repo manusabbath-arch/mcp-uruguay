@@ -46,6 +46,7 @@ from uydatos import (
     ideuy,
     impo_valores,
     ina,
+    inac_hacienda,
     indec,
     ine_ech,
     ine_ipc,
@@ -147,6 +148,7 @@ FUENTES: dict[str, Fuente] = {
         licencia="odc-uy",
         motivo_publicado=_MOTIVO_PUBLICADO_CKAN,
     ),
+    "inac_hacienda": Fuente("INAC, serie mensual de precios de hacienda, planilla del sitio de INAC"),
     "bps_valores": Fuente("BPS, valores históricos, página oficial"),
     "dgi_vencimientos": Fuente("DGI, calendario general de vencimientos, página oficial"),
     "impo_valores": Fuente("IMPO, valores de la UR, la URA y el CRA fijados por decreto"),
@@ -498,6 +500,11 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
             publicado=_iso(r.get("ultima_carga")),
         )
     ],
+    "precio_hacienda": _simple(
+        "inac_hacienda",
+        lambda r, a: _rango(_de(r.get("meses"), "mes")),
+        lambda r, a: inac_hacienda.PAGINA,
+    ),
     "precio_tierra": lambda r, a: [
         Cita(
             "diea_tierra",
@@ -641,6 +648,7 @@ def _clasificar(archivo: str) -> Optional[str]:
         "inia": "inia",
         "inumet": "inumet",
         "ina": "ina",
+        "inac": "inac_hacienda",
         "ose": "ose",
         "elecciones": "elecciones",
         "compras": "compras",

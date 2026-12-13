@@ -55,8 +55,9 @@ from mcp_uruguay.servidor import servidor
 # 2026-12-13: 32.183 (+850) con `filas_catalogo`: la salida tipada con filas como diccionario. La
 # herramienta 42.
 # 2026-12-13: 32.964 (+781) con `desempleo_ine`: zona, periodicidad, puntos con etiqueta y las notas del INE.
-TOPE_CARACTERES = 32_964
-TOPE_HERRAMIENTAS = 43
+# 2026-12-13: 33.582 (+618) con `precio_hacienda`: categoría como enum y dos meses. 44 herramientas.
+TOPE_CARACTERES = 33_582
+TOPE_HERRAMIENTAS = 44
 
 
 async def _definiciones():
@@ -109,7 +110,8 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-13: 103.858 (+1.346) con `ipc_uruguay`: su salida tipada y la procedencia de la planilla del INE.
 #: 2026-12-13: 105.482 (+1.624) con `filas_catalogo`: las filas como diccionario de texto y su procedencia.
 #: 2026-12-13: 107.487 (+2.005) con `desempleo_ine`: quince series posibles, la etiqueta trimestral y las notas.
-TOPE_LISTA_COMPLETA = 107_487
+#: 2026-12-13: 109.104 (+1.617) con `precio_hacienda`: los meses con su diccionario de precios y la procedencia.
+TOPE_LISTA_COMPLETA = 109_104
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

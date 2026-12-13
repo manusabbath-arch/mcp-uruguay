@@ -51,6 +51,10 @@ TRAMPAS: dict[str, str] = {
         "de atraso y el dato del día se carga por la tarde: mirar `dias_de_atraso`; un período que el rango "
         "corta viene con `completo: false`"
     ),
+    "precio_hacienda": (
+        "en pie, 4ta balanza y en gancho son bases distintas y no se comparan; es el promedio mensual en USD "
+        "corrientes, no el precio de la semana, y una celda vacía no es cero"
+    ),
     "precio_tierra": (
         "solo operaciones de 10 o más hectáreas; el precio es monto total sobre superficie total y en arrendamientos "
         "es por año; dólares corrientes; el semestre 999 es sin dato y se suma al año; un año que falta no es cero"

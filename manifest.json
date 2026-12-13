@@ -111,6 +111,10 @@
       "description": "Precio de la tierra: arrendamientos y compraventas por departamento (DIEA)"
     },
     {
+      "name": "precio_hacienda",
+      "description": "Precio de la hacienda gorda por mes (INAC)"
+    },
+    {
       "name": "valor_bps",
       "description": "Salario mínimo, BPC, BFC o UR vigentes en un mes (BPS)"
     },
