@@ -434,7 +434,7 @@ Dos cosas ayudan:
 cuenta ni clave). En Claude Code: `claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp`;
 en Claude, como conector personalizado con esa URL. Publica las cinco herramientas del modo remoto (abajo).
 
-Qué registra y qué comparte el servidor público: [privacidad del servidor remoto](docs/privacidad-servidor-remoto.md).
+Qué registra y qué comparte el servidor público: [privacidad del servidor remoto](https://github.com/manusabbath-arch/mcp-uruguay/blob/main/docs/privacidad-servidor-remoto.md).
 
 Para servir a varios clientes desde una máquina propia, en vez de que cada uno corra su copia por stdio:
 
