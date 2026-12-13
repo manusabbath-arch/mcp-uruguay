@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 0.27.0 - 2026-12-13
 
 - **`bajado` cita la copia que aportó el dato más nuevo, no la más vieja.** Cuando una respuesta se
   arma con varias copias —`nivel_rio` con su rango por defecto de 14 días, `cotizacion` y
