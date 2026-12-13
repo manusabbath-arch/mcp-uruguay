@@ -30,6 +30,10 @@ TRAMPAS: dict[str, str] = {
         "es un índice, no una inflación; la base es octubre 2022 = 100 y la planilla arranca en 2022-01: "
         "no se estiman meses anteriores ni faltantes"
     ),
+    "desempleo_ine": (
+        "mensual, trimestral y anual son frecuencias distintas: el trimestre es el promedio publicado de las "
+        "estimaciones mensuales sin redondear y no se recalcula; un período con etiqueta y sin valor no se estima"
+    ),
     "combustible_ancap": "es el máximo al público con IVA; el precio ex planta es otro dataset y otro número",
     "ventas_combustible": "la columna Unidad mezcla miles de m3 con toneladas; la ventana tiene huecos",
     "paridad_combustibles": "se compara sin impuestos contra sin impuestos; el GLP no se compara ($/L contra $/kg)",

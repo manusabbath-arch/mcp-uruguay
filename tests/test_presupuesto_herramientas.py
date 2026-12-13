@@ -54,8 +54,9 @@ from mcp_uruguay.servidor import servidor
 # `consultar_version` en `diagnostico`: dos parámetros que un modelo no puede adivinar del esquema.
 # 2026-12-13: 32.183 (+850) con `filas_catalogo`: la salida tipada con filas como diccionario. La
 # herramienta 42.
-TOPE_CARACTERES = 32_183
-TOPE_HERRAMIENTAS = 42
+# 2026-12-13: 32.964 (+781) con `desempleo_ine`: zona, periodicidad, puntos con etiqueta y las notas del INE.
+TOPE_CARACTERES = 32_964
+TOPE_HERRAMIENTAS = 43
 
 
 async def _definiciones():
@@ -107,7 +108,8 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-11: 102.512 (+392) con `ultimo`, `consultar_version` y los nombres de lugar como se escriben.
 #: 2026-12-13: 103.858 (+1.346) con `ipc_uruguay`: su salida tipada y la procedencia de la planilla del INE.
 #: 2026-12-13: 105.482 (+1.624) con `filas_catalogo`: las filas como diccionario de texto y su procedencia.
-TOPE_LISTA_COMPLETA = 105_482
+#: 2026-12-13: 107.487 (+2.005) con `desempleo_ine`: quince series posibles, la etiqueta trimestral y las notas.
+TOPE_LISTA_COMPLETA = 107_487
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

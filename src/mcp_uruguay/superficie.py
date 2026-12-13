@@ -63,6 +63,10 @@ CATALOGO: dict[str, tuple[str, str]] = {
         "moneda",
         "ipc uruguay ine inflacion indice precios consumidor uruguayo total pais base octubre 2022",
     ),
+    "desempleo_ine": (
+        "trabajo",
+        "desempleo tasa desocupacion empleo trabajo ine ech mercado laboral montevideo interior localidades",
+    ),
     "variacion_real": (
         "moneda",
         "variacion real inflacion nominal subio bajo descontando ventas sueldos alquiler salario poder de compra",

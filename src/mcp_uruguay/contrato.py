@@ -47,6 +47,7 @@ from uydatos import (
     impo_valores,
     ina,
     indec,
+    ine_ech,
     ine_ipc,
     inia,
     inumet,
@@ -150,6 +151,7 @@ FUENTES: dict[str, Fuente] = {
     "dgi_vencimientos": Fuente("DGI, calendario general de vencimientos, página oficial"),
     "impo_valores": Fuente("IMPO, valores de la UR, la URA y el CRA fijados por decreto"),
     "ine_ipc": Fuente("INE, IPC del total del país, planilla del sitio del INE"),
+    "ine_ech": Fuente("INE, tasa de desempleo por área geográfica (ECH0013), planilla del sitio del INE"),
     "dinagua": Fuente("DINAGUA (Ministerio de Ambiente), Observatorio Hidrológico, API del visor"),
     "inumet_avisos": Fuente("INUMET, avisos meteorológicos vigentes, sitio web"),
     "ose": Fuente(
@@ -453,6 +455,11 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
         lambda r, a: _rango(_de(r.get("puntos"), "periodo")),
         lambda r, a: ine_ipc.URL,
     ),
+    "desempleo_ine": _simple(
+        "ine_ech",
+        lambda r, a: _rango(_de(r.get("puntos"), "periodo")),
+        lambda r, a: ine_ech.URL,
+    ),
     "combustible_ancap": _simple(
         "ancap",
         lambda r, a: _rango(_de(r.get("precios"), "mes")),
@@ -626,13 +633,14 @@ def _clasificar(archivo: str) -> Optional[str]:
     }
     if nombre in simples:
         return simples[nombre]
+    if primera == "ine":
+        return "ine_ech" if resto.startswith("ech") else "ine_ipc"
     carpetas = {
         "bcu": "bcu",
         "salto_grande": "ctm",
         "inia": "inia",
         "inumet": "inumet",
         "ina": "ina",
-        "ine": "ine_ipc",
         "ose": "ose",
         "elecciones": "elecciones",
         "compras": "compras",

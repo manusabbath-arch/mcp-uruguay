@@ -2,6 +2,15 @@
 
 ## Sin publicar
 
+- **`desempleo_ine` en una llamada.** Expone la tasa de desempleo de la ECH0013 del INE por área
+  (`total_pais`, `montevideo`, `interior`, `localidades_5000_o_mas`, `localidades_pequenas_rurales`) y
+  frecuencia (`mensual`, `trimestral`, `anual`). Sin fechas devuelve el último período publicado; con
+  `desde` y `hasta`, el rango inclusivo con la forma de la frecuencia (`AAAA-MM`, `AAAA-T#` o `AAAA`).
+  Rechaza un solo extremo, un rango invertido, un formato de otra frecuencia y un rango sin datos con la
+  cobertura real. Devuelve una sola frecuencia: nunca mezcla el mes con el trimestre ni con el total
+  anual; el trimestre conserva su etiqueta y no se recalcula con los meses redondeados. Los períodos
+  con etiqueta y sin valor no se interpolan. Reusa el lector `uydatos.ine_ech` y su caché persistente.
+  Depende de `uydatos 0.22.6`, publicado el 2026-12-13.
 - **`ipc_uruguay` en una sola llamada.** Expone el IPC del total del país del INE (base octubre 2022 = 100)
   como índice mensual: sin fechas devuelve el último mes publicado; con `desde` y `hasta`, el rango
   inclusivo. Rechaza un solo extremo, un rango invertido y un rango sin meses publicados con la cobertura

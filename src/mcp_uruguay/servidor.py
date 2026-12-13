@@ -434,6 +434,21 @@ def ipc_uruguay(desde: str = "", hasta: str = "") -> h.IpcUruguay:
     return h.ipc_uruguay(desde, hasta)
 
 
+@herramienta("Tasa de desempleo del INE por área", EN_RED)
+def desempleo_ine(
+    zona: Literal[
+        "total_pais", "montevideo", "interior", "localidades_5000_o_mas", "localidades_pequenas_rurales"
+    ] = "total_pais",
+    periodicidad: Literal["mensual", "trimestral", "anual"] = "mensual",
+    desde: str = "",
+    hasta: str = "",
+) -> h.DesempleoIne:
+    """Tasa de desempleo de la ECH (INE) por área y frecuencia. Sin fechas, el último período publicado;
+    con `desde` y `hasta`, el rango inclusivo con la forma de la frecuencia: AAAA-MM, AAAA-T# o AAAA.
+    No mezcla el mes con el trimestre ni con el total anual."""
+    return h.desempleo_ine(zona, periodicidad, desde, hasta)
+
+
 @herramienta("Precios de combustibles de ANCAP", EN_RED)
 def combustible_ancap(
     producto: Optional[str] = None, anio: Optional[int] = None, mes: Optional[int] = None

@@ -176,6 +176,19 @@ en cotizacion.
 | `hasta` | `string` | si |
 | `serie_dolar` | `string` | no |
 
+## `desempleo_ine` — Tasa de desempleo del INE por área
+
+Tasa de desempleo de la ECH (INE) por área y frecuencia. Sin fechas, el último período publicado;
+con `desde` y `hasta`, el rango inclusivo con la forma de la frecuencia: AAAA-MM, AAAA-T# o AAAA.
+No mezcla el mes con el trimestre ni con el total anual.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `zona` | `string` | no |
+| `periodicidad` | `string` | no |
+| `desde` | `string` | no |
+| `hasta` | `string` | no |
+
 ## `diagnostico` — Que copia de cada fuente se esta usando
 
 Que copia de cada fuente esta cacheada en esta maquina, agrupada por fuente: de cuando es, cuanto

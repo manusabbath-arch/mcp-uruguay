@@ -55,6 +55,10 @@
       "description": "IPC del Uruguay (INE): índice mensual"
     },
     {
+      "name": "desempleo_ine",
+      "description": "Tasa de desempleo del INE por área"
+    },
+    {
       "name": "combustible_ancap",
       "description": "Precios de combustibles de ANCAP"
     },

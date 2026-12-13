@@ -95,6 +95,12 @@ from mcp_uruguay.herramientas.impuestos import (  # noqa: F401
     valor_bps,
     vencimientos_dgi,
 )
+from mcp_uruguay.herramientas.ine import (  # noqa: F401
+    FUENTE_DESEMPLEO_INE,
+    DesempleoIne,
+    PuntoDesempleo,
+    desempleo_ine,
+)
 from mcp_uruguay.herramientas.monedas import (  # noqa: F401
     FUENTE_BCU,
     FUENTE_IBGE,

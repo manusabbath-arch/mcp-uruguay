@@ -36,7 +36,7 @@
     "modulos": {
       "type": "string",
       "title": "Módulos (opcional)",
-      "description": "Lista separada por comas, por ejemplo: moneda,impuestos,utilidades. Vacío carga todos. Módulos: agua, catalogo, clima, combustibles, estado, impuestos, indicadores, moneda, parlamento, rio, sistema, territorio, utilidades.",
+      "description": "Lista separada por comas, por ejemplo: moneda,impuestos,utilidades. Vacío carga todos. Módulos: agua, catalogo, clima, combustibles, estado, impuestos, indicadores, moneda, parlamento, rio, sistema, territorio, trabajo, utilidades.",
       "required": false,
       "default": ""
     }
