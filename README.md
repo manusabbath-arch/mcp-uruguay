@@ -11,7 +11,7 @@
 > wages and construction, ANCAP fuel prices, INIA and INUMET weather, Uruguay River stations and
 > the national river network, OSE drinking water, government purchases, elections, Parliament,
 > tax deadlines and RUT/ID validation. Read-only, and every answer carries its source and
-> retrieval time.
+> retrieval time. Try it without installing anything: `https://mcp.cuantocuestauruguay.com/mcp`.
 
 Servidor [MCP](https://modelcontextprotocol.io) con **datos públicos de Uruguay y la región**,
 leídos de la fuente primaria. Le da a cualquier agente de IA (Claude, o cualquier cliente MCP)
@@ -26,6 +26,34 @@ decirlo; uno que recibe un número plausible pero falso lo repite.
 Otros servidores MCP con datos de Uruguay buscan en los metadatos del catálogo o atienden una sola
 fuente. Este lee el archivo primario, declara sus trampas medidas y devuelve cada cifra con
 `fuente` y `bajado`; las que salen de un archivo, también con el sha256 de los bytes que usó.
+
+![Tres preguntas y sus respuestas: pesos constantes con la UI del BCU, compras del Estado en guantes y el dólar de un domingo](https://raw.githubusercontent.com/manusabbath-arch/mcp-uruguay/main/docs/demo.gif)
+
+## Probalo en un minuto
+
+**Sin instalar nada:** agregá `https://mcp.cuantocuestauruguay.com/mcp` como conector personalizado en
+Claude, o en Claude Code:
+
+```sh
+claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp
+```
+
+Esa instancia pública atiende cinco herramientas: río, clima, agua de OSE y el catálogo de datos abiertos
+([detalle](#servidor-remoto-http)).
+
+**Con las 41 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
+
+```sh
+claude mcp add uruguay -- uvx mcp-uruguay
+```
+
+En Claude Desktop alcanza con abrir el `.mcpb` de la
+[última Release](https://github.com/manusabbath-arch/mcp-uruguay/releases/latest). Otros clientes, en
+[Instalación](#instalación).
+
+**¿Mejora las respuestas?** Con el plugin, Claude respondió bien **24 de 24** preguntas de prueba; sin él,
+con búsqueda web, **16 de 24**. Son ocho casos con un solo modelo y miden servidor y skills juntos: el
+detalle y sus límites están en [`plugin/evals/README.md`](plugin/evals/README.md).
 
 ## Herramientas
 
@@ -53,7 +81,8 @@ fuente. Este lee el archivo primario, declara sus trampas medidas y devuelve cad
 | `avisos_inumet` | Los avisos meteorológicos que INUMET publica ahora, con emisión, vencimiento y texto | INUMET |
 | `estaciones_cercanas` | Estaciones hidrometeorológicas de la cuenca del río Uruguay cerca de un punto | CTM Salto Grande |
 | `geocodificar_direccion` | Coordenadas de una dirección o esquina, con su calidad; descarta otra calle o el centro de la localidad | IDE.uy |
-| `ubicar_punto` | En qué departamento y localidad cae un punto, con la población 2023 de la localidad: la de la capa y la oficial del Censo | INE, IDE.uy |
+| `ubicar_punto` | En qué departamento, localidad y cuenca cae un punto, con la población 2023 de la localidad: la de la capa y la oficial del Censo | INE, IDE.uy |
+| `capa_geografica` | Playas, balnearios, áreas protegidas, cuencas hidrográficas, aguas navegables, lagunas y asentamientos (2014): por nombre, departamento o cercanía a un punto | DINAGUA, Ministerio de Ambiente, MTOP y PMB |
 | `cercania` | Los espacios culturales de Montevideo (bibliotecas, museos, teatros, parques) más cercanos a un punto, con distancia en línea recta; solo ubicación, sin agenda ni horarios | Intendencia de Montevideo |
 | `localidad` | Población oficial del Censo 2023 de una localidad, de un departamento o del país entero, separada de la población y viviendas de la capa cartográfica | INE |
 | `calidad_agua` | Análisis del agua potable de OSE por localidad y trimestre desde 2017 (coliformes, E. coli, pH, turbidez, color, olor), con los límites de detección aparte de las mediciones | OSE |
@@ -168,13 +197,13 @@ declara una en lo que el servidor lee, y se informa así.
 
 ## Qué herramientas se publican
 
-Cada herramienta publicada viaja en el `tools/list` de cada sesión: las 40 pesan unos 100.000 caracteres. Los
+Cada herramienta publicada viaja en el `tools/list` de cada sesión: las 41 pesan unos 100.000 caracteres. Los
 clientes con búsqueda propia (Claude Code, OpenCode) difieren esas definiciones solos y no necesitan nada.
 Para los que no, o para un modelo chico, hay una superficie reducida. Se elige con variables de entorno:
 
 | Variable | Valores | Qué hace |
 |---|---|---|
-| `MCP_URUGUAY_SUPERFICIE` | `completa` (por defecto) | Las 40 herramientas, cada una con su esquema, sus anotaciones y su salida tipada. |
+| `MCP_URUGUAY_SUPERFICIE` | `completa` (por defecto) | Las 41 herramientas, cada una con su esquema, sus anotaciones y su salida tipada. |
 | | `nucleo` | Las 11 de uso más frecuente, más `buscar_herramientas` y `usar_herramienta` para el resto: 13 herramientas y unos 29.600 caracteres (−71 %). |
 | `MCP_URUGUAY_MODULOS` | lista separada por comas | Solo esos módulos, en cualquiera de las dos superficies: `moneda`, `combustibles`, `clima`, `rio`, `agua`, `impuestos`, `territorio`, `estado`, `parlamento`, `utilidades`, `indicadores`, `catalogo`, `sistema`. |
 
@@ -401,9 +430,13 @@ Dos cosas ayudan:
 
 ## Servidor remoto (HTTP)
 
+**Instancia pública, sin instalar nada:** `https://mcp.cuantocuestauruguay.com/mcp` (Streamable HTTP, sin
+cuenta ni clave). En Claude Code: `claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp`;
+en Claude, como conector personalizado con esa URL. Publica las cinco herramientas del modo remoto (abajo).
+
 Qué registra y qué comparte el servidor público: [privacidad del servidor remoto](docs/privacidad-servidor-remoto.md).
 
-Para servir a varios clientes desde una máquina, en vez de que cada uno corra su copia por stdio:
+Para servir a varios clientes desde una máquina propia, en vez de que cada uno corra su copia por stdio:
 
 ```sh
 uvx --from 'mcp-uruguay[remoto]' mcp-uruguay --remoto

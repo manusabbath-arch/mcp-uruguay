@@ -7,15 +7,21 @@
     "url": "https://github.com/manusabbath-arch/mcp-uruguay",
     "source": "github"
   },
-  "version": "0.24.0",
+  "version": "0.25.0",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "mcp-uruguay",
-      "version": "0.24.0",
+      "version": "0.25.0",
       "transport": {
         "type": "stdio"
       }
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.cuantocuestauruguay.com/mcp"
     }
   ]
 }

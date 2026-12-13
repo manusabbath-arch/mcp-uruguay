@@ -27,6 +27,9 @@ def sin_descargas_censo(monkeypatch):
         raise OSError("sin red en los tests de unidad")
 
     monkeypatch.setattr(censo, "descargar", sin_red)
+    from uydatos import capas as capas_uydatos
+
+    monkeypatch.setattr(capas_uydatos, "descargar", sin_red)
 
 
 @pytest.fixture

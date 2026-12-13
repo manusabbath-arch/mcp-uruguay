@@ -2,6 +2,20 @@
 
 ## Sin publicar
 
+- **`capa_geografica`: playas, balnearios, áreas protegidas, cuencas, aguas navegables, lagunas y asentamientos.** Once capas oficiales, filtradas por nombre, departamento o cercanía a un punto. La capa que el MTOP llama «balnearios» son planos de fraccionamiento: se agrupan por balneario y no se piden los nombres de propietarios. Los asentamientos son de 2014. No devuelve geometrías, sino un centro aproximado y la URL de la capa en GeoJSON.
+- **`ubicar_punto` dice en qué cuenca cae el punto** (`cuenca`: la de nivel 1 y el tramo de nivel 3, de DINAGUA). Si las capas no se pueden leer, `cuenca` queda en nulo y el resto responde igual.
+- Pide `uydatos>=0.22.7`.
+
+## 0.25.0 - 2026-12-13
+
+- **Instancia pública en `https://mcp.cuantocuestauruguay.com/mcp`.** `server.json` la anuncia en `remotes`
+  (transporte `streamable-http`), así el registro de MCP la ofrece para usar sin instalar nada. Un test exige
+  `https` y la ruta `/mcp`, y `publicar.yml` y `scripts/publicar.sh` se niegan a publicar una URL de ejemplo
+  en `.invalid`. El README la muestra con el comando para Claude Code.
+  `docs/despliegue-docker.md` suma la lista para publicarlo (DNS, firewall, precalentar, prueba externa con
+  `scripts/sonda_remota.py`), la variante con nginx y certbot que usa la instancia pública (y por qué el
+  registro en Cloudflare va sin proxy), cómo se conecta un cliente y por qué el compose es para un VPS y no
+  Railway.
 - **La evaluación corre también con el CLI de Claude Code.** `evals/claude_code.py` usa `claude -p` con
   el servidor montado por `--strict-mcp-config`, sin herramientas propias, y lee el `stream-json`.
   Sirve cuando no hay clave de la API pero sí la suscripción. Sus números **no** son comparables con
@@ -22,7 +36,7 @@
   los meses que usa algún ítem en otra moneda. Si el BCU igual rechaza un mes («No existe cotización
   para la fecha indicada»), los ítems de ese mes quedan en `sin_convertir`, el resto se suma y `aviso`
   nombra la moneda y el mes (#41). Un fallo de red sigue cortando la consulta.
-- **`cercania`: los espacios culturales de Montevideo más cercanos a un punto.** Herramienta nueva (40) con la capa `cultura` (bibliotecas, museos, teatros, parques; 249 filas medidas el 2026-12-10 del CSV de la Intendencia, con latitud y longitud nativas). `tipo` filtra: sin él, 183 de las 249 filas son espacios descentralizados y lo cercano casi nunca es una biblioteca o un museo, y la respuesta lo avisa y lista los tipos. Rechaza un punto fuera de Montevideo, un tipo inexistente y una capa desconocida. Solo ubicación: no hay agenda ni horarios. Las capas siguientes entran como valores de `capa`, no como herramientas nuevas. **Necesita `uydatos` con el módulo `espacios_culturales` (sin publicar): el pin debe subir cuando salga.**
+- **`cercania`: los espacios culturales de Montevideo más cercanos a un punto.** Herramienta nueva (40) con la capa `cultura` (bibliotecas, museos, teatros, parques; 249 filas medidas el 2026-12-10 del CSV de la Intendencia, con latitud y longitud nativas). `tipo` filtra: sin él, 183 de las 249 filas son espacios descentralizados y lo cercano casi nunca es una biblioteca o un museo, y la respuesta lo avisa y lista los tipos. Rechaza un punto fuera de Montevideo, un tipo inexistente y una capa desconocida. Solo ubicación: no hay agenda ni horarios. Las capas siguientes entran como valores de `capa`, no como herramientas nuevas. Usa el módulo `espacios_culturales` de `uydatos`, que ya viene en la 0.22.5 publicada.
 
 - **Plugin de Claude Code.** `/plugin marketplace add manusabbath-arch/mcp-uruguay` y `/plugin install uruguay`
   instalan juntos el servidor y las skills. Trae `/uruguay:empezar`, con las tres preguntas del README, y una
