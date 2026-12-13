@@ -11,7 +11,7 @@
 > wages and construction, ANCAP fuel prices, INIA and INUMET weather, Uruguay River stations and
 > the national river network, OSE drinking water, government purchases, elections, Parliament,
 > tax deadlines and RUT/ID validation. Read-only, and every answer carries its source and
-> retrieval time.
+> retrieval time. Try it without installing anything: `https://mcp.cuantocuestauruguay.com/mcp`.
 
 Servidor [MCP](https://modelcontextprotocol.io) con **datos públicos de Uruguay y la región**,
 leídos de la fuente primaria. Le da a cualquier agente de IA (Claude, o cualquier cliente MCP)
@@ -26,6 +26,34 @@ decirlo; uno que recibe un número plausible pero falso lo repite.
 Otros servidores MCP con datos de Uruguay buscan en los metadatos del catálogo o atienden una sola
 fuente. Este lee el archivo primario, declara sus trampas medidas y devuelve cada cifra con
 `fuente` y `bajado`; las que salen de un archivo, también con el sha256 de los bytes que usó.
+
+![Tres preguntas y sus respuestas: pesos constantes con la UI del BCU, compras del Estado en guantes y el dólar de un domingo](https://raw.githubusercontent.com/manusabbath-arch/mcp-uruguay/main/docs/demo.gif)
+
+## Probalo en un minuto
+
+**Sin instalar nada:** agregá `https://mcp.cuantocuestauruguay.com/mcp` como conector personalizado en
+Claude, o en Claude Code:
+
+```sh
+claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp
+```
+
+Esa instancia pública atiende cinco herramientas: río, clima, agua de OSE y el catálogo de datos abiertos
+([detalle](#servidor-remoto-http)).
+
+**Con las 40 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
+
+```sh
+claude mcp add uruguay -- uvx mcp-uruguay
+```
+
+En Claude Desktop alcanza con abrir el `.mcpb` de la
+[última Release](https://github.com/manusabbath-arch/mcp-uruguay/releases/latest). Otros clientes, en
+[Instalación](#instalación).
+
+**¿Mejora las respuestas?** Con el plugin, Claude respondió bien **24 de 24** preguntas de prueba; sin él,
+con búsqueda web, **16 de 24**. Son ocho casos con un solo modelo y miden servidor y skills juntos: el
+detalle y sus límites están en [`plugin/evals/README.md`](plugin/evals/README.md).
 
 ## Herramientas
 
