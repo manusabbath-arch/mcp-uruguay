@@ -85,6 +85,10 @@ TRAMPAS: dict[str, str] = {
         "sin srsName=EPSG:4326 la capa llega en metros y ningún punto cae adentro; poblacion_2023 es la de la "
         "capa: la cifra que se cita es poblacion_oficial_2023"
     ),
+    "capa_geografica": (
+        "planos_balnearios son planos de fraccionamiento, no balnearios habilitados; asentamientos es la foto de "
+        "2014, no la situación de hoy; una capa sin un elemento no dice que no exista"
+    ),
     "localidad": (
         "el año sale del nombre del campo; el centro aproximado es el del rectángulo, no un centroide; "
         "pob_tot_23 no es la cifra oficial, y las localidades no suman el departamento ni el país"
@@ -285,6 +289,7 @@ TAMANO: dict[str, str] = {
     "calidad_agua": "siempre con `localidad`, `parametro` y un rango de uno o dos años",
     "localidad": "con `departamento`, bajar `cantidad` si solo importan las principales",
     "leyes": "acotar con `desde`/`hasta` o `buscar`; `cantidad` por defecto es 20",
+    "capa_geografica": "filtrar por `departamento`, `nombre` o `lat`/`lon`; 100 balnearios son unos 28.000 caracteres",
 }
 
 #: herramienta -> cuánto tarda la primera vez. Medido el 9/12/2026 con la caché vacía y la 0.19.0, desde

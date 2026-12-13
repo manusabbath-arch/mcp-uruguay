@@ -47,6 +47,9 @@ def _tareas() -> list[tuple[str, Callable[[], object]]]:
             for eleccion in elecciones.ELECCIONES
         ],
         ("ubicar_punto", lambda: h.ubicar_punto(-31.39, -57.96)),
+        # `ubicar_punto` responde sin cuenca si sus capas fallan: se piden aparte para que el informe lo diga.
+        ("capa_geografica", lambda: h.capa_geografica("cuencas_1")),
+        ("capa_geografica", lambda: h.capa_geografica("cuencas_3")),
     ]
 
 
