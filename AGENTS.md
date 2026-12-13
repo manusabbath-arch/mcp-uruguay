@@ -29,6 +29,9 @@
 - Integrar únicamente con `uv run --no-project python scripts/sesiones.py integrar`.
   El recibo vale para el SHA exacto y el main verificado. Si main avanzó, actualizar la rama propia
   y repetir las pruebas. Resolver conflictos solo en ese worktree, nunca en el checkout compartido.
+- Cerrar la sesión después de integrar, desde cualquier árbol: `sesiones.py cerrar` informa y
+  `sesiones.py cerrar --de-verdad` retira los worktrees `integrada`. Lo `pendiente` o `redundante`
+  lo decide una persona; no se borra trabajo ajeno.
 - No robar bloqueos ni borrar worktrees de otras sesiones. El protocolo y la recuperación están
   documentados en `docs/sesiones-paralelas.md`.
 - Una revisión cita el SHA que inspeccionó; un informe viejo no aprueba cambios posteriores.

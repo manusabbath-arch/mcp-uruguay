@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+- **Las sesiones terminadas se pueden cerrar, y ahora se distingue lo que no se puede tocar.**
+  `scripts/sesiones.py sesiones` clasifica cada worktree (`integrada`, `redundante`, `pendiente`,
+  `sucia`, `detached`, `bloqueada`, `desaparecida`) sin escribir nada, y `cerrar --de-verdad` retira
+  los `integrada` con `git worktree remove` sin `--force` y borra su rama. Vuelve a clasificar bajo el
+  bloqueo común y no toca lo `pendiente` ni lo `redundante`: el mismo parche con otro SHA no prueba
+  que no quede una decisión abierta. En este repo había 36 worktrees integrados acumulados.
+  No cambia ninguna herramienta.
+
 - **Publicar deja de poder quedar a medias en silencio.** `publicar.yml` mide la descripción de
   `server.json` antes de construir —el registro rechaza más de 100 caracteres y en la 0.23.0 eso pasó
   después de que PyPI ya tenía la versión— y, después de `mcp-publisher publish`, consulta el registro
