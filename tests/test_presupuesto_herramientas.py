@@ -60,8 +60,9 @@ from mcp_uruguay.servidor import servidor
 # con texto y URL. 46 herramientas.
 # 2026-12-13: 36.497 (+1.300) con el Observatorio del BPS: menú, paneles y las filas del indicador. 49 herramientas.
 # 2026-12-13: 37.614 (+1.117) con `llamados_abiertos` y `debida_diligencia`: 51 herramientas.
-TOPE_CARACTERES = 37_614
-TOPE_HERRAMIENTAS = 51
+# 2026-12-13: 38.846 (+1.232) con `agenda_comisiones` y `comision_parlamentaria`: 53 herramientas.
+TOPE_CARACTERES = 38_846
+TOPE_HERRAMIENTAS = 53
 
 
 async def _definiciones():
@@ -119,7 +120,9 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-13: 117.857 (+4.621) con el Observatorio del BPS: menú, paneles y la tabla del indicador.
 #: 2026-12-13: 121.755 (+3.898) con `llamados_abiertos` y `debida_diligencia`: los llamados tipados y las tres
 #: consultas con su «no consultado».
-TOPE_LISTA_COMPLETA = 121_755
+#: 2026-12-13: 126.084 (+4.329) con las dos de comisiones: la agenda tipada y la ficha con citaciones,
+#: asuntos y actas.
+TOPE_LISTA_COMPLETA = 126_084
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

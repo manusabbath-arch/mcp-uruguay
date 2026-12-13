@@ -59,6 +59,7 @@ from uydatos import (
     limites,
     ose,
     parlamento,
+    parlamento_comisiones,
     red,
     rupe,
     sanciones,
@@ -161,6 +162,7 @@ FUENTES: dict[str, Fuente] = {
     ),
     "rupe": Fuente("ARCE, Registro Único de Proveedores del Estado, catálogo de datos abiertos", en_vivo=True),
     "sanciones": Fuente("Defensa del Consumidor, sanciones a empresas, catálogo de datos abiertos"),
+    "parlamento_comisiones": Fuente("Parlamento del Uruguay, comisiones (parlamento.gub.uy)"),
     "bps_valores": Fuente("BPS, valores históricos, página oficial"),
     "bps_observatorio": Fuente(
         "BPS, Observatorio «BPS en Cifras», observatorio.bps.gub.uy",
@@ -648,6 +650,17 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
         motivo_periodo="es una norma, no una serie con período",
     ),
     "pedidos_de_informes": _simple("parlamento", _pedidos, _url_parlamento(lambda a: "pedidos-informes")),
+    "agenda_comisiones": _simple(
+        "parlamento_comisiones",
+        lambda r, a: f"{r.get('desde')}/{r.get('hasta')}" if r.get("desde") else None,
+        lambda r, a: parlamento_comisiones.BASE + "/actividad-parlamentaria/calendario-de-actividades",
+    ),
+    "comision_parlamentaria": _simple(
+        "parlamento_comisiones",
+        lambda r, a: _rango(_de(r.get("actas"), "fecha")),
+        lambda r, a: r.get("url"),
+        "sin actas en la respuesta no hay un período que declarar",
+    ),
     "proyectos_parlamento": _simple(
         "parlamento", lambda r, a: _rango(_de(r.get("proyectos"), "fecha")), _url_parlamento(lambda a: "proyectos")
     ),
@@ -719,6 +732,7 @@ def _clasificar(archivo: str) -> Optional[str]:
         "ina": "ina",
         "inac": "inac_hacienda",
         "ose": "ose",
+        "comisiones": "parlamento_comisiones",
         "llamados": "arce_llamados",
         "sanciones": "sanciones",
         "elecciones": "elecciones",

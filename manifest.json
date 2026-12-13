@@ -191,6 +191,14 @@
       "description": "Texto oficial de una norma de IMPO por número"
     },
     {
+      "name": "agenda_comisiones",
+      "description": "Agenda de las comisiones del Parlamento"
+    },
+    {
+      "name": "comision_parlamentaria",
+      "description": "Una comisión del Parlamento: cómo participar, qué estudia y qué trató"
+    },
+    {
       "name": "proyectos_parlamento",
       "description": "Proyectos entrados al Parlamento"
     },

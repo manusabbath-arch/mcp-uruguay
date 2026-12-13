@@ -17,6 +17,11 @@ from mcp_uruguay import herramientas as h
 # --- Trampas por herramienta -----------------------------------------------------------------------
 # herramienta -> la trampa que declara (una línea). `tests/test_guias.py` exige una por herramienta.
 TRAMPAS: dict[str, str] = {
+    "agenda_comisiones": "una citación anulada sigue en la lista; sin citación no quiere decir que no trabaje",
+    "comision_parlamentaria": (
+        "a quién recibió está en texto libre de las actas, no en un campo; `actas` sale de las 10 más recientes de la "
+        "legislatura en curso"
+    ),
     "llamados_abiertos": (
         "el plazo y las aclaraciones pueden cambiar después: se confirma en la publicación; cero con un inciso "
         "puede ser que el número no exista"
@@ -242,6 +247,14 @@ ENTREGA = (
 
 #: pregunta -> (herramienta que corresponde, herramienta con la que se confunde y por qué no).
 ELEGIR: dict[str, tuple[str, str]] = {
+    "¿Cuándo se reúne una comisión del Parlamento?": (
+        "agenda_comisiones",
+        "Citaciones por fecha. No `proyectos_parlamento`, que es lo que entró.",
+    ),
+    "¿Cómo pido audiencia en una comisión?": (
+        "comision_parlamentaria",
+        "Trae el correo, las próximas citaciones con orden del día y lo que tiene a estudio.",
+    ),
     "¿Esta persona es PEP?": (
         "debida_diligencia",
         "Con la cédula. Cero es «no figura en la copia consultada», no un certificado.",
@@ -792,6 +805,21 @@ def un_tema_en_el_parlamento(tema: str, desde: str = "2020-03-01") -> str:
     )
 
 
+def participar_sobre_un_tema(tema: str, camara: str = "") -> str:
+    """Del tema a la comisión que lo estudia y a cómo pedir que la escuchen."""
+    donde = f" en {camara}" if camara else ""
+    return (
+        f"Quiero participar en el Parlamento sobre «{tema}»{donde}.\n\n"
+        f"1. `proyectos_parlamento` con buscar `{tema}` y la legislatura actual: qué hay presentado. Probá sinónimos.\n"
+        f"2. `agenda_comisiones` para ver qué comisiones se reúnen y elegir las que puedan tratarlo.\n"
+        f"3. `comision_parlamentaria` con la comisión, su cámara y texto `{tema}`: si lo tiene a estudio, cuándo se "
+        "reúne y con qué orden del día, y qué trató. Si no lo tiene, probá otra comisión; no lo des por tratado.\n"
+        "4. Respondé: proyecto y carpeta, comisión, próxima citación, correo para pedir audiencia y quién figura "
+        "recibido en las actas. Que alguien no figure no prueba que no lo hayan recibido.\n\n"
+        "No redactes la opinión por mí ni digas que un proyecto se va a aprobar. Citá `fuente` y `bajado`." + ENTREGA
+    )
+
+
 def verificar_una_cifra(afirmacion: str) -> str:
     """Contrastar un número que alguien cita con el dato oficial."""
     return (
@@ -873,6 +901,7 @@ PROMPTS = {
     "el_rio_en_perspectiva": (el_rio_en_perspectiva, "El río Uruguay por año o por década"),
     "un_monto_en_la_region": (un_monto_en_la_region, "Poder de compra en Uruguay, Argentina y Brasil"),
     "un_tema_en_el_parlamento": (un_tema_en_el_parlamento, "Proyectos, leyes y pedidos sobre un tema"),
+    "participar_sobre_un_tema": (participar_sobre_un_tema, "Del tema a la comisión y a cómo pedir audiencia"),
     "verificar_una_cifra": (verificar_una_cifra, "Contrastar una cifra con la fuente oficial"),
     "dias_habiles_de_un_plazo": (dias_habiles_de_un_plazo, "Días hábiles de un rango"),
     "constancia_de_consulta": (

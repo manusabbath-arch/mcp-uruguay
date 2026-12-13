@@ -98,6 +98,8 @@ detalle y sus límites están en [`plugin/evals/README.md`](plugin/evals/README.
 | `compras_estado` | Cuánto adjudicó el Estado en un año, en pesos, por organismo o por texto, con los mayores ítems y un aviso si uno domina el total | ARCE (OCDS) |
 | `asistencia_parlamentaria` | Asistencia a sesiones del Senado o Diputados por legislatura, con un mínimo de citaciones y aviso de homónimos | Parlamento |
 | `pedidos_de_informes` | Pedidos de informes de Diputados a ministerios: cuántos se contestaron por organismo, semestre y partido, con el enlace al oficio y la respuesta | Parlamento |
+| `agenda_comisiones` | Citaciones de las comisiones del Parlamento, con las anuladas marcadas | Parlamento |
+| `comision_parlamentaria` | Una comisión: correo para pedir audiencia, próximas citaciones con orden del día, asuntos a estudio y actas | Parlamento |
 | `leyes` | Leyes promulgadas desde 1985 por texto, fecha o número, con el enlace a IMPO | Parlamento |
 | `norma_impo` | Texto oficial de una norma de IMPO (leyes, decretos, resoluciones, códigos) por año y número | IMPO |
 | `proyectos_parlamento` | Proyectos entrados desde 1985 por texto, legislatura o tipo | Parlamento |
@@ -291,6 +293,7 @@ el cliente lee cuando las necesita). Cada prompt se genera además como Agent Sk
 | `de_una_direccion_a_sus_datos` | de una dirección a su localidad, su departamento y las estaciones cercanas |
 | `el_rio_en_perspectiva` | el río Uruguay en Concordia por década, leyendo la cobertura antes de comparar |
 | `un_monto_en_la_region` | el poder de compra de un monto en Uruguay, Argentina y Brasil en el mismo período |
+| `participar_sobre_un_tema` | del tema a la comisión que lo estudia y a cómo pedir audiencia |
 | `un_tema_en_el_parlamento` | proyectos, leyes y pedidos de informes sobre un tema |
 | `verificar_una_cifra` | contrastar una afirmación con el dato oficial y responder si coincide o no es comparable |
 | `dias_habiles_de_un_plazo` | los días hábiles de un rango, con las dos definiciones de hábil |

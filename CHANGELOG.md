@@ -2,6 +2,9 @@
 
 ## Sin publicar
 
+- **`agenda_comisiones` y `comision_parlamentaria`:** qué comisiones del Parlamento se reúnen y, de una, el
+  correo para pedir audiencia, las próximas citaciones con su orden del día, los asuntos a estudio y las actas.
+  A quién recibió queda en texto libre. Prompt nuevo `participar_sobre_un_tema`.
 - **`llamados_abiertos`:** las compras del Estado que todavía reciben ofertas, la que cierra primero adelante,
   por texto, organismo o fecha de cierre (RSS de ARCE).
 - **`debida_diligencia`:** por cédula o RUT, la lista PEP de SENACLAFT, el registro de proveedores del Estado y

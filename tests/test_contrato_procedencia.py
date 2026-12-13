@@ -80,6 +80,16 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"sanciones_consumidor": {"consultado": True, "copia_del": "resoluciones hasta 2025-12-01"}, "bajado": BAJADO},
         ["sanciones/sanciones.csv"],
     ),
+    "agenda_comisiones": (
+        {},
+        {"desde": "2026-12-13", "hasta": "2026-12-27", "citaciones": [], "bajado": BAJADO},
+        ["comisiones/citaciones.json"],
+    ),
+    "comision_parlamentaria": (
+        {"comision": "1", "camara": "senado"},
+        {"url": "https://parlamento.gub.uy/x", "actas": [{"fecha": "2026-12-08"}], "bajado": BAJADO},
+        ["comisiones/asuntos.json"],
+    ),
     "combustible_ancap": (
         {"producto": "SUPER 95 *"},
         {"producto": "SUPER 95 *", "precios": [{"mes": "2026-06"}, {"mes": "2026-07"}], "bajado": BAJADO},
@@ -298,7 +308,7 @@ async def test_las_muestras_cubren_las_herramientas_registradas():
     async with Client(servidor) as c:
         registradas = {t.name for t in (await c.list_tools()).tools}
     assert registradas == set(MUESTRAS) == set(contrato.ESPECIFICACIONES)
-    assert len(registradas) == 51
+    assert len(registradas) == 53
 
 
 # Medido el 2026-12-10: la carpeta de cache de estas seis herramientas no esta en `contrato._clasificar`, asi que
