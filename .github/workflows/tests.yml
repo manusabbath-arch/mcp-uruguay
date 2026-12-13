@@ -60,6 +60,27 @@ jobs:
           else
             echo "PyPI respondió $codigo: no se pudo saber si $version está publicada." >> "$GITHUB_STEP_SUMMARY"
           fi
+      - name: Cada Release publicada está en PyPI
+        # Una Release dispara publicar.yml, que espera la aprobación del entorno `pypi`: si nadie la
+        # aprueba, la Release existe y promete una versión que PyPI no tiene. Pasó con la 0.26.0 —
+        # tag y página en GitHub, 404 en PyPI y ausente del registro de MCP — y el paso anterior no
+        # la ve porque mira la versión de `main`, que ya era otra. Se avisa desde la 0.20.0: la 0.1.0
+        # y la 0.2.0 son anteriores a que el paquete se publicara con este nombre.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          faltan=""
+          for tag in $(gh release list --limit 100 --json tagName -q '.[].tagName' | grep -E '^v0\.(2[0-9]|[3-9][0-9])\.'); do
+            version="${tag#v}"
+            codigo=$(curl -s -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/mcp-uruguay/$version/json")
+            [ "$codigo" = 200 ] || faltan="$faltan $tag(PyPI $codigo)"
+          done
+          if [ -n "$faltan" ]; then
+            echo "::warning title=Release sin publicar::Hay Releases que PyPI no tiene:$faltan"
+            echo "**Releases que prometen una versión que PyPI no tiene:**$faltan" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Todas las Releases desde la 0.20.0 están en PyPI." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   fuentes-reales:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
