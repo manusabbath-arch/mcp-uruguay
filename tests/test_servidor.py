@@ -50,6 +50,7 @@ ESPERADAS = {
     "feriados",
     "buscar_datasets_catalogo",
     "recursos_catalogo",
+    "filas_catalogo",
     "buscar_indicador_social",
     "indicador_social",
     "diagnostico",

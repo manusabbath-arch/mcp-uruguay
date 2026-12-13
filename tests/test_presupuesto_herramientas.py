@@ -52,10 +52,10 @@ from mcp_uruguay.servidor import servidor
 # único que separa una retroexcavadora «sobre neumáticos» de un neumático.
 # 2026-12-11: 30.933 (+282) con `ultimo` en `variacion_real` y `pesos_constantes` y con
 # `consultar_version` en `diagnostico`: dos parámetros que un modelo no puede adivinar del esquema.
-# 2026-12-13: 31.333 (+400) con `ipc_uruguay`: el índice del INE en una llamada, con su nota de base y
-# cobertura. La herramienta 41.
-TOPE_CARACTERES = 31_333
-TOPE_HERRAMIENTAS = 41
+# 2026-12-13: 32.183 (+850) con `filas_catalogo`: la salida tipada con filas como diccionario. La
+# herramienta 42.
+TOPE_CARACTERES = 32_183
+TOPE_HERRAMIENTAS = 42
 
 
 async def _definiciones():
@@ -106,7 +106,8 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-10: 102.120 (+338) con `rubro` en `compras_estado` y el `catalogo` en los mayores ítems.
 #: 2026-12-11: 102.512 (+392) con `ultimo`, `consultar_version` y los nombres de lugar como se escriben.
 #: 2026-12-13: 103.858 (+1.346) con `ipc_uruguay`: su salida tipada y la procedencia de la planilla del INE.
-TOPE_LISTA_COMPLETA = 103_858
+#: 2026-12-13: 105.482 (+1.624) con `filas_catalogo`: las filas como diccionario de texto y su procedencia.
+TOPE_LISTA_COMPLETA = 105_482
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

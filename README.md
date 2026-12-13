@@ -99,6 +99,7 @@ detalle y sus límites están en [`plugin/evals/README.md`](plugin/evals/README.
 | `indicador_social` | Un indicador social (pobreza, empleo, educación, vivienda...) con su unidad, cálculo y fuente, por dimensión y año, hasta 2024 | MIDES (Observatorio Social) |
 | `buscar_datasets_catalogo` | Busca fuentes por tema, organismo, licencia y enlace | Catálogo de Datos Abiertos |
 | `recursos_catalogo` | Archivos vigentes de un dataset de catalogodatos.gub.uy | Catálogo de datos abiertos |
+| `filas_catalogo` | Filas de una tabla del catálogo ya cargada en su datastore, con columnas y total | Catálogo de datos abiertos (CKAN DataStore) |
 | `diagnostico` | De cuándo es cada copia en caché y si está vencida | sin red |
 
 **Todas son de solo lectura**, y así lo declaran al cliente.

@@ -191,6 +191,10 @@
       "description": "Recursos de un dataset del catálogo de Uruguay"
     },
     {
+      "name": "filas_catalogo",
+      "description": "Filas de una tabla del catálogo ya cargada en su datastore"
+    },
+    {
       "name": "diagnostico",
       "description": "Que copia de cada fuente se esta usando"
     }

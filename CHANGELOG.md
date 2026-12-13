@@ -24,6 +24,12 @@
   El transporte de la IM se documenta con su medición: su API histórica devolvió 302 y 404 el 13/12/2026.
   Todo medido el 13/12/2026.
   **Compatibilidad:** ninguna herramienta cambia.
+- **`filas_catalogo`.** Consulta las filas de un recurso que CKAN ya cargó en su datastore, con las
+  columnas, el total y una nota que dice lo que el datastore no es: la copia que el catálogo cargó de
+  un archivo, no el archivo; los valores vuelven como texto y `total` cuenta la fila de encabezado.
+  El lector (`uydatos.catalogo.datastore_search`) ya existía con sus trampas medidas; faltaba
+  exponerlo. Medido el 13/12/2026: 16 de los recursos de una muestra de 25 datasets están en el
+  datastore. **Compatibilidad:** ninguna herramienta cambia; se suma una.
 
 ## 0.25.0 - 2026-12-13
 

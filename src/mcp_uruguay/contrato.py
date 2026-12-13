@@ -599,6 +599,12 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
         lambda r, a: _url_dataset(a.get("dataset")),
         "lista los archivos de un dataset: cada uno trae su propia fecha, no hay un período único",
     ),
+    "filas_catalogo": _simple(
+        "catalogo",
+        lambda r, a: None,
+        lambda r, a: f"https://catalogodatos.gub.uy/api/3/action/datastore_search?resource_id={a.get('recurso')}",
+        "consulta las filas vigentes del datastore, no una serie con período",
+    ),
     "diagnostico": _simple(
         "cache_local", lambda r, a: None, motivo_periodo="es el estado de la caché, no un dato con período"
     ),

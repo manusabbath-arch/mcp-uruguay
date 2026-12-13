@@ -214,6 +214,20 @@ definiciones de hábil. Una de las dos formas, no ninguna.
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
 
+## `filas_catalogo` — Filas de una tabla del catálogo ya cargada en su datastore
+
+Consulta las filas de un recurso del catálogo que CKAN cargó en su datastore (el id sale de
+recursos_catalogo). Es la copia que el catálogo cargó de un archivo, no el archivo original: puede no
+estar al día. Los valores vuelven como texto, `total` cuenta la fila de encabezado y `filtros` compara
+texto exacto. No todos los recursos están en el datastore: si el recurso no está, el catálogo lo rechaza.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `recurso` | `string` | si |
+| `limite` | `integer` | no |
+| `desde` | `integer` | no |
+| `filtros` | `object | null` | no |
+
 ## `geocodificar_direccion` — Geocodificar una dirección de Uruguay (IDE.uy)
 
 Coordenadas (lat, lon) de una dirección o esquina de Uruguay con la API oficial de IDE.uy, con la

@@ -117,6 +117,7 @@ TRAMPAS: dict[str, str] = {
     ),
     "buscar_datasets_catalogo": "cero coincidencias para una consulta no demuestra que no existan datos",
     "recursos_catalogo": "las URLs cambian cuando el organismo resube el archivo",
+    "filas_catalogo": "es la copia del datastore, no el archivo; los valores son texto y total cuenta el encabezado",
     "buscar_indicador_social": "los nombres salen del título sin tildes; la copia del catálogo abierto es vieja",
     "indicador_social": "trae filas Total mezcladas, puede venir parcial y los mapas pueden traer un solo año",
     "diagnostico": "es la caché de esta máquina: una fuente que no aparece nunca se pidió",

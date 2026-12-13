@@ -214,6 +214,11 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
     ),
     "buscar_datasets_catalogo": ({"consulta": "agua"}, {"datasets": [], "total": 0, "pagina": 1}, []),
     "recursos_catalogo": ({"dataset": "ancap-precio-combustible-pe"}, {"dataset": "x", "recursos": []}, []),
+    "filas_catalogo": (
+        {"recurso": "f800fc53-556b-4d1c-8bd6-28b41f9cf146"},
+        {"recurso": "f800fc53-556b-4d1c-8bd6-28b41f9cf146", "total": 0, "campos": [], "filas": []},
+        [],
+    ),
     "diagnostico": ({}, {"archivos": []}, []),
 }
 
@@ -248,7 +253,7 @@ async def test_las_muestras_cubren_las_herramientas_registradas():
     async with Client(servidor) as c:
         registradas = {t.name for t in (await c.list_tools()).tools}
     assert registradas == set(MUESTRAS) == set(contrato.ESPECIFICACIONES)
-    assert len(registradas) == 41
+    assert len(registradas) == 42
 
 
 # Medido el 2026-12-10: la carpeta de cache de estas seis herramientas no esta en `contrato._clasificar`, asi que

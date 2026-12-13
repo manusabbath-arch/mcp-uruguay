@@ -826,6 +826,17 @@ def recursos_catalogo(dataset: str) -> h.RecursosCatalogo:
     return h.recursos_catalogo(dataset)
 
 
+@herramienta("Filas de una tabla del catálogo ya cargada en su datastore", EN_RED)
+def filas_catalogo(
+    recurso: str, limite: int = 100, desde: int = 0, filtros: Optional[dict[str, str]] = None
+) -> h.FilasCatalogo:
+    """Consulta las filas de un recurso del catálogo que CKAN cargó en su datastore (el id sale de
+    recursos_catalogo). Es la copia que el catálogo cargó de un archivo, no el archivo original: puede no
+    estar al día. Los valores vuelven como texto, `total` cuenta la fila de encabezado y `filtros` compara
+    texto exacto. No todos los recursos están en el datastore: si el recurso no está, el catálogo lo rechaza."""
+    return h.filas_catalogo(recurso, limite, desde, filtros)
+
+
 @herramienta("Que copia de cada fuente se esta usando", LOCAL)
 def diagnostico(archivos: bool = False, consultar_version: bool = False) -> h.Diagnostico:
     """Que copia de cada fuente esta cacheada en esta maquina, agrupada por fuente: de cuando es, cuanto
