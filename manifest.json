@@ -119,6 +119,18 @@
       "description": "Salario mínimo, BPC, BFC o UR vigentes en un mes (BPS)"
     },
     {
+      "name": "bps_menu",
+      "description": "Menú del Observatorio del BPS"
+    },
+    {
+      "name": "bps_paneles",
+      "description": "Paneles del Observatorio del BPS"
+    },
+    {
+      "name": "bps_indicador",
+      "description": "Indicador del Observatorio del BPS por bloque"
+    },
+    {
       "name": "vencimientos_dgi",
       "description": "Vencimientos de la DGI: fecha de un mes para CEDE, NO CEDE o entes"
     },

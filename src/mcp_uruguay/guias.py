@@ -63,6 +63,14 @@ TRAMPAS: dict[str, str] = {
         "antes de 1993 los valores están en N$ y no se convierten; la vigencia es un mes y el valor rige hasta la "
         "siguiente; la UR del BPS difiere de la de IMPO en 8 meses; un mes futuro se rechaza"
     ),
+    "bps_menu": "trae días conmemorativos y nodos de prueba; los nombres son del sitio, no un índice de indicadores",
+    "bps_paneles": (
+        "la mayoría de los bloques de los paneles no publica datos: el indicador lo dice con encontrado=false"
+    ),
+    "bps_indicador": (
+        "una lista vacía es un bloque sin datos (16 de 118 responden); los valores son heterogéneos y no se "
+        "convierten; pagina no siempre pagina"
+    ),
     "vencimientos_dgi": (
         "el mes es el del vencimiento y no el del período; una fecha con resolución está prorrogada y la página no "
         "dice la original; vale desde `bajado`, la DGI prorroga durante el año; rangos y cuotas salen como texto"

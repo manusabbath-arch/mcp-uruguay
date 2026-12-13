@@ -42,6 +42,18 @@ from mcp_uruguay.herramientas.ambiente import (  # noqa: F401
     avisos_inumet,
     rios_del_pais,
 )
+from mcp_uruguay.herramientas.bps import (  # noqa: F401
+    FUENTE_BPS_OBSERVATORIO,
+    ArchivoBps,
+    IndicadorBps,
+    MenuBps,
+    NodoBps,
+    PanelBps,
+    PanelesBps,
+    bps_indicador,
+    bps_menu,
+    bps_paneles,
+)
 from mcp_uruguay.herramientas.combustibles import (  # noqa: F401
     FUENTE_ANCAP,
     FUENTE_ANCAP_VENTAS,

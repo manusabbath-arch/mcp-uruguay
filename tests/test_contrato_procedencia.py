@@ -130,6 +130,21 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"anio": 2026, "vencimiento": {"mes": "2026-12"}, "bajado": BAJADO},
         ["dgi/vencimientos.html"],
     ),
+    "bps_menu": (
+        {},
+        {"nodos": [{"id": 3}], "bajado": BAJADO},
+        ["bps_observatorio/menu.json"],
+    ),
+    "bps_paneles": (
+        {},
+        {"paneles": [{"id": 2}], "bajado": BAJADO},
+        ["bps_observatorio/paneles.json"],
+    ),
+    "bps_indicador": (
+        {"bloque": 2},
+        {"bloque": 2, "encontrado": True, "filas": [], "bajado": BAJADO},
+        ["bps_observatorio/bloque_2_1.json"],
+    ),
     "tasas_dgi": (
         {"serie": "mora"},
         {"serie": "mora", "desde": "2026-01", "hasta": "2026-12", "puntos": [{"periodo": "2026-01", "tasa": 1.0}]},
@@ -273,7 +288,7 @@ async def test_las_muestras_cubren_las_herramientas_registradas():
     async with Client(servidor) as c:
         registradas = {t.name for t in (await c.list_tools()).tools}
     assert registradas == set(MUESTRAS) == set(contrato.ESPECIFICACIONES)
-    assert len(registradas) == 46
+    assert len(registradas) == 49
 
 
 # Medido el 2026-12-10: la carpeta de cache de estas seis herramientas no esta en `contrato._clasificar`, asi que

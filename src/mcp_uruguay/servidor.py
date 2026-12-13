@@ -639,6 +639,31 @@ def valor_bps(
     return h.valor_bps(indicador, mes, desde)
 
 
+@herramienta("Menú del Observatorio del BPS", EN_RED)
+def bps_menu() -> h.MenuBps:
+    """El menú del tablero «BPS en Cifras»: 91 nodos con id, padre, orden y nombre (algunos con path).
+    Trae días conmemorativos y nodos de prueba, que no se filtran. Los nombres son del sitio, no un
+    índice de indicadores: los indicadores se consultan por bloque con `bps_indicador`."""
+    return h.bps_menu()
+
+
+@herramienta("Paneles del Observatorio del BPS", EN_RED)
+def bps_paneles() -> h.PanelesBps:
+    """Los paneles del tablero «BPS en Cifras» con sus bloques (ids enteros). La mayoría de esos bloques
+    no publica datos: `bps_indicador` lo dice con encontrado=false y no inventa filas."""
+    return h.bps_paneles()
+
+
+@herramienta("Indicador del Observatorio del BPS por bloque", EN_RED)
+def bps_indicador(bloque: int, pagina: int = 1) -> h.IndicadorBps:
+    """El indicador de un bloque del tablero «BPS en Cifras»: nombre, descripción, columnas y filas tal
+    como las publica (valores heterogéneos, sin convertir), la fecha de subida del archivo fuente y los
+    filtros que ofrece. Una lista vacía no es un error: es un bloque sin datos (medido: 16 de los 118
+    bloques de los paneles responden). `pagina` no siempre pagina. No calcula ni agrega: devuelve la
+    tabla del tablero."""
+    return h.bps_indicador(bloque, pagina)
+
+
 @herramienta("Vencimientos de la DGI: fecha de un mes para CEDE, NO CEDE o entes", EN_RED)
 def vencimientos_dgi(
     mes: str = "", grupo: Literal["entes", "cede", "no_cede"] = "no_cede", ordinal: int = 0

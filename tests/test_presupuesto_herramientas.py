@@ -58,8 +58,9 @@ from mcp_uruguay.servidor import servidor
 # 2026-12-13: 33.582 (+618) con `precio_hacienda`: categoría como enum y dos meses. 44 herramientas.
 # 2026-12-13: 35.197 (+1.615) con `tasas_dgi` y `norma_impo`: serie con enum, puntos con tasa y el articulado
 # con texto y URL. 46 herramientas.
-TOPE_CARACTERES = 35_197
-TOPE_HERRAMIENTAS = 46
+# 2026-12-13: 36.497 (+1.300) con el Observatorio del BPS: menú, paneles y las filas del indicador. 49 herramientas.
+TOPE_CARACTERES = 36_497
+TOPE_HERRAMIENTAS = 49
 
 
 async def _definiciones():
@@ -114,7 +115,8 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-13: 107.487 (+2.005) con `desempleo_ine`: quince series posibles, la etiqueta trimestral y las notas.
 #: 2026-12-13: 109.104 (+1.617) con `precio_hacienda`: los meses con su diccionario de precios y la procedencia.
 #: 2026-12-13: 113.236 (+4.132) con `tasas_dgi` y `norma_impo`: el enum de serie, el articulado con texto y URL.
-TOPE_LISTA_COMPLETA = 113_236
+#: 2026-12-13: 117.857 (+4.621) con el Observatorio del BPS: menú, paneles y la tabla del indicador.
+TOPE_LISTA_COMPLETA = 117_857
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

@@ -78,6 +78,9 @@ detalle y sus límites están en [`plugin/evals/README.md`](plugin/evals/README.
 | `precio_hacienda` | Precio de la hacienda gorda (novillo, vaca, vaquillona, ovinos) por mes, en USD por kilo | INAC |
 | `precio_tierra` | Arrendamientos o compraventas de campos por año, de todo el país o de un departamento: contratos, hectáreas, monto en USD y precio por hectárea (de operaciones de 10 o más hectáreas) | MGAP-DIEA |
 | `valor_bps` | El salario mínimo nacional, la BPC, la BFC o la UR vigentes en un mes según el BPS (con cada cambio desde otro mes), con los nuevos pesos de antes de 1993 declarados | BPS |
+| `bps_menu` | El menú del tablero «BPS en Cifras»: nodos con id, padre y nombre | BPS (Observatorio) |
+| `bps_paneles` | Los paneles del tablero con sus bloques de indicadores | BPS (Observatorio) |
+| `bps_indicador` | Un indicador del tablero por bloque: nombre, columnas y filas, con la fecha de subida del archivo | BPS (Observatorio) |
 | `vencimientos_dgi` | Cuándo vence una obligación según el calendario general de la DGI: la fecha de un mes para CEDE, NO CEDE o entes, con los días que faltan y la resolución si está prorrogada, o un ordinal entero (IVA mínimo, IRPF, IMESI...) | DGI |
 | `tasas_dgi` | Tasa de interés mensual de la DGI del año en curso: recargo por mora, facilidades y reducida, mes a mes | DGI |
 | `ajuste_alquiler` | Cuánto queda un alquiler al ajustarlo entre dos meses por CRA, IPC, UR o URA, con los valores usados y su decreto; no elige el índice del contrato | IMPO, INE |

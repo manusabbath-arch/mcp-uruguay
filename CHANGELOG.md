@@ -54,6 +54,12 @@
   a `leyes`, que sigue siendo la búsqueda por texto, fecha o número. Las dos leen copias del disco con
   su `bajado` y su procedencia. Dependen de `uydatos 0.22.9`, publicado el 2026-12-13 (el pin sube a
   `>=0.22.9,<0.23`).
+- **`bps_menu`, `bps_paneles` y `bps_indicador`: el Observatorio del BPS en el servidor.** El tablero
+  «BPS en Cifras» se expone en tres pasos: el menú (91 nodos), los paneles con sus bloques y el
+  indicador de un bloque, tal como lo publica (columnas y filas sin convertir, fecha de subida del
+  archivo y los filtros que ofrece). Medido el 13/12/2026: 16 de los 118 bloques de los paneles
+  responden; el resto devuelve encontrado=false en vez de inventar filas. Reusa `uydatos.bps_observatorio`
+  de 0.22.9.
 
 ## 0.25.0 - 2026-12-13
 

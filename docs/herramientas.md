@@ -42,6 +42,34 @@ sitio, no una garantía de buen tiempo; no reemplaza el aviso oficial.
 
 _Sin parametros._
 
+## `bps_indicador` — Indicador del Observatorio del BPS por bloque
+
+El indicador de un bloque del tablero «BPS en Cifras»: nombre, descripción, columnas y filas tal
+como las publica (valores heterogéneos, sin convertir), la fecha de subida del archivo fuente y los
+filtros que ofrece. Una lista vacía no es un error: es un bloque sin datos (medido: 16 de los 118
+bloques de los paneles responden). `pagina` no siempre pagina. No calcula ni agrega: devuelve la
+tabla del tablero.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `bloque` | `integer` | si |
+| `pagina` | `integer` | no |
+
+## `bps_menu` — Menú del Observatorio del BPS
+
+El menú del tablero «BPS en Cifras»: 91 nodos con id, padre, orden y nombre (algunos con path).
+Trae días conmemorativos y nodos de prueba, que no se filtran. Los nombres son del sitio, no un
+índice de indicadores: los indicadores se consultan por bloque con `bps_indicador`.
+
+_Sin parametros._
+
+## `bps_paneles` — Paneles del Observatorio del BPS
+
+Los paneles del tablero «BPS en Cifras» con sus bloques (ids enteros). La mayoría de esos bloques
+no publica datos: `bps_indicador` lo dice con encontrado=false y no inventa filas.
+
+_Sin parametros._
+
 ## `buscar_datasets_catalogo` — Buscar datasets del catalogo de Uruguay
 
 Encuentra fuentes por tema en el catalogo nacional CKAN. Devuelve fichas y licencias, no cifras.

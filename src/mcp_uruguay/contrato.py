@@ -152,6 +152,13 @@ FUENTES: dict[str, Fuente] = {
     ),
     "inac_hacienda": Fuente("INAC, serie mensual de precios de hacienda, planilla del sitio de INAC"),
     "bps_valores": Fuente("BPS, valores históricos, página oficial"),
+    "bps_observatorio": Fuente(
+        "BPS, Observatorio «BPS en Cifras», observatorio.bps.gub.uy",
+        motivo_url=(
+            "el tablero se consulta por POST JSON en observatorio.bps.gub.uy; no hay URL GET que repita la consulta"
+        ),
+        motivo_publicado="el tablero no declara la fecha de publicación: trae la de subida del archivo fuente",
+    ),
     "dgi_vencimientos": Fuente("DGI, calendario general de vencimientos, página oficial"),
     "dgi_tasas": Fuente("DGI, tasas de interés mensuales (recargos, facilidades y reducida), página oficial"),
     "impo_valores": Fuente("IMPO, valores de la UR, la URA y el CRA fijados por decreto"),
@@ -523,6 +530,17 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
             url=bps_valores.URL,
         )
     ],
+    "bps_menu": _simple(
+        "bps_observatorio", lambda r, a: None, motivo_periodo="es el menú del tablero, no una serie con período"
+    ),
+    "bps_paneles": _simple(
+        "bps_observatorio", lambda r, a: None, motivo_periodo="son los paneles del tablero, no una serie con período"
+    ),
+    "bps_indicador": _simple(
+        "bps_observatorio",
+        lambda r, a: None,
+        motivo_periodo="el indicador trae la fecha de subida del archivo fuente, no un período",
+    ),
     "vencimientos_dgi": lambda r, a: [
         Cita(
             "dgi_vencimientos",
@@ -675,6 +693,7 @@ def _clasificar(archivo: str) -> Optional[str]:
         "montevideo": "im_espacios_culturales",
         "dgi_tasas": "dgi_tasas",
         "impo_normas": "impo_normas",
+        "bps_observatorio": "bps_observatorio",
     }
     if resto and primera in carpetas:
         return carpetas[primera]

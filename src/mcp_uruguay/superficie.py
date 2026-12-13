@@ -57,6 +57,12 @@ CATALOGO: dict[str, tuple[str, str]] = {
         "salario minimo nacional bpc base prestaciones contribuciones bfc ficta ur bps valor vigente smn sueldo "
         "multa jornal",
     ),
+    "bps_menu": ("trabajo", "bps observatorio cifras menu nodos previsional seguridad social"),
+    "bps_paneles": ("trabajo", "bps observatorio paneles bloques indicadores previsional seguridad social"),
+    "bps_indicador": (
+        "trabajo",
+        "bps observatorio indicador jubilaciones pensiones cotizantes recaudacion prestaciones bloque tabla serie",
+    ),
     "vencimientos_dgi": (
         "impuestos",
         "vencimiento dgi impuesto iva irpf iae irae cede no cede presentar pagar declaracion jurada fecha limite "
