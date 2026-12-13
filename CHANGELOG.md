@@ -2,6 +2,18 @@
 
 ## Sin publicar
 
+- **`bajado` cita la copia que aportó el dato más nuevo, no la más vieja.** Cuando una respuesta se
+  arma con varias copias —`nivel_rio` con su rango por defecto de 14 días, `cotizacion` y
+  `cotizacion_mensual`, `pesos_constantes` y `variacion_real` con la UI, `calidad_agua` y
+  `proyectos_parlamento`— `bajado` era el sello de la copia más vieja. `nivel_rio("Salto")` devolvía
+  una lectura del 13/12 con la fecha de la copia de noviembre. Ahora es la de la copia que aportó el
+  dato más nuevo; cada copia conserva la suya, con su sha256, en `procedencia`, y la más vieja de esa
+  lista es el límite de frescura. Cambia el valor de un campo existente, no su forma: versión menor.
+  La regla queda escrita en `docs/estabilidad.md` y en `uru://citar`.
+- **`nivel_rio_comparado` citaba la lista de estaciones.** Su `bajado` era el sello de
+  `salto_grande.xml`, el archivo que resuelve el nombre de la estación, que no aporta ninguna lectura a
+  la respuesta. Ahora es el de la copia de las lecturas de la ventana actual.
+
 - **`llamados_abiertos`:** las compras del Estado que todavía reciben ofertas, la que cierra primero adelante,
   por texto, organismo o fecha de cierre (RSS de ARCE).
 - **`debida_diligencia`:** por cédula o RUT, la lista PEP de SENACLAFT, el registro de proveedores del Estado y

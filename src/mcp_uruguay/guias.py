@@ -201,8 +201,9 @@ def fuentes() -> str:
     return (
         "# Fuentes\n\n"
         "Cada respuesta trae `fuente` (quién publica) y `bajado` (cuándo se obtuvo la copia usada, en hora de "
-        "Uruguay, `-03:00`). Si se usó una copia vencida porque la fuente no respondió, trae también "
-        "`copia_vencida: true` y un `aviso`. "
+        "Uruguay, `-03:00`). Si la respuesta se arma con varias copias, `bajado` es la de la que aportó el "
+        "dato más nuevo, y cada una conserva la suya en `procedencia`. Si se usó una copia vencida porque la "
+        "fuente no respondió, trae también `copia_vencida: true` y un `aviso`. "
         "Citá las dos junto con el número.\n\n"
         f"{filas}\n"
     )
@@ -367,6 +368,10 @@ COMO_CITAR = (
     "Ejemplo: «El dólar billete cerró a $41,139 el 7 de diciembre de 2026 (Banco Central del Uruguay; "
     "consultado el 9 de diciembre de 2026).»\n\n"
     "- El período del dato y la fecha de consulta son dos fechas distintas: van las dos.\n"
+    "- Cuando la respuesta se arma con **varias copias** (un rango que cruza meses, varios años, varios "
+    "archivos), `bajado` es la fecha de la copia que aportó el dato **más nuevo**. Las demás, cada una con "
+    "su fecha y su sha256, están en `procedencia`: la más vieja de esa lista es el límite de frescura de "
+    "la respuesta.\n"
     "- Si el valor es un cálculo del servidor (pesos constantes, variación real, paridad), decilo y nombrá "
     "el método: no es una cifra oficial.\n"
     "- Si hubo `copia_vencida`, `pocos_dias` o un aviso, va en la misma frase que la cifra, no al final.\n"

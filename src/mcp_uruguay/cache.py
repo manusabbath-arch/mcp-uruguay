@@ -406,6 +406,10 @@ def bcu_serie(moneda: int, desde: date, hasta: date, hoy: date | None = None) ->
     curso puede traer en la copia días posteriores a hoy (el BCU los publica con anticipación) y no
     entran en una serie «hasta hoy». El recorte es del resultado, no de la copia: el archivo se lee
     entero y no se trunca ni se vuelve a bajar por el corte.
+
+    `bajado` es el de la copia que **aportó el dato más nuevo** de los servidos, no el de la más
+    vieja: con un rango que cruza el fin de mes, citar la copia vieja daba una fecha que no era la
+    del archivo del que salió el último valor. Cada copia conserva la suya en `procedencia`.
     """
     hoy = hoy or ahora().date()
     if desde > hoy:
@@ -414,7 +418,7 @@ def bcu_serie(moneda: int, desde: date, hasta: date, hoy: date | None = None) ->
     carpeta = directorio() / "bcu"
     carpeta.mkdir(parents=True, exist_ok=True)
     serie: dict[date, float] = {}
-    sellos = []
+    sellos_mes: dict[tuple[int, int], str] = {}  # (año, mes) de la copia -> su sello
     for mes in _meses(desde, hasta):
         ruta = carpeta / f"{moneda}_{mes:%Y-%m}.xml"
         en_curso = (mes.year, mes.month) == (hoy.year, hoy.month)
@@ -425,18 +429,34 @@ def bcu_serie(moneda: int, desde: date, hasta: date, hoy: date | None = None) ->
             if en_curso:
                 copia = _copia_mes_bcu(ruta, moneda)
         try:
-            serie.update(_reintentando(lambda: bcu.leer_crudo(copia, moneda)))
+            valores = _reintentando(lambda: bcu.leer_crudo(copia, moneda))
+            serie.update(valores)
         except bcu.BcuInvalido as e:
             if en_curso and "sin datos" in str(e):
-                sellos.append(sello(copia))
-                continue
+                sellos_mes[(mes.year, mes.month)] = sello(copia)
+                continue  # no aporta valores: se cita solo si ninguna otra copia aportó
             copia.unlink(missing_ok=True)  # una respuesta mala no se queda en la caché
             raise
         if sin_datos and vencido(copia, 3 * HORA):
             _servida_vencida(copia)
-        sellos.append(sello(copia))
+        sellos_mes[(mes.year, mes.month)] = sello(copia)
         anotar_lectura(copia)
-    return dict(sorted((f, v) for f, v in serie.items() if desde <= f <= hasta)), min(sellos) if sellos else ""
+    en_rango = {f: v for f, v in serie.items() if desde <= f <= hasta}
+    return en_rango, _sello_del_dato_mas_nuevo(en_rango, sellos_mes)
+
+
+def _sello_del_dato_mas_nuevo(datos: dict[date, object], sellos_mes: dict[tuple[int, int], str]) -> str:
+    """El sello de la copia que contiene el dato más nuevo servido.
+
+    No es el sello más reciente: un mes viejo que se vuelve a bajar por un fallo tendría el mtime de
+    hoy y pasaría por delante de la copia que aportó el último dato. Sin datos, se cita la copia leída
+    más nueva, para no dejar el campo vacío.
+    """
+    if datos:
+        ultima = max(datos)
+        if (ultima.year, ultima.month) in sellos_mes:
+            return sellos_mes[(ultima.year, ultima.month)]
+    return max(sellos_mes.values()) if sellos_mes else ""
 
 
 def sg_lecturas(estacion: str, desde: date, hasta: date, hoy: date | None = None) -> tuple[list[dict], str]:
@@ -444,6 +464,10 @@ def sg_lecturas(estacion: str, desde: date, hasta: date, hoy: date | None = None
 
     Cada mes es un pedido (a lo sumo 31 días, el límite del servicio). Un mes cerrado no se vuelve a
     pedir; el mes en curso vence a la media hora. Una respuesta con error no queda en la caché.
+
+    `bajado` es el de la copia que **aportó la lectura más nueva** servida, no el de la más vieja: el
+    rango por defecto de `nivel_rio` cruza el fin de mes y citaba la copia del mes anterior. Cada
+    copia conserva la suya en `procedencia`.
     """
     hoy = hoy or ahora().date()
     if desde > hoy:
@@ -451,8 +475,10 @@ def sg_lecturas(estacion: str, desde: date, hasta: date, hoy: date | None = None
     hasta = min(hasta, hoy)
     carpeta = directorio() / "salto_grande"
     carpeta.mkdir(parents=True, exist_ok=True)
+    ini = datetime.combine(desde, datetime.min.time())
+    fin = datetime.combine(hasta + timedelta(days=1), datetime.min.time())
     lecturas: list[dict] = []
-    sellos = []
+    sellos_mes: dict[tuple[int, int], str] = {}  # (año, mes) de la copia -> su sello
     for mes in _meses(desde, hasta):
         ruta = carpeta / f"{estacion}_{mes:%Y-%m}.xml"
         if not _vigente(ruta, mes, hoy, 30 * 60):
@@ -465,13 +491,12 @@ def sg_lecturas(estacion: str, desde: date, hasta: date, hoy: date | None = None
                 raise
             _poner_en_su_lugar(nueva, ruta)
         lecturas += _reintentando(lambda: salto_grande.leer_datos(ruta))
-        sellos.append(sello(ruta))
+        sellos_mes[(mes.year, mes.month)] = sello(ruta)
         anotar_lectura(ruta)
-    ini = datetime.combine(desde, datetime.min.time())
-    fin = datetime.combine(hasta + timedelta(days=1), datetime.min.time())
     vistas, unicas = set(), []
     for f in lecturas:  # la medianoche que cierra un mes es también la que abre el siguiente
         if ini <= f["fecha"] < fin and f["fecha"] not in vistas:
             vistas.add(f["fecha"])
             unicas.append(f)
-    return unicas, min(sellos) if sellos else ""
+    fechas = {f["fecha"].date(): f for f in unicas}
+    return unicas, _sello_del_dato_mas_nuevo(fechas, sellos_mes)
