@@ -131,6 +131,10 @@ FLUJOS = {
         {"tema": "riego"},
         {"proyectos_parlamento", "leyes", "pedidos_de_informes"},
     ),
+    "participar_sobre_un_tema": (
+        {"tema": "riego"},
+        {"proyectos_parlamento", "agenda_comisiones", "comision_parlamentaria"},
+    ),
     "verificar_una_cifra": (
         {"afirmacion": "la pobreza fue de 10,1% en 2023"},
         {"buscar_datasets_catalogo"},

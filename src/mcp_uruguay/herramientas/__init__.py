@@ -66,6 +66,13 @@ from mcp_uruguay.herramientas.combustibles import (  # noqa: F401
     combustible_ancap,
     ventas_combustible,
 )
+from mcp_uruguay.herramientas.comisiones import (  # noqa: F401
+    FUENTE_COMISIONES,
+    AgendaComisiones,
+    ComisionParlamentaria,
+    agenda_comisiones,
+    comision_parlamentaria,
+)
 from mcp_uruguay.herramientas.comun import (  # noqa: F401
     VariacionReal,
 )

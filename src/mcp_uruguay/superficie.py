@@ -153,6 +153,14 @@ CATALOGO: dict[str, tuple[str, str]] = {
     "pedidos_de_informes": ("parlamento", "pedidos de informes diputados ministerios respuesta oficio articulo 118"),
     "leyes": ("parlamento", "leyes promulgadas ley numero texto impo parlamento fecha"),
     "norma_impo": ("parlamento", "norma ley decreto resolucion texto articulo impo constitucion codigo"),
+    "agenda_comisiones": (
+        "parlamento",
+        "agenda comision citacion reunion parlamento cuando se reune semana sesion senado diputados",
+    ),
+    "comision_parlamentaria": (
+        "parlamento",
+        "comision audiencia participar pedir correo orden del dia asuntos a estudio actas delegacion recibida",
+    ),
     "proyectos_parlamento": ("parlamento", "proyectos de ley parlamento entrados legislatura minuta declaracion"),
     "validar_documento": ("utilidades", "validar cedula ci rut digito verificador documento dgi"),
     "semana": ("utilidades", "semana iso numero de semana fecha lunes domingo"),

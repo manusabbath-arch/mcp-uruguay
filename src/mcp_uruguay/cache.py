@@ -263,7 +263,16 @@ def es_temporal(relativa: Path) -> bool:
 
 
 def vencido(ruta: Path, ttl: float) -> bool:
-    return not ruta.exists() or time.time() - ruta.stat().st_mtime > ttl
+    """Si hay que volver a bajar: falta la copia, o su mtime pasó del `ttl`.
+
+    Un solo `stat`: entre mirar si existe y leer su fecha, otra purga o otro proceso que comparte
+    la caché puede borrarla. Que desaparezca durante la inspección cuenta como vencida, no como
+    error que tumbe la consulta.
+    """
+    try:
+        return time.time() - ruta.stat().st_mtime > ttl
+    except FileNotFoundError:
+        return True
 
 
 def archivo(

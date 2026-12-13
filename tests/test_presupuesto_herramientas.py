@@ -63,8 +63,10 @@ from mcp_uruguay.servidor import servidor
 # 2026-12-13: 36.497 (+1.300) con el Observatorio del BPS: menú, paneles y las filas del indicador. 49 herramientas.
 # 2026-12-13: 37.614 (+1.117) con `llamados_abiertos` y `debida_diligencia`: 51 herramientas.
 # 2026-12-13: 38.797 al unir los dos main: las 51 de main local mas `capa_geografica`: 52 herramientas.
-TOPE_CARACTERES = 38_797
-TOPE_HERRAMIENTAS = 52
+# 2026-12-13: 38.846 (+1.232) con `agenda_comisiones` y `comision_parlamentaria`: 53 herramientas.
+# 2026-12-13: 40.029 al unir las comisiones al arbol unificado (capa incluida): 54 herramientas.
+TOPE_CARACTERES = 40_029
+TOPE_HERRAMIENTAS = 54
 
 
 async def _definiciones():
@@ -124,7 +126,10 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-13: 121.755 (+3.898) con `llamados_abiertos` y `debida_diligencia`: los llamados tipados y las tres
 #: consultas con su «no consultado».
 #: 2026-12-13: 125.045 al unir los dos main: 121.755 + la capa y la cuenca: 52 herramientas.
-TOPE_LISTA_COMPLETA = 125_045
+#: 2026-12-13: 126.084 (+4.329) con las dos de comisiones: la agenda tipada y la ficha con citaciones,
+#: asuntos y actas.
+#: 2026-12-13: 129.374 al unir las comisiones al arbol unificado: 54 herramientas.
+TOPE_LISTA_COMPLETA = 129_374
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

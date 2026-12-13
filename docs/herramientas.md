@@ -4,6 +4,18 @@
 `python -m mcp_uruguay.documentar`, y `tests/test_docs.py` falla si quedo viejo.
 
 
+## `agenda_comisiones` — Agenda de las comisiones del Parlamento
+
+Citaciones de comisiones de senado, diputados o ambas, con las anuladas marcadas; por defecto, de hoy a
+catorce días (hasta 92). `texto` busca en el nombre de la comisión; fechas AAAA-MM-DD.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `camara` | `string` | no |
+| `texto` | `string` | no |
+| `desde` | `string` | no |
+| `hasta` | `string` | no |
+
 ## `ajuste_alquiler` — Ajuste de un alquiler entre dos meses (CRA, IPC, UR o URA)
 
 Cuánto queda un alquiler de `monto` pesos al ajustarlo de `desde` a `hasta` (AAAA-MM) por el `indice`
@@ -171,6 +183,19 @@ Con `producto`, la serie mensual; con `anio` y `mes`, ese mes.
 | `producto` | `string | null` | no |
 | `anio` | `integer | null` | no |
 | `mes` | `integer | null` | no |
+
+## `comision_parlamentaria` — Una comisión del Parlamento: cómo participar, qué estudia y qué trató
+
+De una comisión vigente (código o nombre; `camara` senado o diputados): correo para pedir audiencia, días de
+reunión, próximas citaciones con orden del día, asuntos a estudio y las últimas `actas`. `texto` filtra asuntos
+y actas. A quién recibió está en texto libre: que no aparezca no prueba que no lo haya recibido.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `comision` | `string` | si |
+| `camara` | `string` | si |
+| `texto` | `string` | no |
+| `actas` | `integer` | no |
 
 ## `compras_estado` — Compras del Estado (ARCE)
 

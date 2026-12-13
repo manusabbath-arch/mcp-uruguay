@@ -894,6 +894,21 @@ def norma_impo(anio: int, numero: str, tipo: str = "leyes") -> h.NormaImpo:
     return h.norma_impo(anio, numero, tipo)
 
 
+@herramienta("Agenda de las comisiones del Parlamento", EN_RED)
+def agenda_comisiones(camara: str = "", texto: str = "", desde: str = "", hasta: str = "") -> h.AgendaComisiones:
+    """Citaciones de comisiones de senado, diputados o ambas, con las anuladas marcadas; por defecto, de hoy a
+    catorce días (hasta 92). `texto` busca en el nombre de la comisión; fechas AAAA-MM-DD."""
+    return h.agenda_comisiones(camara, texto, desde, hasta)
+
+
+@herramienta("Una comisión del Parlamento: cómo participar, qué estudia y qué trató", EN_RED)
+def comision_parlamentaria(comision: str, camara: str, texto: str = "", actas: int = 3) -> h.ComisionParlamentaria:
+    """De una comisión vigente (código o nombre; `camara` senado o diputados): correo para pedir audiencia, días de
+    reunión, próximas citaciones con orden del día, asuntos a estudio y las últimas `actas`. `texto` filtra asuntos
+    y actas. A quién recibió está en texto libre: que no aparezca no prueba que no lo haya recibido."""
+    return h.comision_parlamentaria(comision, camara, texto, actas)
+
+
 @herramienta("Proyectos entrados al Parlamento", EN_RED)
 def proyectos_parlamento(
     buscar: str = "", legislatura: Optional[int] = None, tipo: str = "", cantidad: int = 20
