@@ -267,9 +267,9 @@ def ubicar_punto(lat: float, lon: float) -> Ubicacion:
     cuenca = None
     try:
         cuenca = cuenca_del_punto(lat, lon)
-    except (OSError, DatosInvalidos) as e:
+    except (OSError, ValueError) as e:
         # El error crudo puede llevar rutas del servidor: se dice la clase del problema, no el texto.
-        motivo = "no cumple el formato esperado" if isinstance(e, DatosInvalidos) else "no se pudo acceder"
+        motivo = "no cumple el formato esperado" if isinstance(e, ValueError) else "no se pudo acceder"
         notas.append(f"La capa de cuencas {motivo}: cuenca queda sin dato; departamento y localidad igual valen.")
     fuentes = [FUENTE_LIMITES]
     if not aviso_censo:

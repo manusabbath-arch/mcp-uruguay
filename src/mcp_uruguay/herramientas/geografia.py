@@ -119,18 +119,22 @@ def _capa(capa: str) -> tuple[list[dict], str]:
     if cache.vencido(ruta, TTL_CAPAS):
         cache.archivo(ruta, lambda p: capas.descargar(capa, p), lambda p: capas.leer(capa, p), TTL_CAPAS, url=url)
     clave = (capa, ruta.stat().st_mtime)
-    if clave not in _leidas:
+    # La referencia se toma una vez: las llamadas corren en hilos y otra puede vaciar el diccionario.
+    elementos = _leidas.get(clave)
+    if elementos is None:
         if len(_leidas) > 4:  # la de nivel 5 pesa 8 MB en disco: no se acumulan las once en memoria
             _leidas.clear()
-        _leidas[clave] = capas.leer(capa, ruta)
+        elementos = _leidas[clave] = capas.leer(capa, ruta)
     cache.anotar_lectura(ruta, url)
-    return _leidas[clave], cache.sello(ruta)
+    return elementos, cache.sello(ruta)
 
 
 def cuenca_del_punto(lat: float, lon: float) -> CuencaDelPunto:
     """La gran cuenca (nivel 1) y el tramo (nivel 3) en que cae un punto.
 
-    Levanta `OSError` o `DatosInvalidos` si no se pudieron bajar o leer las capas: quien llama decide."""
+    Levanta `OSError` o `ValueError` si no se pudieron bajar o leer las capas: quien llama decide. Es
+    `ValueError` y no solo `DatosInvalidos` porque el lector de `uydatos` 0.22.7 revienta así ante una
+    geometría sin coordenadas."""
     grandes, _ = _capa("cuencas_1")
     tramos, _ = _capa("cuencas_3")
     grande = limites.ubicar(grandes, lat, lon)
@@ -153,7 +157,8 @@ def _vertices(e: dict) -> list[tuple[float, float]]:
         return [e["punto"]]
     if "lineas" in e:
         return [p for linea in e["lineas"] for p in linea]
-    return [p for poli in e["poligonos"] for p in poli[0]]
+    # Todos los anillos: desde adentro de un hueco, el borde más cercano es el del hueco.
+    return [p for poli in e["poligonos"] for anillo in poli for p in anillo]
 
 
 def _distancia(e: dict, lat: float, lon: float) -> tuple[Optional[bool], float]:
@@ -214,7 +219,11 @@ def capa_geografica(
                 f"el punto ({lat}, {lon}) está fuera de Uruguay. En Uruguay la latitud va de -30 a -35 y la "
                 "longitud de -53 a -58."
             )
-    pedido = _sin_tildes(departamento)
+    pedido, buscado = _sin_tildes(departamento), _sin_tildes(nombre)
+    # `_sin_tildes` descarta lo que no es latino: un filtro que queda vacío no puede volverse «sin filtro».
+    for campo, escrito, queda in (("nombre", nombre, buscado), ("departamento", departamento, pedido)):
+        if escrito.strip() and not queda:
+            raise ValueError(f"{campo} {escrito!r}: no tiene letras ni números que buscar")
     if pedido:
         if not capas.CAPAS[capa]["departamento"]:
             con = ", ".join(n for n, c in capas.CAPAS.items() if c["departamento"])
@@ -226,7 +235,6 @@ def capa_geografica(
     elementos, bajado = _capa(capa)
     if capa == "planos_balnearios":
         elementos = _por_balneario(elementos)
-    buscado = _sin_tildes(nombre)
     elegidos = [
         e
         for e in elementos

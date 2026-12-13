@@ -9,10 +9,11 @@ import json
 
 import pytest
 from mcp import Client
-from uydatos import capas
+from uydatos import capas, ideuy
 
+from mcp_uruguay import cache, contrato, precalentar
 from mcp_uruguay import herramientas as h
-from mcp_uruguay.herramientas import geografia
+from mcp_uruguay.herramientas import geografia, territorio
 from mcp_uruguay.servidor import servidor
 
 
@@ -186,3 +187,49 @@ def test_las_capas_reales_responden(cache_temporal, monkeypatch):
     assert h.capa_geografica("planos_balnearios", departamento="Rocha")["total"] > 20
     cuenca = geografia.cuenca_del_punto(-31.3833, -57.9667)
     assert cuenca["gran_cuenca"] == "Río Uruguay" and cuenca["codigo"] // 100 == 1
+
+
+class TestRevision:
+    """Los casos que señaló la revisión del PR 52."""
+
+    def test_una_geometria_vacia_en_las_cuencas_no_tira_ubicar_punto(self, cache_temporal, monkeypatch):
+        props = {"codcuenca": 1, "area": 1, "cabecera": 1, "nombrec1": "x"}
+        _escribir(cache_temporal, "cuencas_1", (props, "MultiPolygon", []))
+        departamento = {"nombre": "Salto", "tipo": "departamento", "codigo": 15, "departamento": "SALTO", "datos": {}}
+        area = {**departamento, "bbox": (-59.0, -32.0, -57.0, -31.0), "poligonos": [_cuadrado(-59.0, -32.0, 2.0)[0]]}
+        monkeypatch.setattr(territorio, "_capa", lambda capa: ([area], "2026-01-01T00:00-03:00"))
+        monkeypatch.setattr(territorio, "_poblacion_oficial", lambda loc: (None, ""))
+        monkeypatch.setattr(ideuy, "inversa", lambda *a: [])
+        r = h.ubicar_punto(-31.4, -57.9)
+        assert r["cuenca"] is None and r["departamento"]["nombre"] == "Salto"
+        assert "no cumple el formato" in r["nota"]
+
+    def test_vaciar_la_memoria_durante_la_lectura_no_rompe_la_consulta(self, playas, monkeypatch):
+        monkeypatch.setattr(cache, "anotar_lectura", lambda *a, **k: geografia._leidas.clear())
+        assert h.capa_geografica("playas")["total"] == 3
+
+    def test_la_distancia_tambien_mide_al_borde_de_un_hueco(self):
+        exterior = [(-58.0, -32.0), (-56.0, -32.0), (-56.0, -30.0), (-58.0, -30.0), (-58.0, -32.0)]
+        hueco = [(-57.5, -31.5), (-56.5, -31.5), (-56.5, -30.5), (-57.5, -30.5), (-57.5, -31.5)]
+        e = {"bbox": (-58.0, -32.0, -56.0, -30.0), "poligonos": [[exterior, hueco]]}
+        adentro, km = geografia._distancia(e, -31.49, -57.49)
+        assert adentro is False and km < 2
+
+    @pytest.mark.parametrize("campo", ["nombre", "departamento"])
+    def test_un_filtro_que_queda_vacio_al_normalizar_se_rechaza(self, playas, campo):
+        with pytest.raises(ValueError, match=campo):
+            h.capa_geografica("playas", **{campo: "東京"})
+
+    def test_los_asentamientos_declaran_su_periodo(self):
+        (cita,) = contrato.ESPECIFICACIONES["capa_geografica"]({}, {"capa": "asentamientos"})
+        assert cita.periodo == "2014"
+        (cita,) = contrato.ESPECIFICACIONES["capa_geografica"]({}, {"capa": "playas"})
+        assert cita.periodo is None
+
+    def test_precalentar_informa_por_separado_las_capas_de_cuencas(self, monkeypatch):
+        pedidas = []
+        monkeypatch.setattr(h, "capa_geografica", lambda capa, **k: pedidas.append(capa))
+        for nombre, tarea in precalentar._tareas():
+            if nombre == "capa_geografica":
+                tarea()
+        assert pedidas == ["cuencas_1", "cuencas_3"]

@@ -408,7 +408,8 @@ def _fuente_de_capa(capa: str) -> str:
 
 def _capa_geografica(resultado: dict, argumentos: dict) -> list[Cita]:
     capa = argumentos["capa"]
-    return [Cita(_fuente_de_capa(capa), url=capas.CAPAS[capa]["url"], motivo_periodo=_SIN_SERIE)]
+    periodo = "2014" if capa == "asentamientos" else None
+    return [Cita(_fuente_de_capa(capa), periodo=periodo, url=capas.CAPAS[capa]["url"], motivo_periodo=_SIN_SERIE)]
 
 
 def _localidad(resultado: dict, _: dict) -> list[Cita]:
