@@ -114,9 +114,14 @@ def hoy() -> date:
     return ahora().date()
 
 
+def _sello_de(instante: float) -> str:
+    """Un instante en ISO 8601 con el desplazamiento de Uruguay (`-03:00`)."""
+    return datetime.fromtimestamp(instante, tz=_zona()).isoformat(timespec="minutes")
+
+
 def sello(ruta: Path) -> str:
     """Cuándo se bajó el archivo, en ISO 8601 con el desplazamiento de Uruguay (`-03:00`)."""
-    return datetime.fromtimestamp(ruta.stat().st_mtime, tz=_zona()).isoformat(timespec="minutes")
+    return _sello_de(ruta.stat().st_mtime)
 
 
 # Las copias vencidas que se sirvieron durante una llamada: el servidor las pone en la respuesta.
@@ -176,27 +181,58 @@ def _sha256(ruta: Path) -> str:
     return _hashes[clave]
 
 
+def _identidad(ruta: Path) -> Optional[tuple[int, int]]:
+    """(mtime, tamaño) de la copia: lo que dice si es la misma que se acaba de leer.
+
+    `None` si el archivo no está: otro proceso lo está reemplazando o lo borró.
+    """
+    try:
+        estado = ruta.stat()
+    except FileNotFoundError:
+        return None
+    return estado.st_mtime_ns, estado.st_size
+
+
+def _medida(ruta: Path) -> Optional[dict]:
+    """sha256, sello y tamaño de `ruta`, o `None` si nadie escucha o la copia ya no está.
+
+    El tamaño y la fecha salen de un solo `stat`; el sha256, del memo de `_sha256`.
+    """
+    if _leidas.get() is None:
+        return None
+    try:
+        estado = ruta.stat()
+    except FileNotFoundError:
+        return None
+    return {
+        "sha256": _sha256(ruta),
+        "bajado": _sello_de(estado.st_mtime),
+        "bytes": estado.st_size,
+    }
+
+
+def _anotar(ruta: Path, url: Optional[str], medida: Optional[dict]) -> None:
+    """Agrega la copia medida a la lista de la llamada con el nombre de `ruta`, una sola vez."""
+    lista = _leidas.get()
+    if lista is None or medida is None:
+        return
+    nombre = _nombre(ruta)
+    if any(c["archivo"] == nombre for c in lista):
+        return
+    lista.append({"archivo": nombre, "url": url, **medida})
+
+
 def anotar_lectura(ruta: Path, url: Optional[str] = None) -> None:
     """Registra la copia `ruta` como respaldo de la respuesta en curso, una sola vez.
 
     `url` es la dirección de la que salió el archivo, si la herramienta la conoce: las fuentes que
     arman su URL dentro de `uydatos` la dejan en `None`.
+
+    No compara identidades: la llaman las herramientas que ya leyeron el archivo y solo necesitan su
+    huella. Entre esa lectura y este hash otro proceso puede publicar una copia nueva; quien quiera
+    cerrar esa ventana tiene que leer con `_leer_anotando`, que sí compara.
     """
-    lista = _leidas.get()
-    if lista is None or not ruta.is_file():
-        return
-    archivo = _nombre(ruta)
-    if any(c["archivo"] == archivo for c in lista):
-        return
-    lista.append(
-        {
-            "archivo": archivo,
-            "url": url,
-            "sha256": _sha256(ruta),
-            "bajado": sello(ruta),
-            "bytes": ruta.stat().st_size,
-        }
-    )
+    _anotar(ruta, url, _medida(ruta))
 
 
 def _nombre(ruta: Path) -> str:
@@ -221,20 +257,50 @@ def _reintentando(accion: Callable[[], T]) -> T:
     raise AssertionError("inalcanzable")
 
 
-def _poner_en_su_lugar(nueva: Path, ruta: Path) -> None:
+def _poner_en_su_lugar(nueva: Path, ruta: Path) -> bool:
     """`os.replace` con reintentos: en Windows falla con `PermissionError` si otro hilo o proceso
-    tiene abierta la copia justo ahora (dos clientes MCP comparten la caché). Si no se logra y ya hay
-    una copia, esa es de otro que bajó lo mismo: se deja."""
+    tiene abierta la copia justo ahora (dos clientes MCP comparten la caché).
+
+    Devuelve `True` si publicó la copia nueva. Si se rindió y ya hay una copia en el destino,
+    devuelve `False` y no toca nada: esa copia puede no ser la misma descarga (dos bajadas de la
+    misma URL no traen necesariamente los mismos bytes), así que el llamador decide qué servir. Solo
+    deja subir `PermissionError` si no hay ninguna copia, porque ahí no hay nada que servir.
+    """
     for intento in range(6):
         try:
             os.replace(nueva, ruta)
-            return
+            return True
         except PermissionError:
             if intento == 5:
                 if ruta.exists():
-                    return
+                    return False
                 raise
             time.sleep(0.05 * (intento + 1))
+    raise AssertionError("inalcanzable")
+
+
+def _leer_anotando(ruta: Path, leer: Callable[[Path], T], url: Optional[str] = None) -> T:
+    """Lee `ruta` y anota la copia, solo si es la misma que sustentó la lectura.
+
+    Otro proceso que comparte la caché publica con `os.replace` en cualquier momento. Si el reemplazo
+    cae entre `leer` y el hash, el sha256 publicado describe el archivo nuevo y la respuesta se armó
+    con el anterior: dos copias distintas contadas como una. Por eso se compara la identidad de la
+    copia (mtime y tamaño) antes de leer y después de hashear; si cambió, se vuelve a leer.
+
+    Si aun así no hay dos lecturas estables, el dato sale **sin** anotar: un bloque sin `sha256` se
+    nota, un hash que no corresponde a los bytes servidos no. Sin nadie escuchando la procedencia no
+    se paga el hash ni se comparan identidades.
+    """
+    if _leidas.get() is None:
+        return _reintentando(lambda: leer(ruta))
+    for _ in range(4):
+        antes = _identidad(ruta)
+        dato = _reintentando(lambda: leer(ruta))
+        medida = _medida(ruta)
+        if medida is not None and _identidad(ruta) == antes:
+            _anotar(ruta, url, medida)
+            return dato
+    return dato
 
 
 def _temporal(ruta: Path) -> Path:
@@ -289,7 +355,9 @@ def archivo(
     había. Sin copia anterior, el error sube.
 
     La copia que se sirve queda anotada como respaldo de la respuesta en curso (su sha256), con `url`
-    si la herramienta la conoce.
+    si la herramienta la conoce. El sha256 es siempre el de los bytes que sustentaron el dato: se
+    calcula sobre la descarga **antes** de publicarla, y si el reemplazo se rinde (otro proceso ganó
+    el archivo) se sirve y se anota la copia que quedó en disco, no la que se bajó.
     """
     ruta.parent.mkdir(parents=True, exist_ok=True)
     if vencido(ruta, ttl):
@@ -301,16 +369,23 @@ def archivo(
             nueva.unlink(missing_ok=True)
             if ruta.exists():
                 _servida_vencida(ruta)
-                dato = _reintentando(lambda: leer(ruta))
-                anotar_lectura(ruta, url)
-                return dato, ruta
+                return _leer_anotando(ruta, leer, url), ruta
             raise
-        _poner_en_su_lugar(nueva, ruta)
-        anotar_lectura(ruta, url)
+        medida = _medida(nueva)  # antes del reemplazo: después, `nueva` ya no existe
+        if _poner_en_su_lugar(nueva, ruta):
+            _anotar(ruta, url, medida)
+            return dato, ruta
+        # Se sirve la copia del disco para que dato y procedencia describan los mismos bytes. Si esa
+        # copia no se puede leer, queda la descarga propia, sin bloque de disco: el sha256 de `nueva`
+        # no corresponde a ningún archivo de la caché.
+        try:
+            dato = _leer_anotando(ruta, leer, url)
+        except Exception:
+            pass
+        finally:
+            nueva.unlink(missing_ok=True)
         return dato, ruta
-    dato = _reintentando(lambda: leer(ruta))
-    anotar_lectura(ruta, url)
-    return dato, ruta
+    return _leer_anotando(ruta, leer, url), ruta
 
 
 def _meses(desde: date, hasta: date) -> list[date]:
