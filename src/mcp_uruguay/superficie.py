@@ -125,6 +125,11 @@ CATALOGO: dict[str, tuple[str, str]] = {
         "cerca cercano biblioteca museo teatro parque cultura montevideo espacio cultural donde hay cerca de mi",
     ),
     "ubicar_punto": ("territorio", "ubicar punto coordenadas latitud longitud departamento localidad donde cae"),
+    "capa_geografica": (
+        "territorio",
+        "playas playa balneario balnearios area protegida parque nacional snap cuenca cuencas hidrografica arroyo "
+        "rio navegable laguna asentamiento asentamientos mapa capa geografica geojson cerca de",
+    ),
     "localidad": (
         "territorio",
         "poblacion habitantes localidad censo 2023 ine viviendas departamento cuanta gente vive",

@@ -41,7 +41,7 @@ claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp
 Esa instancia pública atiende cinco herramientas: río, clima, agua de OSE y el catálogo de datos abiertos
 ([detalle](#servidor-remoto-http)).
 
-**Con las 46 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
+**Con las 52 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 claude mcp add uruguay -- uvx mcp-uruguay
@@ -88,7 +88,8 @@ detalle y sus límites están en [`plugin/evals/README.md`](plugin/evals/README.
 | `avisos_inumet` | Los avisos meteorológicos que INUMET publica ahora, con emisión, vencimiento y texto | INUMET |
 | `estaciones_cercanas` | Estaciones hidrometeorológicas de la cuenca del río Uruguay cerca de un punto | CTM Salto Grande |
 | `geocodificar_direccion` | Coordenadas de una dirección o esquina, con su calidad; descarta otra calle o el centro de la localidad | IDE.uy |
-| `ubicar_punto` | En qué departamento y localidad cae un punto, con la población 2023 de la localidad: la de la capa y la oficial del Censo | INE, IDE.uy |
+| `ubicar_punto` | En qué departamento, localidad y cuenca cae un punto, con la población 2023 de la localidad: la de la capa y la oficial del Censo | INE, IDE.uy |
+| `capa_geografica` | Playas, balnearios, áreas protegidas, cuencas hidrográficas, aguas navegables, lagunas y asentamientos (2014): por nombre, departamento o cercanía a un punto | DINAGUA, Ministerio de Ambiente, MTOP y PMB |
 | `cercania` | Los espacios culturales de Montevideo (bibliotecas, museos, teatros, parques) más cercanos a un punto, con distancia en línea recta; solo ubicación, sin agenda ni horarios | Intendencia de Montevideo |
 | `localidad` | Población oficial del Censo 2023 de una localidad, de un departamento o del país entero, separada de la población y viviendas de la capa cartográfica | INE |
 | `calidad_agua` | Análisis del agua potable de OSE por localidad y trimestre desde 2017 (coliformes, E. coli, pH, turbidez, color, olor), con los límites de detección aparte de las mediciones | OSE |
@@ -207,13 +208,13 @@ declara una en lo que el servidor lee, y se informa así.
 
 ## Qué herramientas se publican
 
-Cada herramienta publicada viaja en el `tools/list` de cada sesión: las 40 pesan unos 100.000 caracteres. Los
+Cada herramienta publicada viaja en el `tools/list` de cada sesión: las 41 pesan unos 100.000 caracteres. Los
 clientes con búsqueda propia (Claude Code, OpenCode) difieren esas definiciones solos y no necesitan nada.
 Para los que no, o para un modelo chico, hay una superficie reducida. Se elige con variables de entorno:
 
 | Variable | Valores | Qué hace |
 |---|---|---|
-| `MCP_URUGUAY_SUPERFICIE` | `completa` (por defecto) | Las 40 herramientas, cada una con su esquema, sus anotaciones y su salida tipada. |
+| `MCP_URUGUAY_SUPERFICIE` | `completa` (por defecto) | Las 41 herramientas, cada una con su esquema, sus anotaciones y su salida tipada. |
 | | `nucleo` | Las 11 de uso más frecuente, más `buscar_herramientas` y `usar_herramienta` para el resto: 13 herramientas y unos 29.600 caracteres (−71 %). |
 | `MCP_URUGUAY_MODULOS` | lista separada por comas | Solo esos módulos, en cualquiera de las dos superficies: `moneda`, `combustibles`, `clima`, `rio`, `agua`, `impuestos`, `territorio`, `estado`, `parlamento`, `utilidades`, `indicadores`, `catalogo`, `trabajo`, `sistema`. |
 
@@ -443,6 +444,8 @@ Dos cosas ayudan:
 **Instancia pública, sin instalar nada:** `https://mcp.cuantocuestauruguay.com/mcp` (Streamable HTTP, sin
 cuenta ni clave). En Claude Code: `claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp`;
 en Claude, como conector personalizado con esa URL. Publica las cinco herramientas del modo remoto (abajo).
+
+Qué registra y qué comparte el servidor público: [privacidad del servidor remoto](https://github.com/manusabbath-arch/mcp-uruguay/blob/main/docs/privacidad-servidor-remoto.md).
 
 Para servir a varios clientes desde una máquina propia, en vez de que cada uno corra su copia por stdio:
 

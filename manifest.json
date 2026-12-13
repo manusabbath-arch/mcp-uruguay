@@ -151,6 +151,10 @@
       "description": "En qué departamento y localidad cae un punto"
     },
     {
+      "name": "capa_geografica",
+      "description": "Playas, cuencas, áreas protegidas y otras capas geográficas"
+    },
+    {
       "name": "cercania",
       "description": "Lo más cercano a un punto de Montevideo"
     },
