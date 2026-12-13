@@ -1,5 +1,15 @@
 # Cambios
 
+## Sin publicar
+
+- **Publicar deja de poder quedar a medias en silencio.** `publicar.yml` mide la descripción de
+  `server.json` antes de construir —el registro rechaza más de 100 caracteres y en la 0.23.0 eso pasó
+  después de que PyPI ya tenía la versión— y, después de `mcp-publisher publish`, consulta el registro
+  y falla si la versión de la etiqueta no figura como `isLatest`. `tests.yml` avisa si alguna Release
+  desde la 0.20.0 no está en PyPI, que es lo que dejó invisible la 0.26.0 con su entorno sin aprobar.
+  Las dos causas medidas, en `docs/2026-12-13-registro-mcp-versiones-ausentes.md`. No cambia ninguna
+  herramienta.
+
 ## 0.27.0 - 2026-12-13
 
 - **`bajado` cita la copia que aportó el dato más nuevo, no la más vieja.** Cuando una respuesta se

@@ -47,3 +47,17 @@ def test_la_politica_de_estabilidad_esta_escrita_y_enlazada():
     for regla in ("versionado semántico", "versión de margen", "additionalProperties", "No se promete"):
         assert regla in doc, regla
     assert "docs/estabilidad.md" in (raiz / "README.md").read_text(encoding="utf-8")
+
+
+def test_el_rango_de_uydatos_de_la_politica_es_el_de_pyproject():
+    """La política promete qué lector se probó. Decía `>=0.21.1,<0.22` con pyproject pidiendo 0.22.12:
+    un documento que vende trazabilidad no puede equivocarse en su propia dependencia."""
+    import re
+    from pathlib import Path
+
+    raiz = Path(__file__).resolve().parents[1]
+    en_pyproject = re.search(r'"uydatos[^"]*?"', (raiz / "pyproject.toml").read_text(encoding="utf-8"))
+    assert en_pyproject, "pyproject.toml no declara la dependencia de uydatos"
+    requisito = en_pyproject.group(0).strip('"')
+    doc = (raiz / "docs" / "estabilidad.md").read_text(encoding="utf-8")
+    assert requisito in doc, f"docs/estabilidad.md no dice {requisito}"
