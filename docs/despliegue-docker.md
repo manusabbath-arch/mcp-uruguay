@@ -45,10 +45,37 @@ reversibles (apagar con `docker compose -f deploy/compose.yaml down`); el 6 deja
    uv run --with mcp python scripts/sonda_remota.py https://mcp.<tu-dominio>/mcp   # {"estado": "ok", ...}
    ```
 
-6. **Anunciarlo:** cambiar la URL de ejemplo de `remotes` en `server.json`
-   (`https://completar-dominio.invalid/mcp`) por `https://mcp.<tu-dominio>/mcp` y publicar una versión.
-   `publicar.yml` y `scripts/publicar.sh` se niegan a publicar mientras quede la URL `.invalid`.
-   Para que la URL deje de figurar hay que publicar otra versión sin ella.
+6. **Anunciarlo:** poner `https://mcp.<tu-dominio>/mcp` en `remotes` de `server.json` y publicar una versión;
+   el registro de MCP la ofrece desde entonces. `publicar.yml` y `scripts/publicar.sh` se niegan a publicar
+   una URL de ejemplo en `.invalid`. Para que la URL deje de figurar hay que publicar otra versión sin ella.
+
+### Variante con nginx y certbot (la instancia pública)
+
+`https://mcp.cuantocuestauruguay.com/mcp` no usa este compose: en ese VPS el puerto 80 ya lo tiene nginx con
+otro sitio, así que el proceso corre como servicio de systemd (`mcp-uruguay --remoto` en 127.0.0.1:8420) y
+nginx hace de proxy con un certificado de certbot (`certbot --nginx -d <dominio> --redirect`):
+
+```nginx
+server {
+    listen 80;
+    listen [::]:80;
+    server_name mcp.<tu-dominio>;
+    location / {
+        proxy_pass http://127.0.0.1:8420;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_read_timeout 120s;
+    }
+}
+```
+
+El dominio va igual en `MCP_URUGUAY_HTTP_HOSTS_EXTRA` del servicio. Si la zona está en Cloudflare, el
+registro tiene que ser **solo DNS** (nube gris): con el proxy de Cloudflare y Bot Fight Mode prendido, los
+clientes MCP reciben el desafío «Just a moment...» (HTTP 403) y nunca llegan al servidor, y en el plan
+gratuito Bot Fight Mode no se puede exceptuar por subdominio.
 
 ### Cómo se conecta un cliente
 

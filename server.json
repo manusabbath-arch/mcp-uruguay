@@ -21,7 +21,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://completar-dominio.invalid/mcp"
+      "url": "https://mcp.cuantocuestauruguay.com/mcp"
     }
   ]
 }
