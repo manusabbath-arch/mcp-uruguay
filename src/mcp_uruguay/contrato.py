@@ -673,6 +673,8 @@ def _clasificar(archivo: str) -> Optional[str]:
         "compras": "compras",
         "parlamento": "parlamento",
         "montevideo": "im_espacios_culturales",
+        "dgi_tasas": "dgi_tasas",
+        "impo_normas": "impo_normas",
     }
     if resto and primera in carpetas:
         return carpetas[primera]

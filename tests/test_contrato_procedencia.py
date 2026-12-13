@@ -133,7 +133,7 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
     "tasas_dgi": (
         {"serie": "mora"},
         {"serie": "mora", "desde": "2026-01", "hasta": "2026-12", "puntos": [{"periodo": "2026-01", "tasa": 1.0}]},
-        [],
+        ["dgi_tasas/mora.html"],
     ),
     "ajuste_alquiler": (
         {"monto": 30000, "desde": "2025-11", "hasta": "2026-11"},
@@ -198,7 +198,7 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
     "norma_impo": (
         {"anio": 2019, "numero": "19850"},
         {"tipo": "Ley", "numero": "19850", "anio": 2019, "articulos": []},
-        [],
+        ["impo_normas/leyes-19850-2019.json"],
     ),
     "pedidos_de_informes": (
         {"desde": "2025-01-01"},
