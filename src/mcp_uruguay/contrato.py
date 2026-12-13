@@ -38,12 +38,14 @@ from uydatos import (
     bps_valores,
     censo,
     compras,
+    dgi_tasas,
     dgi_vencimientos,
     diea_tierra,
     dinagua,
     elecciones,
     ibge,
     ideuy,
+    impo_normas,
     impo_valores,
     ina,
     inac_hacienda,
@@ -151,7 +153,9 @@ FUENTES: dict[str, Fuente] = {
     "inac_hacienda": Fuente("INAC, serie mensual de precios de hacienda, planilla del sitio de INAC"),
     "bps_valores": Fuente("BPS, valores históricos, página oficial"),
     "dgi_vencimientos": Fuente("DGI, calendario general de vencimientos, página oficial"),
+    "dgi_tasas": Fuente("DGI, tasas de interés mensuales (recargos, facilidades y reducida), página oficial"),
     "impo_valores": Fuente("IMPO, valores de la UR, la URA y el CRA fijados por decreto"),
+    "impo_normas": Fuente("IMPO, Banco de Datos Jurídico Normativo, datos abiertos JSON"),
     "ine_ipc": Fuente("INE, IPC del total del país, planilla del sitio del INE"),
     "ine_ech": Fuente("INE, tasa de desempleo por área geográfica (ECH0013), planilla del sitio del INE"),
     "dinagua": Fuente("DINAGUA (Ministerio de Ambiente), Observatorio Hidrológico, API del visor"),
@@ -526,6 +530,13 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
             url=dgi_vencimientos.URL,
         )
     ],
+    "tasas_dgi": lambda r, a: [
+        Cita(
+            "dgi_tasas",
+            periodo=_rango([r.get("desde"), r.get("hasta")]),
+            url=dgi_tasas.SERIES.get(a.get("serie") or "mora"),
+        )
+    ],
     "ajuste_alquiler": lambda r, a: [
         Cita(
             "ine_ipc" if r.get("indice") == "ipc" else "impo_valores",
@@ -577,6 +588,14 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
     ),
     "leyes": _simple(
         "parlamento", lambda r, a: _rango(_de(r.get("leyes"), "fecha")), _url_parlamento(lambda a: "leyes")
+    ),
+    "norma_impo": _simple(
+        "impo_normas",
+        lambda r, a: None,
+        lambda r, a: (
+            f"{impo_normas.URL}/{a.get('tipo') or 'leyes'}/{str(a.get('numero')).strip()}-{a.get('anio')}?json=true"
+        ),
+        motivo_periodo="es una norma, no una serie con período",
     ),
     "pedidos_de_informes": _simple("parlamento", _pedidos, _url_parlamento(lambda a: "pedidos-informes")),
     "proyectos_parlamento": _simple(

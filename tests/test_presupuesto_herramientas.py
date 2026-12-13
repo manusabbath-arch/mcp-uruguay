@@ -56,8 +56,10 @@ from mcp_uruguay.servidor import servidor
 # herramienta 42.
 # 2026-12-13: 32.964 (+781) con `desempleo_ine`: zona, periodicidad, puntos con etiqueta y las notas del INE.
 # 2026-12-13: 33.582 (+618) con `precio_hacienda`: categoría como enum y dos meses. 44 herramientas.
-TOPE_CARACTERES = 33_582
-TOPE_HERRAMIENTAS = 44
+# 2026-12-13: 35.197 (+1.615) con `tasas_dgi` y `norma_impo`: serie con enum, puntos con tasa y el articulado
+# con texto y URL. 46 herramientas.
+TOPE_CARACTERES = 35_197
+TOPE_HERRAMIENTAS = 46
 
 
 async def _definiciones():
@@ -111,7 +113,8 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-13: 105.482 (+1.624) con `filas_catalogo`: las filas como diccionario de texto y su procedencia.
 #: 2026-12-13: 107.487 (+2.005) con `desempleo_ine`: quince series posibles, la etiqueta trimestral y las notas.
 #: 2026-12-13: 109.104 (+1.617) con `precio_hacienda`: los meses con su diccionario de precios y la procedencia.
-TOPE_LISTA_COMPLETA = 109_104
+#: 2026-12-13: 113.236 (+4.132) con `tasas_dgi` y `norma_impo`: el enum de serie, el articulado con texto y URL.
+TOPE_LISTA_COMPLETA = 113_236
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

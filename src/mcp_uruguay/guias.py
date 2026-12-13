@@ -67,6 +67,10 @@ TRAMPAS: dict[str, str] = {
         "el mes es el del vencimiento y no el del período; una fecha con resolución está prorrogada y la página no "
         "dice la original; vale desde `bajado`, la DGI prorroga durante el año; rangos y cuotas salen como texto"
     ),
+    "tasas_dgi": (
+        "el año entero va publicado por adelantado; es porcentaje mensual con coma y la historia solo está en los "
+        ".ods, que no se leen"
+    ),
     "ajuste_alquiler": (
         "el CRA no siempre es el cociente del IPC (desde 2023-02 sí; antes difiere hasta 0,03); antes de 1993 los "
         "valores están en N$; la fuente tiene typos que se rechazan con el mes; el decreto de la URA va corrido un mes"
@@ -113,6 +117,9 @@ TRAMPAS: dict[str, str] = {
         "hay más personas que bancas (suplentes) y no hay identificador de persona: los homónimos se confunden"
     ),
     "leyes": "las filas no son leyes: hay duplicadas y una ley 0",
+    "norma_impo": (
+        "el texto es el publicado en esa ficha; no resuelve vigencia ni reformas y buscar por texto sigue en leyes"
+    ),
     "pedidos_de_informes": "las respuestas llegan tarde: se compara la misma cohorte, no el total",
     "proyectos_parlamento": "un proyecto puede aparecer en dos legislaturas: las filas no son proyectos",
     "validar_documento": (

@@ -374,6 +374,20 @@ Salto de la CTM (nivel_rio, nivel_rio_comparado).
 | `hasta` | `string` | no |
 | `agregacion` | `string` | no |
 
+## `norma_impo` — Texto oficial de una norma de IMPO por número
+
+El articulado oficial de una norma del Banco de Datos de IMPO, por tipo (`leyes` por defecto; también
+`constitucion`, `decretos`, `resoluciones`, `codigos`...), año y número: nombre, leyenda, fechas de
+promulgación y publicación, firmantes, la ficha del Diario Oficial y cada artículo con su texto. Es la
+fuente oficial del texto; `leyes` sigue siendo la búsqueda por título, fecha o número y enlaza acá. No
+resuelve vigencia ni reformas: la concordancia puede actualizarse y `leyenda` lo dice.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `anio` | `integer` | si |
+| `numero` | `string` | si |
+| `tipo` | `string` | no |
+
 ## `observaciones_inumet` — Observaciones horarias de INUMET, por día local
 
 Observaciones meteorológicas de INUMET en siete estaciones del país (Salto, Artigas, Colonia,
@@ -527,6 +541,20 @@ Semana ISO 8601 (W1, W2...) de una fecha AAAA-MM-DD, con su lunes y su domingo.
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `fecha` | `string` | si |
+
+## `tasas_dgi` — Tasas de interés mensuales de la DGI (mora, facilidades, reducida)
+
+Las tasas de interés que fija la DGI para el año en curso, mes a mes: recargo por mora (Art. 94),
+facilidades de pago (Art. 33) y la reducida. El valor es un porcentaje mensual tal como lo publica la
+tabla (0,80 es 0,80 %); la reducida es capitalizable cuatrimestralmente. El año entero va publicado por
+adelantado y `desde`/`hasta` (AAAA-MM) recortan el rango. La historia anterior a este año está en los
+.ods de la DGI y no se sirve. No decide qué tasa corresponde a una deuda: eso lo fija la norma.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `serie` | `string` | no |
+| `desde` | `string` | no |
+| `hasta` | `string` | no |
 
 ## `ubicar_punto` — En qué departamento y localidad cae un punto
 

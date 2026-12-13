@@ -10,7 +10,7 @@ from typing import Iterable, Optional
 # En Python < 3.12, pydantic no arma el esquema de un `typing.TypedDict`: el SDK se queda sin
 # esquema de salida y la respuesta sin `structuredContent`. Medido en el CI de 3.10 y 3.11.
 from typing_extensions import NotRequired, TypedDict
-from uydatos import bcu, compras, elecciones, parlamento
+from uydatos import bcu, compras, elecciones, impo_normas, parlamento
 
 from mcp_uruguay import cache
 from mcp_uruguay.herramientas.comun import _cantidad, _fecha, _nombre_propio, _orden, _sin_tildes
@@ -989,6 +989,64 @@ def leyes(
         "fuente": FUENTE_PARLAMENTO,
         "bajado": cache.sello(ruta),
     }
+
+
+# --- normas de IMPO en texto oficial -------------------------------------------------------------------
+
+FUENTE_IMPO_NORMAS = "IMPO, Banco de Datos Jurídico Normativo (datos abiertos), impo.com.uy/bases"
+
+#: La concordancia de una norma se revisa: una semana alcanza para ver un «Documento Actualizado».
+TTL_IMPO = 7 * cache.DIA
+
+_NOTA_NORMA = (
+    "El texto es el que IMPO publica en esa ficha; la concordancia puede actualizarse y `leyenda` dice si "
+    "es un documento actualizado. No resuelve vigencia ni reformas. Buscar por texto o por fecha sigue en "
+    "`leyes`, que enlaza a IMPO: esta herramienta trae el articulado oficial de una norma concreta."
+)
+
+
+class ArticuloImpo(TypedDict):
+    numero: str
+    titulo: str
+    texto: str
+    notas: str
+    url: Optional[str]
+
+
+class NormaImpo(cache.Procedencia, TypedDict):
+    """La respuesta de `norma_impo()`."""
+
+    tipo: str
+    numero: str
+    anio: int
+    nombre: str
+    leyenda: str
+    promulgacion: Optional[str]
+    publicacion: Optional[str]
+    firmantes: Optional[str]
+    diario_oficial: Optional[str]
+    articulos: list[ArticuloImpo]
+    nota: str
+    fuente: str
+    bajado: str
+    copia_vencida: NotRequired[bool]
+    aviso: NotRequired[str]
+
+
+def norma_impo(anio: int, numero: str, tipo: str = "leyes") -> NormaImpo:
+    if not isinstance(anio, int) or not 1830 <= anio <= 2100:
+        raise ValueError(f"anio {anio!r}: se espera un entero entre 1830 y 2100")
+    numero = str(numero).strip()
+    if not numero.isdigit():
+        raise ValueError(f"numero {numero!r}: se espera solo dígitos, sin puntos ni guiones")
+    datos, ruta = cache.archivo(
+        cache.directorio() / "impo_normas" / f"{tipo}-{numero}-{anio}.json",
+        lambda destino: impo_normas.descargar(destino, tipo, anio, numero),
+        impo_normas.leer,
+        TTL_IMPO,
+        url=f"{impo_normas.URL}/{tipo}/{numero}-{anio}?json=true",
+    )
+    return {**datos, "nota": _NOTA_NORMA, "fuente": FUENTE_IMPO_NORMAS, "bajado": cache.sello(ruta)}
 
 
 def proyectos_parlamento(

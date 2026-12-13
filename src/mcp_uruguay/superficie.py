@@ -62,6 +62,10 @@ CATALOGO: dict[str, tuple[str, str]] = {
         "vencimiento dgi impuesto iva irpf iae irae cede no cede presentar pagar declaracion jurada fecha limite "
         "prorroga contador calendario",
     ),
+    "tasas_dgi": (
+        "impuestos",
+        "tasa interes dgi recargo mora facilidades reducida mensual porcentaje deuda aportes convenio",
+    ),
     "ipc_argentina": ("moneda", "ipc argentina inflacion indec indice precios consumidor pesos argentinos"),
     "ipca_brasil": ("moneda", "ipca brasil inflacion ibge indice precios real reales"),
     "ipc_uruguay": (
@@ -137,6 +141,7 @@ CATALOGO: dict[str, tuple[str, str]] = {
     ),
     "pedidos_de_informes": ("parlamento", "pedidos de informes diputados ministerios respuesta oficio articulo 118"),
     "leyes": ("parlamento", "leyes promulgadas ley numero texto impo parlamento fecha"),
+    "norma_impo": ("parlamento", "norma ley decreto resolucion texto articulo impo constitucion codigo"),
     "proyectos_parlamento": ("parlamento", "proyectos de ley parlamento entrados legislatura minuta declaracion"),
     "validar_documento": ("utilidades", "validar cedula ci rut digito verificador documento dgi"),
     "semana": ("utilidades", "semana iso numero de semana fecha lunes domingo"),

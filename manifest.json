@@ -123,6 +123,10 @@
       "description": "Vencimientos de la DGI: fecha de un mes para CEDE, NO CEDE o entes"
     },
     {
+      "name": "tasas_dgi",
+      "description": "Tasas de interés mensuales de la DGI (mora, facilidades, reducida)"
+    },
+    {
       "name": "calidad_agua",
       "description": "Calidad del agua potable de OSE por localidad"
     },
@@ -161,6 +165,10 @@
     {
       "name": "leyes",
       "description": "Leyes promulgadas (Parlamento)"
+    },
+    {
+      "name": "norma_impo",
+      "description": "Texto oficial de una norma de IMPO por número"
     },
     {
       "name": "proyectos_parlamento",

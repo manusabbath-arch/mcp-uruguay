@@ -652,6 +652,18 @@ def vencimientos_dgi(
     return h.vencimientos_dgi(mes, grupo, ordinal)
 
 
+@herramienta("Tasas de interés mensuales de la DGI (mora, facilidades, reducida)", EN_RED)
+def tasas_dgi(
+    serie: Literal["mora", "facilidades", "reducida"] = "mora", desde: str = "", hasta: str = ""
+) -> h.TasasDgi:
+    """Las tasas de interés que fija la DGI para el año en curso, mes a mes: recargo por mora (Art. 94),
+    facilidades de pago (Art. 33) y la reducida. El valor es un porcentaje mensual tal como lo publica la
+    tabla (0,80 es 0,80 %); la reducida es capitalizable cuatrimestralmente. El año entero va publicado por
+    adelantado y `desde`/`hasta` (AAAA-MM) recortan el rango. La historia anterior a este año está en los
+    .ods de la DGI y no se sirve. No decide qué tasa corresponde a una deuda: eso lo fija la norma."""
+    return h.tasas_dgi(serie, desde, hasta)
+
+
 @herramienta("Calidad del agua potable de OSE por localidad", EN_RED)
 def calidad_agua(localidad: str = "", parametro: str = "", desde: str = "", hasta: str = "") -> h.CalidadAgua:
     """Los análisis de laboratorio con que OSE controla el agua potable, por localidad y trimestre,
@@ -775,6 +787,16 @@ def leyes(
     """Leyes promulgadas desde 1985: por texto del título (sin importar tildes), por rango de fechas AAAA-MM-DD o
     por número. Devuelve el enlace al texto actualizado en IMPO."""
     return h.leyes(buscar, desde, hasta, numero, cantidad)
+
+
+@herramienta("Texto oficial de una norma de IMPO por número", EN_RED)
+def norma_impo(anio: int, numero: str, tipo: str = "leyes") -> h.NormaImpo:
+    """El articulado oficial de una norma del Banco de Datos de IMPO, por tipo (`leyes` por defecto; también
+    `constitucion`, `decretos`, `resoluciones`, `codigos`...), año y número: nombre, leyenda, fechas de
+    promulgación y publicación, firmantes, la ficha del Diario Oficial y cada artículo con su texto. Es la
+    fuente oficial del texto; `leyes` sigue siendo la búsqueda por título, fecha o número y enlaza acá. No
+    resuelve vigencia ni reformas: la concordancia puede actualizarse y `leyenda` lo dice."""
+    return h.norma_impo(anio, numero, tipo)
 
 
 @herramienta("Proyectos entrados al Parlamento", EN_RED)

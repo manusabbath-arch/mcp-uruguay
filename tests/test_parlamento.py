@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import shutil
+from pathlib import Path
+
 import pytest
+from uydatos import impo_normas
 
 from mcp_uruguay import herramientas as h
 
@@ -113,3 +117,52 @@ class TestProyectos:
     def test_por_legislatura_y_tipo(self, parlamento):
         r = h.proyectos_parlamento(legislatura=49, tipo="resolucion")
         assert [p["asunto"] for p in r["proyectos"]] == [11]
+
+
+# --- normas de IMPO en texto oficial -------------------------------------------------------------------
+
+
+@pytest.fixture
+def norma(monkeypatch):
+    bajadas: list[tuple[str, int, str]] = []
+
+    def bajar(destino, tipo: str, anio: int, nro: str):
+        bajadas.append((tipo, anio, nro))
+        shutil.copy(Path(__file__).parent / "fixtures" / "impo_ley_19850_2019.json", destino)
+        return destino
+
+    monkeypatch.setattr(impo_normas, "descargar", bajar)
+    return bajadas
+
+
+class TestNormaImpo:
+    def test_la_ley_trae_su_articulado_oficial(self, norma):
+        r = h.norma_impo(2019, "19850")
+        assert (r["tipo"], r["numero"], r["anio"]) == ("Ley", "19850", 2019)
+        assert "APROBACION DE LA ENMIENDA" in r["nombre"]
+        assert r["publicacion"] == "09/01/2020"
+        articulo = r["articulos"][0]
+        assert articulo["numero"] == "1"
+        assert articulo["texto"].startswith("Apruébase la Enmienda")
+        assert articulo["url"] == "https://www.impo.com.uy/bases/leyes/19850-2019/1"
+        assert "No resuelve vigencia" in r["nota"]
+
+    def test_el_tipo_por_defecto_es_leyes(self, norma):
+        h.norma_impo(2019, "19850")
+        assert norma == [("leyes", 2019, "19850")]
+
+    @pytest.mark.parametrize(
+        "argumentos, motivo",
+        [
+            ({"anio": 1700, "numero": "1"}, "1830"),
+            ({"anio": 2019, "numero": "19.850"}, "dígitos"),
+        ],
+    )
+    def test_los_pedidos_incoherentes_se_rechazan(self, norma, argumentos, motivo):
+        with pytest.raises(ValueError, match=motivo):
+            h.norma_impo(**argumentos)
+
+    def test_la_norma_se_sirve_de_la_copia_dentro_del_ttl(self, norma):
+        h.norma_impo(2019, "19850")
+        h.norma_impo(2019, "19850")
+        assert norma == [("leyes", 2019, "19850")]

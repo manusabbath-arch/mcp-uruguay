@@ -47,6 +47,13 @@
   El lector (`uydatos.catalogo.datastore_search`) ya existía con sus trampas medidas; faltaba
   exponerlo. Medido el 13/12/2026: 16 de los recursos de una muestra de 25 datasets están en el
   datastore. **Compatibilidad:** ninguna herramienta cambia; se suma una.
+- **`tasas_dgi` y `norma_impo`: las fuentes nuevas de `uydatos` 0.22.9, en el servidor.** `tasas_dgi`
+  sirve las tasas mensuales de la DGI del año en curso —mora (Art. 94), facilidades (Art. 33) y
+  reducida— como porcentaje mensual, con `desde`/`hasta` y la aclaración de que la historia solo está
+  en los `.ods`. `norma_impo` trae el articulado oficial de IMPO por tipo, año y número, y complementa
+  a `leyes`, que sigue siendo la búsqueda por texto, fecha o número. Las dos leen copias del disco con
+  su `bajado` y su procedencia. Dependen de `uydatos 0.22.9`, publicado el 2026-12-13 (el pin sube a
+  `>=0.22.9,<0.23`).
 
 ## 0.25.0 - 2026-12-13
 
