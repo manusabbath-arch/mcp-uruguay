@@ -550,6 +550,8 @@ class DiaRio(TypedDict):
     media: Optional[float]
     max: Optional[float]
     lecturas: int
+    #: El día en curso, con menos de las 96 lecturas: su media y el extremo del período son parciales.
+    parcial: NotRequired[bool]
 
 
 class LecturaRio(TypedDict):
@@ -561,6 +563,8 @@ class CoberturaRio(TypedDict):
     esperadas: int
     recibidas: int
     con_H: int
+    #: Hasta cuándo se contaron las esperadas, cuando el rango llega al día en curso.
+    hasta: NotRequired[str]
 
 
 class NivelRio(cache.Procedencia, TypedDict):
@@ -663,9 +667,27 @@ def nivel_rio(estacion: str = "Salto", desde: str = "", hasta: str = "", hoy: Op
     con_dato = [d for d in dias if d["media"] is not None]
     con_h = [f for f in lecturas if f["H"] is not None]
     caudal = [f["Q"] for f in lecturas if f["Q"] is not None]
+    cobertura = salto_grande.cobertura(lecturas, ini, min(fin, hoy_))
+    if min(fin, hoy_) == hoy_ and hoy_ == cache.hoy():
+        # El día en curso no terminó: se cuentan las lecturas que ya deberían existir, no las 96.
+        ahora = cache.ahora()
+        indice_ahora = min(salto_grande.LECTURAS_POR_DIA, ahora.hour * 4 + ahora.minute // 15 + 1)
+        indice_ultima = 0
+        if con_h and con_h[-1]["fecha"].date() == hoy_:
+            ultima = con_h[-1]["fecha"]
+            indice_ultima = min(salto_grande.LECTURAS_POR_DIA, ultima.hour * 4 + ultima.minute // 15 + 1)
+        cobertura["esperadas"] = (hoy_ - ini).days * salto_grande.LECTURAS_POR_DIA + max(indice_ahora, indice_ultima)
+        cobertura["hasta"] = ahora.strftime("%Y-%m-%d %H:%M")
+    salida_dias = [{**d, "dia": d["dia"].isoformat()} for d in dias]
+    if (
+        salida_dias
+        and salida_dias[-1]["dia"] == hoy_.isoformat()
+        and salida_dias[-1]["lecturas"] < salto_grande.LECTURAS_POR_DIA
+    ):
+        salida_dias[-1]["parcial"] = True
     return {
         "estacion": {"id": e["id"], "nombre": e["nombre"]},
-        "dias": [{**d, "dia": d["dia"].isoformat()} for d in dias],
+        "dias": salida_dias,
         "ultima_lectura": (
             {"fecha": con_h[-1]["fecha"].strftime("%Y-%m-%d %H:%M"), "H": con_h[-1]["H"]} if con_h else None
         ),
@@ -673,7 +695,7 @@ def nivel_rio(estacion: str = "Salto", desde: str = "", hasta: str = "", hoy: Op
             round(con_dato[-1]["media"] - con_dato[0]["media"], 3) if len(con_dato) > 1 else None
         ),
         "caudal_Q_media": round(sum(caudal) / len(caudal), 1) if caudal else None,
-        "cobertura": salto_grande.cobertura(lecturas, ini, min(fin, hoy_)),
+        "cobertura": cobertura,
         "nota": (
             "H es la altura del río tal como la publica la CTM, una lectura cada 15 minutos; el servicio no "
             "declara la unidad. variacion_en_el_periodo es la media del último día menos la del primero. "

@@ -151,12 +151,13 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: original de la Corte queda a la vista. Informe v0.19, hallazgo medio 5.
 #: 2026-12-14: 137.765 (+172) con la cotización del día y la esquina ambigua: dos descripciones más largas.
 #: 2026-12-14: 137.959 (+194) con `formato` en `recursos_catalogo` y la tendencia de tmax/tmin en `clima`.
-#: 2026-12-14: 140.720 (+2.761) con `senales` y `avisos` en `compras_estado`: la salida tipada de la
-#: concentración (cinco campos por proveedor dominante), la de modalidad por proceso y por adjudicación, y el
-#: aviso estructurado por código. Es la prioridad 1 del plan de compras: un porcentaje sin su denominador y
-#: sin cobertura no se puede citar. Los docstrings de los tipos nuevos van en comentarios, no en la clase:
-#: como `description` costaban 3.800 caracteres más. La descripción de la herramienta suma otros 202.
-TOPE_LISTA_COMPLETA = 140_922
+#: 2026-12-14: 138.020 (+61) con `parcial` en el día y `hasta` en la cobertura de `nivel_rio`.
+#: 2026-12-14: 140.983 (+2.963) con `senales` y `avisos` en `compras_estado`: la salida tipada de la
+#: concentración (cinco campos por proveedor dominante), la de modalidad por proceso y por adjudicación, el
+#: aviso estructurado por código y su descripción. Es la prioridad 1 del plan de compras: un porcentaje sin
+#: su denominador y sin cobertura no se puede citar. Los docstrings de los tipos nuevos van en comentarios,
+#: no en la clase: como `description` costaban 3.800 caracteres más.
+TOPE_LISTA_COMPLETA = 140_983
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import shutil
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -13,6 +13,7 @@ from uydatos import bcu, salto_grande
 
 from mcp_uruguay import cache
 from mcp_uruguay import herramientas as h
+from mcp_uruguay.herramientas import rio_y_clima
 
 FIXTURES = Path(__file__).parent / "fixtures"
 HOY = date(2026, 10, 9)
@@ -60,6 +61,27 @@ class TestNivelRio:
     def test_rango_demasiado_largo(self, estaciones):
         with pytest.raises(ValueError, match="92"):
             h.nivel_rio("Salto", "2026-01-01", "2026-10-01", hoy=HOY)
+
+    def test_la_cobertura_de_hoy_cuenta_hasta_ahora_y_marca_el_dia(self, monkeypatch):
+        """Informe v0.19: esperaba las 96 lecturas del día en curso, incluidas las que faltaban."""
+        hoy_real = date(2026, 12, 14)
+        monkeypatch.setattr(cache, "hoy", lambda: hoy_real)
+        monkeypatch.setattr(cache, "ahora", lambda: datetime(2026, 12, 14, 14, 45, tzinfo=timezone.utc))
+        monkeypatch.setattr(rio_y_clima, "_estacion", lambda nombre: {"id": "A501258E", "nombre": "Salto"})
+        lecturas = [
+            {"fecha": datetime(2026, 12, 14, 0, 0), "H": 6.0, "Q": None},
+            {"fecha": datetime(2026, 12, 14, 14, 30), "H": 6.5, "Q": None},
+        ]
+        monkeypatch.setattr(rio_y_clima, "_lecturas", lambda e, ini, fin, hoy: (lecturas, "sello"))
+        r = h.nivel_rio("Salto", "2026-12-14", "2026-12-14", hoy=hoy_real)
+        assert r["cobertura"] == {"esperadas": 60, "recibidas": 2, "con_H": 2, "hasta": "2026-12-14 14:45"}
+        assert r["dias"][-1]["parcial"] is True
+
+    def test_un_periodo_cerrado_no_se_marca_parcial(self, estaciones, monkeypatch):
+        monkeypatch.setattr(salto_grande, "descargar_datos", SgFalso(hasta=HOY))
+        r = h.nivel_rio("Salto", "2026-10-07", "2026-10-08", hoy=HOY)
+        assert "hasta" not in r["cobertura"]
+        assert all("parcial" not in d for d in r["dias"])
 
 
 class TestNivelRioComparado:

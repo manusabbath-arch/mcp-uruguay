@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 import re
@@ -684,6 +685,82 @@ def _aviso_de_tramos(tramos: dict[str, tuple[int, float]]) -> str:
     return f"Los tramos de edad se superponen ({detalle}): un valor puede estar en dos filas; no sumarlos."
 
 
+_EXPORTACION = re.compile(r"export-table/\d+/csv")
+
+
+def _tabla_exportada(texto: str, dimension: str) -> tuple[list[str], list[dict]]:
+    """La tabla completa que el servicio exporta en CSV: una fila por valor de la dimensión."""
+    lector = csv.reader(texto.lstrip("\ufeff").splitlines(), delimiter=";")
+    encabezado = next(lector)
+    periodos = [c.strip().strip('"') for c in encabezado[1:] if c.strip()]
+    filas = []
+    for linea in lector:
+        nombre = linea[0].strip().strip('"') if linea else ""
+        if not nombre:
+            continue
+        valores = {}
+        for periodo, celda in zip(periodos, linea[1:]):
+            valor = celda.strip().strip('"')
+            if "," in valor:  # 1.234,5: el punto es de miles y la coma es el decimal
+                valor = valor.replace(".", "").replace(",", ".")
+            try:
+                valores[periodo] = float(valor)
+            except ValueError:
+                valores[periodo] = None
+        filas.append({"dimensiones": {dimension: nombre}, "valores": valores})
+    return periodos, filas
+
+
+def _completar_serie(indicador: dict, pagina: str, nombre: str) -> dict:
+    """La página de los indicadores con mapa muestra un solo corte; el servicio exporta la serie entera.
+
+    Solo se completa con una dimensión: la exportación es una tabla de doble entrada y con más
+    dimensiones se perderían filas. Si la descarga falla, queda el corte de la página con el aviso.
+    """
+    if not indicador["parcial"] or len(indicador["dimensiones"]) != 1:
+        return indicador
+    enlace = _EXPORTACION.search(pagina)
+    if enlace is None:
+        return {
+            **indicador,
+            "avisos": [
+                *indicador["avisos"],
+                "la página trae un solo corte y no ofrece la tabla completa: el resto no está",
+            ],
+        }
+    try:
+        tabla, _ = cache.archivo(
+            cache.directorio() / "observatorio" / f"{nombre}.csv",
+            lambda ruta: observatorio.red.bajar(f"{observatorio.BASE}/{enlace.group(0)}", ruta),
+            lambda ruta: ruta.read_text(encoding="utf-8"),
+            cache.DIA,
+        )
+    except OSError:
+        return {
+            **indicador,
+            "avisos": [
+                *indicador["avisos"],
+                "la página trae un solo corte y la tabla completa no se pudo bajar: el resto no está",
+            ],
+        }
+    periodos, filas = _tabla_exportada(tabla, indicador["dimensiones"][0])
+    if len(periodos) <= len(indicador["periodos"]):
+        return indicador
+    avisos = [a for a in indicador["avisos"] if "esta lectura no trae" not in a]
+    avisos.append(
+        f"la página mostraba {len(indicador['periodos'])} de {len(periodos)} períodos; la serie completa viene "
+        "de la tabla exportada del mismo indicador"
+    )
+    return {
+        **indicador,
+        "periodos": periodos,
+        "filas": filas,
+        "parcial": False,
+        "periodos_disponibles": [],
+        "avisos": avisos,
+    }
+
+
 def indicador_social(indicador: str, filtro: str = "") -> IndicadorSocial:
     url = observatorio.url_de(indicador)
     nombre = url.rsplit("/", 1)[-1]
@@ -709,6 +786,7 @@ def indicador_social(indicador: str, filtro: str = "") -> IndicadorSocial:
     # Una lectura válida recupera el indicador inmediatamente, aunque la marca no haya vencido.
     if nombre in _ilegibles():
         _guardar_marca(nombre, "")
+    r = _completar_serie(r, ruta.read_text(encoding="utf-8"), nombre)
     filas = r["filas"]
     if filtro:
         palabras = [_sin_tildes(p) for p in filtro.split(",") if p.strip()]
