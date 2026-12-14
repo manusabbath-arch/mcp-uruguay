@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+- **Agua y agro en el modo remoto.** Se agregan las diez herramientas que faltaban del paquete de
+  trece; las doce existentes se conservan (22 en total). Reutilizan la misma caché, procedencia,
+  errores saneados, turno por herramienta y límite de dos llamadas simultáneas. Es preparación local:
+  no afirma un despliegue ni cambia la forma de ninguna respuesta.
+
 - **Una norma que IMPO no publica ya no se reintenta, y se distingue de una caída.** `norma_impo` no
   separaba dos cosas distintas: que la fuente conteste que esa norma no está y que la fuente no
   responda. Medido el 2026-12-13, por una ley inexistente IMPO devuelve **200 con su página de ingreso**

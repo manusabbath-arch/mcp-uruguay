@@ -51,6 +51,16 @@ def test_http_publica_solo_el_piloto_y_oculta_errores_locales(tmp_path, monkeypa
             "cotizacion_mensual",
             "pesos_constantes",
             "ajuste_alquiler",
+            "rios_del_pais",
+            "nivel_rio_comparado",
+            "nivel_rio_ina",
+            "estaciones_cercanas",
+            "observaciones_inumet",
+            "avisos_inumet",
+            "balance_hidrico",
+            "precio_hacienda",
+            "precio_tierra",
+            "remision_leche",
         }
         r = _rpc(cliente, "tools/call", {"name": "buscar_datasets_catalogo", "arguments": {"consulta": "Salto"}})
         assert r.json()["result"]["isError"]

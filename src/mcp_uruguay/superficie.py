@@ -25,6 +25,25 @@ from typing import Mapping, Optional, Sequence
 
 SUPERFICIES = ("completa", "nucleo")
 
+# Paquete público de agua y agro, compartido por el piloto MCP y la API JSON.
+AGUA_AGRO = frozenset(
+    {
+        "calidad_agua",
+        "rios_del_pais",
+        "nivel_rio",
+        "nivel_rio_comparado",
+        "nivel_rio_ina",
+        "estaciones_cercanas",
+        "clima",
+        "observaciones_inumet",
+        "avisos_inumet",
+        "balance_hidrico",
+        "precio_hacienda",
+        "precio_tierra",
+        "remision_leche",
+    }
+)
+
 #: herramienta -> (módulo, palabras con las que la busca alguien que no sabe cómo se llama).
 #: Las palabras van sin tildes: la búsqueda las quita de la consulta y del texto.
 CATALOGO: dict[str, tuple[str, str]] = {

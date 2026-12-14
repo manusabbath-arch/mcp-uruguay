@@ -82,19 +82,15 @@ servidor_piloto = MCPServer(
     icons=ICONOS,
     version=__version__,
     instructions=(
-        "Datos públicos de Uruguay, leídos de la fuente primaria. Este servidor público trae doce "
-        "herramientas: el río en la cuenca del río Uruguay, el clima de Salto, el agua potable de OSE y el "
-        "catálogo de datos abiertos; y, sin salir a la red o con una copia chica, la validación de cédula y "
-        "RUT, los feriados, la semana del año, la cotización del dólar, el promedio mensual, los pesos "
-        "constantes y el ajuste de alquiler por CRA, IPC, UR o URA. Cita la fuente, la fecha de descarga y "
-        "la cobertura. Una ausencia de mediciones nunca equivale a cero."
+        "Datos públicos de Uruguay, leídos de la fuente primaria. Este servidor público trae el paquete "
+        "de agua y agro (ríos, clima, agua potable, balance hídrico, hacienda, tierra y leche), el catálogo "
+        "de datos abiertos y cálculos locales e índices. Cita la fuente, la fecha de descarga y la "
+        "cobertura. Una ausencia de mediciones nunca equivale a cero."
     ),
 )
 _HERRAMIENTAS_PILOTO = {
-    # Datos del observatorio.
-    "nivel_rio",
-    "clima",
-    "calidad_agua",
+    *sup.AGUA_AGRO,
+    # Catálogo del observatorio.
     "buscar_datasets_catalogo",
     "recursos_catalogo",
     # Cálculos locales: no salen a la red y no pesan (medido el 2026-12-13 con la caché vacía:

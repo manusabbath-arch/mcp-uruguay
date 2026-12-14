@@ -4,7 +4,9 @@ Cómo servirlo desde una máquina propia para varios clientes, con sus variables
 
 **Instancia pública, sin instalar nada:** `https://mcp.cuantocuestauruguay.com/mcp` (Streamable HTTP, sin
 cuenta ni clave). En Claude Code: `claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp`;
-en Claude, como conector personalizado con esa URL. Publica las doce herramientas del modo remoto (abajo).
+en Claude, como conector personalizado con esa URL. La instancia publicada puede estar en una versión
+anterior: consultá `tools/list` para conocer su superficie. Esta versión del código prepara las 22
+herramientas del modo remoto (abajo); no implica que ya estén desplegadas.
 
 Qué registra y qué comparte el servidor público: [privacidad del servidor remoto](https://github.com/manusabbath-arch/mcp-uruguay/blob/main/docs/privacidad-servidor-remoto.md).
 
@@ -43,13 +45,16 @@ El encabezado `Host` también se valida: se aceptan `localhost`, `127.0.0.1`, `[
 responde **HTTP 421** sin gastar el límite de nadie (protección contra DNS rebinding, la misma lista
 que se le pasa al SDK para su control en `/mcp`).
 
-En modo remoto se publican **doce herramientas** —`nivel_rio`, `clima`, `calidad_agua`,
-`buscar_datasets_catalogo` y `recursos_catalogo` del observatorio; `validar_documento`, `feriados` y
-`semana`, que son cálculo local; y `cotizacion`, `cotizacion_mensual`, `pesos_constantes` y
-`ajuste_alquiler`, que salen a la red la primera vez y quedan en la caché del servidor—, sin prompts ni
-recursos, y se atienden como mucho dos llamadas a la vez. `diagnostico` no está entre ellas; si se
-publicara, ocultaría la carpeta de la caché porque mostraría el usuario del sistema (`EN_REMOTO` en
-`servidor.py`).
+En modo remoto se publican **22 herramientas**: el paquete de trece de agua y agro
+(`calidad_agua`, `rios_del_pais`, `nivel_rio`, `nivel_rio_comparado`, `nivel_rio_ina`,
+`estaciones_cercanas`, `clima`, `observaciones_inumet`, `avisos_inumet`, `balance_hidrico`,
+`precio_hacienda`, `precio_tierra` y `remision_leche`), más las nueve existentes del catálogo,
+cálculos e índices: `buscar_datasets_catalogo`, `recursos_catalogo`, `validar_documento`, `feriados`,
+`semana`, `cotizacion`, `cotizacion_mensual`, `pesos_constantes` y `ajuste_alquiler`. No hay prompts ni
+recursos, y se atienden como mucho dos llamadas a la vez, con un turno por herramienta y la misma
+caché para todos los clientes. Las nuevas fuentes no se precalientan automáticamente: la primera
+consulta puede tardar. `diagnostico` no está entre ellas; si se publicara, ocultaría la carpeta de la
+caché porque mostraría el usuario del sistema (`EN_REMOTO` en `servidor.py`).
 
 El diseño (caché compartida, límite de pedidos, `diagnostico`) está en
 [`docs/2026-11-18-plan-http.md`](docs/2026-11-18-plan-http.md).
