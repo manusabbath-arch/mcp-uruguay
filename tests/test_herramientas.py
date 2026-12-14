@@ -354,6 +354,61 @@ class TestIndicadorSocial:
         r = h.indicador_social("tasa-empleo-segun-departamento-total-pais")
         assert not any("superponen" in a for a in r["avisos"])
 
+    PAGINA_UN_CORTE = (
+        "<html><head><title>Pobreza según departamento. Total país | MIDES</title>"
+        '<meta name="description" content="Personas bajo la línea de pobreza." /></head><body>'
+        '<input name="current_filters" value="{&quot;Departamento&quot;:{&quot;Montevideo&quot;:'
+        "&quot;Montevideo&quot;},&quot;A\\u00f1o&quot;:{&quot;2006&quot;:&quot;2006&quot;,"
+        '&quot;2022&quot;:&quot;2022&quot;,&quot;2023&quot;:&quot;2023&quot;}}" />'
+        '<a href="/ministerio-desarrollo-social/export-table/8083/csv">Exportar</a>'
+        '<input type="radio" name="filter_options" value="2006" />'
+        '<input type="radio" name="filter_options" value="2022" />'
+        '<input type="radio" name="filter_options" value="2023" />'
+        "<table><tr><th>Departamento</th><th>2023</th></tr>"
+        "<tr><td>Montevideo</td><td>12,8</td></tr><tr><td>Salto</td><td>14,3</td></tr>"
+        "<tr><td>Total</td><td>10,1</td></tr></table>"
+        "<h3>Fuente</h3><p>INE Encuesta Continua de Hogares</p><h3>Unidad de observación</h3><p>Por cien</p>"
+        "<h3>Período</h3><ul><li>Año de inicio:\n2006</li><li>Año de fin:\n2023</li></ul></body></html>"
+    )
+    CSV_UN_CORTE = (
+        '"Departamento";"2006";"2022";"2023"\n'
+        '"Montevideo";"32,9";"12,8";"12,8"\n'
+        '"Salto";"39,4";"10,2";"14,3"\n'
+        '"Total";"32,5";"9,9";"10,1"\n'
+    )
+
+    def test_completa_la_serie_desde_la_exportacion(self, monkeypatch):
+        """Informe v0.19: la página por departamento trae un solo corte; el servicio exporta los 18 años."""
+        from uydatos import observatorio
+
+        def bajar(url, ruta):
+            texto = self.CSV_UN_CORTE if "export-table" in url else self.PAGINA_UN_CORTE
+            ruta.write_text(texto, encoding="utf-8")
+            return ruta
+
+        monkeypatch.setattr(observatorio.red, "bajar", bajar)
+        r = h.indicador_social("tasa-empleo-segun-departamento-total-pais")
+        assert r["periodos"] == ["2006", "2022", "2023"]
+        assert r["parcial"] is False and r["periodos_disponibles"] == []
+        salto = next(f for f in r["filas"] if f["dimensiones"]["Departamento"] == "Salto")
+        assert salto["valores"] == {"2006": 39.4, "2022": 10.2, "2023": 14.3}
+        assert any("serie completa" in a for a in r["avisos"])
+        assert not any("esta lectura no trae" in a for a in r["avisos"])
+
+    def test_si_la_exportacion_no_responde_queda_parcial_y_lo_dice(self, monkeypatch):
+        from uydatos import observatorio
+
+        def bajar(url, ruta):
+            if "export-table" in url:
+                raise OSError("sin red")
+            ruta.write_text(self.PAGINA_UN_CORTE, encoding="utf-8")
+            return ruta
+
+        monkeypatch.setattr(observatorio.red, "bajar", bajar)
+        r = h.indicador_social("tasa-empleo-segun-departamento-total-pais")
+        assert r["parcial"] is True
+        assert any("no se pudo bajar" in a for a in r["avisos"])
+
     def test_el_filtro_compara_sin_tildes(self):
         r = h.indicador_social("tasa-empleo-segun-departamento-total-pais", "paysandu")
         assert [f["dimensiones"]["Departamento"] for f in r["filas"]] == ["Paysandú"] and r["filas_totales"] == 1
