@@ -142,6 +142,8 @@ reason in `faltantes`. [What `procedencia` carries](docs/procedencia.md) (in Spa
 | `calidad_agua` | OSE drinking-water analyses by locality and quarter since 2017 (coliforms, E. coli, pH, turbidity, colour, odour), with detection limits kept apart from measurements | OSE |
 | `resultados_electorales` | 2024 national, 2024 runoff and 2025 departmental elections: turnout and votes by party or candidate, for the country or a department | Electoral Court |
 | `llamados_abiertos` | Government tenders and purchases still receiving offers, with their deadline | ARCE (RSS) |
+| `adjudicaciones_recientes` | Awarded purchases an agency published in a date range of the current year, with each id | ARCE (RSS) |
+| `adjudicacion` | One purchase by id: status, amount, bidders and items with winner, quantity and unit | ARCE (detail page) |
 | `debida_diligencia` | By ID or RUT: PEP list, government supplier registry and Consumer Defence sanctions | SENACLAFT, ARCE, Consumer Defence |
 | `compras_estado` | How much the State awarded in a year, in pesos, by agency or by text, with the largest items and a warning if one dominates the total | ARCE (OCDS) |
 | `asistencia_parlamentaria` | Attendance at Senate or Chamber sessions by legislature, with a minimum number of citations and a homonym warning | Parliament |

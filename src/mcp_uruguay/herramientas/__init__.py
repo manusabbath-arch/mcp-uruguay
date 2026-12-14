@@ -77,10 +77,15 @@ from mcp_uruguay.herramientas.comun import (  # noqa: F401
     VariacionReal,
 )
 from mcp_uruguay.herramientas.diligencia import (  # noqa: F401
+    FUENTE_ADJUDICACIONES,
     FUENTE_DILIGENCIA,
     FUENTE_LLAMADOS,
+    AdjudicacionesRecientes,
     DebidaDiligencia,
+    DetalleAdjudicacion,
     LlamadosAbiertos,
+    adjudicacion,
+    adjudicaciones_recientes,
     debida_diligencia,
     llamados_abiertos,
 )

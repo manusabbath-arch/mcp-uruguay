@@ -20,6 +20,14 @@
   `desde` y `siguiente` paginan: Montevideo tenía 93 abiertos y el tope es 50. Cada llamado trae `id`
   y `procedimiento`. Un organismo o un inciso sin llamados lleva `aviso` en vez de un cero mudo, y un
   `cierra_antes` ya pasado se rechaza.
+- **Adjudicaciones del año en curso: `adjudicaciones_recientes` y `adjudicacion`** (60 herramientas).
+  `compras_estado` lee el archivo anual de ARCE, que no tiene 2026 (el dataset no cambia desde el
+  19/01/2026) y en 2025 no trae cinco intendencias. La primera lista las publicaciones de adjudicación de un
+  organismo en un rango, con el aviso `truncada` cuando ARCE corta en 1000 (Montevideo, 2026); la segunda
+  lee una compra por id con sus ítems, adjudicatarios, cantidad y unidad, y avisa cuando el monto es una
+  tarifa (una vigilancia de $ 361,45 es 1,00 HORA). Medido el 14/12/2026: 40 de 40 adjudicaciones de una
+  lista de leads de intendencias coinciden con la suma de los ítems de su proveedor. **Requiere una versión
+  de `uydatos` con `arce_adjudicaciones`, todavía sin publicar: hay que publicarla y subir el pin.**
 
 ## 0.29.0 - 2026-12-14
 

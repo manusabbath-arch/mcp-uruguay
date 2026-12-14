@@ -8,21 +8,30 @@ nunca como limpia.
 from __future__ import annotations
 
 import re
+from datetime import timedelta
 from typing import Any, Callable, Optional
 
 # En Python < 3.12, pydantic no arma el esquema de un `typing.TypedDict`: el SDK se queda sin
 # esquema de salida y la respuesta sin `structuredContent`. Medido en el CI de 3.10 y 3.11.
 from typing_extensions import NotRequired, TypedDict
-from uydatos import arce_llamados, rupe, sanciones, senaclaft_pep
+from uydatos import arce_adjudicaciones, arce_llamados, rupe, sanciones, senaclaft_pep
 from uydatos.errores import DatosInvalidos
 
 from mcp_uruguay import cache
-from mcp_uruguay.herramientas.comun import _cantidad, _fecha, _sin_tildes
+from mcp_uruguay.herramientas.comun import _cantidad, _fecha, _sin_archivo, _sin_tildes
 
 FUENTE_LLAMADOS = "ARCE, llamados de compras estatales, comprasestatales.gub.uy"
+FUENTE_ADJUDICACIONES = "ARCE, publicaciones de adjudicación (RSS y página de detalle), comprasestatales.gub.uy"
 FUENTE_DILIGENCIA = "SENACLAFT (PEP) y ARCE (RUPE), catalogodatos.gub.uy; Defensa del Consumidor, sanciones a empresas"
 TTL_LLAMADOS = 60 * 60
 MAX_LLAMADOS = 50
+TTL_ADJUDICACIONES = 6 * 60 * 60
+#: El RSS de ARCE tarda en publicar y el detalle de una compra cerrada casi no cambia.
+TTL_DETALLE = 7 * 24 * 60 * 60
+DIAS_POR_DEFECTO = 30
+MAX_DIAS = 366
+#: Unidades que hacen de un monto una tarifa (por hora, por mes) y no el total del contrato.
+UNIDADES_DE_TIEMPO = frozenset({"HORA", "HORAS", "DIA", "DIAS", "JORNAL", "JORNALES", "SEMANA", "MES", "MESES", "ANO"})
 
 
 class Llamado(TypedDict):
@@ -239,3 +248,211 @@ def debida_diligencia(documento: str) -> DebidaDiligencia:
         "fuente": FUENTE_DILIGENCIA,
         "bajado": cache.ahora().isoformat(timespec="minutes"),
     }
+
+
+class Adjudicacion(TypedDict):
+    id: str
+    procedimiento: str
+    organismo: Optional[str]
+    unidad: Optional[str]
+    objeto: Optional[str]
+    publicado: Optional[str]
+    url: str
+
+
+class AdjudicacionesRecientes(cache.Procedencia, TypedDict):
+    """La respuesta de `adjudicaciones_recientes()`."""
+
+    inciso: Optional[int]
+    publicado_desde: str
+    publicado_hasta: str
+    total: int
+    truncada: bool
+    siguiente: Optional[int]
+    adjudicaciones: list[Adjudicacion]
+    nota: str
+    fuente: str
+    bajado: str
+    copia_vencida: NotRequired[bool]
+    aviso: NotRequired[str]
+
+
+def _incisos() -> dict[int, str]:
+    incisos, _ = cache.archivo(
+        cache.directorio() / "adjudicaciones" / "incisos.html",
+        arce_adjudicaciones.descargar_incisos,
+        arce_adjudicaciones.leer_incisos,
+        30 * cache.DIA,
+        url=arce_adjudicaciones.URL_INCISOS,
+    )
+    return incisos
+
+
+def _inciso_de(organismo: str) -> int:
+    incisos = _incisos()
+    org = _sin_tildes(organismo)
+    for numero, nombre in incisos.items():
+        if _sin_tildes(nombre) == org:
+            return numero
+    parecidos = _parecidos(org, set(incisos.values()))
+    raise ValueError(
+        f"«{organismo}» no es un organismo de la lista de ARCE (sus incisos)."
+        + (f" Parecidos: {', '.join(parecidos)}." if parecidos else "")
+    )
+
+
+def adjudicaciones_recientes(
+    organismo: str = "",
+    inciso: int = 0,
+    publicado_desde: str = "",
+    publicado_hasta: str = "",
+    cantidad: int = 20,
+    desde: int = 0,
+) -> AdjudicacionesRecientes:
+    """Las compras adjudicadas que ARCE publicó en un rango, de un organismo, la más reciente primero."""
+    _cantidad(cantidad, MAX_LLAMADOS)
+    if desde < 0:
+        raise ValueError(f"desde {desde}: es la posición de la primera a devolver, 0 o más")
+    if organismo.strip() and inciso:
+        raise ValueError("organismo o inciso, no los dos")
+    if not organismo.strip() and inciso <= 0:
+        raise ValueError(
+            "falta organismo (o inciso): sin él, ARCE corta en 1.000 publicaciones, que son unos cuatro días"
+        )
+    numero = _inciso_de(organismo) if organismo.strip() else inciso
+    hoy = cache.hoy()
+    hasta = _fecha(publicado_hasta, "publicado_hasta") if publicado_hasta.strip() else hoy
+    inicio = (
+        _fecha(publicado_desde, "publicado_desde")
+        if publicado_desde.strip()
+        else hasta - timedelta(days=DIAS_POR_DEFECTO)
+    )
+    if hasta > hoy:
+        raise ValueError(f"publicado_hasta {hasta}: es futuro")
+    if inicio > hasta:
+        raise ValueError(f"publicado_desde {inicio} es posterior a publicado_hasta {hasta}")
+    if (hasta - inicio).days > MAX_DIAS:
+        raise ValueError(f"rango de {(hasta - inicio).days} días: hasta {MAX_DIAS}; para años cerrados, compras_estado")
+    try:
+        publicaciones, ruta = cache.archivo(
+            cache.directorio() / "adjudicaciones" / f"{numero}_{inicio}_{hasta}.xml",
+            lambda destino: arce_adjudicaciones.descargar(destino, numero, inicio, hasta),
+            arce_adjudicaciones.leer,
+            TTL_ADJUDICACIONES,
+            url=arce_adjudicaciones.url(numero, inicio, hasta),
+        )
+    except arce_adjudicaciones.AdjudicacionInvalida as e:
+        raise ValueError(f"inciso {numero}: {_sin_archivo(e)}") from None
+    truncada = len(publicaciones) >= arce_adjudicaciones.TOPE_RSS
+    pagina = publicaciones[desde : desde + cantidad]
+    respuesta: AdjudicacionesRecientes = {
+        "inciso": numero,
+        "publicado_desde": inicio.isoformat(),
+        "publicado_hasta": hasta.isoformat(),
+        "total": len(publicaciones),
+        "truncada": truncada,
+        "siguiente": desde + cantidad if desde + cantidad < len(publicaciones) else None,
+        "adjudicaciones": [{k: x[k] for k in Adjudicacion.__annotations__} for x in pagina],
+        "nota": (
+            "Publicaciones de adjudicación de ARCE en el rango, por fecha de publicación (no de resolución). "
+            "Sin monto ni proveedor: están en `adjudicacion` con el `id`. Es el año en curso que `compras_estado` "
+            "todavía no tiene; para años cerrados, `compras_estado`. Si `siguiente` no es null, hay más."
+        ),
+        "fuente": FUENTE_ADJUDICACIONES,
+        "bajado": cache.sello(ruta),
+    }
+    if truncada:
+        respuesta["aviso"] = (
+            f"ARCE devolvió {arce_adjudicaciones.TOPE_RSS}, su tope: puede haber más en el rango y faltan sin "
+            "avisar. Acortá el rango y pedí por partes."
+        )
+    return respuesta
+
+
+class ProveedorAdjudicado(TypedDict):
+    nombre: str
+    tipo: str
+    documento: str
+
+
+class ItemAdjudicado(TypedDict):
+    numero: int
+    descripcion: str
+    articulo: Optional[str]
+    proveedor: ProveedorAdjudicado
+    variacion: Optional[str]
+    cantidad: float
+    unidad: str
+    moneda: str
+    precio_unitario_sin_impuestos: float
+    total_con_impuestos: float
+
+
+class Monto(TypedDict):
+    moneda: str
+    importe: float
+
+
+class DetalleAdjudicacion(cache.Procedencia, TypedDict):
+    """La respuesta de `adjudicacion()`."""
+
+    id: Optional[str]
+    procedimiento: Optional[str]
+    organismo: Optional[str]
+    unidad: Optional[str]
+    publicado: str
+    resolucion: str
+    resolucion_numero: Optional[str]
+    fecha: Optional[str]
+    fecha_tipo: Optional[str]
+    monto_total: Monto
+    participantes: list[ProveedorAdjudicado]
+    items: list[ItemAdjudicado]
+    url: str
+    nota: str
+    fuente: str
+    bajado: str
+    copia_vencida: NotRequired[bool]
+    aviso: NotRequired[str]
+
+
+def adjudicacion(id: str) -> DetalleAdjudicacion:
+    """Una compra de ARCE por su id: estado, monto total, participantes e ítems con adjudicatario."""
+    url = arce_adjudicaciones.url_detalle(id)  # valida el id antes de armar una ruta o salir a la red
+    id = id.strip()
+    try:
+        compra, ruta = cache.archivo(
+            cache.directorio() / "adjudicaciones" / "detalle" / f"{id}.html",
+            lambda destino: arce_adjudicaciones.descargar_detalle(id, destino),
+            arce_adjudicaciones.leer_detalle,
+            TTL_DETALLE,
+            url=url,
+        )
+    except arce_adjudicaciones.AdjudicacionInvalida as e:
+        raise ValueError(f"compra {id}: {_sin_archivo(e)}") from None
+    respuesta: DetalleAdjudicacion = {
+        **compra,
+        "participantes": [
+            {"nombre": p["nombre"], "tipo": p["tipo"], "documento": p["documento"]} for p in compra["participantes"]
+        ],
+        "url": url,
+        "nota": (
+            "`monto_total` es el que publica ARCE para la compra; cada ítem trae su adjudicatario, cantidad y unidad. "
+            "`fecha_tipo` dice si `fecha` es la de la resolución o la de la compra. «Declarada sin efecto» y «Todas "
+            "las ofertas rechazadas» no traen ítems. Un proveedor extranjero trae otro documento que un RUT."
+        ),
+        "fuente": FUENTE_ADJUDICACIONES,
+        "bajado": cache.sello(ruta),
+    }
+    tarifas = [
+        i
+        for i in compra["items"]
+        if _sin_tildes(i["unidad"]).split()[:1] and _sin_tildes(i["unidad"]).split()[0] in UNIDADES_DE_TIEMPO
+    ]
+    if tarifas:
+        unidades = sorted({i["unidad"] for i in tarifas})
+        respuesta["aviso"] = (
+            f"{len(tarifas)} de {len(compra['items'])} ítems van por {', '.join(unidades)}: el monto es una tarifa "
+            "por unidad de tiempo, no el total del contrato. No lo sumes como si lo fuera."
+        )
+    return respuesta

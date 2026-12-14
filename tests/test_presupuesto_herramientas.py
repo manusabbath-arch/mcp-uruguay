@@ -72,8 +72,11 @@ from mcp_uruguay.servidor import servidor
 # 2026-12-14: 42.987 (+336) con `organismo` y `desde` en `llamados_abiertos`: sin ellos no se podía listar
 # un comprador entero (Montevideo tenía 93 abiertos y el tope es 50), y `texto` traía llamados de otro
 # organismo (auditoría con una lista de leads de intendencias).
-TOPE_CARACTERES = 42_987
-TOPE_HERRAMIENTAS = 58
+# 2026-12-14: 44.340 (+1.353) con `adjudicaciones_recientes` y `adjudicacion`: 60 herramientas. `compras_estado` no
+# tiene el año en curso (no hay «Compras 2026») y en 2025 le faltan cinco intendencias; una lista de 590
+# adjudicaciones de intendencias de 2026 no se podía validar con este servidor.
+TOPE_CARACTERES = 44_340
+TOPE_HERRAMIENTAS = 60
 
 
 async def _definiciones():
@@ -141,7 +144,9 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-13: 134.632 (+1.565) con `remision_leche`: los cinco campos de cada mes. 57 herramientas.
 #: 2026-12-13: 137.065 (+2.433) con `balance_hidrico`: la salida tipada de la celda y sus décadas. 58 herramientas.
 #: 2026-12-14: 137.567 (+502) con `organismo`, `desde`, `siguiente`, `id` y `procedimiento` en `llamados_abiertos`.
-TOPE_LISTA_COMPLETA = 137_567
+#: 2026-12-14: 143.013 (+5.446) con `adjudicaciones_recientes` y `adjudicacion`, cuyos esquemas de salida
+#: tipan cada ítem adjudicado (proveedor, cantidad, unidad, precios).
+TOPE_LISTA_COMPLETA = 143_013
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

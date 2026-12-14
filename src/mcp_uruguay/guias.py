@@ -26,6 +26,14 @@ TRAMPAS: dict[str, str] = {
         "el plazo y las aclaraciones pueden cambiar después: se confirma en la publicación; cero con un inciso "
         "puede ser que el número no exista"
     ),
+    "adjudicaciones_recientes": (
+        "es por fecha de publicación, no de resolución; ARCE corta en 1000 sin avisar (lo marca `truncada`); "
+        "no trae montos: van en `adjudicacion`"
+    ),
+    "adjudicacion": (
+        "un monto por HORA o por MES es una tarifa, no el contrato; sin efecto o rechazadas no traen ítems; "
+        "un proveedor extranjero no trae RUT"
+    ),
     "debida_diligencia": (
         "«no figura» es de la copia consultada, no un certificado; `null` es no consultado; una cédula con "
         "dígito verificador inválido se rechaza antes de consultar; la mayoría de las sanciones traen el RUT "
@@ -303,6 +311,11 @@ ELEGIR: dict[str, tuple[str, str]] = {
     "¿Esta persona es PEP?": (
         "debida_diligencia",
         "Con la cédula. Cero es «no figura en la copia consultada», no un certificado.",
+    ),
+    "¿Quién ganó las compras de una intendencia este año?": (
+        "adjudicaciones_recientes",
+        "Con el organismo y el rango; después `adjudicacion` por cada id para monto y proveedor. No `compras_estado`, "
+        "que recién tiene el año cuando termina.",
     ),
     "¿Qué licitaciones puedo ofertar?": (
         "llamados_abiertos",

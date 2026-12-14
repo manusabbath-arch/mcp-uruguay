@@ -4,6 +4,32 @@
 `python -m mcp_uruguay.documentar`, y `tests/test_docs.py` falla si quedo viejo.
 
 
+## `adjudicacion` — Detalle de una compra del Estado por su id (ARCE)
+
+Una compra de ARCE por su id (1371708 o i492735, el de la URL de la publicación): estado de la
+resolución, monto total, proveedores participantes e ítems con adjudicatario, cantidad, unidad y precio.
+Avisa cuando el monto es una tarifa (por HORA, por MES) y no el total del contrato.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `id` | `string` | si |
+
+## `adjudicaciones_recientes` — Compras adjudicadas recientes de un organismo (ARCE)
+
+Compras adjudicadas que ARCE publicó entre dos fechas (AAAA-MM-DD; por defecto, los últimos 30 días),
+de un `organismo` («Intendencia de Maldonado») o `inciso`. Es el año en curso, que `compras_estado` no tiene.
+Trae el `id` de cada una: el monto y el proveedor salen de `adjudicacion`. ARCE corta en 1000 y lo avisa
+`truncada`. Más de `cantidad`: `desde` = `siguiente`.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `organismo` | `string` | no |
+| `inciso` | `integer` | no |
+| `publicado_desde` | `string` | no |
+| `publicado_hasta` | `string` | no |
+| `cantidad` | `integer` | no |
+| `desde` | `integer` | no |
+
 ## `agenda_comisiones` — Agenda de las comisiones del Parlamento
 
 Citaciones de comisiones de senado, diputados o ambas, con las anuladas marcadas; por defecto, de hoy a

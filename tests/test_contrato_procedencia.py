@@ -139,6 +139,20 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"llamados": [{"cierra": "2026-12-15T10:00"}, {"cierra": "2027-01-20T10:00"}], "bajado": BAJADO},
         ["llamados/3.xml"],
     ),
+    "adjudicaciones_recientes": (
+        {"organismo": "Intendencia de Maldonado"},
+        {"inciso": 88, "publicado_desde": "2026-11-14", "publicado_hasta": "2026-12-14", "bajado": BAJADO},
+        ["adjudicaciones/88_2026-11-14_2026-12-14.xml"],
+    ),
+    "adjudicacion": (
+        {"id": "1375153"},
+        {
+            "fecha": "2026-11-06",
+            "url": "https://www.comprasestatales.gub.uy/consultas/detalle/id/1375153",
+            "bajado": BAJADO,
+        },
+        ["adjudicaciones/detalle/1375153.html"],
+    ),
     "debida_diligencia": (
         {"documento": "x"},
         {"sanciones_consumidor": {"consultado": True, "copia_del": "resoluciones hasta 2025-12-01"}, "bajado": BAJADO},
@@ -377,7 +391,7 @@ async def test_las_muestras_cubren_las_herramientas_registradas():
     async with Client(servidor) as c:
         registradas = {t.name for t in (await c.list_tools()).tools}
     assert registradas == set(MUESTRAS) == set(contrato.ESPECIFICACIONES)
-    assert len(registradas) == 58
+    assert len(registradas) == 60
 
 
 # Medido el 2026-12-10: la carpeta de cache de estas seis herramientas no esta en `contrato._clasificar`, asi que

@@ -889,6 +889,30 @@ def llamados_abiertos(
     return h.llamados_abiertos(texto, inciso, cierra_antes, cantidad, organismo, desde)
 
 
+@herramienta("Compras adjudicadas recientes de un organismo (ARCE)", EN_RED)
+def adjudicaciones_recientes(
+    organismo: str = "",
+    inciso: int = 0,
+    publicado_desde: str = "",
+    publicado_hasta: str = "",
+    cantidad: int = 20,
+    desde: int = 0,
+) -> h.AdjudicacionesRecientes:
+    """Compras adjudicadas que ARCE publicó entre dos fechas (AAAA-MM-DD; por defecto, los últimos 30 días),
+    de un `organismo` («Intendencia de Maldonado») o `inciso`. Es el año en curso, que `compras_estado` no tiene.
+    Trae el `id` de cada una: el monto y el proveedor salen de `adjudicacion`. ARCE corta en 1000 y lo avisa
+    `truncada`. Más de `cantidad`: `desde` = `siguiente`."""
+    return h.adjudicaciones_recientes(organismo, inciso, publicado_desde, publicado_hasta, cantidad, desde)
+
+
+@herramienta("Detalle de una compra del Estado por su id (ARCE)", EN_RED)
+def adjudicacion(id: str) -> h.DetalleAdjudicacion:
+    """Una compra de ARCE por su id (1371708 o i492735, el de la URL de la publicación): estado de la
+    resolución, monto total, proveedores participantes e ítems con adjudicatario, cantidad, unidad y precio.
+    Avisa cuando el monto es una tarifa (por HORA, por MES) y no el total del contrato."""
+    return h.adjudicacion(id)
+
+
 @herramienta("Debida diligencia por cédula o RUT: PEP, proveedor del Estado y sanciones", EN_RED)
 def debida_diligencia(documento: str) -> h.DebidaDiligencia:
     """De una cédula o un RUT (con o sin puntos): si figura en la lista PEP de SENACLAFT (solo cédula), en el
