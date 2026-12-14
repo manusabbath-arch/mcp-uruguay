@@ -1,0 +1,44 @@
+# Caché y primera llamada
+
+Dónde queda lo bajado, qué vence y qué no, y por qué la primera consulta de algunas fuentes puede tardar más de un minuto.
+
+Lo que se baja queda en `~/.cache/mcp-uruguay`, o en la carpeta que indique la variable
+`MCP_URUGUAY_CACHE`.
+
+- **Lo cerrado no se vuelve a pedir:** un mes ya terminado del BCU no cambia.
+- **Lo vivo vence:** el mes en curso a las 3 horas; el IPC, el IPCA, ANCAP y las estaciones al
+  día; el clima a la semana.
+- **Una descarga ilegible nunca reemplaza a una copia buena.**
+
+En BCU, una respuesta sin publicaciones del mes en curso se guarda aparte como `*.sin-datos.xml`.
+La copia canónica legible tiene prioridad aun si está vencida: se conserva su sello, se avisa
+`copia_vencida` y se vuelve a consultar en el siguiente pedido si las respuestas siguen vacías.
+Si la canónica es ilegible o se borra, un auxiliar aún vigente puede respaldar una respuesta
+sin publicaciones. Para forzar un refresco completo del mes en curso, considerá los dos archivos
+y detené los clientes que compartan esa caché antes de borrarlos. Los meses cerrados ignoran
+el auxiliar. Para evitar que un vacío pise la canónica, todos los escritores deben usar la
+versión que separa ambos estados.
+
+### La primera llamada es lenta
+
+Con la caché vacía, la primera consulta de `clima` (la serie completa de INIA, unos 57 archivos), de
+`compras_estado` (un ZIP de decenas de MB) o de las herramientas del Parlamento tarda **de uno a un minuto
+y medio**; medido el 16/11/2026: `clima` 81 s, `compras_estado` 88 s. Muchos clientes MCP cortan cerca de los
+60 s. Las siguientes llamadas salen del disco.
+
+Dos cosas ayudan:
+
+- **Precalentar la caché**, una vez, después de instalar:
+
+  ```
+  uvx mcp-uruguay --precalentar
+  ```
+
+  Baja de una vez lo que tarda y dice qué pasó con cada fuente. Una fuente caída no frena a las demás.
+  Termina con código 0 si todo anduvo o si solo falló lo que ya se declara caído en `guias.CAIDAS`
+  (hoy, `leyes`), y con 1 si alguna otra falló.
+- **Avisos de progreso.** Mientras una herramienta trabaja, el servidor manda cada 10 segundos un aviso de
+  progreso. Sirve si el cliente lo muestra o reinicia su plazo con él; no todos lo hacen, y para esos
+  `--precalentar` sigue siendo la salida.
+
+[← Volver al README](../README.md)
