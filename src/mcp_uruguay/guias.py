@@ -205,12 +205,21 @@ TRAMPAS: dict[str, str] = {
 # la fuente, y se saca de acá el día que vuelve. `scripts/humo.py` lleva la misma lista y
 # `tests/test_guias.py` falla si se desincronizan.
 # El 403 del Parlamento se resolvió con el `User-Agent` de uydatos 0.19.1
-# (docs/2026-11-27-parlamento-403-es-el-user-agent.md): `proyectos_parlamento` y
-# `asistencia_parlamentaria` volvieron. `leyes` era la única que quedaba por su CSV de ~65 s contra el
-# límite de CloudFront; el 2026-12-13 volvió a responder entero (dos bajadas frescas de 1.088.290 bytes)
-# y salió de la lista. Si el CSV se corta otra vez, se re-agrega con el issue #2, que sigue abierto para
-# el seguimiento.
-CAIDAS: dict[str, str] = {}
+# (docs/2026-11-27-parlamento-403-es-el-user-agent.md) y los tres volvieron. `leyes` era la única que
+# quedaba por su CSV de ~65 s contra el límite de CloudFront; el 2026-12-13 volvió a responder entero
+# (dos bajadas frescas de 1.088.290 bytes) y salió de la lista. Si el CSV se corta otra vez, se
+# re-agrega con el issue #2, que sigue abierto para el seguimiento. Siete semanas después el
+# Parlamento pasó a 405 para `asistencia_parlamentaria` y `proyectos_parlamento`: entran en la lista.
+CAIDAS: dict[str, str] = {
+    "asistencia_parlamentaria": (
+        "el Parlamento responde 405 a clientes automáticos desde hace siete semanas (medido el 2026-12-14); "
+        "issue #2: https://github.com/manusabbath-arch/mcp-uruguay/issues/2"
+    ),
+    "proyectos_parlamento": (
+        "el Parlamento responde 405 a clientes automáticos desde hace siete semanas (medido el 2026-12-14); "
+        "issue #2: https://github.com/manusabbath-arch/mcp-uruguay/issues/2"
+    ),
+}
 
 
 def vecinos() -> str:

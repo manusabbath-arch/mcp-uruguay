@@ -71,7 +71,23 @@ def _recibo(raiz: Path) -> Path:
     return Path(git(raiz, "rev-parse", "--absolute-git-dir")) / "mcp-verificado.json"
 
 
+#: Plazo de cada comando de verificación, en segundos. Era 600 y la suite pasó de 4 a ~15 minutos: una
+#: corrida legítima terminaba como plazo agotado y sin recibo. Se ajusta con `SESIONES_PLAZO`.
+PLAZO_POR_DEFECTO = 1800
+
+
+def _plazo() -> float:
+    crudo = os.environ.get("SESIONES_PLAZO")
+    if crudo is None:
+        return float(PLAZO_POR_DEFECTO)
+    try:
+        return float(crudo)
+    except ValueError as e:
+        raise SesionInvalida(f"SESIONES_PLAZO={crudo!r}: tiene que ser un número de segundos") from e
+
+
 def _validar(raiz: Path) -> None:
+    plazo = _plazo()
     for comando in (
         ["uvx", "ruff", "check", "scripts", "src", "tests"],
         ["uvx", "ruff", "format", "--check", "scripts", "src", "tests"],
@@ -79,7 +95,7 @@ def _validar(raiz: Path) -> None:
     ):
         print("Verificando:", " ".join(comando), flush=True)
         env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-        if subprocess.run(comando, cwd=raiz, env=env, timeout=600).returncode:
+        if subprocess.run(comando, cwd=raiz, env=env, timeout=plazo).returncode:
             raise SesionInvalida("La verificación falló: no hay autorización de integración")
 
 

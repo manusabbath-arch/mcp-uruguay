@@ -2,12 +2,15 @@
 
 ## Sin publicar
 
+## 0.30.0 - 2026-12-14
+
 - **Las respuestas dicen hasta dónde llegan.** IPC de Argentina y Brasil, desempleo, cotización mensual,
   observaciones de INUMET, nivel del río, ríos del país, avisos, ventas y precios de combustible, BPS,
   comisiones, compras y elecciones declaran en `nota` la cobertura o el límite que antes se perdía.
   Las sanciones de `debida_diligencia` traen el `tipo` (#61 a #65).
 - **Geocodificador** (uydatos 0.22.13): deja de aceptar una calle por compartir una sola palabra
   ("JULIO DELGADO" por "18 DE JULIO"). Otros casos, como "Calle 5", siguen sin poder verificarse.
+- **El aviso de vencidos ya no rompe la concordancia.** Dice «Avisos vencidos en la lista: N» en vez de «1 ya venció» con cualquier número.
 
 ## 0.29.0 - 2026-12-14
 

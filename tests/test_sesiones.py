@@ -178,6 +178,30 @@ def test_validadores_no_heredan_un_indice_ajeno(vinculada, monkeypatch):
     assert all("GIT_INDEX_FILE" not in opciones.get("env", os.environ) for _, opciones in llamadas)
 
 
+def test_el_plazo_de_verificacion_se_ajusta_por_entorno(vinculada, monkeypatch):
+    """La suite ya tarda más que el plazo fijo que había: un entorno propio evita leerla como fallo."""
+    from types import SimpleNamespace
+
+    sesiones = cargar()
+    monkeypatch.setenv("SESIONES_PLAZO", "1234")
+    plazos = []
+
+    def ejecutar(comando, **opciones):
+        plazos.append(opciones.get("timeout"))
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(sesiones.subprocess, "run", ejecutar)
+    sesiones._validar(vinculada)
+    assert plazos == [1234.0, 1234.0, 1234.0]
+
+
+def test_un_plazo_que_no_es_numero_se_rechaza_con_motivo(vinculada, monkeypatch):
+    sesiones = cargar()
+    monkeypatch.setenv("SESIONES_PLAZO", "media hora")
+    with pytest.raises(sesiones.SesionInvalida, match="SESIONES_PLAZO"):
+        sesiones._validar(vinculada)
+
+
 @pytest.mark.parametrize("utf8_heredado", ["0", "1"])
 def test_cli_rechaza_main_con_motivo(repo, utf8_heredado):
     import sys
