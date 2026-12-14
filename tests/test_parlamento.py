@@ -117,6 +117,11 @@ class TestLeyes:
         with pytest.raises(ValueError, match="20553"):
             h.leyes(numero=99999)
 
+    def test_un_numero_que_existe_pero_no_coincide_lo_dice(self, parlamento):
+        """El número existe: el error no puede decir que no está entre las publicadas."""
+        with pytest.raises(ValueError, match="existe.*no coincide"):
+            h.leyes(numero=20531, buscar="riego")
+
     def test_por_numero_y_por_fechas(self, parlamento):
         assert h.leyes(numero=20500)["leyes"][0]["titulo"] == "RIEGO CON DESTINO AGRARIO."
         assert [x["numero"] for x in h.leyes(desde="2025-01-01", hasta="2025-12-31")["leyes"]] == [20500]

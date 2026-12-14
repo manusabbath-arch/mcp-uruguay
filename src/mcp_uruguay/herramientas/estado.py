@@ -1478,6 +1478,13 @@ def leyes(
     txt = _sin_tildes(buscar)
     ini = _fecha(desde, "desde") if desde else None
     fin = _fecha(hasta, "hasta") if hasta else None
+    por_numero = [x for x in datos["leyes"] if x["numero"] == numero] if numero is not None else []
+    if numero is not None and not por_numero:
+        numeros = [x["numero"] for x in datos["leyes"]]
+        raise ValueError(
+            f"ley {numero}: no está entre las publicadas. La más nueva es la {max(numeros)} y la más vieja, la "
+            f"{min(numeros)}."
+        )
     elegidas = [
         x
         for x in datos["leyes"]
@@ -1488,10 +1495,15 @@ def leyes(
     ]
     elegidas.sort(key=lambda x: (x["fecha"], x["numero"]), reverse=True)
     if numero is not None and not elegidas:
-        numeros = [x["numero"] for x in datos["leyes"]]
+        filtros = []
+        if txt:
+            filtros.append(f"el texto «{buscar}»")
+        if ini or fin:
+            filtros.append("el rango de fechas")
         raise ValueError(
-            f"ley {numero}: no está entre las publicadas. La más nueva es la {max(numeros)} y la más vieja, la "
-            f"{min(numeros)}."
+            f"ley {numero}: existe ({por_numero[0]['fecha'].isoformat()}) pero no coincide con "
+            + " ni ".join(filtros)
+            + "."
         )
     return {
         "total": len(elegidas),

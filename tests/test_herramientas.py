@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import os
 from datetime import date
 
 import pytest
 from conftest import BcuFalso
 from uydatos import bcu
 
+from mcp_uruguay import cache
 from mcp_uruguay import herramientas as h
 
 HOY = date(2026, 10, 9)  # viernes
@@ -408,6 +410,26 @@ class TestIndicadorSocial:
         r = h.indicador_social("tasa-empleo-segun-departamento-total-pais")
         assert r["parcial"] is True
         assert any("no se pudo bajar" in a for a in r["avisos"])
+
+    def test_el_bajado_es_el_de_la_tabla_que_sustento_los_datos(self, monkeypatch):
+        """Si la serie viene de la exportación, `bajado` es la copia del CSV, no la de la página."""
+        from uydatos import observatorio
+
+        def bajar(url, ruta):
+            if "export-table" in url:
+                ruta.write_text(self.CSV_UN_CORTE, encoding="utf-8")
+                os.utime(ruta, (1_800_000_000, 1_800_000_000))  # una fecha que la página no tiene
+            else:
+                ruta.write_text(self.PAGINA_UN_CORTE, encoding="utf-8")
+            return ruta
+
+        monkeypatch.setattr(observatorio.red, "bajar", bajar)
+        r = h.indicador_social("tasa-empleo-segun-departamento-total-pais")
+        carpeta = cache.directorio() / "observatorio"
+        csv = carpeta / "tasa-empleo-segun-departamento-total-pais.csv"
+        pagina = carpeta / "tasa-empleo-segun-departamento-total-pais.html"
+        assert r["bajado"] == cache.sello(csv)
+        assert r["bajado"] != cache.sello(pagina)
 
     def test_el_filtro_compara_sin_tildes(self):
         r = h.indicador_social("tasa-empleo-segun-departamento-total-pais", "paysandu")
