@@ -176,9 +176,13 @@ jobs:
             echo "Si es una fuente caída y no el paquete, abrir su issue y sumarla a \`CAIDAS_CONOCIDAS\`"
             echo "(\`scripts/humo.py\`) y a \`CAIDAS\` (\`src/mcp_uruguay/guias.py\`)."
           } > cuerpo.md
-          abierto=$(gh issue list --label corrida-semanal --state open --json number -q '.[0].number')
-          if [ -n "$abierto" ]; then
-            gh issue comment "$abierto" --body-file cuerpo.md
+          # El issue de la corrida se comenta, y si quedó cerrado se reabre. Con `--state open` un rojo
+          # después de cerrarlo abría un duplicado con el mismo título: pasó con el #25, cerrado el
+          # 2026-12-13. Se toma el de número más alto, que es el último abierto.
+          numero=$(gh issue list --label corrida-semanal --state all --limit 20 --json number -q 'sort_by(.number) | last | .number')
+          if [ -n "$numero" ]; then
+            gh issue reopen "$numero" 2>/dev/null || true
+            gh issue comment "$numero" --body-file cuerpo.md
           else
             gh issue create --title "La corrida semanal contra las fuentes reales falló" --label corrida-semanal --body-file cuerpo.md
           fi
