@@ -44,6 +44,13 @@ def test_http_publica_solo_el_piloto_y_oculta_errores_locales(tmp_path, monkeypa
             "clima",
             "nivel_rio",
             "calidad_agua",
+            "validar_documento",
+            "feriados",
+            "semana",
+            "cotizacion",
+            "cotizacion_mensual",
+            "pesos_constantes",
+            "ajuste_alquiler",
         }
         r = _rpc(cliente, "tools/call", {"name": "buscar_datasets_catalogo", "arguments": {"consulta": "Salto"}})
         assert r.json()["result"]["isError"]

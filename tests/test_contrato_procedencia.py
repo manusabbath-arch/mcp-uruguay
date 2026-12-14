@@ -319,14 +319,10 @@ async def test_las_muestras_cubren_las_herramientas_registradas():
 # Medido el 2026-12-10: la carpeta de cache de estas seis herramientas no esta en `contrato._clasificar`, asi que
 # su respuesta trae un bloque «fuente no reconocida» con la copia real. Ya estaban asi en main cuando se
 # sumo `cercania`. `xfail(strict)`: al arreglar una, el test avisa y hay que sacarla de aca.
-SIN_RECONOCER_PENDIENTES = {
-    "ajuste_alquiler",
-    "avisos_inumet",
-    "precio_tierra",
-    "rios_del_pais",
-    "valor_bps",
-    "vencimientos_dgi",
-}
+SIN_RECONOCER_PENDIENTES: set[str] = set()
+# Vacío desde el 2026-12-13: se clasificaron `impo/`, `inumet_avisos/`, `diea/`, `dinagua/`, `bps/` y
+# `dgi/`. No agregar entradas para tapar un caso nuevo: la respuesta publicaría «fuente no reconocida»
+# en lugar de la fuente, que es justo lo que este servidor promete no hacer.
 
 
 @pytest.mark.parametrize(

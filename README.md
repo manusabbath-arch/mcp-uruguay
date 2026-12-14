@@ -38,8 +38,9 @@ Claude, o en Claude Code:
 claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp
 ```
 
-Esa instancia pública atiende cinco herramientas: río, clima, agua de OSE y el catálogo de datos abiertos
-([detalle](#servidor-remoto-http)).
+Esa instancia pública atiende doce herramientas: río, clima, agua de OSE y el catálogo de datos abiertos,
+más los cálculos que no salen a la red —cédula y RUT, feriados, semana del año— y las cotizaciones e
+índices —dólar, promedio mensual, pesos constantes y ajuste de alquiler— ([detalle](#servidor-remoto-http)).
 
 **Con las 54 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
 
@@ -446,7 +447,7 @@ Dos cosas ayudan:
 
 **Instancia pública, sin instalar nada:** `https://mcp.cuantocuestauruguay.com/mcp` (Streamable HTTP, sin
 cuenta ni clave). En Claude Code: `claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp`;
-en Claude, como conector personalizado con esa URL. Publica las cinco herramientas del modo remoto (abajo).
+en Claude, como conector personalizado con esa URL. Publica las doce herramientas del modo remoto (abajo).
 
 Qué registra y qué comparte el servidor público: [privacidad del servidor remoto](https://github.com/manusabbath-arch/mcp-uruguay/blob/main/docs/privacidad-servidor-remoto.md).
 
@@ -485,10 +486,13 @@ El encabezado `Host` también se valida: se aceptan `localhost`, `127.0.0.1`, `[
 responde **HTTP 421** sin gastar el límite de nadie (protección contra DNS rebinding, la misma lista
 que se le pasa al SDK para su control en `/mcp`).
 
-En modo remoto se publican **cinco herramientas** del observatorio —`nivel_rio`, `clima`, `calidad_agua`,
-`buscar_datasets_catalogo` y `recursos_catalogo`—, sin prompts ni recursos, y se atienden como mucho dos
-llamadas a la vez. `diagnostico` no está entre ellas; si se publicara, ocultaría la carpeta de la caché
-porque mostraría el usuario del sistema (`EN_REMOTO` en `servidor.py`).
+En modo remoto se publican **doce herramientas** —`nivel_rio`, `clima`, `calidad_agua`,
+`buscar_datasets_catalogo` y `recursos_catalogo` del observatorio; `validar_documento`, `feriados` y
+`semana`, que son cálculo local; y `cotizacion`, `cotizacion_mensual`, `pesos_constantes` y
+`ajuste_alquiler`, que salen a la red la primera vez y quedan en la caché del servidor—, sin prompts ni
+recursos, y se atienden como mucho dos llamadas a la vez. `diagnostico` no está entre ellas; si se
+publicara, ocultaría la carpeta de la caché porque mostraría el usuario del sistema (`EN_REMOTO` en
+`servidor.py`).
 
 El diseño (caché compartida, límite de pedidos, `diagnostico`) está en
 [`docs/2026-11-18-plan-http.md`](docs/2026-11-18-plan-http.md).
