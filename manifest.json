@@ -71,6 +71,10 @@
       "description": "Remisión de leche a plantas y composición (INALE)"
     },
     {
+      "name": "balance_hidrico",
+      "description": "Balance hídrico por celda de 30 km (INIA-GRAS)"
+    },
+    {
       "name": "combustible_ancap",
       "description": "Precios de combustibles de ANCAP"
     },

@@ -107,6 +107,10 @@ CATALOGO: dict[str, tuple[str, str]] = {
         "combustibles",
         "paridad importacion ex planta ursea precio internacional ancap importar combustible",
     ),
+    "balance_hidrico": (
+        "agro",
+        "balance hidrico sequia pastura ibh pad anr agua suelo inia gras grilla celda modelo lluvia deficit",
+    ),
     "clima": ("clima", "clima lluvia precipitacion temperatura salto inia salto grande tendencia anomalia normal"),
     "observaciones_inumet": (
         "clima",

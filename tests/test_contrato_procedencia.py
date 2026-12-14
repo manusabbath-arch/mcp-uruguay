@@ -55,6 +55,23 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"puntos": [{"periodo": "2024-01", "valor": 1.0}, {"periodo": "2024-03", "valor": 2.0}], "bajado": BAJADO},
         ["ibge_ipca.json"],
     ),
+    "balance_hidrico": (
+        {"lat": -31.39, "lon": -57.96, "variable": "ibh", "anio": 2025},
+        {
+            "variable": "ibh",
+            "anio": 2025,
+            "unidad": "% (ETR/ETP x 100)",
+            "celda": {"lat": -31.3335, "lon": -58.0, "id": 54, "distancia_km": 7.34},
+            "meses": [
+                {"mes": "2025-01", "promedio": 31.77, "decadas": [30.4, 30.1, 34.5]},
+                {"mes": "2025-02", "promedio": 40.1, "decadas": [41.0, 39.2, 40.3]},
+            ],
+            "nota": "…",
+            "fuente": "INIA-GRAS",
+            "bajado": BAJADO,
+        },
+        ["inia_grilla/ibh_2025.csv"],
+    ),
     "remision_leche": (
         {"desde": "2025-10", "hasta": "2026-10"},
         {
@@ -360,7 +377,7 @@ async def test_las_muestras_cubren_las_herramientas_registradas():
     async with Client(servidor) as c:
         registradas = {t.name for t in (await c.list_tools()).tools}
     assert registradas == set(MUESTRAS) == set(contrato.ESPECIFICACIONES)
-    assert len(registradas) == 57
+    assert len(registradas) == 58
 
 
 # Medido el 2026-12-10: la carpeta de cache de estas seis herramientas no esta en `contrato._clasificar`, asi que

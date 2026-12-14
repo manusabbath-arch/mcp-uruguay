@@ -54,6 +54,22 @@ sitio, no una garantía de buen tiempo; no reemplaza el aviso oficial.
 
 _Sin parametros._
 
+## `balance_hidrico` — Balance hídrico por celda de 30 km (INIA-GRAS)
+
+El balance hídrico de una pastura que modela INIA-GRAS en la celda de unos 30 km más cercana a
+(`lat`, `lon`), mes a mes: ibh (evapotranspiración real sobre potencial, 0 a 100), anr (escurrimiento y
+excesos, mm) o pad (agua disponible en el suelo, 0 a 100). Es un modelo, no una medición; la fuente no
+declara umbrales de sequía. `anio` por defecto es el último cerrado; el año en curso se pide explícito y
+puede rechazarse mientras el mes está a medio publicar. Para lluvia y temperatura de una estación:
+`clima`.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `lat` | `number` | si |
+| `lon` | `number` | si |
+| `variable` | `string` | no |
+| `anio` | `integer` | no |
+
 ## `bps_indicador` — Indicador del Observatorio del BPS por bloque
 
 El indicador de un bloque del tablero «BPS en Cifras»: nombre, descripción, columnas y filas tal

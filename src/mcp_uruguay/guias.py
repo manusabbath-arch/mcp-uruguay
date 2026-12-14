@@ -72,6 +72,11 @@ TRAMPAS: dict[str, str] = {
         "de atraso y el dato del día se carga por la tarde: mirar `dias_de_atraso`; un período que el rango "
         "corta viene con `completo: false`"
     ),
+    "balance_hidrico": (
+        "es la salida de un modelo para una pastura, no una medición en un campo; la fuente no declara "
+        "umbrales de sequía y no se clasifica; la celda más cercana está a 30 km y el año en curso se publica "
+        "con el mes a medio cerrar (se rechaza hasta que el mes termina)"
+    ),
     "precio_hacienda": (
         "en pie, 4ta balanza y en gancho son bases distintas y no se comparan; es el promedio mensual en USD "
         "corrientes, no el precio de la semana, y una celda vacía no es cero"

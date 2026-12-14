@@ -520,6 +520,19 @@ def remision_leche(desde: str = "", hasta: str = "") -> h.RemisionLeche:
     return h.remision_leche(desde, hasta)
 
 
+@herramienta("Balance hídrico por celda de 30 km (INIA-GRAS)", EN_RED)
+def balance_hidrico(
+    lat: float, lon: float, variable: Literal["ibh", "anr", "pad"] = "ibh", anio: int = 0
+) -> h.BalanceHidrico:
+    """El balance hídrico de una pastura que modela INIA-GRAS en la celda de unos 30 km más cercana a
+    (`lat`, `lon`), mes a mes: ibh (evapotranspiración real sobre potencial, 0 a 100), anr (escurrimiento y
+    excesos, mm) o pad (agua disponible en el suelo, 0 a 100). Es un modelo, no una medición; la fuente no
+    declara umbrales de sequía. `anio` por defecto es el último cerrado; el año en curso se pide explícito y
+    puede rechazarse mientras el mes está a medio publicar. Para lluvia y temperatura de una estación:
+    `clima`."""
+    return h.balance_hidrico(lat, lon, variable, anio)
+
+
 @herramienta("Precios de combustibles de ANCAP", EN_RED)
 def combustible_ancap(
     producto: Optional[str] = None, anio: Optional[int] = None, mes: Optional[int] = None

@@ -140,6 +140,14 @@ FUENTES: dict[str, Fuente] = {
     "inia": Fuente(
         "INIA, Unidad GRAS, estación Salto Grande", licencia="odc-uy", motivo_publicado=_MOTIVO_PUBLICADO_CKAN
     ),
+    "inia_grilla": Fuente(
+        "INIA-GRAS, balance hídrico por grilla (IBH, ANR, PAD), catálogo de datos abiertos",
+        motivo_url=(
+            "cada año tiene su CSV en el catálogo y `uydatos` lo elige por nombre al bajar: la respuesta "
+            "no repite una URL que el catálogo puede cambiar (recursos_catalogo la lista)"
+        ),
+        motivo_publicado=_MOTIVO_PUBLICADO_CKAN,
+    ),
     "inumet": Fuente(
         "INUMET, observaciones meteorológicas, catálogo de datos abiertos",
         licencia="odc-uy",
@@ -589,6 +597,7 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
         lambda r, a: _rango(_de(r.get("meses"), "mes")),
         lambda r, a: inac_hacienda.PAGINA,
     ),
+    "balance_hidrico": _simple("inia_grilla", lambda r, a: _rango(_de(r.get("meses"), "mes"))),
     "remision_leche": _simple("inale_leche", lambda r, a: _rango(_de(r.get("meses"), "mes"))),
     "llamados_abiertos": _simple(
         "arce_llamados",
@@ -778,6 +787,7 @@ def _clasificar(archivo: str) -> Optional[str]:
         "bcu": "bcu",
         "salto_grande": "ctm",
         "inia": "inia",
+        "inia_grilla": "inia_grilla",
         "inumet": "inumet",
         "ina": "ina",
         "inac": "inac_hacienda",

@@ -68,6 +68,7 @@ detalle y sus límites están en [`plugin/evals/README.md`](plugin/evals/README.
 | `ipca_brasil` | IPCA número-índice, base dic-1993 = 100 | IBGE |
 | `ipc_uruguay` | IPC del total del país, base oct-2022 = 100: el último mes o un rango mensual | INE |
 | `desempleo_ine` | Tasa de desempleo por área y frecuencia (mensual, trimestral o anual), con su etiqueta trimestral | INE |
+| `balance_hidrico` | Balance hídrico modelado por celda de 30 km: IBH, agua en el suelo (PAD) o escurrimiento (ANR), mes a mes | INIA-GRAS |
 | `remision_leche` | Litros de leche remitidos a plantas y su composición (sólidos, grasa y proteína) por mes, desde 2002 | INALE |
 | `costo_construccion` | Índice del Costo de la Construcción de Vivienda (base jun-2023 = 100) por mes; `general` y `privada` empiezan en 2023 y solo `publica` llega a 1976 | INE |
 | `indice_salarios` | Índice Medio de Salarios general, nominal (base jul-2008 = 100), por mes y su cociente entre dos meses | INE |

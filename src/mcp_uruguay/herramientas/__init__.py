@@ -130,6 +130,13 @@ from mcp_uruguay.herramientas.geografia import (  # noqa: F401
     ElementoCapa,
     capa_geografica,
 )
+from mcp_uruguay.herramientas.grilla import (  # noqa: F401
+    FUENTE_INIA_GRILLA,
+    BalanceHidrico,
+    CeldaGrilla,
+    MesBalance,
+    balance_hidrico,
+)
 from mcp_uruguay.herramientas.impuestos import (  # noqa: F401
     FUENTE_BPS,
     FUENTE_DGI,
