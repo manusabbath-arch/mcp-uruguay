@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 0.28.0 - 2026-12-13
 
 - **La instancia pública pasa de cinco herramientas a doce.** Se suman `validar_documento`, `feriados` y
   `semana`, que son cálculo local y no tocan la red, y `cotizacion`, `cotizacion_mensual`,
