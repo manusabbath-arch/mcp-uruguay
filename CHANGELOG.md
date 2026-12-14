@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 0.29.0 - 2026-12-14
 
 - **API JSON de agua y agro.** El mismo proceso `--remoto` expone `GET /v1/<función>` para el paquete
   de trece y `GET /v1/openapi.json`, generado desde los esquemas MCP. Reutiliza sus respuestas,
