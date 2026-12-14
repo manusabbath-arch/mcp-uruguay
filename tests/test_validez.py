@@ -361,6 +361,10 @@ def test_pin_e_identidad_de_brazos():
     assert identidad["z"]["url"] == "https://ejemplo.org/mcp"
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="el ejecutable falso es un script con shebang /bin/sh: Windows no ejecuta shebangs",
+)
 def test_version_cli_con_un_ejecutable_falso(tmp_path):
     falso = tmp_path / "cli-falso"
     falso.write_text("#!/bin/sh\nprintf 'codex-cli 42.0\\n'\n")

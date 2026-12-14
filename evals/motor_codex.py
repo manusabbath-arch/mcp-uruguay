@@ -171,7 +171,9 @@ class ClienteCodex:
                     except ProcessLookupError:
                         pass
                     await proceso.wait()
-                    if not isinstance(exc, TimeoutError):
+                    # En 3.10 `asyncio.TimeoutError` no es el `TimeoutError` incorporado: con la
+                    # comparación sola, el timeout del motor subía y la corrida se cortaba.
+                    if not isinstance(exc, (TimeoutError, asyncio.TimeoutError)):
                         raise
                     m["motivo_fin"] = "timeout"
                     m["timeout_en"] = "codex"

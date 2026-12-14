@@ -12,6 +12,14 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))
 import comparar  # noqa: E402
 
+pytestmark = pytest.mark.skipif(
+    sys.platform == "win32",
+    reason=(
+        "el motor Codex lanza un ejecutable con shebang y mata el árbol con os.killpg: en Windows no hay "
+        "grupos de procesos y el harness de evals corre en Linux"
+    ),
+)
+
 #: El texto real del incidente de aprobación (L1/L3): fixture por la letra exacta.
 TEXTO_APROBACION = "MCP tool call requires approval, but approval policy is never"
 
