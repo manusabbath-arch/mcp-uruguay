@@ -4,4 +4,4 @@ La opción `--caru` agrega `muestreos_salto_chico` al catálogo stdio. Acepta la
 
 Para la prueba se necesitan el wheel de MCP Uruguay, un wheel de `uydatos` que incluya `uydatos.caru` y `pdftotext` de Poppler en PATH. El wheel de prueba de `uydatos` debe satisfacer la restricción de dependencia del wheel MCP. La versión publicada de la dependencia todavía carece de ese lector. Para la prueba sobre la base actual, usar el wheel local de la rama de CARU construido sobre uydatos 0.19.
 
-El piloto HTTP ahora publica doce herramientas. La opción de informes permite verificar el lector y el contrato MCP antes de distribuirlo.
+El piloto HTTP publica 22 herramientas. La opción de informes permite verificar el lector y el contrato MCP antes de distribuirlo.

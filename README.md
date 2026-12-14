@@ -51,9 +51,10 @@ Claude, o en Claude Code:
 claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp
 ```
 
-Esa instancia pública atiende doce herramientas: río, clima, agua de OSE y el catálogo de datos abiertos,
-más los cálculos que no salen a la red —cédula y RUT, feriados, semana del año— y las cotizaciones e
-índices —dólar, promedio mensual, pesos constantes y ajuste de alquiler— ([detalle](#servidor-remoto-http)).
+Esa instancia pública atiende 22 herramientas: el paquete de agua y agro (ríos, clima, agua potable,
+balance hídrico, hacienda, tierra y leche), el catálogo de datos abiertos, los cálculos que no salen a
+la red —cédula y RUT, feriados, semana del año— y las cotizaciones e índices —dólar, promedio mensual,
+pesos constantes y ajuste de alquiler— ([detalle](docs/remoto.md)).
 
 **Con las 56 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
 

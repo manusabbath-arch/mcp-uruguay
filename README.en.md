@@ -44,9 +44,10 @@ in Claude, or in Claude Code:
 claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp
 ```
 
-That public instance serves twelve tools: the river, weather, OSE water and the open data
-catalogue, plus the calculations that never touch the network — ID and RUT validation, holidays,
-ISO week — and rates and indices — the dollar, monthly average, constant pesos and rent adjustment.
+That public instance serves 22 tools: the water and agriculture package (rivers, weather, drinking
+water, water balance, cattle, land and milk), the open data catalogue, the calculations that never
+touch the network — ID and RUT validation, holidays, ISO week — and rates and indices — the dollar,
+monthly average, constant pesos and rent adjustment.
 
 **With all 56 tools**, on your machine (needs [uv](https://docs.astral.sh/uv/)):
 
