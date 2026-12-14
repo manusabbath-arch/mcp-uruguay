@@ -355,9 +355,9 @@ def test_resultados_del_balotaje_en_salto():
     assert r["anulados"] == 1668
     assert r["en_blanco"] == 1475
     assert r["observados_escrutados"] == 1906
-    assert [(o["opcion"], o["votos"], o["pct_sobre_emitidos"]) for o in r["opciones"]] == [
-        ("TotalOrsiCosse", 45991, 48.75),
-        ("TotalDelgadoRipoll", 45185, 47.9),
+    assert [(o["opcion"], o["columna"], o["votos"], o["pct_sobre_emitidos"]) for o in r["opciones"]] == [
+        ("Orsi – Cosse (Frente Amplio)", "TotalOrsiCosse", 45991, 48.75),
+        ("Delgado – Ripoll (Partido Nacional)", "TotalDelgadoRipoll", 45185, 47.9),
     ]
 
 

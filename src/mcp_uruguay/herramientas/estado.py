@@ -49,6 +49,28 @@ FUENTE_PARLAMENTO = "Parlamento del Uruguay, datos abiertos en catalogodatos.gub
 
 FUENTE_ELECCIONES = "Corte Electoral, resultados por mesa publicados en catalogodatos.gub.uy"
 
+#: Las columnas de la Corte que no son un partido ni una fórmula. Medido el 14/12/2026 en el catálogo:
+#: `TotalSoloSi` son los sobres que tenían únicamente hojas por Sí; `SiArt11` y `SiArt67` son los dos
+#: plebiscitos de 2024 (allanamientos nocturnos y seguridad social, actas 10740 y 10741).
+NOMBRES_DE_OPCION = {
+    "TotalEnBlancoParcial": "En blanco (parcial)",
+    "TotalSoloSi": "Solo Sí (hojas solo de plebiscitos)",
+    "SiArt11": "Sí al art. 11 (allanamientos nocturnos)",
+    "SiArt67": "Sí al art. 67 (seguridad social)",
+    "TotalOrsiCosse": "Orsi – Cosse (Frente Amplio)",
+    "TotalDelgadoRipoll": "Delgado – Ripoll (Partido Nacional)",
+}
+
+
+def _opcion(columna: str, votos: int, pct: Optional[float]) -> VotosOpcion:
+    """Una columna de la Corte con su nombre legible, sin perder la original para citarla."""
+    return {
+        "opcion": NOMBRES_DE_OPCION.get(columna, columna),
+        "columna": columna,
+        "votos": votos,
+        "pct_sobre_emitidos": pct,
+    }
+
 
 class MesasElectorales(TypedDict):
     comunes: int
@@ -62,7 +84,10 @@ class VotosPartido(TypedDict):
 
 
 class VotosOpcion(TypedDict):
+    #: El nombre legible: la fórmula o el plebiscito, no la columna cruda de la Corte.
     opcion: str
+    #: La columna original de la Corte, para volver a la fuente.
+    columna: str
     votos: int
     pct_sobre_emitidos: Optional[float]
 
@@ -174,11 +199,7 @@ def _por_departamento(mesas: list[dict], desglose: list[dict], nivel: str) -> li
                     for p in elecciones.votos_por_lema(desglose, nivel, codigo)
                 ],
                 "opciones": [
-                    {
-                        "opcion": k,
-                        "votos": v,
-                        "pct_sobre_emitidos": round(100 * v / emitidos, 2) if emitidos else None,
-                    }
+                    _opcion(k, v, round(100 * v / emitidos, 2) if emitidos else None)
                     for k, v in sorted(uno["opciones"].items(), key=lambda kv: -kv[1])
                 ],
             }
@@ -215,8 +236,7 @@ def resultados_electorales(eleccion: str, departamento: str = "", por_departamen
             for p in elecciones.votos_por_lema(desglose, nivel, departamento)
         ]
     opciones: list[VotosOpcion] = [
-        {"opcion": k, "votos": v, "pct_sobre_emitidos": pct(v)}
-        for k, v in sorted(r["opciones"].items(), key=lambda kv: -kv[1])
+        _opcion(k, v, pct(v)) for k, v in sorted(r["opciones"].items(), key=lambda kv: -kv[1])
     ]
     respuesta: ResultadoElectoral = {
         "eleccion": eleccion,
@@ -237,9 +257,9 @@ def resultados_electorales(eleccion: str, departamento: str = "", por_departamen
             "votos por hoja más votos al lema. Los porcentajes son sobre los votos emitidos, observados incluidos. "
             "La cifra difundida la noche de la elección es el escrutinio primario, sin observados, y por eso "
             "difiere en unas décimas: al citar un porcentaje, decir que es del escrutinio definitivo con "
-            "observados. En las nacionales, opciones son los plebiscitos. `opciones` son columnas de la Corte con su "
-            "nombre original y cambian según la elección; `partidos` vacío es que no publica desglose, no que no hubo "
-            "votos."
+            "observados. En las nacionales, opciones son los plebiscitos. `opciones` son columnas de la Corte: "
+            "`opcion` es el nombre legible y `columna` la original, y cambian según la elección; `partidos` vacío es "
+            "que no publica desglose, no que no hubo votos."
             + (
                 " `por_departamento` reparte esas mismas mesas por el departamento que declaran: la suma de los "
                 "19 cierra con el país, y cada porcentaje es sobre los emitidos de ese departamento."
@@ -955,9 +975,19 @@ def asistencia_parlamentaria(
         raise ValueError(f"legislatura {legislatura}: hay asistencias de la {primera} a la {LEGISLATURA_ACTUAL}")
     ruta = _archivo_parlamento(f"asistencias-{camara}", legislatura)
     try:
-        r = parlamento.resumen_asistencias(parlamento.leer_asistencias(ruta), minimo_citaciones, nombre, cantidad)
+        filas = parlamento.leer_asistencias(ruta)
+        r = parlamento.resumen_asistencias(filas, minimo_citaciones, nombre, cantidad)
     except parlamento.ParlamentoInvalido as e:
         raise ValueError(str(e)) from None
+    # `resumen_asistencias` ordena por menos citaciones y después invierte la lista: entre igual
+    # porcentaje deja primero al de menos citaciones y el corte descarta al de más. El ranking se
+    # rearma acá, con más citaciones como desempate y el nombre para que el orden sea estable.
+    elegibles = [
+        f for f in filas if f["nombre"] and f["citaciones"] >= minimo_citaciones and f["pct_asistencia"] is not None
+    ]
+    orden = sorted(elegibles, key=lambda f: (f["pct_asistencia"], f["citaciones"], f["nombre"]))
+    r["menor_asistencia"] = orden[:cantidad]
+    r["mayor_asistencia"] = list(reversed(orden))[:cantidad]
     campos = ("menor_asistencia", "mayor_asistencia", "encontrados")
     return {
         "camara": camara,

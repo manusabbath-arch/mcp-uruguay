@@ -37,6 +37,9 @@ def parlamento(cache_temporal):
             '"Suplente, Tres",2,0,0,2,100,0,0,0,0',
             '"Pérez, Julio",1,1,100,0,0,0,0,0,0',
             '"Pérez, Julio",45,44,98,1,2,0,0,0,0',
+            '"Diez, Titular",10,10,100,0,0,0,0,0,0',
+            '"Cincuenta, Titular",50,50,100,0,0,0,0,0,0',
+            '"Cien, Titular",100,100,100,0,0,0,0,0,0',
         ],
     )
     _escribir(
@@ -86,6 +89,11 @@ class TestAsistencia:
     def test_buscar_por_nombre(self, parlamento):
         r = h.asistencia_parlamentaria("senado", 50, nombre="perez")
         assert [f["citaciones"] for f in r["encontrados"]] == [1, 45]
+
+    def test_entre_igual_porcentaje_va_primero_el_de_mas_citaciones(self, parlamento):
+        """Informe v0.19: el desempate quedaba invertido y el corte descartaba al de más citaciones."""
+        r = h.asistencia_parlamentaria("senado", 50, minimo_citaciones=10, cantidad=2)
+        assert [f["nombre"] for f in r["mayor_asistencia"]] == ["Cien, Titular", "Cincuenta, Titular"]
 
     def test_legislatura_fuera_de_rango(self, parlamento):
         with pytest.raises(ValueError, match="46"):

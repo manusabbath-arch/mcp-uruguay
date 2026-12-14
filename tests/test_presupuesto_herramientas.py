@@ -141,7 +141,9 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-13: 137.065 (+2.433) con `balance_hidrico`: la salida tipada de la celda y sus décadas. 58 herramientas.
 #: 2026-12-14: 137.551 (+486) con `total_depurado` e `items_depurados` en `compras_estado` y la referencia de
 #: precio en `mayores_items`: cuatro campos, un tipo de salida más por cada mayor ítem. Informe v0.19, prioridad 1.
-TOPE_LISTA_COMPLETA = 137_551
+#: 2026-12-14: 137.593 (+42) con `columna` en `VotosOpcion`: `opcion` pasa a ser el nombre legible y la columna
+#: original de la Corte queda a la vista. Informe v0.19, hallazgo medio 5.
+TOPE_LISTA_COMPLETA = 137_593
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():
