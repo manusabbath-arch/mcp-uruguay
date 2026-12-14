@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **Exige `uydatos` 0.22.14**, que trae `arce_adjudicaciones` y `opp_fdi`.
 - **El desempleo trimestral no depende del orden de la planilla.** El último período y los avisos de
   cobertura salen del período mínimo y máximo de la serie, no de la primera y la última fila.
 
@@ -26,13 +27,12 @@
   organismo en un rango, con el aviso `truncada` cuando ARCE corta en 1000 (Montevideo, 2026); la segunda
   lee una compra por id con sus ítems, adjudicatarios, cantidad y unidad, y avisa cuando el monto es una
   tarifa (una vigilancia de $ 361,45 es 1,00 HORA). Medido el 14/12/2026: 40 de 40 adjudicaciones de una
-  lista de leads de intendencias coinciden con la suma de los ítems de su proveedor. **Requiere una versión
-  de `uydatos` con `arce_adjudicaciones`, todavía sin publicar: hay que publicarla y subir el pin.**
+  lista de leads de intendencias coinciden con la suma de los ítems de su proveedor.
 - **`proyectos_fdi`: la cartera del Fondo de Desarrollo del Interior por departamento** (61 herramientas),
   del tablero de ejecución de la OPP: estado, financiamiento, certificado, saldo y el último mes con avance
   de obra pagado. No había fuente del FDI: medido el 14/12/2026, una lista de leads trataba como «aprobado,
   sin licitación» el pluvial Ventura Píriz de Rivera, que figura en EJECUCIÓN con $ 12,7 millones
-  certificados en agosto y setiembre. **Requiere `uydatos` con `opp_fdi`, sin publicar.**
+  certificados en agosto y setiembre.
 - **Validar una lista de documentos en una llamada.** `validar_documento` acepta `numeros` (hasta 1000):
   medido el 14/12/2026, validar 397 RUT de una lista de contratistas costaba 397 llamadas. Es cálculo
   local, sin datos de nadie; `debida_diligencia` sigue de a uno.
