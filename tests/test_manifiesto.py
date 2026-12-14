@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 
 from mcp_uruguay import manifiesto
 
@@ -11,6 +12,19 @@ def test_el_manifiesto_esta_al_dia():
     """Si falla, quedó viejo: correr `python -m mcp_uruguay.manifiesto`."""
     assert manifiesto.RUTA.exists(), "falta manifest.json: correr `python -m mcp_uruguay.manifiesto`"
     assert manifiesto.RUTA.read_text(encoding="utf-8") == manifiesto.texto()
+
+
+def test_regenerar_el_manifiesto_no_toca_el_archivo(tmp_path, monkeypatch):
+    """Igual que el documento: dos corridas seguidas dejan el archivo quieto, sin temporales."""
+    ruta = tmp_path / "manifest.json"
+    monkeypatch.setattr(manifiesto, "RUTA", ruta)
+    manifiesto.main()
+    viejo = 1_600_000_000_000_000_000
+    os.utime(ruta, ns=(viejo, viejo))
+    manifiesto.main()
+    assert ruta.stat().st_mtime_ns == viejo
+    assert ruta.read_text(encoding="utf-8") == manifiesto.texto()
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["manifest.json"]
 
 
 def test_la_version_es_la_de_pyproject_y_server_json():

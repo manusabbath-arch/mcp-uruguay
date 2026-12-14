@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 import anyio
 
 from mcp_uruguay import documentar
@@ -13,6 +15,31 @@ def test_el_documento_dice_lo_mismo_que_el_servidor():
         raise AssertionError(f"falta {documentar.RUTA}: correr `python -m mcp_uruguay.documentar`")
     en_disco = documentar.RUTA.read_text(encoding="utf-8")
     assert en_disco == anyio.run(documentar.markdown), "correr `python -m mcp_uruguay.documentar`"
+
+
+def test_regenerar_el_documento_no_toca_el_archivo(tmp_path):
+    """Dos corridas seguidas dejan bytes y mtime iguales: un generador determinista no ensucia el árbol.
+
+    Reescribir los mismos bytes mueve el mtime aunque el contenido sea idéntico, y con él la fecha
+    que ve quien mira el archivo.
+    """
+    ruta = tmp_path / "herramientas.md"
+    documentar.escribir(ruta)
+    viejo = 1_600_000_000_000_000_000
+    os.utime(ruta, ns=(viejo, viejo))
+    documentar.escribir(ruta)
+    assert ruta.stat().st_mtime_ns == viejo
+    assert ruta.read_text(encoding="utf-8") == anyio.run(documentar.markdown)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["herramientas.md"]  # sin temporales
+
+
+def test_un_cambio_en_lo_generado_si_reemplaza_el_documento(tmp_path):
+    """El otro lado de la regla: si el contenido cambió, el archivo se reemplaza."""
+    ruta = tmp_path / "herramientas.md"
+    ruta.write_text("viejo\n", encoding="utf-8")
+    documentar.escribir(ruta)
+    assert ruta.read_text(encoding="utf-8") == anyio.run(documentar.markdown)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["herramientas.md"]
 
 
 def test_la_tabla_del_readme_lista_las_mismas_herramientas():

@@ -24,6 +24,7 @@ from pathlib import Path
 import anyio
 from mcp import Client
 
+from mcp_uruguay.documentar import escribir_si_cambia
 from mcp_uruguay.servidor import servidor
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -100,8 +101,11 @@ def texto() -> str:
 
 
 def main() -> None:
-    RUTA.write_text(texto(), encoding="utf-8", newline="\n")
-    print(f"escrito {RUTA}", file=sys.stderr)
+    """Escribe el manifiesto; no toca el archivo si sus bytes ya son los mismos."""
+    if escribir_si_cambia(RUTA, texto()):
+        print(f"escrito {RUTA}", file=sys.stderr)
+    else:
+        print(f"sin cambios {RUTA}", file=sys.stderr)
 
 
 if __name__ == "__main__":

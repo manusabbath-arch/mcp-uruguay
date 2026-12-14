@@ -18,6 +18,7 @@ from pathlib import Path
 import anyio
 from mcp import Client
 
+from mcp_uruguay import cache
 from mcp_uruguay.servidor import servidor
 
 RUTA = Path(__file__).resolve().parents[2] / "docs" / "herramientas.md"
@@ -52,10 +53,34 @@ async def markdown() -> str:
     return "\n".join(partes).rstrip() + "\n"
 
 
-def escribir(ruta: Path = RUTA) -> Path:
+def escribir_si_cambia(ruta: Path, texto: str) -> bool:
+    """Escribe `texto` en `ruta` solo si sus bytes cambian; devuelve si escribió.
+
+    Un generador determinista no puede ensuciar el árbol: reescribir los mismos bytes mueve el mtime
+    y, con él, la fecha que ve quien mira el archivo, aunque el contenido sea idéntico. Cuando hay que
+    escribir, el reemplazo es atómico y con temporal único (los mismos ayudantes que usa la caché):
+    dos corridas a la vez no publican una copia a medio escribir. Vive acá porque los dos generadores
+    del repo —este documento y `manifest.json`— publican de la misma forma.
+    """
     ruta = Path(ruta)
     ruta.parent.mkdir(parents=True, exist_ok=True)
-    ruta.write_text(anyio.run(markdown), encoding="utf-8")
+    crudo = texto.encode("utf-8")
+    if ruta.exists() and ruta.read_bytes() == crudo:
+        return False
+    nueva = cache._temporal(ruta)
+    try:
+        nueva.write_bytes(crudo)
+        if not cache._poner_en_su_lugar(nueva, ruta):
+            raise OSError(f"{ruta}: otro proceso publicó la copia y no se pudo reemplazar")
+    finally:
+        nueva.unlink(missing_ok=True)
+    return True
+
+
+def escribir(ruta: Path = RUTA) -> Path:
+    """Genera el documento en `ruta`; no lo escribe si sus bytes ya son los mismos."""
+    ruta = Path(ruta)
+    escribir_si_cambia(ruta, anyio.run(markdown))
     return ruta
 
 

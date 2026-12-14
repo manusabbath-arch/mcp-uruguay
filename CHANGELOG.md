@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+- **Los generadores de `docs/herramientas.md` y `manifest.json` ya no escriben si no cambió nada.**
+  Re-correr `python -m mcp_uruguay.documentar` o `python -m mcp_uruguay.manifiesto` deja bytes **y**
+  mtime iguales: antes cada corrida movía la fecha del archivo aunque el contenido fuera idéntico (un
+  `git status` limpio no lo mostraba, `ls` sí). Cuando el contenido sí cambia, el reemplazo es atómico
+  y con temporal único, como el resto de lo que el servidor publica en disco, así que dos corridas a la
+  vez no dejan una copia a medio escribir. `manifiesto.main()` lo dice: «escrito» o «sin cambios». No
+  cambia el contenido generado ni el esquema de ninguna herramienta.
+
 - **Una norma que IMPO no publica ya no se reintenta, y se distingue de una caída.** `norma_impo` no
   separaba dos cosas distintas: que la fuente conteste que esa norma no está y que la fuente no
   responda. Medido el 2026-12-13, por una ley inexistente IMPO devuelve **200 con su página de ingreso**
