@@ -83,6 +83,17 @@ borra su rama. Las dos comprobaciones son independientes: si Git ve algo que la 
 se detiene. `redundante` no se retira automáticamente porque el mismo parche no prueba que no quede
 una decisión abierta; `git cherry` no reemplaza la revisión humana.
 
+### Lo ignorado no está en main
+
+`main` prueba lo **versionado**, no lo que Git ignora: `.venv/`, cachés y también `evals/resultados/`,
+que guarda corridas pagas. `git worktree remove` borra esas rutas sin preguntar. Por eso una sesión
+`integrada` con rutas ignoradas queda **retenida** y la lista las muestra en la última columna:
+
+    cerrar --de-verdad --con-ignorados   # acepta perderlas, con la lista a la vista
+
+Sin `--con-ignorados` no se retira: la decisión de perder algo que no está en main es de una persona,
+no del script. Un venv o una caché se regeneran; una corrida de `evals/resultados/` no.
+
 ## Hook de commit: instalación y prueba
 
 Una vez integrada la tanda en un main limpio:

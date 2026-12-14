@@ -19,8 +19,10 @@
   `sucia`, `detached`, `bloqueada`, `desaparecida`) sin escribir nada, y `cerrar --de-verdad` retira
   los `integrada` con `git worktree remove` sin `--force` y borra su rama. Vuelve a clasificar bajo el
   bloqueo común y no toca lo `pendiente` ni lo `redundante`: el mismo parche con otro SHA no prueba
-  que no quede una decisión abierta. En este repo había 36 worktrees integrados acumulados.
-  No cambia ninguna herramienta.
+  que no quede una decisión abierta. Una sesión `integrada` con rutas ignoradas queda retenida, porque
+  `main` solo prueba lo versionado y `git worktree remove` borra `.venv/` o `evals/resultados/` sin
+  preguntar; `--con-ignorados` lo acepta de forma explícita. En este repo había 37 integrados
+  acumulados, 33 de ellos con rutas ignoradas. No cambia ninguna herramienta.
 - **Publicar deja de poder quedar a medias en silencio.** `publicar.yml` mide la descripción de
   `server.json` antes de construir —el registro rechaza más de 100 caracteres y en la 0.23.0 eso pasó
   después de que PyPI ya tenía la versión— y, después de `mcp-publisher publish`, consulta el registro

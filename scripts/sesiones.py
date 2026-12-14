@@ -178,6 +178,12 @@ def _parches_fuera(raiz: Path, rama: str) -> bool:
     return any(linea.startswith("+") for linea in salida.splitlines())
 
 
+def _ignorados(raiz: Path) -> list[str]:
+    """Rutas ignoradas por Git: no están en main y `git worktree remove` las borra sin preguntar."""
+    salida = git(raiz, "status", "--porcelain", "-z", "--ignored=matching", "--untracked-files=all")
+    return [campo[3:] for campo in salida.split("\0") if campo.startswith("!! ")]
+
+
 def sesiones(raiz: Path) -> list[dict]:
     """Clasifica cada worktree. Solo `integrada` es retirable: el resto se informa y no se toca."""
     principal = _integracion(raiz).resolve()
@@ -185,7 +191,7 @@ def sesiones(raiz: Path) -> list[dict]:
     filas = []
     for arbol in _arboles(raiz):
         ruta = arbol["ruta"].resolve()
-        fila = {"ruta": ruta, "rama": arbol["rama"], "estado": "", "detalle": ""}
+        fila = {"ruta": ruta, "rama": arbol["rama"], "estado": "", "detalle": "", "ignorados": []}
         if ruta == principal:
             fila.update(estado="integracion", detalle="árbol de main")
         elif ruta == propio:
@@ -201,7 +207,12 @@ def sesiones(raiz: Path) -> list[dict]:
         elif arbol["rama"] is None:
             fila.update(estado="detached", detalle="HEAD sin rama: no se retira")
         elif _es_ancestro(raiz, arbol["rama"]):
-            fila.update(estado="integrada", detalle="todo su contenido está en main")
+            # Lo versionado está en main; lo ignorado no, y Git lo borraría sin avisar.
+            ignorados = _ignorados(ruta)
+            detalle = "todo su contenido versionado está en main"
+            if ignorados:
+                detalle += f"; {len(ignorados)} rutas ignoradas no están en main"
+            fila.update(estado="integrada", detalle=detalle, ignorados=ignorados)
         else:
             fuera = git(raiz, "rev-list", "--count", f"main..refs/heads/{arbol['rama']}")
             if _parches_fuera(raiz, arbol["rama"]):
@@ -213,24 +224,38 @@ def sesiones(raiz: Path) -> list[dict]:
     return filas
 
 
-def cerrar(raiz: Path, de_verdad: bool = False) -> list[dict]:
-    """Retira los worktrees integrados y sus ramas. Sin --de-verdad solo informa qué retiraría."""
+def cerrar(raiz: Path, de_verdad: bool = False, con_ignorados: bool = False) -> list[dict]:
+    """Retira los worktrees integrados y sus ramas.
+
+    Sin `--de-verdad` solo informa qué retiraría. Lo que tiene rutas ignoradas se retiene: esas rutas
+    no están en main y `git worktree remove` las borra sin preguntar. `--con-ignorados` es la
+    decisión explícita de que se pueden perder.
+    """
     if not de_verdad:
-        return [dict(f, accion="se-retiraria") for f in sesiones(raiz) if f["estado"] == "integrada"]
+        filas = []
+        for fila in sesiones(raiz):
+            if fila["estado"] != "integrada":
+                continue
+            retenida = bool(fila["ignorados"]) and not con_ignorados
+            filas.append(dict(fila, accion="retenida" if retenida else "se-retiraria"))
+        return filas
     with bloqueo(raiz):
         # Registros de directorios borrados a mano: Git los suelta sin tocar ramas.
         git(raiz, "worktree", "prune")
         # Otra sesión pudo integrar, ensuciar o crear trabajo entre la lista y el cierre.
-        retiradas = []
+        resultado = []
         for fila in sesiones(raiz):
             if fila["estado"] != "integrada":
+                continue
+            if fila["ignorados"] and not con_ignorados:
+                resultado.append(dict(fila, accion="retenida"))
                 continue
             # Sin --force: si Git ve algo que la clasificación no vio, se detiene.
             git(raiz, "worktree", "remove", str(fila["ruta"]))
             # La rama estaba en main bajo el mismo bloqueo; Git ya no la tiene en uso.
             git(raiz, "branch", "-D", fila["rama"])
-            retiradas.append(dict(fila, accion="retirada"))
-        return retiradas
+            resultado.append(dict(fila, accion="retirada"))
+        return resultado
 
 
 def instalar_hook(raiz: Path) -> str:
@@ -267,6 +292,11 @@ def main(argv=None) -> int:
         action="store_true",
         help="cerrar: retira los worktrees integrados; sin esto solo informa cuáles retiraría",
     )
+    parser.add_argument(
+        "--con-ignorados",
+        action="store_true",
+        help="cerrar: acepta perder rutas ignoradas (venv, cachés) que no están en main",
+    )
     args = parser.parse_args(argv)
     try:
         if args.accion == "estado":
@@ -276,9 +306,16 @@ def main(argv=None) -> int:
             for fila in sesiones(args.repo):
                 print(fila["estado"], fila["rama"] or "-", fila["ruta"], fila["detalle"], sep="\t")
         elif args.accion == "cerrar":
-            retiradas = cerrar(args.repo, args.de_verdad)
+            retiradas = cerrar(args.repo, args.de_verdad, args.con_ignorados)
             for fila in retiradas:
-                print(fila["accion"], fila["rama"], fila["ruta"], fila["detalle"], sep="\t")
+                print(
+                    fila["accion"],
+                    fila["rama"],
+                    fila["ruta"],
+                    fila["detalle"],
+                    ",".join(fila["ignorados"]),
+                    sep="\t",
+                )
             verbo = "retiradas" if args.de_verdad else "se retirarían"
             print(f"{len(retiradas)} {verbo}; el resto queda como está")
         elif args.accion == "comprobar":

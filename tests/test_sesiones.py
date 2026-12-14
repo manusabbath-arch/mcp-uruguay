@@ -378,6 +378,30 @@ def test_cerrar_no_retira_detached_ni_bloqueado(repo, vinculada):
     assert vinculada.is_dir()
 
 
+def test_cerrar_retiene_lo_ignorado_que_no_esta_en_main(repo, vinculada):
+    (repo / ".git" / "info" / "exclude").write_text("local.txt\n", encoding="utf-8")
+    (vinculada / "local.txt").write_text("corrida paga\n", encoding="utf-8")
+    sesiones = cargar()
+    assert _estados(repo)["sesion"] == "integrada"
+    assert sesiones.cerrar(repo)[0]["accion"] == "retenida"
+    filas = sesiones.cerrar(repo, de_verdad=True)
+    assert [(f["accion"], f["ignorados"]) for f in filas] == [("retenida", ["local.txt"])]
+    assert (vinculada / "local.txt").read_text(encoding="utf-8") == "corrida paga\n"
+    assert git(repo, "branch", "--list", "agente/tarea") != ""
+
+
+def test_cerrar_con_ignorados_es_una_decision_explicita(repo, vinculada):
+    (repo / ".git" / "info" / "exclude").write_text("local.txt\n", encoding="utf-8")
+    (vinculada / "local.txt").write_text("caché regenerable\n", encoding="utf-8")
+    sesiones = cargar()
+    assert sesiones.cerrar(repo)[0]["accion"] == "retenida"
+    assert sesiones.cerrar(repo, con_ignorados=True)[0]["accion"] == "se-retiraria"
+    filas = sesiones.cerrar(repo, de_verdad=True, con_ignorados=True)
+    assert [f["accion"] for f in filas] == ["retirada"]
+    assert not vinculada.exists()
+    assert git(repo, "branch", "--list", "agente/tarea") == ""
+
+
 def test_cerrar_informa_un_directorio_borrado_y_lo_poda(repo, vinculada):
     import shutil
 
