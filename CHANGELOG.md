@@ -28,6 +28,11 @@
   tarifa (una vigilancia de $ 361,45 es 1,00 HORA). Medido el 14/12/2026: 40 de 40 adjudicaciones de una
   lista de leads de intendencias coinciden con la suma de los ítems de su proveedor. **Requiere una versión
   de `uydatos` con `arce_adjudicaciones`, todavía sin publicar: hay que publicarla y subir el pin.**
+- **`proyectos_fdi`: la cartera del Fondo de Desarrollo del Interior por departamento** (61 herramientas),
+  del tablero de ejecución de la OPP: estado, financiamiento, certificado, saldo y el último mes con avance
+  de obra pagado. No había fuente del FDI: medido el 14/12/2026, una lista de leads trataba como «aprobado,
+  sin licitación» el pluvial Ventura Píriz de Rivera, que figura en EJECUCIÓN con $ 12,7 millones
+  certificados en agosto y setiembre. **Requiere `uydatos` con `opp_fdi`, sin publicar.**
 
 ## 0.29.0 - 2026-12-14
 

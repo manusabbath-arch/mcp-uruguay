@@ -220,6 +220,10 @@ CATALOGO: dict[str, tuple[str, str]] = {
         "estado",
         "adjudicacion detalle compra id monto proveedor ganador rut items precio unitario cantidad arce",
     ),
+    "proyectos_fdi": (
+        "estado",
+        "fdi fondo desarrollo interior opp proyecto obra intendencia departamento certificacion ejecucion cartera",
+    ),
     "debida_diligencia": (
         "estado",
         "pep persona expuesta politicamente rupe proveedor estado inscripto sancion multa antecedentes rut cedula "

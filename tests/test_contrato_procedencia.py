@@ -153,6 +153,11 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         },
         ["adjudicaciones/detalle/1375153.html"],
     ),
+    "proyectos_fdi": (
+        {"departamento": "Rivera"},
+        {"anio": 2026, "bajado": BAJADO},
+        ["fdi/33_2026.html"],
+    ),
     "debida_diligencia": (
         {"documento": "x"},
         {"sanciones_consumidor": {"consultado": True, "copia_del": "resoluciones hasta 2025-12-01"}, "bajado": BAJADO},
@@ -391,7 +396,7 @@ async def test_las_muestras_cubren_las_herramientas_registradas():
     async with Client(servidor) as c:
         registradas = {t.name for t in (await c.list_tools()).tools}
     assert registradas == set(MUESTRAS) == set(contrato.ESPECIFICACIONES)
-    assert len(registradas) == 60
+    assert len(registradas) == 61
 
 
 # Medido el 2026-12-10: la carpeta de cache de estas seis herramientas no esta en `contrato._clasificar`, asi que

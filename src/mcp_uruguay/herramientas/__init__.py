@@ -128,6 +128,11 @@ from mcp_uruguay.herramientas.estado import (  # noqa: F401
     proyectos_parlamento,
     resultados_electorales,
 )
+from mcp_uruguay.herramientas.fdi import (  # noqa: F401
+    FUENTE_FDI,
+    ProyectosFdi,
+    proyectos_fdi,
+)
 from mcp_uruguay.herramientas.geografia import (  # noqa: F401
     FUENTES_CAPAS,
     CapaGeografica,

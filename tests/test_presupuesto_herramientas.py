@@ -75,8 +75,10 @@ from mcp_uruguay.servidor import servidor
 # 2026-12-14: 44.340 (+1.353) con `adjudicaciones_recientes` y `adjudicacion`: 60 herramientas. `compras_estado` no
 # tiene el año en curso (no hay «Compras 2026») y en 2025 le faltan cinco intendencias; una lista de 590
 # adjudicaciones de intendencias de 2026 no se podía validar con este servidor.
-TOPE_CARACTERES = 44_340
-TOPE_HERRAMIENTAS = 60
+# 2026-12-14: 45.028 (+688) con `proyectos_fdi`: 61 herramientas. No había fuente del FDI en el servidor; una
+# lista de leads trataba como «aprobado, sin licitación» un pluvial de Rivera que ya certificaba obra.
+TOPE_CARACTERES = 45_028
+TOPE_HERRAMIENTAS = 61
 
 
 async def _definiciones():
@@ -146,7 +148,8 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-14: 137.567 (+502) con `organismo`, `desde`, `siguiente`, `id` y `procedimiento` en `llamados_abiertos`.
 #: 2026-12-14: 143.013 (+5.446) con `adjudicaciones_recientes` y `adjudicacion`, cuyos esquemas de salida
 #: tipan cada ítem adjudicado (proveedor, cantidad, unidad, precios).
-TOPE_LISTA_COMPLETA = 143_013
+#: 2026-12-14: 145.256 (+2.243) con `proyectos_fdi` y su esquema de salida por proyecto.
+TOPE_LISTA_COMPLETA = 145_256
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

@@ -34,6 +34,10 @@ TRAMPAS: dict[str, str] = {
         "un monto por HORA o por MES es una tarifa, no el contrato; sin efecto o rechazadas no traen ítems; "
         "un proveedor extranjero no trae RUT"
     ),
+    "proyectos_fdi": (
+        "el financiamiento OPP no es el costo de la obra; la cartera de un año trae proyectos de años anteriores; "
+        "Montevideo no recibe FDI; una aprobación reciente puede no figurar todavía"
+    ),
     "debida_diligencia": (
         "«no figura» es de la copia consultada, no un certificado; `null` es no consultado; una cédula con "
         "dígito verificador inválido se rechaza antes de consultar; la mayoría de las sanciones traen el RUT "
@@ -316,6 +320,10 @@ ELEGIR: dict[str, tuple[str, str]] = {
         "adjudicaciones_recientes",
         "Con el organismo y el rango; después `adjudicacion` por cada id para monto y proveedor. No `compras_estado`, "
         "que recién tiene el año cuando termina.",
+    ),
+    "¿Qué obras financia el FDI en un departamento y en qué estado están?": (
+        "proyectos_fdi",
+        "Con el departamento. Un proyecto en EJECUCIÓN con `ultima_certificacion` ya tiene obra en marcha.",
     ),
     "¿Qué licitaciones puedo ofertar?": (
         "llamados_abiertos",

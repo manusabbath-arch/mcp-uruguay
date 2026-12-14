@@ -176,6 +176,7 @@ FUENTES: dict[str, Fuente] = {
         ),
     ),
     "arce_llamados": Fuente("ARCE, RSS de llamados de compras estatales"),
+    "opp_fdi": Fuente("OPP, tablero de ejecución del Fondo de Desarrollo del Interior"),
     "arce_adjudicaciones": Fuente("ARCE, publicaciones de adjudicación: RSS por inciso y página de detalle"),
     "senaclaft_pep": Fuente(
         "SENACLAFT, lista de Personas Expuestas Políticamente, catálogo de datos abiertos", en_vivo=True
@@ -616,6 +617,11 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
         lambda r, a: r.get("fecha") or r.get("publicado"),
         lambda r, a: r.get("url"),
     ),
+    "proyectos_fdi": _simple(
+        "opp_fdi",
+        lambda r, a: str(r["anio"]) if r.get("anio") else None,
+        lambda r, a: None,
+    ),
     "debida_diligencia": _diligencia,
     "precio_tierra": lambda r, a: [
         Cita(
@@ -808,6 +814,7 @@ def _clasificar(archivo: str) -> Optional[str]:
         "comisiones": "parlamento_comisiones",
         "llamados": "arce_llamados",
         "adjudicaciones": "arce_adjudicaciones",
+        "fdi": "opp_fdi",
         "sanciones": "sanciones",
         "elecciones": "elecciones",
         "compras": "compras",

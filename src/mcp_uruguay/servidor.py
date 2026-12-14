@@ -913,6 +913,14 @@ def adjudicacion(id: str) -> h.DetalleAdjudicacion:
     return h.adjudicacion(id)
 
 
+@herramienta("Proyectos del Fondo de Desarrollo del Interior (OPP)", EN_RED)
+def proyectos_fdi(departamento: str, anio: int = 0, estado: str = "", buscar: str = "") -> h.ProyectosFdi:
+    """Cartera de proyectos del FDI de un departamento en un año (0, el actual; desde 2015): código, nombre,
+    categoría, estado, financiamiento, certificado, saldo y el último mes con avance de obra pagado. Filtros:
+    `estado` (EJECUCIÓN, SUSPENDIDO, CIERRE, APROBADO) y `buscar` en el nombre. Montevideo no recibe FDI."""
+    return h.proyectos_fdi(departamento, anio, estado, buscar)
+
+
 @herramienta("Debida diligencia por cédula o RUT: PEP, proveedor del Estado y sanciones", EN_RED)
 def debida_diligencia(documento: str) -> h.DebidaDiligencia:
     """De una cédula o un RUT (con o sin puntos): si figura en la lista PEP de SENACLAFT (solo cédula), en el

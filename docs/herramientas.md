@@ -638,6 +638,19 @@ sin dato no es cero. El precio es el monto total sobre la superficie total, como
 | `desde` | `integer` | no |
 | `hasta` | `integer` | no |
 
+## `proyectos_fdi` — Proyectos del Fondo de Desarrollo del Interior (OPP)
+
+Cartera de proyectos del FDI de un departamento en un año (0, el actual; desde 2015): código, nombre,
+categoría, estado, financiamiento, certificado, saldo y el último mes con avance de obra pagado. Filtros:
+`estado` (EJECUCIÓN, SUSPENDIDO, CIERRE, APROBADO) y `buscar` en el nombre. Montevideo no recibe FDI.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `departamento` | `string` | si |
+| `anio` | `integer` | no |
+| `estado` | `string` | no |
+| `buscar` | `string` | no |
+
 ## `proyectos_parlamento` — Proyectos entrados al Parlamento
 
 Proyectos entrados al Parlamento desde 1985 (legislaturas 42 a 50), por texto del título, legislatura o
