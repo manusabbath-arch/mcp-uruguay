@@ -61,8 +61,68 @@ def test_el_inciso_va_a_la_fuente_y_la_cantidad_recorta(arce):
     assert len(r["llamados"]) == 1 and r["total"] == 2
 
 
+@pytest.fixture
+def arce_organismos(monkeypatch):
+    """Medido el 14/12/2026: `texto="Intendencia de Artigas"` traía dos llamados de Maldonado, porque el
+    objeto nombraba la «Avenida Artigas». El filtro por organismo compara el organismo, no el texto."""
+    items = [
+        _item(1, "20/12/2026 10:00", "Bacheo en Avenida Artigas", "Intendencia de Maldonado"),
+        _item(2, "21/12/2026 10:00", "Compra de cemento", "Intendencia de Paysandú"),
+        _item(3, "22/12/2026 10:00", "Compra de arena", "Intendencia de Paysandú"),
+        _item(4, "23/12/2026 10:00", "Obra en calle Paysandú", "Intendencia de Montevideo"),
+    ]
+
+    def falso(destino: Path, inciso=None) -> Path:
+        cuerpo = "".join(items) if inciso in (None, 3) else ""
+        destino.write_text(f'<rss version="2.0"><channel>{cuerpo}</channel></rss>', encoding="utf-8")
+        return destino
+
+    monkeypatch.setattr(arce_llamados, "descargar", falso)
+    monkeypatch.setattr(cache, "ahora", lambda: datetime(2026, 12, 13, 12, 0, tzinfo=cache._zona()))
+
+
+def test_el_organismo_se_compara_entero_y_sin_tildes(arce_organismos):
+    r = h.llamados_abiertos(organismo="intendencia de paysandu")
+    assert [x["id"] for x in r["llamados"]] == ["2", "3"]
+    assert r["total"] == 2
+    assert "Artigas" not in str(h.llamados_abiertos(organismo="Intendencia de Maldonado")["llamados"][0]["organismo"])
+
+
+def test_un_organismo_sin_llamados_devuelve_cero_y_lo_avisa_con_parecidos(arce_organismos):
+    r = h.llamados_abiertos(organismo="Intendencia de Artigas")
+    assert r["total"] == 0 and r["llamados"] == []
+    assert "Intendencia de Artigas" in r["aviso"] and "Intendencia de Maldonado" in r["aviso"]
+
+
+def test_cada_llamado_trae_id_y_procedimiento(arce_organismos):
+    x = h.llamados_abiertos(organismo="Intendencia de Paysandú")["llamados"][0]
+    assert x["id"] == "2"
+    assert x["procedimiento"] == "Compra Directa 2/2026"
+
+
+def test_desde_pagina_y_siguiente_dice_donde_sigue(arce_organismos):
+    primera = h.llamados_abiertos(cantidad=3)
+    assert primera["siguiente"] == 3 and primera["total"] == 4
+    resto = h.llamados_abiertos(cantidad=3, desde=primera["siguiente"])
+    assert [x["id"] for x in resto["llamados"]] == ["4"] and resto["siguiente"] is None
+
+
+def test_un_inciso_sin_llamados_lo_avisa(arce_organismos):
+    r = h.llamados_abiertos(inciso=99999)
+    assert r["total"] == 0 and "99999" in r["aviso"]
+    assert "aviso" not in h.llamados_abiertos(inciso=3)
+
+
 @pytest.mark.parametrize(
-    "argumentos", [{"cantidad": 0}, {"cantidad": 51}, {"inciso": -1}, {"cierra_antes": "15/12/2026"}]
+    "argumentos",
+    [
+        {"cantidad": 0},
+        {"cantidad": 51},
+        {"inciso": -1},
+        {"cierra_antes": "15/12/2026"},
+        {"cierra_antes": "2026-12-12"},
+        {"desde": -1},
+    ],
 )
 def test_un_argumento_fuera_de_rango_se_rechaza(arce, argumentos):
     with pytest.raises(ValueError):

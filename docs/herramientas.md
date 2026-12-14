@@ -432,8 +432,10 @@ por número. Devuelve el enlace al texto actualizado en IMPO.
 
 ## `llamados_abiertos` — Llamados de compras del Estado que todavía reciben ofertas (ARCE)
 
-Licitaciones y compras directas con plazo sin vencer, la que cierra primero adelante. `texto` busca en
-título y objeto; `inciso` es el número del organismo (0, todos); `cierra_antes` es AAAA-MM-DD. Para lo ya
+Licitaciones y compras directas con plazo sin vencer, la que cierra primero adelante. `organismo` es el
+comprador entero («Intendencia de Paysandú», sin tildes da igual); `texto` busca en título y objeto, y
+«Artigas» trae también la Avenida Artigas de otro departamento. `inciso` es el número del organismo (0,
+todos); `cierra_antes` es AAAA-MM-DD. Más de `cantidad`: seguir con `desde` = `siguiente`. Para lo ya
 adjudicado, `compras_estado`.
 
 | parametro | tipo | obligatorio |
@@ -442,6 +444,8 @@ adjudicado, `compras_estado`.
 | `inciso` | `integer` | no |
 | `cierra_antes` | `string` | no |
 | `cantidad` | `integer` | no |
+| `organismo` | `string` | no |
+| `desde` | `integer` | no |
 
 ## `localidad` — Población y viviendas de una localidad (INE)
 

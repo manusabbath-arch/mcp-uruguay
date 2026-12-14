@@ -69,7 +69,10 @@ from mcp_uruguay.servidor import servidor
 # 2026-12-13: 38.797 al unir los dos main: las 51 de main local mas `capa_geografica`: 52 herramientas.
 # 2026-12-13: 38.846 (+1.232) con `agenda_comisiones` y `comision_parlamentaria`: 53 herramientas.
 # 2026-12-13: 40.029 al unir las comisiones al arbol unificado (capa incluida): 54 herramientas.
-TOPE_CARACTERES = 42_651
+# 2026-12-14: 42.987 (+336) con `organismo` y `desde` en `llamados_abiertos`: sin ellos no se podía listar
+# un comprador entero (Montevideo tenía 93 abiertos y el tope es 50), y `texto` traía llamados de otro
+# organismo (auditoría con una lista de leads de intendencias).
+TOPE_CARACTERES = 42_987
 TOPE_HERRAMIENTAS = 58
 
 
@@ -137,7 +140,8 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: procedencia. 56 herramientas.
 #: 2026-12-13: 134.632 (+1.565) con `remision_leche`: los cinco campos de cada mes. 57 herramientas.
 #: 2026-12-13: 137.065 (+2.433) con `balance_hidrico`: la salida tipada de la celda y sus décadas. 58 herramientas.
-TOPE_LISTA_COMPLETA = 137_065
+#: 2026-12-14: 137.567 (+502) con `organismo`, `desde`, `siguiente`, `id` y `procedimiento` en `llamados_abiertos`.
+TOPE_LISTA_COMPLETA = 137_567
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

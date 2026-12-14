@@ -26,6 +26,8 @@ MAX_LLAMADOS = 50
 
 
 class Llamado(TypedDict):
+    id: str
+    procedimiento: str
     titulo: str
     organismo: Optional[str]
     unidad: Optional[str]
@@ -39,6 +41,7 @@ class LlamadosAbiertos(cache.Procedencia, TypedDict):
     """La respuesta de `llamados_abiertos()`."""
 
     total: int
+    siguiente: Optional[int]
     llamados: list[Llamado]
     nota: str
     fuente: str
@@ -47,12 +50,25 @@ class LlamadosAbiertos(cache.Procedencia, TypedDict):
     aviso: NotRequired[str]
 
 
-def llamados_abiertos(texto: str = "", inciso: int = 0, cierra_antes: str = "", cantidad: int = 20) -> LlamadosAbiertos:
+def _parecidos(pedido: str, organismos: set[str]) -> list[str]:
+    """Organismos con alguna palabra distintiva del pedido: «Intendencia de Artigas» sugiere las otras
+    intendencias, no los ministerios."""
+    palabras = set(pedido.split())
+    return sorted(o for o in organismos if palabras & set(_sin_tildes(o).split()) - {"DE", "DEL", "LA", "Y"})[:5]
+
+
+def llamados_abiertos(
+    texto: str = "", inciso: int = 0, cierra_antes: str = "", cantidad: int = 20, organismo: str = "", desde: int = 0
+) -> LlamadosAbiertos:
     """Los llamados que todavía reciben ofertas, el que cierra primero adelante."""
     _cantidad(cantidad, MAX_LLAMADOS)
     if inciso < 0:
         raise ValueError(f"inciso {inciso}: se espera el número del organismo, o 0 para todos")
+    if desde < 0:
+        raise ValueError(f"desde {desde}: es la posición del primer llamado a devolver, 0 o más")
     limite = _fecha(cierra_antes, "cierra_antes").isoformat() if cierra_antes.strip() else ""
+    if limite and limite < cache.ahora().date().isoformat():
+        raise ValueError(f"cierra_antes {cierra_antes}: ya pasó, y acá solo hay llamados con plazo sin vencer")
     llamados, ruta = cache.archivo(
         cache.directorio() / "llamados" / f"{inciso or 'todos'}.xml",
         lambda destino: arce_llamados.descargar(destino, inciso or None),
@@ -63,24 +79,44 @@ def llamados_abiertos(texto: str = "", inciso: int = 0, cierra_antes: str = "", 
     # La copia puede tener hasta una hora, y el plazo lleva hora: se filtra contra el reloj de ahora.
     ahora = cache.ahora().strftime("%Y-%m-%dT%H:%M")
     palabras = _sin_tildes(texto).split()
+    org = _sin_tildes(organismo)
+    vigentes = [x for x in llamados if x["cierra"] >= ahora]
     elegidos = [
         x
-        for x in llamados
-        if x["cierra"] >= ahora
-        and (not limite or x["cierra"][:10] <= limite)
+        for x in vigentes
+        if (not limite or x["cierra"][:10] <= limite)
+        and (not org or _sin_tildes(x["organismo"] or "") == org)
         and all(p in _sin_tildes(f"{x['titulo']} {x['objeto'] or ''}") for p in palabras)
     ]
-    return {
+    pagina = elegidos[desde : desde + cantidad]
+    respuesta: LlamadosAbiertos = {
         "total": len(elegidos),
-        "llamados": [{k: x[k] for k in Llamado.__annotations__} for x in elegidos[:cantidad]],
+        "siguiente": desde + cantidad if desde + cantidad < len(elegidos) else None,
+        "llamados": [
+            {**{k: x[k] for k in Llamado.__annotations__ if k in x}, "procedimiento": x["titulo"].partition(" - ")[0]}
+            for x in pagina
+        ],
         "nota": (
-            "Solo llamados con plazo sin vencer; `cierra` es hora de Uruguay. El texto se busca en el título y en el "
-            "objeto, no en el pliego. Verificá el plazo y las aclaraciones en la publicación (`url`): pueden cambiar. "
-            "Cero con un `inciso` puede ser que ese número no exista."
+            "Solo llamados con plazo sin vencer; `cierra` es hora de Uruguay. `texto` se busca en el título y en el "
+            "objeto, no en el pliego: «Artigas» trae también una obra en la Avenida Artigas de otro departamento; "
+            "para un comprador, `organismo`. Verificá el plazo y las aclaraciones en la publicación (`url`): "
+            "pueden cambiar. Si `siguiente` no es null, hay más: pedilos con `desde`."
         ),
         "fuente": FUENTE_LLAMADOS,
         "bajado": cache.sello(ruta),
     }
+    if org and not any(_sin_tildes(x["organismo"] or "") == org for x in vigentes):
+        parecidos = _parecidos(org, {x["organismo"] for x in vigentes if x["organismo"]})
+        respuesta["aviso"] = (
+            f"«{organismo}» no tiene llamados abiertos en esta copia: puede no tener ninguno hoy o estar escrito "
+            "distinto." + (f" Organismos con llamados abiertos parecidos: {', '.join(parecidos)}." if parecidos else "")
+        )
+    elif inciso and not vigentes:
+        respuesta["aviso"] = (
+            f"el inciso {inciso} no devolvió llamados: puede no existir (ARCE contesta igual, vacío) o no tener "
+            "ninguno abierto. Con `organismo` se filtra por nombre sin conocer el número."
+        )
+    return respuesta
 
 
 class Consulta(TypedDict):

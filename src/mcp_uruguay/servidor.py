@@ -874,12 +874,19 @@ def resultados_electorales(
 
 @herramienta("Llamados de compras del Estado que todavía reciben ofertas (ARCE)", EN_RED)
 def llamados_abiertos(
-    texto: str = "", inciso: int = 0, cierra_antes: str = "", cantidad: int = 20
+    texto: str = "",
+    inciso: int = 0,
+    cierra_antes: str = "",
+    cantidad: int = 20,
+    organismo: str = "",
+    desde: int = 0,
 ) -> h.LlamadosAbiertos:
-    """Licitaciones y compras directas con plazo sin vencer, la que cierra primero adelante. `texto` busca en
-    título y objeto; `inciso` es el número del organismo (0, todos); `cierra_antes` es AAAA-MM-DD. Para lo ya
+    """Licitaciones y compras directas con plazo sin vencer, la que cierra primero adelante. `organismo` es el
+    comprador entero («Intendencia de Paysandú», sin tildes da igual); `texto` busca en título y objeto, y
+    «Artigas» trae también la Avenida Artigas de otro departamento. `inciso` es el número del organismo (0,
+    todos); `cierra_antes` es AAAA-MM-DD. Más de `cantidad`: seguir con `desde` = `siguiente`. Para lo ya
     adjudicado, `compras_estado`."""
-    return h.llamados_abiertos(texto, inciso, cierra_antes, cantidad)
+    return h.llamados_abiertos(texto, inciso, cierra_antes, cantidad, organismo, desde)
 
 
 @herramienta("Debida diligencia por cédula o RUT: PEP, proveedor del Estado y sanciones", EN_RED)

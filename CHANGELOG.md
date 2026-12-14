@@ -14,6 +14,12 @@
 - **Geocodificador** (uydatos 0.22.13): deja de aceptar una calle por compartir una sola palabra
   ("JULIO DELGADO" por "18 DE JULIO"). Otros casos, como "Calle 5", siguen sin poder verificarse.
 - **El aviso de vencidos ya no rompe la concordancia.** Dice «Avisos vencidos en la lista: N» en vez de «1 ya venció» con cualquier número.
+- **`llamados_abiertos` filtra por comprador y pagina.** `organismo` compara el nombre entero (sin
+  tildes): medido el 14/12/2026, `texto="Intendencia de Artigas"` traía dos llamados de Maldonado
+  porque el objeto nombraba la Avenida Artigas, y `"paysandu"` traía 13 cuando Paysandú tenía 5.
+  `desde` y `siguiente` paginan: Montevideo tenía 93 abiertos y el tope es 50. Cada llamado trae `id`
+  y `procedimiento`. Un organismo o un inciso sin llamados lleva `aviso` en vez de un cero mudo, y un
+  `cierra_antes` ya pasado se rechaza.
 
 ## 0.29.0 - 2026-12-14
 
