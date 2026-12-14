@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 0.29.0 - 2026-12-14
 
 - **Las respuestas dicen hasta dónde llegan.** IPC de Argentina y Brasil, desempleo, cotización mensual,
   observaciones de INUMET, nivel del río, ríos del país, avisos, ventas y precios de combustible, BPS,
