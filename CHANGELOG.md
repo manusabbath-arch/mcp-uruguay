@@ -2,6 +2,23 @@
 
 ## Sin publicar
 
+- **La comparación entre servidores MCP entra al repo.** `evals/comparar.py` corre las mismas
+  preguntas, con el mismo modelo y prompt, contra cada brazo: este servidor publicado, otros
+  servidores MCP, y el modelo solo. Separa `abstencion` (hueco de cobertura) de `incorrecta` (la
+  cifra plausible pero falsa, la métrica central) y la corrección es mecánica, sin juez.
+  `evals/validez.py` registra identidad del brazo y manifiesto del experimento (hash de prompt,
+  banco y brazos) para que `--reanudar` no mezcle condiciones, exige un preflight con llamada MCP
+  real y deriva por fila si la abstención es del servidor o de un permiso del cliente.
+  `evals/aislamiento.py` corre los servidores de terceros con un entorno mínimo: ni
+  `ANTHROPIC_API_KEY` ni el resto del entorno del padre llegan al hijo, y los valores de `env` viajan
+  por environment, no por argv. `evals/motor_codex.py` y `evals/motor_ollama.py` agregan motores por
+  suscripción y local. Viene de la rama `task/M-1206-222703`, sin integrar desde el 2026-12-06.
+  Dos contratos se ajustaron al integrarla: `evaluar._llamar` ya no envuelve una cuota agotada en
+  `error_429` (el comparador la necesita para cortar sin reintentar) y `comparar` trata un
+  `motivo_fin` `error_*` como `error_motor`, porque `preguntar` no levanta. El brazo propio queda
+  pineado a la 0.27.0 de PyPI: la 0.18.1 del banco original estaba vieja. No cambia ninguna
+  herramienta.
+
 - **Cuatro lectores de `uydatos` que el servidor no publicaba.** `costo_construccion` (ICCV del INE: las
   tres series, base junio 2023 = 100, variación mensual publicada, los meses corregidos con su nota y el
   factor entre dos extremos; `publica` es la única que llega a 1976), `indice_salarios` (IMS general,

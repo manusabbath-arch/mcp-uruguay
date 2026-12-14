@@ -279,6 +279,10 @@ async def _llamar(cliente, **parametros):
             with anyio.fail_after(TIMEOUT_LLAMADA):
                 return await cliente.messages.create(**parametros)
         except Exception as e:  # el SDK lanza varios tipos: de estado, de conexión y de plazo
+            # La cuota agotada no es un fallo más: no se reintenta ni se convierte en `error_429`,
+            # porque el motor comparador la necesita para cortar la corrida (S1).
+            if getattr(e, "es_limite_uso", False):
+                raise
             ultimo = e
             if not _es_reintentable(e):
                 break
