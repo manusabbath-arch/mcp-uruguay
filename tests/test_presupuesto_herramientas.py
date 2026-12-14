@@ -77,7 +77,8 @@ from mcp_uruguay.servidor import servidor
 # `recursos_catalogo`. Informe v0.19, hallazgos bajos.
 # 2026-12-14: 43.292 (+200) con la descripción de `senales` y `avisos` en `compras_estado`: qué mide cada
 # bloque y que los proveedores van sin nombre. Sin eso, un modelo no sabe que existen.
-TOPE_CARACTERES = 43_292
+# 2026-12-14: 43.341 (+49) al nombrar el ranking de `senales.por_organismo` en la misma descripción.
+TOPE_CARACTERES = 43_341
 TOPE_HERRAMIENTAS = 58
 
 
@@ -157,7 +158,9 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: aviso estructurado por código y su descripción. Es la prioridad 1 del plan de compras: un porcentaje sin
 #: su denominador y sin cobertura no se puede citar. Los docstrings de los tipos nuevos van en comentarios,
 #: no en la clase: como `description` costaban 3.800 caracteres más.
-TOPE_LISTA_COMPLETA = 140_983
+#: 2026-12-14: 141.956 (+973) con `senales.por_organismo`: diez campos por organismo en el ranking, que es
+#: la pregunta de la auditoría («¿dónde miro primero?») sin tener que pedir organismo por organismo.
+TOPE_LISTA_COMPLETA = 141_956
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

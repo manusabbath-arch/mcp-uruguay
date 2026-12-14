@@ -43,7 +43,9 @@ NOTA_COMPRAS = (
     "pueden ser personas físicas. `senales` reparte el importe entre proveedores sin nombrarlos —por eso "
     "da el importe con proveedor y la cobertura, y el porcentaje es sobre el importe de esa base— y cuenta "
     "los procesos sin modalidad contando ocid, que no es lo mismo que contar adjudicaciones; ni la "
-    "concentración ni la modalidad cambian con el filtro `modalidad`. `avisos` repite cada aviso con un "
+    "concentración ni la modalidad cambian con el filtro `modalidad`. `senales.por_organismo` repite las dos "
+    "señales en cada organismo, del que más importe al que menos, y corta con `cantidad`: es el ranking para "
+    "priorizar una revisión. `avisos` repite cada aviso con un "
     "código estable, su alcance, el motivo y el ocid para comprobarlo."
 )
 
@@ -384,11 +386,28 @@ class SenalModalidad(TypedDict):
     por_modalidad: dict[str, int]
 
 
+class OrganismoSenal(TypedDict):
+    """Las señales de un organismo, en la misma base que el resto de `senales`."""
+
+    nombre: str
+    importe_pesos: float
+    cobertura: Optional[float]
+    proveedores: int
+    pct_top_1: Optional[float]
+    pct_top_5: Optional[float]
+    pct_top_10: Optional[float]
+    procesos: int
+    sin_modalidad: int
+    pct_sin_modalidad_procesos: Optional[float]
+
+
 class Senales(TypedDict):
     """Concentración de proveedores y peso de la falta de modalidad."""
 
     concentracion: SenalConcentracion
     modalidad: SenalModalidad
+    #: Las mismas dos señales organismo por organismo, del que más importe al que menos.
+    por_organismo: list[OrganismoSenal]
 
 
 class AvisoEstructurado(TypedDict):
@@ -525,8 +544,9 @@ def _compactar_adjudicaciones(adjudicaciones: Iterable[dict]) -> list[dict]:
     devuelve.
 
     `proveedor_clave` agrega una clave por adjudicación y unas diez mil cadenas (una por proveedor): el
-    año entero se sigue leyendo y el total no cambia. Medido el 2026-12-14 con la caché caliente, la
-    consulta del año sin filtros pasa de 10,3 a 12,0 s sobre una lectura de 31 s.
+    año entero se sigue leyendo y el total no cambia. Medido el 2026-12-14 con la caché caliente y tres
+    corridas por rama, la consulta del año sin filtros da la misma mediana con señales y sin ellas (6,3 s
+    sobre una lectura de 15 s): el trabajo agregado no se distingue del ruido entre corridas.
     """
     textos: dict[str, str] = {}
     compradores: dict[tuple[str, str], dict] = {}
@@ -638,14 +658,17 @@ def _calza_rubro(item: dict, rubro: str) -> bool:
     return bool(catalogo) and catalogo not in ("0",) and catalogo.startswith(rubro)
 
 
-def _senal_modalidad(adjs: list[dict], org: str, txt: str) -> SenalModalidad:
+def _senal_modalidad(adjs: list[dict], org: str, txt: str) -> tuple[SenalModalidad, dict[str, tuple[int, int]]]:
     """Cuántos procesos de la base pedida (organismo y texto) traen modalidad, contando `ocid` distintos.
 
     No mira el filtro `modalidad` ni la conversión: la modalidad está en el archivo, no en el BCU, y pedir
     una modalidad no puede volver cero la falta de modalidad. Las dos cifras van juntas porque no son la
     misma: un proceso con varios proveedores adjudicados es una fila por proveedor.
+
+    Devuelve además, por organismo, `(procesos, sin modalidad)`. El `ocid` guarda su comprador en el mismo
+    diccionario, así que el desglose sale de un recorrido y no de un segundo índice de procesos.
     """
-    procesos: dict[str, Optional[str]] = {}
+    procesos: dict[str, tuple[Optional[str], str]] = {}
     adjudicaciones = 0
     filas_sin_modalidad = 0
     for a in adjs:
@@ -659,10 +682,14 @@ def _senal_modalidad(adjs: list[dict], org: str, txt: str) -> SenalModalidad:
         adjudicaciones += 1
         m = a.get("modalidad")
         filas_sin_modalidad += m is None
-        procesos.setdefault(a["ocid"], m)
-    con = sum(1 for m in procesos.values() if m is not None)
+        procesos.setdefault(a["ocid"], (m, comp["id"]))
+    con = sum(1 for m, _ in procesos.values() if m is not None)
     sin = len(procesos) - con
-    return {
+    por_organismo: dict[str, tuple[int, int]] = {}
+    for m, comprador in procesos.values():
+        cuantos, con_modalidad = por_organismo.get(comprador, (0, 0))
+        por_organismo[comprador] = (cuantos + 1, con_modalidad + (m is not None))
+    senal: SenalModalidad = {
         "procesos": len(procesos),
         "con_modalidad": con,
         "sin_modalidad": sin,
@@ -671,8 +698,9 @@ def _senal_modalidad(adjs: list[dict], org: str, txt: str) -> SenalModalidad:
         "pct_sin_modalidad_adjudicaciones": (
             round(100 * filas_sin_modalidad / adjudicaciones, 2) if adjudicaciones else None
         ),
-        "por_modalidad": dict(Counter(m for m in procesos.values() if m).most_common()),
+        "por_modalidad": dict(Counter(m for m, _ in procesos.values() if m).most_common()),
     }
+    return senal, {cid: (n, n - con_m) for cid, (n, con_m) in por_organismo.items()}
 
 
 def compras_estado(
@@ -803,6 +831,7 @@ def compras_estado(
     por_proveedor: dict[str, float] = defaultdict(float)
     procesos_por_proveedor: dict[str, int] = defaultdict(int)
     ocids_por_proveedor: dict[str, list[str]] = {}
+    por_org_senal: dict[str, dict] = {}
     importe_con_proveedor, importe_sin_proveedor = 0.0, 0.0
     ultimo_proceso = ("", "")
     for a, comp, i in elegidos:
@@ -814,9 +843,17 @@ def compras_estado(
         if c["sin_convertir"]:
             continue
         clave = a.get("proveedor_clave")
+        o_senal = por_org_senal.get(comp["id"])
+        if o_senal is None:
+            o_senal = por_org_senal[comp["id"]] = {
+                "nombre": comp["nombre"],
+                "por_proveedor": defaultdict(float),
+                "sin_proveedor": 0.0,
+            }
         if clave:
             importe_con_proveedor += c["pesos"]
             por_proveedor[clave] += c["pesos"]
+            o_senal["por_proveedor"][clave] += c["pesos"]
             if (a["ocid"], clave) != ultimo_proceso:  # una vez por proceso y proveedor, no por ítem
                 procesos_por_proveedor[clave] += 1
                 ultimo_proceso = (a["ocid"], clave)
@@ -825,6 +862,7 @@ def compras_estado(
                 ejemplos.append(a["ocid"])
         else:
             importe_sin_proveedor += c["pesos"]
+            o_senal["sin_proveedor"] += c["pesos"]
         if not pedida:
             continue
         total += c["pesos"]
@@ -868,8 +906,32 @@ def compras_estado(
             for puesto, (clave, importe) in enumerate(orden_proveedores[:5], start=1)
         ],
     }
-    modalidad_senal = _senal_modalidad(adjs, org, txt)
-    senales: Senales = {"concentracion": concentracion, "modalidad": modalidad_senal}
+    modalidad_senal, procesos_por_organismo = _senal_modalidad(adjs, org, txt)
+    por_organismo: list[OrganismoSenal] = []
+    for cid, o in por_org_senal.items():
+        propios = sorted(o["por_proveedor"].values(), reverse=True)
+        suyo = sum(propios) + o["sin_proveedor"]
+        procesos, sin_modalidad = procesos_por_organismo.get(cid, (0, 0))
+        por_organismo.append(
+            {
+                "nombre": o["nombre"],
+                "importe_pesos": round(suyo, 2),
+                "cobertura": round(sum(propios) / suyo, 4) if suyo else None,
+                "proveedores": len(propios),
+                "pct_top_1": round(100 * sum(propios[:1]) / suyo, 2) if suyo else None,
+                "pct_top_5": round(100 * sum(propios[:5]) / suyo, 2) if suyo else None,
+                "pct_top_10": round(100 * sum(propios[:10]) / suyo, 2) if suyo else None,
+                "procesos": procesos,
+                "sin_modalidad": sin_modalidad,
+                "pct_sin_modalidad_procesos": round(100 * sin_modalidad / procesos, 2) if procesos else None,
+            }
+        )
+    por_organismo.sort(key=lambda o: -o["importe_pesos"])
+    senales: Senales = {
+        "concentracion": concentracion,
+        "modalidad": modalidad_senal,
+        "por_organismo": por_organismo[:cantidad],
+    }
 
     # Precio de referencia de los mayores ítems: la mediana del mismo catálogo, unidad y moneda en el
     # año entero, sin los filtros pedidos. Nunca compara una caja con una unidad. Solo se calcula para

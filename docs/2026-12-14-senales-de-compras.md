@@ -97,13 +97,34 @@ señal se citan con su `ocid`, no con el porcentaje solo.
 
 ## Costo medido
 
-Con la caché caliente, en la misma máquina y corridas consecutivas: la consulta del año entero sin filtros
-tarda **12,0 s con señales** contra **10,3 s sin ellas**, sobre una lectura del ZIP de **31 s**. Es la
-consulta más pesada y crece cerca de 1,7 s por recorrer los ítems una vez más; una consulta de un organismo
-(Intendencia de Salto) tarda 1,8 s.
+Con la caché caliente, la misma máquina y tres corridas por rama: la consulta del año entero sin filtros
+tarda una **mediana de 6,3 s con señales y 6,3 s sin ellas**, sobre una lectura del ZIP de 15 s. El trabajo
+agregado no se distingue del ruido entre corridas; una medición anterior daba 12 s contra 10 s porque las dos
+ramas se midieron en momentos distintos con la máquina cargada, y así no vale.
 
 El total no cambia: `senales.concentracion.importe_pesos` es exactamente `total_pesos` cuando no se filtra
-por modalidad (246.882.986.415,92 en 2025, verificado con las dos mediciones).
+por modalidad (246.882.986.415,92 en 2025, verificado con las dos ramas).
+
+## El ranking por organismo
+
+`senales.por_organismo` es la misma medición repetida en cada organismo que tiene importe convertible a
+pesos, ordenada de mayor a menor y cortada con `cantidad` (hasta 50). Cada fila trae `importe_pesos`,
+`cobertura`, `proveedores`, `pct_top_1/5/10`, `procesos`, `sin_modalidad` y su porcentaje.
+
+Es el ranking para priorizar una revisión, no un puntaje de riesgo. Ordenado por importe, no por
+concentración: ordenar por concentración devolvería arriba a los organismos con un solo proceso, donde el
+100 % no significa nada. Con `cantidad=50` sobre el año entero salen los cincuenta mayores compradores con
+sus dos señales al lado, que es la pregunta de la auditoría («¿dónde miro primero?»), no la de un ranking
+de sospechosos.
+
+**Verificado:** la fila de un organismo en el ranking es idéntica a pedir ese organismo solo —importe,
+cobertura, proveedores, top 1 y top 5, procesos y sin modalidad—. Es un test, no una promesa: si la fila y
+la consulta individual difieren, una de las dos está mal.
+
+Un organismo cuyos ítems no se pudieron convertir a pesos no aparece en el ranking aunque tenga procesos:
+su importe queda en `sin_convertir` y `senales.concentracion.importe_pesos` no lo incluye. Es la misma
+regla que ya regía para `organismos`, y por eso `proveedores` y los porcentajes de cada fila cubren el
+importe convertible, no el total del organismo.
 
 ## Lo que estas señales no hacen
 - No dicen «compra directa» cuando falta la modalidad: dicen que no se sabe.

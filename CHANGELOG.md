@@ -2,6 +2,13 @@
 
 ## Sin publicar
 
+- **`senales.por_organismo`: el ranking para priorizar una revisión.** Las mismas dos señales —concentración
+  de proveedores y falta de modalidad— repetidas en cada organismo con importe en pesos, ordenadas de mayor
+  a menor y cortadas con `cantidad`. Es la pregunta de la auditoría («¿dónde miro primero?») sin pedir
+  organismo por organismo. Va por importe y no por concentración: ordenar por concentración pondría arriba a
+  los organismos de un solo proceso, donde el 100 % no significa nada. Un test exige que la fila del ranking
+  sea idéntica a consultar ese organismo solo.
+
 - **`compras_estado` dice quién se lleva el gasto.** El bloque `senales` reparte el importe entre
   proveedores (%, top 1, 5 y 10), informa la cobertura y los `ocid` de cada proveedor dominante, y cuenta
   los procesos sin modalidad. No lleva nombres ni documentos: el archivo los trae y una persona física que

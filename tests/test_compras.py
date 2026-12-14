@@ -707,3 +707,66 @@ class TestInvariantesDeLasSenales:
         m = h.compras_estado(2025)["senales"]["modalidad"]
         assert m["sin_modalidad"] <= m["adjudicaciones"]
         assert m["con_modalidad"] + m["sin_modalidad"] == m["procesos"]
+
+
+@pytest.fixture
+def compras_dos_organismos(cache_temporal, monkeypatch):
+    """UTE con un solo proveedor en 25 procesos y la IM con 25 proveedores distintos en 25 procesos."""
+    monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+    adjs = [_adj(n, UTE, [_item("ENERGIA", 1, 1000)], proveedor=("R/UNICO", "EMPRESA UNICA")) for n in range(1, 26)]
+    adjs += [_adj(100 + n, IM, [_item("PAPEL", 1, 100)], proveedor=(f"R/{n}", f"PROVEEDOR {n}")) for n in range(1, 26)]
+    return _zip_de(cache_temporal / "compras", adjs)
+
+
+class TestSenalesPorOrganismo:
+    def test_ordena_por_importe_y_da_las_dos_senales_de_cada_uno(self, compras_dos_organismos):
+        filas = h.compras_estado(2025)["senales"]["por_organismo"]
+        assert [f["nombre"] for f in filas] == [UTE[1], IM[1]]
+        ute, im = filas
+        assert ute["importe_pesos"] == 25000.0 and im["importe_pesos"] == 2500.0
+        assert (ute["proveedores"], ute["pct_top_1"]) == (1, 100.0)
+        assert (im["proveedores"], im["pct_top_5"]) == (25, 20.0)
+        assert ute["procesos"] == im["procesos"] == 25
+
+    def test_la_fila_coincide_con_la_consulta_de_ese_organismo(self, compras_dos_organismos):
+        """La fila del ranking es la misma base que pedir ese organismo solo: si difiere, una de las dos miente."""
+        filas = {f["nombre"]: f for f in h.compras_estado(2025)["senales"]["por_organismo"]}
+        sola = h.compras_estado(2025, organismo="Intendencia de Montevideo")
+        im = filas[IM[1]]
+        assert im["importe_pesos"] == sola["senales"]["concentracion"]["importe_pesos"]
+        assert im["cobertura"] == sola["senales"]["concentracion"]["cobertura"]
+        assert im["pct_top_1"] == sola["senales"]["concentracion"]["pct_top_1"]
+        assert im["pct_top_5"] == sola["senales"]["concentracion"]["pct_top_5"]
+        assert im["proveedores"] == sola["senales"]["concentracion"]["proveedores"]
+        modalidad = sola["senales"]["modalidad"]
+        assert (im["procesos"], im["sin_modalidad"]) == (modalidad["procesos"], modalidad["sin_modalidad"])
+
+    def test_la_lista_se_recorta_con_cantidad_sin_tocar_los_porcentajes(self, compras_dos_organismos):
+        filas = h.compras_estado(2025, cantidad=1)["senales"]["por_organismo"]
+        assert len(filas) == 1 and filas[0]["nombre"] == UTE[1]
+        assert filas[0]["pct_top_5"] == 100.0
+
+    def test_la_suma_de_las_filas_cierra_con_el_importe_de_las_senales(self, compras_dos_organismos):
+        senales = h.compras_estado(2025)["senales"]
+        suma = sum(f["importe_pesos"] for f in senales["por_organismo"])
+        assert suma == senales["concentracion"]["importe_pesos"]
+
+    def test_no_identifica_proveedores(self, compras_dos_organismos):
+        texto = json.dumps(h.compras_estado(2025)["senales"]["por_organismo"])
+        assert "PROVEEDOR" not in texto and "EMPRESA" not in texto and "R/" not in texto
+
+    def test_un_organismo_sin_importe_convertible_no_aparece(self, cache_temporal, monkeypatch):
+        """El ranking cubre los organismos con importe en pesos: los demás quedan en `sin_convertir`."""
+        monkeypatch.setattr(bcu, "descargar", BcuQueRechaza({f"2021-{m:02d}" for m in range(1, 13)}))
+        francos = _adj(1, UTE, [_item("REPUESTO", 2, 50, "CHF")])
+        francos["awards"][0]["date"] = "2021-05-25T00:00:00Z"
+        _zip_de(cache_temporal / "compras", [francos, _adj(2, IM, [_item("PAPEL", 1, 10)])])
+        r = h.compras_estado(2025)
+        assert [f["nombre"] for f in r["senales"]["por_organismo"]] == [IM[1]]
+        assert r["sin_convertir"] == {"CHF": 100.0}
+        assert r["senales"]["concentracion"]["importe_pesos"] == 10.0
+
+    def test_con_buscar_el_ranking_es_del_producto_y_no_del_organismo(self, compras_dos_organismos):
+        filas = h.compras_estado(2025, buscar="papel")["senales"]["por_organismo"]
+        assert [f["nombre"] for f in filas] == [IM[1]]
+        assert filas[0]["importe_pesos"] == 2500.0 and filas[0]["pct_top_5"] == 20.0

@@ -89,9 +89,13 @@ async def test_el_nucleo_pesa_mucho_menos_que_la_superficie_completa():
     proveedores, modalidad por proceso y por adjudicación, el aviso estructurado y su descripción. Prioridad
     1 del plan de compras; los tipos nuevos llevan el detalle en comentarios y una sola línea de docstring,
     que es lo que viaja al esquema (en la clase costaban 3.800 caracteres más).
+
+    14/12/2026: **34.192** el núcleo (+973) por `senales.por_organismo`: el ranking de concentración y falta
+    de modalidad por organismo. Es la pregunta de la auditoría —dónde mirar primero— sin pedir organismo por
+    organismo, y va por importe, no por concentración.
     """
     completa, nucleo = await _tamano(construir_servidor("completa")), await _tamano(construir_servidor("nucleo"))
-    assert nucleo <= 33_219, nucleo
+    assert nucleo <= 34_192, nucleo
     assert nucleo < completa * 0.45, (nucleo, completa)
 
 
