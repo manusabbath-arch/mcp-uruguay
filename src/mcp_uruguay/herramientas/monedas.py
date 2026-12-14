@@ -247,7 +247,12 @@ def cotizacion_mensual(
         "moneda": moneda,
         "nombre_bcu": bcu.MONEDAS[codigo],
         "meses": meses,
-        "nota": "Promedio simple de los días publicados; `dias` dice cuántos. El mes en curso es parcial.",
+        "nota": "Promedio simple de los días publicados; `dias` dice cuántos. El mes en curso es parcial."
+        + (
+            f" `hasta` {hasta} es posterior a hoy: la respuesta llega a {meses[-1]['mes']}."
+            if meses and fin > _fin_de_mes(hoy)
+            else ""
+        ),
         "fuente": FUENTE_BCU,
         "bajado": bajado,
     }
@@ -387,6 +392,16 @@ def _recortar(serie: list[dict], desde: str, hasta: str) -> list[dict]:
     return [p for p in serie if desde <= p["periodo"] <= hasta]
 
 
+def _fuera_de_serie(serie: list[dict], desde: str, hasta: str) -> str:
+    """El agregado a la nota cuando el rango pedido sale de lo publicado, por cualquiera de los extremos."""
+    periodos = [p["periodo"] for p in serie]
+    if not periodos:
+        return ""
+    primero, ultimo = min(periodos), max(periodos)
+    antes = f" La serie publicada arranca en {primero}: lo anterior no está." if desde < primero else ""
+    return antes + (f" La serie publicada llega a {ultimo}: lo posterior no está." if hasta > ultimo else "")
+
+
 def _validar_rango_mensual(desde: str, hasta: str) -> None:
     _orden(_mes(desde, "desde"), _mes(hasta, "hasta"))
 
@@ -398,7 +413,8 @@ def ipc_argentina(desde: str, hasta: str) -> IpcArgentina:
     return {
         "serie": "IPC nacional de Argentina, base diciembre 2016 = 100",
         "puntos": puntos,
-        "nota": "Es un índice, no una inflación. La variación entre dos meses es índice(b)/índice(a) - 1.",
+        "nota": "Es un índice, no una inflación. La variación entre dos meses es índice(b)/índice(a) - 1."
+        + _fuera_de_serie(serie, desde, hasta),
         "fuente": FUENTE_INDEC,
         "bajado": cache.sello(ruta),
     }
@@ -411,7 +427,8 @@ def ipca_brasil(desde: str, hasta: str) -> IpcaBrasil:
     return {
         "serie": "IPCA de Brasil, número-índice, base diciembre 1993 = 100",
         "puntos": puntos,
-        "nota": "Es un índice, no una inflación. La variación entre dos meses es índice(b)/índice(a) - 1.",
+        "nota": "Es un índice, no una inflación. La variación entre dos meses es índice(b)/índice(a) - 1."
+        + _fuera_de_serie(serie, desde, hasta),
         "fuente": FUENTE_IBGE,
         "bajado": cache.sello(ruta),
     }

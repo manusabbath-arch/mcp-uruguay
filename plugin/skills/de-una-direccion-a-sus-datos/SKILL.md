@@ -19,6 +19,6 @@ Entregá: (a) el resultado en una tabla o una frase, con su unidad; (b) `fuente`
 
 ## Trampas de las herramientas que nombra
 
-- `geocodificar_direccion`: ante lo que no encuentra devuelve el centro de la localidad, una puerta vecina u otra calle, sin error: mirar la calidad
+- `geocodificar_direccion`: ante lo que no encuentra devuelve el centro de la localidad, una puerta vecina u otra calle, sin error: mirar la calidad y `direccion_devuelta`, e indicar la localidad
 - `ubicar_punto`: sin srsName=EPSG:4326 la capa llega en metros y ningún punto cae adentro; poblacion_2023 es la de la capa: la cifra que se cita es poblacion_oficial_2023
 - `estaciones_cercanas`: buscar por el nombre del campo del servicio da lista vacía sin error

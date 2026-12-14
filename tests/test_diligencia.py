@@ -110,7 +110,10 @@ def test_un_rut_consulta_rupe_y_sanciones_y_dice_cuantas_no_se_pudieron_cruzar(f
     assert r["pep"]["aplica"] is False and r["pep"]["figura"] is None
     s = r["sanciones_consumidor"]
     assert s["figura"] is True and s["resoluciones_sin_rut_legible"] == 1
-    assert s["detalle"] == [{"razon_social": "EMPRESA", "fecha": "2025-03-01", "motivo": "M", "monto_ur": 5}]
+    assert s["detalle"] == [
+        {"razon_social": "EMPRESA", "fecha": "2025-03-01", "motivo": "M", "tipo": "T", "monto_ur": 5}
+    ]
+    assert "última resolución" in r["nota"]
 
 
 def test_una_fuente_caida_queda_sin_respuesta_y_no_como_limpia(fuentes, monkeypatch):

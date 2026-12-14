@@ -76,6 +76,11 @@ def avisos_inumet(hoy: Optional[date] = None) -> AvisosInumet:
             "la hora, si la hay, está en el texto. Una lista vacía es lo que el sitio publica, no una garantía "
             "de buen tiempo, y esto no reemplaza el aviso oficial de INUMET ni los de emergencias. No se "
             "deducen zonas, umbrales ni colores que el aviso no diga."
+            + (
+                f" Avisos vencidos en la lista: {vencidos}. Activos son solo los de `vigente: true`."
+                if (vencidos := len(avisos) - len(vigentes))
+                else ""
+            )
         ),
         "fuente": FUENTE_AVISOS,
         "bajado": cache.sello(ruta),
@@ -317,7 +322,8 @@ def rios_del_pais(
         "ventana": {"desde": min(fechas, default=None), "hasta": max(fechas, default=None)},
         "conflictos": datos["conflictos"],
         "sin_dato": datos["sin_dato"],
-        "nota": _NOTA_ESTACIONES.format(unidad="m" if variable == "nivel" else "m³/s"),
+        "nota": _NOTA_ESTACIONES.format(unidad="m" if variable == "nivel" else "m³/s")
+        + " `conflictos` y `sin_dato` cuentan toda la API, no solo las estaciones devueltas.",
         "fuente": FUENTE_DINAGUA,
         "bajado": cache.sello(ruta),
     }

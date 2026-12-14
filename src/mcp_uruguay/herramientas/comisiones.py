@@ -247,6 +247,12 @@ def comision_parlamentaria(comision: str, camara: str, texto: str = "", actas: i
             "Las audiencias se piden a la comisión (`correo`). `actas` sale de las 10 más recientes; `texto` filtra "
             "asuntos y actas. A quién recibió figura en el texto libre de `temas` y `tratamiento`: que alguien no "
             "aparezca no prueba que no haya sido recibido."
+            + (
+                " Con `texto`, asuntos_total cuenta los que coinciden y actas_total es el total sin filtrar."
+                if palabras
+                else ""
+            )
+            + (f" Se muestran {MAX_ASUNTOS} de {len(asuntos)} asuntos." if len(asuntos) > MAX_ASUNTOS else "")
         ),
         "fuente": FUENTE_COMISIONES,
         "bajado": max(sellos),

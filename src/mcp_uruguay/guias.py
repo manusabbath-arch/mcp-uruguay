@@ -32,8 +32,8 @@ TRAMPAS: dict[str, str] = {
         "ilegible y no se pueden cruzar"
     ),
     "cotizacion": (
-        "un fin de semana o feriado no tiene cotización: devuelve null salvo `hacia_atras`, y no salta "
-        "más de una semana"
+        "un fin de semana o feriado no tiene cotización (la UI sí, todos los días): devuelve null salvo "
+        "`hacia_atras`, y no salta más de una semana"
     ),
     "cotizacion_mensual": "el mes en curso es parcial y lo dice",
     "pesos_constantes": (
@@ -44,8 +44,8 @@ TRAMPAS: dict[str, str] = {
     "ipc_argentina": "es un índice, no una inflación; la API sigue sirviendo bases discontinuadas",
     "ipca_brasil": "la tabla trae varias variables: una variación leída como índice no da error",
     "ipc_uruguay": (
-        "es un índice, no una inflación; la base es octubre 2022 = 100 y la planilla arranca en 2022-01: "
-        "no se estiman meses anteriores ni faltantes"
+        "es un índice, no una inflación; la base es octubre 2022 = 100 y la nota dice desde y hasta qué mes "
+        "va la planilla: no se estiman meses faltantes"
     ),
     "desempleo_ine": (
         "el último dato publicado puede tener al menos un mes de atraso y las cifras están sujetas a revisión "
@@ -128,7 +128,8 @@ TRAMPAS: dict[str, str] = {
     ),
     "ajuste_alquiler": (
         "el CRA no siempre es el cociente del IPC (desde 2023-02 sí; antes difiere hasta 0,03); antes de 1993 los "
-        "valores están en N$; la fuente tiene typos que se rechazan con el mes; el decreto de la URA va corrido un mes"
+        "valores están en N$; la fuente tiene typos que se rechazan con el mes; el decreto de la URA va corrido "
+        "un mes; IMPO puede publicar la UR después que el BPS"
     ),
     "rios_del_pais": (
         "trae unos 6 días, sin historia; la altura no es comparable entre estaciones ni proveedores (el cero de la "
@@ -137,7 +138,8 @@ TRAMPAS: dict[str, str] = {
     ),
     "avisos_inumet": (
         "sin histórico; una lista vacía no es una garantía de buen tiempo; `vence` no trae hora (está en el "
-        "texto); no se deducen zonas, umbrales ni colores que el aviso no diga"
+        "texto); la lista puede traer avisos vencidos (`vigente`); no se deducen zonas, umbrales ni colores "
+        "que el aviso no diga"
     ),
     "calidad_agua": (
         "un `<5` es un límite de detección, no una medición, y no se promedia; el separador decimal cambia por "
@@ -146,7 +148,7 @@ TRAMPAS: dict[str, str] = {
     "estaciones_cercanas": "buscar por el nombre del campo del servicio da lista vacía sin error",
     "geocodificar_direccion": (
         "ante lo que no encuentra devuelve el centro de la localidad, una puerta vecina u "
-        "otra calle, sin error: mirar la calidad"
+        "otra calle, sin error: mirar la calidad y `direccion_devuelta`, e indicar la localidad"
     ),
     "cercania": (
         "183 de 249 espacios son descentralizados: sin `tipo`, lo cercano rara vez es una biblioteca o un museo; "
@@ -268,7 +270,7 @@ MONEDAS_BCU = (
     "- `UI`: Unidad Indexada, la que se usa para llevar pesos corrientes a pesos constantes.\n"
     "- `ARS`: peso argentino billete.\n"
     "- `BRL`: real brasileño billete.\n\n"
-    "Todas se expresan en pesos uruguayos. Un fin de semana o feriado no tiene cotización.\n"
+    "Todas se expresan en pesos uruguayos. Un fin de semana o feriado no tienen cotización, salvo la UI.\n"
 )
 
 # --- Referencias (recursos) ------------------------------------------------------------------------
