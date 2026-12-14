@@ -15,7 +15,7 @@
 
 **Probalo sin instalar** · [Vitrina](https://mcp.cuantocuestauruguay.com/) · [Instalación](#instalación) · [Herramientas](#herramientas)
 
-**Español** · [English](README.en.md)
+**Español** · [English](https://github.com/manusabbath-arch/mcp-uruguay/blob/main/README.en.md)
 
 </div>
 
