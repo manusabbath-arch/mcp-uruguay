@@ -26,7 +26,14 @@ def _item(descripcion, cantidad, precio, moneda="UYU"):
     }
 
 
-def _adj(ocid, comprador, items, estado="active", fecha="2025-03-05T10:00:00Z"):
+def _adj(
+    ocid,
+    comprador,
+    items,
+    estado="active",
+    fecha="2025-03-05T10:00:00Z",
+    proveedor=("R/210000000019", "PERSONA FISICA"),
+):
     return {
         "tag": ["award"],
         "ocid": f"ocds-yfs5dr-{ocid}",
@@ -38,7 +45,7 @@ def _adj(ocid, comprador, items, estado="active", fecha="2025-03-05T10:00:00Z"):
                 "id": "R/210000000019",
                 "status": estado,
                 "items": items,
-                "suppliers": [{"id": "R/210000000019", "name": "PERSONA FISICA DE PRUEBA"}],
+                "suppliers": [] if proveedor is None else [{"id": proveedor[0], "name": proveedor[1]}],
             }
         ],
     }
@@ -469,3 +476,208 @@ class TestMesQueElBcuRechaza:
         self._zip(cache_temporal, [_adj(1, IM, [_item("A", 1, 1000, "USD")])])
         with pytest.raises(OSError, match="sin red"):
             h.compras_estado(2025)
+
+
+def _zip_de(carpeta, adjs, llamados=()):
+    """Escribe el ZIP anual que lee `compras_estado`, con llamados aparte si los hay."""
+    carpeta.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(carpeta / "2025.zip", "w") as z:
+        z.writestr("2025/a-03-2025.json", json.dumps({"releases": adjs}))
+        if llamados:
+            z.writestr("2025/l-02-2025.json", json.dumps({"releases": llamados}))
+    return carpeta
+
+
+@pytest.fixture
+def compras_concentracion(cache_temporal, monkeypatch):
+    """Cuarenta procesos de la IM: cuatro proveedores grandes y veinte chicos de 50 pesos.
+
+    Total 21.000: A 8.000 en 8 procesos, B 6.000 en 6, C 5.000 en 5, D 1.000 en 1 y veinte de 50.
+    """
+    monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+    adjs, ocid = [], 0
+    for nombre, cuantos, importe in (("A", 8, 1000), ("B", 6, 1000), ("C", 5, 1000), ("D", 1, 1000)):
+        for _ in range(cuantos):
+            ocid += 1
+            adjs.append(_adj(ocid, IM, [_item("OBRA", 1, importe)], proveedor=(f"R/{nombre}", f"EMPRESA {nombre}")))
+    for n in range(20):
+        ocid += 1
+        adjs.append(_adj(ocid, IM, [_item("OBRA", 1, 50)], proveedor=(f"R/CHICO{n}", f"EMPRESA CHICA {n}")))
+    return _zip_de(cache_temporal / "compras", adjs)
+
+
+@pytest.fixture
+def compras_dispersa(cache_temporal, monkeypatch):
+    """Veinticinco procesos, un proveedor distinto en cada uno: no hay concentración que señalar."""
+    monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+    adjs = [_adj(n, IM, [_item("OBRA", 1, 100)], proveedor=(f"R/{n}", f"EMPRESA {n}")) for n in range(1, 26)]
+    return _zip_de(cache_temporal / "compras", adjs)
+
+
+class TestSenalesDeConcentracion:
+    def test_reparte_el_importe_entre_proveedores_sin_tocar_los_importes(self, compras_concentracion):
+        c = h.compras_estado(2025)["senales"]["concentracion"]
+        assert c["proveedores"] == 24
+        assert c["importe_pesos"] == 21000.0
+        assert c["importe_sin_proveedor_pesos"] == 0.0 and c["cobertura"] == 1.0
+        assert c["pct_top_1"] == 38.1
+        assert c["pct_top_5"] == 95.48
+        assert c["pct_top_10"] == 96.67
+        assert [d["procesos"] for d in c["dominantes"]] == [8, 6, 5, 1, 1]
+
+    def test_los_porcentajes_son_monotonos_y_no_pasan_de_cien(self, compras_concentracion):
+        c = h.compras_estado(2025)["senales"]["concentracion"]
+        assert c["pct_top_1"] <= c["pct_top_5"] <= c["pct_top_10"] <= 100.0
+
+    def test_no_identifica_al_proveedor_y_deja_el_ocid_para_mirarlo(self, compras_concentracion):
+        """El archivo trae nombre y RUT; la respuesta no: deja `ocids` para abrir el expediente."""
+        r = h.compras_estado(2025)
+        texto = json.dumps(r)
+        assert "EMPRESA" not in texto
+        assert "R/A" not in texto and "CHICO" not in texto
+        assert r["senales"]["concentracion"]["dominantes"][0]["ocids"] == [
+            "ocds-yfs5dr-1",
+            "ocds-yfs5dr-2",
+            "ocds-yfs5dr-3",
+        ]
+
+    def test_los_porcentajes_no_cambian_con_la_cantidad_pedida(self, compras_concentracion):
+        """`cantidad` recorta las listas de salida, no la base de las señales."""
+        assert h.compras_estado(2025, cantidad=1)["senales"] == h.compras_estado(2025, cantidad=50)["senales"]
+
+    def test_la_concentracion_alta_se_avisa_en_prosa_y_estructurada(self, compras_concentracion):
+        r = h.compras_estado(2025)
+        avisos = {a["codigo"]: a for a in r["avisos"]}
+        assert "concentracion_alta" in avisos
+        assert avisos["concentracion_alta"]["evidencia"]["pct_top_5"] == 95.48
+        assert "Los cinco mayores proveedores" in r["aviso"]
+
+    def test_una_base_dispersa_no_dispara_el_aviso(self, compras_dispersa):
+        r = h.compras_estado(2025)
+        assert "concentracion_alta" not in [a["codigo"] for a in r["avisos"]]
+        assert r["senales"]["concentracion"]["pct_top_5"] == 20.0
+
+    def test_el_importe_sin_proveedor_queda_en_el_denominador_y_se_avisa(self, cache_temporal, monkeypatch):
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+        adjs = [_adj(n, IM, [_item("OBRA", 1, 100)], proveedor=(f"R/{n}", "EMPRESA")) for n in range(1, 26)]
+        adjs.append(_adj(99, IM, [_item("OBRA", 1, 2500)], proveedor=None))
+        _zip_de(cache_temporal / "compras", adjs)
+        r = h.compras_estado(2025)
+        c = r["senales"]["concentracion"]
+        assert c["importe_pesos"] == 5000.0
+        assert c["importe_sin_proveedor_pesos"] == 2500.0
+        assert c["cobertura"] == 0.5
+        assert c["pct_top_5"] == 10.0
+        assert "importe_sin_proveedor" in [a["codigo"] for a in r["avisos"]]
+
+    def test_con_pocos_procesos_no_se_avisa_concentracion(self, compras_con_modalidad):
+        r = h.compras_estado(2025)
+        codigos = [a["codigo"] for a in r["avisos"]]
+        assert "base_chica_para_senales" in codigos
+        assert "concentracion_alta" not in codigos and "sin_modalidad_alta" not in codigos
+
+
+class TestSenalModalidad:
+    def test_cuenta_procesos_y_adjudicaciones_por_separado(self, cache_temporal, monkeypatch):
+        """Un proceso con dos proveedores adjudicados es una fila por proveedor, y no dos procesos."""
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+        adjs = [
+            _adj(1, IM, [_item("A", 1, 100)], proveedor=("R/1", "UNO")),
+            _adj(1, IM, [_item("A", 1, 200)], proveedor=("R/2", "DOS")),
+            _adj(2, IM, [_item("B", 1, 300)]),
+        ]
+        _zip_de(cache_temporal / "compras", adjs, [_llamado(1, "Licitación Abreviada")])
+        m = h.compras_estado(2025)["senales"]["modalidad"]
+        assert (m["procesos"], m["con_modalidad"], m["sin_modalidad"]) == (2, 1, 1)
+        assert m["adjudicaciones"] == 3
+        assert m["pct_sin_modalidad_procesos"] == 50.0
+        assert m["pct_sin_modalidad_adjudicaciones"] == 33.33
+        assert m["por_modalidad"] == {"Licitación Abreviada": 1}
+
+    def test_el_filtro_de_modalidad_no_vuelve_cero_la_falta_de_modalidad(self, compras_con_modalidad):
+        m = h.compras_estado(2025, modalidad="compra directa")["senales"]["modalidad"]
+        assert (m["procesos"], m["sin_modalidad"]) == (3, 1)
+        assert m["pct_sin_modalidad_procesos"] == 33.33
+
+    def test_la_concentracion_tampoco_cambia_con_el_filtro_de_modalidad(self, compras_con_modalidad):
+        todas = h.compras_estado(2025)["senales"]["concentracion"]
+        directa = h.compras_estado(2025, modalidad="compra directa")["senales"]["concentracion"]
+        assert todas == directa
+
+    def test_lo_que_no_se_convierte_sale_del_importe_pero_no_de_la_modalidad(self, cache_temporal, monkeypatch):
+        monkeypatch.setattr(bcu, "descargar", BcuQueRechaza({"2021-05"}))
+        francos = _adj(1, IM, [_item("REPUESTO", 2, 50, "CHF")])
+        francos["awards"][0]["date"] = "2021-05-25T00:00:00Z"
+        _zip_de(cache_temporal / "compras", [francos, _adj(2, IM, [_item("GUANTES", 1, 10)])])
+        r = h.compras_estado(2025)
+        assert r["senales"]["concentracion"]["importe_pesos"] == 10.0
+        assert r["senales"]["modalidad"]["procesos"] == 2
+
+    def test_con_la_base_chica_no_hay_aviso_ni_un_porcentaje_inventado(self, compras_con_modalidad):
+        m = h.compras_estado(2025)["senales"]["modalidad"]
+        assert m["pct_sin_modalidad_procesos"] == 33.33
+        assert m["procesos"] < estado.MINIMO_PROCESOS_SENALES
+
+
+class TestAvisosEstructurados:
+    def test_el_item_dominante_llega_con_su_ocid_y_su_motivo(self, compras_2025, monkeypatch):
+        monkeypatch.setattr(estado, "MINIMO_ITEMS_AVISO", 3)
+        r = h.compras_estado(2025)
+        avisos = {a["codigo"]: a for a in r["avisos"]}
+        assert "item_dominante" in avisos
+        assert avisos["item_dominante"]["evidencia"]["ocid"] == "ocds-yfs5dr-1"
+        assert avisos["item_dominante"]["evidencia"]["descripcion"] == "ALAMBRADO"
+
+    def test_sin_avisos_la_lista_queda_vacia_y_la_prosa_tambien(self, compras_2025):
+        r = h.compras_estado(2025, organismo="intendencia de montevideo")
+        assert r["aviso"] == ""
+        assert [a["codigo"] for a in r["avisos"]] == ["base_chica_para_senales"]
+
+    def test_cada_aviso_es_serializable_y_trae_codigo_alcance_motivo_y_evidencia(self, compras_concentracion):
+        r = h.compras_estado(2025)
+        for aviso in r["avisos"]:
+            assert set(aviso) == {"codigo", "alcance", "motivo", "evidencia"}
+            assert isinstance(aviso["motivo"], str) and aviso["motivo"]
+            assert json.loads(json.dumps(aviso)) == aviso
+
+
+class TestClaveDeProveedor:
+    def test_la_clave_es_un_hash_y_no_el_rut_del_proveedor(self):
+        """El servidor agrupa por proveedor sin retener su documento: en memoria queda un hash de 16 hex."""
+        compactas = estado._compactar_adjudicaciones(
+            [
+                {
+                    "ocid": "ocds-1",
+                    "fecha": date(2025, 3, 5),
+                    "fecha_adjudicacion": None,
+                    "comprador": {"id": "1", "nombre": "UNO"},
+                    "proveedor": {"id": "R/210000000019", "nombre": "PERSONA FISICA"},
+                    "estado": "active",
+                    "modalidad": None,
+                    "items": [],
+                    "importes": {},
+                    "sin_moneda": 0.0,
+                }
+            ]
+        )
+        clave = compactas[0]["proveedor_clave"]
+        assert clave and clave != "R/210000000019" and len(clave) == 16
+        assert all(c in "0123456789abcdef" for c in clave)
+        assert "210000000019" not in repr(compactas)
+
+    def test_el_mismo_proveedor_da_la_misma_clave_y_otro_proveedor_otra(self, compras_concentracion):
+        proveedores = {d["puesto"]: d for d in h.compras_estado(2025)["senales"]["concentracion"]["dominantes"]}
+        assert len(proveedores) == 5  # cinco puestos distintos, cinco claves distintas
+
+
+class TestUnProveedorConVariosItems:
+    def test_cuenta_un_proceso_aunque_el_proveedor_tenga_varios_items(self, cache_temporal, monkeypatch):
+        """El proceso se cuenta una vez por proveedor; sumar el importe sí es por ítem."""
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+        adjs = [_adj(n, IM, [_item("OBRA", 1, 100)], proveedor=(f"R/{n}", f"EMPRESA {n}")) for n in range(1, 26)]
+        adjs[0] = _adj(1, IM, [_item("OBRA", 2, 500), _item("OBRA CHICA", 1, 1000)], proveedor=("R/1", "EMPRESA 1"))
+        _zip_de(cache_temporal / "compras", adjs)
+        c = h.compras_estado(2025)["senales"]["concentracion"]
+        primero = c["dominantes"][0]
+        assert primero["procesos"] == 1
+        assert primero["importe_pesos"] == 2000.0
