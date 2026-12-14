@@ -19,6 +19,15 @@ y detené los clientes que compartan esa caché antes de borrarlos. Los meses ce
 el auxiliar. Para evitar que un vacío pise la canónica, todos los escritores deben usar la
 versión que separa ambos estados.
 
+### Una fuente también puede contestar que el dato no existe
+
+Cuando la respuesta lo **prueba** —hoy, la página de ingreso con que IMPO contesta por una norma que no
+publica—, esa copia se guarda aparte, como `<archivo>.sin-datos.<ext>`, igual que el vacío del mes en
+curso del BCU: nunca encima de los datos. La consulta responde que la fuente no lo publica, con el
+motivo y el sello de la copia, y dentro del `ttl` no se vuelve a bajar. Un corte, una bajada que falla,
+una respuesta cortada o una búsqueda sin resultados **no** son ausencia: suben como error, y si ya había
+una copia legible se sirve esa, con `copia_vencida`.
+
 ### La primera llamada es lenta
 
 Con la caché vacía, la primera consulta de `clima` (la serie completa de INIA, unos 57 archivos), de

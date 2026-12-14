@@ -2,6 +2,19 @@
 
 ## Sin publicar
 
+- **Una norma que IMPO no publica ya no se reintenta, y se distingue de una caída.** `norma_impo` no
+  separaba dos cosas distintas: que la fuente conteste que esa norma no está y que la fuente no
+  responda. Medido el 2026-12-13, por una ley inexistente IMPO devuelve **200 con su página de ingreso**
+  (4.450 bytes, el mismo sha256 `3fb221a8…` para dos números distintos) en lugar de un JSON, y eso se
+  rechazaba en cada llamada con «llegó HTML, no JSON». Ahora la caché guarda esa copia **aparte**
+  (`impo_normas/<tipo>-<numero>-<anio>.sin-datos.json`: nunca encima de los datos), la respuesta dice
+  que IMPO no publica esa norma, con el motivo y el sello de la copia que lo prueba, y dentro del `ttl`
+  (7 días) no se vuelve a salir a la red. `cache.archivo` gana el parámetro opcional `ausencia` y la
+  excepción `SinDatos`: una página distinta (un corte, un mantenimiento), una bajada que falla o una
+  respuesta cortada siguen subiendo como error, y una copia legible que ya teníamos se sirve con
+  `copia_vencida` en vez de pisarse con una página. El 404 de `decretos` queda afuera: `uydatos.red`
+  lo convierte en un error sin cuerpo que citar.
+
 - **La comparación entre servidores MCP entra al repo.** `evals/comparar.py` corre las mismas
   preguntas, con el mismo modelo y prompt, contra cada brazo: este servidor publicado, otros
   servidores MCP, y el modelo solo. Separa `abstencion` (hueco de cobertura) de `incorrecta` (la

@@ -135,6 +135,24 @@ def norma(monkeypatch):
     return bajadas
 
 
+@pytest.fixture
+def norma_ausente(monkeypatch):
+    """IMPO contesta por una norma que no publica con su página de ingreso (200, no JSON).
+
+    La página es la medida el 13/12/2026: `/bases/leyes/19999-2020?json=true` devolvió 4.450 bytes
+    idénticos a los de `/bases/leyes/19999-2980?json=true`, con sha256 `3fb221a8…`.
+    """
+    bajadas: list[tuple[str, int, str]] = []
+
+    def bajar(destino, tipo: str, anio: int, nro: str):
+        bajadas.append((tipo, anio, nro))
+        shutil.copy(Path(__file__).parent / "fixtures" / "impo_pagina_ingreso.html", destino)
+        return destino
+
+    monkeypatch.setattr(impo_normas, "descargar", bajar)
+    return bajadas
+
+
 class TestNormaImpo:
     def test_la_ley_trae_su_articulado_oficial(self, norma):
         r = h.norma_impo(2019, "19850")
@@ -166,3 +184,37 @@ class TestNormaImpo:
         h.norma_impo(2019, "19850")
         h.norma_impo(2019, "19850")
         assert norma == [("leyes", 2019, "19850")]
+
+    def test_impo_no_publica_la_norma_y_lo_dice_con_el_motivo(self, norma_ausente):
+        """No es una caída de la fuente: la respuesta prueba que esa norma no está publicada."""
+        with pytest.raises(ValueError, match="IMPO no publica leyes 19999/2020"):
+            h.norma_impo(2020, "19999")
+        assert norma_ausente == [("leyes", 2020, "19999")]
+
+    def test_la_ausencia_no_se_vuelve_a_pedir_dentro_del_ttl(self, norma_ausente):
+        for _ in range(2):
+            with pytest.raises(ValueError, match="no publica"):
+                h.norma_impo(2020, "19999")
+        assert norma_ausente == [("leyes", 2020, "19999")]
+
+    def test_una_pagina_parecida_no_es_la_pagina_medida(self, monkeypatch):
+        """El título solo no alcanza: la ausencia se reconoce por los bytes exactos medidos."""
+
+        def bajar(destino, tipo: str, anio: int, nro: str):
+            destino.write_bytes(b"<!DOCTYPE html><html><title>Ingreso - IMPO</title></html>")
+            return destino
+
+        monkeypatch.setattr(impo_normas, "descargar", bajar)
+        with pytest.raises(ValueError, match="llegó HTML"):
+            h.norma_impo(2020, "19999")
+
+    def test_otra_pagina_html_no_prueba_que_la_norma_falte(self, monkeypatch):
+        """Un corte o un mantenimiento devuelven HTML, pero no dicen que la norma no exista."""
+
+        def bajar(destino, tipo: str, anio: int, nro: str):
+            destino.write_bytes(b"<!DOCTYPE html><html><title>502 Bad Gateway</title></html>")
+            return destino
+
+        monkeypatch.setattr(impo_normas, "descargar", bajar)
+        with pytest.raises(ValueError, match="llegó HTML"):
+            h.norma_impo(2020, "19999")

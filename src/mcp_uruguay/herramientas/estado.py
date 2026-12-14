@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from collections import Counter, defaultdict
 from datetime import date, timedelta
 from pathlib import Path
@@ -1033,19 +1034,51 @@ class NormaImpo(cache.Procedencia, TypedDict):
     aviso: NotRequired[str]
 
 
+#: La página con que IMPO contesta por una norma que **no publica**, medida el 13/12/2026: 4.450
+#: bytes, la misma para dos números inexistentes distintos. Se reconoce por sus bytes exactos y no
+#: por el título: si IMPO cambia la página, la ausencia deja de reconocerse y la respuesta vuelve a
+#: rechazarse como «llegó HTML» —nunca al revés, una página parecida no se informa como ausencia.
+_PAGINA_SIN_NORMA = "3fb221a81095ee915808d29c31fb2b07a7e7426646fa546c7dca773de6bf3f27"
+
+
+def _impo_no_publica(ruta: Path) -> Optional[str]:
+    """El motivo si el archivo es la página con que IMPO contesta por una norma que no publica.
+
+    Medido el 13/12/2026: `/bases/leyes/19999-2020?json=true` y su vecino `19999-2980` devolvieron
+    **200 con la misma página de ingreso del sitio** (4.450 bytes, sha256 `3fb221a8…`), no un JSON:
+    la fuente no tiene esa norma. Solo esos bytes cuentan como prueba: un corte, un mantenimiento o
+    una página parecida se rechazan como siempre. El 404 de `decretos` no entra acá: `red.bajar` lo
+    convierte en un error sin cuerpo que citar.
+    """
+    try:
+        crudo = ruta.read_bytes()
+    except OSError:
+        return None
+    if hashlib.sha256(crudo).hexdigest() != _PAGINA_SIN_NORMA:
+        return None
+    return "el sitio contestó su página de ingreso en lugar de la norma (200 sin JSON)"
+
+
 def norma_impo(anio: int, numero: str, tipo: str = "leyes") -> NormaImpo:
     if not isinstance(anio, int) or not 1830 <= anio <= 2100:
         raise ValueError(f"anio {anio!r}: se espera un entero entre 1830 y 2100")
     numero = str(numero).strip()
     if not numero.isdigit():
         raise ValueError(f"numero {numero!r}: se espera solo dígitos, sin puntos ni guiones")
-    datos, ruta = cache.archivo(
-        cache.directorio() / "impo_normas" / f"{tipo}-{numero}-{anio}.json",
-        lambda destino: impo_normas.descargar(destino, tipo, anio, numero),
-        impo_normas.leer,
-        TTL_IMPO,
-        url=f"{impo_normas.URL}/{tipo}/{numero}-{anio}?json=true",
-    )
+    try:
+        datos, ruta = cache.archivo(
+            cache.directorio() / "impo_normas" / f"{tipo}-{numero}-{anio}.json",
+            lambda destino: impo_normas.descargar(destino, tipo, anio, numero),
+            impo_normas.leer,
+            TTL_IMPO,
+            url=f"{impo_normas.URL}/{tipo}/{numero}-{anio}?json=true",
+            ausencia=_impo_no_publica,
+        )
+    except cache.SinDatos as e:
+        # La fuente contestó que no la publica: es una ausencia, no una caída. Dentro del `ttl` no
+        # se vuelve a pedir y se cita la copia que la prueba.
+        fecha = f" (copia del {e.bajado})" if e.bajado else ""
+        raise ValueError(f"IMPO no publica {tipo} {numero}/{anio}: {e.motivo}{fecha}") from None
     return {**datos, "nota": _NOTA_NORMA, "fuente": FUENTE_IMPO_NORMAS, "bajado": cache.sello(ruta)}
 
 

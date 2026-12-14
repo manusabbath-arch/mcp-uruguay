@@ -12,6 +12,12 @@ consultas siguientes con el mismo error. Y tampoco **reemplaza a una copia buena
 solo se pone en su lugar si se lee. Si no se pudo refrescar y se sirvió la copia anterior, la
 respuesta lo dice (`copia_vencida`).
 
+A veces la fuente contesta que ese dato **no existe**. Eso no es un error: si su respuesta lo prueba
+(cada fuente sabe con qué bytes se prueba), la copia se guarda aparte, como
+`<archivo>.sin-datos.<ext>`, y la consulta sube como `SinDatos`; dentro de su `ttl` no se vuelve a
+pedir. Un corte, un plazo vencido, una respuesta mal formada o una búsqueda sin resultados **nunca**
+se informan como ausencia.
+
 La hora es siempre la de Uruguay (`ahora()`), no la de la máquina: en un servidor en UTC, entre las
 21:00 y la medianoche de Montevideo, «hoy» ya sería mañana.
 
@@ -82,6 +88,21 @@ class Procedencia(TypedDict, total=False):
     """
 
     procedencia: list[BloqueProcedencia]
+
+
+class SinDatos(ValueError):
+    """La fuente respondió y su respuesta **prueba** que ese dato no existe.
+
+    No es un error de red, ni una copia ilegible, ni una respuesta mal formada: es una ausencia
+    declarada por la fuente y se cita como tal. Hereda de `ValueError` porque el mensaje ya está
+    escrito para quien llama. `motivo` es el texto de la fuente y `bajado` el sello de la copia que
+    lo prueba (`""` si no quedó ninguna).
+    """
+
+    def __init__(self, motivo: str, *, bajado: str = "") -> None:
+        super().__init__(motivo)
+        self.motivo = motivo
+        self.bajado = bajado
 
 
 HORA = 3600
@@ -341,6 +362,29 @@ def vencido(ruta: Path, ttl: float) -> bool:
         return True
 
 
+def _ruta_negativa(ruta: Path) -> Path:
+    """La copia de una ausencia probada: `<archivo>.sin-datos.<ext>`, junto a la canónica.
+
+    Es la misma forma que usa el BCU para el vacío del mes en curso, y por la misma razón: una
+    ausencia **nunca** se pone encima de los datos.
+    """
+    return ruta.with_suffix(f".sin-datos{ruta.suffix}")
+
+
+def _motivo_de_ausencia(ausencia: Optional[Callable[[Path], Optional[str]]], copia: Path) -> Optional[str]:
+    """El motivo que prueban los bytes de `copia`, o `None` si no prueban nada.
+
+    Un clasificador que levanta se comporta como si no hubiera: una ausencia inventada por un
+    clasificador roto es peor que un error.
+    """
+    if ausencia is None:
+        return None
+    try:
+        return ausencia(copia) or None
+    except Exception:
+        return None
+
+
 def archivo(
     ruta: Path,
     bajar: Callable[[Path], object],
@@ -348,11 +392,23 @@ def archivo(
     ttl: float,
     *,
     url: Optional[str] = None,
+    ausencia: Optional[Callable[[Path], Optional[str]]] = None,
 ) -> tuple[T, Path]:
     """Devuelve `(leer(ruta), ruta)`, bajando antes si falta o venció.
 
     Si la descarga nueva no se puede leer, se descarta y se vuelve a la copia anterior si la
     había. Sin copia anterior, el error sube.
+
+    `ausencia` es opcional y decide **solo** sobre la copia recién bajada: devuelve el motivo
+    cuando sus bytes prueban que ese dato no existe (la forma exacta de probarlo la conoce cada
+    fuente). Sin motivo, o sin `ausencia`, todo sigue igual. Tres estados, entonces:
+
+    - **copia servida**: el retorno normal, con la copia anotada en `procedencia`.
+    - **ausencia probada**: se guarda **aparte** (`<archivo>.sin-datos.<ext>`, como el vacío del
+      mes en curso del BCU: nunca encima de los datos) y sube `SinDatos`. Dentro del `ttl` no se
+      vuelve a pedir; una fuente que después publica el dato lo reemplaza.
+    - **sin copia**: una bajada que falla, un clasificador que no reconoce nada o una respuesta
+      mal formada suben como siempre. Una caída **nunca** se informa como ausencia.
 
     La copia que se sirve queda anotada como respaldo de la respuesta en curso (su sha256), con `url`
     si la herramienta la conoce. El sha256 es siempre el de los bytes que sustentaron el dato: se
@@ -360,11 +416,37 @@ def archivo(
     el archivo) se sirve y se anota la copia que quedó en disco, no la que se bajó.
     """
     ruta.parent.mkdir(parents=True, exist_ok=True)
+    negativa = _ruta_negativa(ruta)
     if vencido(ruta, ttl):
+        # Una ausencia ya probada no se vuelve a pedir dentro de su `ttl`, y solo se consulta cuando
+        # no hay ninguna copia: los datos que ya tenemos no se pisan con una página.
+        if ausencia is not None and not ruta.exists() and not vencido(negativa, ttl):
+            motivo = _motivo_de_ausencia(ausencia, negativa)
+            if motivo is not None:
+                _anotar(negativa, url, _medida(negativa))
+                raise SinDatos(motivo, bajado=sello(negativa))
         nueva = _temporal(ruta)
         try:
             bajar(nueva)
+            motivo = _motivo_de_ausencia(ausencia, nueva)
+            if motivo is not None:
+                if ruta.exists():
+                    # Los datos que ya tenemos no se pisan con una página: se sirve la copia propia,
+                    # marcada como vencida. La ausencia se guarda solo si no hay nada que servir.
+                    nueva.unlink(missing_ok=True)
+                    _servida_vencida(ruta)
+                    return _leer_anotando(ruta, leer, url), ruta
+                medida = _medida(nueva)  # antes del reemplazo: después, `nueva` ya no existe
+                sello_negativa = _sello_de(nueva.stat().st_mtime)
+                publicada = _poner_en_su_lugar(nueva, negativa)
+                if publicada:
+                    _anotar(negativa, url, medida)
+                else:  # otro escritor ganó el archivo: no queda temporal ni se cita una copia ajena
+                    nueva.unlink(missing_ok=True)
+                raise SinDatos(motivo, bajado=sello_negativa if publicada else "")
             dato = leer(nueva)
+        except SinDatos:
+            raise  # la copia que prueba la ausencia ya quedó guardada aparte: no se borra
         except Exception:
             nueva.unlink(missing_ok=True)
             if ruta.exists():
@@ -374,6 +456,7 @@ def archivo(
         medida = _medida(nueva)  # antes del reemplazo: después, `nueva` ya no existe
         if _poner_en_su_lugar(nueva, ruta):
             _anotar(ruta, url, medida)
+            negativa.unlink(missing_ok=True)  # la ausencia vieja no queda al lado de los datos
             return dato, ruta
         # Se sirve la copia del disco para que dato y procedencia describan los mismos bytes. Si esa
         # copia no se puede leer, queda la descarga propia, sin bloque de disco: el sha256 de `nueva`
