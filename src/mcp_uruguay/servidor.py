@@ -15,7 +15,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, Icon, TextContent, ToolAnnotations
 from pydantic import Field
 
-from mcp_uruguay import __version__, cache, contrato, guias
+from mcp_uruguay import __version__, cache, comercial, contrato, guias
 from mcp_uruguay import herramientas as h
 from mcp_uruguay import superficie as sup
 
@@ -88,6 +88,28 @@ servidor_piloto = MCPServer(
         "cobertura. Una ausencia de mediciones nunca equivale a cero."
     ),
 )
+servidor_comercial = MCPServer(
+    name="mcp-uruguay-comercial",
+    title="Uruguay: agua y agro, paquete comercial inicial",
+    website_url=SITIO,
+    icons=ICONOS,
+    version=__version__,
+    instructions=(
+        "Cinco consultas de solo lectura: calidad_agua, clima, observaciones_inumet, balance_hidrico "
+        "y precio_tierra. Cada respuesta conserva fuente, bajado y procedencia. Un null no es cero. "
+        "Para reutilizar los datos, conservar la nota de origen: proveedor, conjunto, licencia y cambios. "
+        "Las notas completas están en el recurso uru://origen-comercial y en GET /v1/origen.json. "
+        "No incluye fuentes con condiciones de reutilización pendientes."
+    ),
+)
+
+
+@servidor_comercial.resource("uru://origen-comercial", mime_type="application/json")
+def origen_comercial() -> str:
+    """Proveedor, conjuntos, licencia y transformaciones del paquete comercial inicial."""
+    return json.dumps(comercial.NOTAS, ensure_ascii=False)
+
+
 _HERRAMIENTAS_PILOTO = {
     *sup.AGUA_AGRO,
     # Catálogo del observatorio.
@@ -403,6 +425,9 @@ def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
             en_piloto.__annotations__ = envuelta.__annotations__
             servidor_piloto.tool(**opciones)(en_piloto)
             _publicar_esquemas(servidor_piloto, funcion.__name__)
+            if funcion.__name__ in comercial.HERRAMIENTAS:
+                servidor_comercial.tool(**opciones)(en_piloto)
+                _publicar_esquemas(servidor_comercial, funcion.__name__)
         registrada = servidor.tool(**opciones)(envuelta)
         _publicar_esquemas(servidor, funcion.__name__)
         _ENTRADAS[funcion.__name__] = (envuelta, opciones)

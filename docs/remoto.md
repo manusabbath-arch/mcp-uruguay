@@ -24,6 +24,7 @@ que pide un dato lo recibe de la copia que bajó el primero.
 
 | Variable | Por defecto | Qué hace |
 | --- | --- | --- |
+| `MCP_URUGUAY_HTTP_PAQUETE` | `general` | `general`: 22 herramientas MCP y trece consultas JSON. `comercial`: solo las cinco verificadas, con nota de origen; otro valor impide arrancar. Solo afecta HTTP. |
 | `MCP_URUGUAY_HTTP_HOST` | `127.0.0.1` | Dirección donde escucha. |
 | `MCP_URUGUAY_HTTP_HOSTS_EXTRA` | *(vacío)* | Dominios propios además del `Host`: separados por coma, para cuando el proxy público redirige al proceso. |
 | `MCP_URUGUAY_HTTP_PORT` | `8420` | Puerto. |
@@ -47,7 +48,7 @@ El encabezado `Host` también se valida: se aceptan `localhost`, `127.0.0.1`, `[
 responde **HTTP 421** sin gastar el límite de nadie (protección contra DNS rebinding, la misma lista
 que se le pasa al SDK para su control en `/mcp`).
 
-En modo remoto se publican **22 herramientas**: el paquete de trece de agua y agro
+En el modo remoto `general` se publican **22 herramientas**: el paquete de trece de agua y agro
 (`calidad_agua`, `rios_del_pais`, `nivel_rio`, `nivel_rio_comparado`, `nivel_rio_ina`,
 `estaciones_cercanas`, `clima`, `observaciones_inumet`, `avisos_inumet`, `balance_hidrico`,
 `precio_hacienda`, `precio_tierra` y `remision_leche`), más las nueve existentes del catálogo,
@@ -57,6 +58,12 @@ recursos, y se atienden como mucho dos llamadas a la vez, con un turno por herra
 caché para todos los clientes. Las nuevas fuentes no se precalientan automáticamente: la primera
 consulta puede tardar. `diagnostico` no está entre ellas; si se publicara, ocultaría la carpeta de la
 caché porque mostraría el usuario del sistema (`EN_REMOTO` en `servidor.py`).
+
+El paquete opcional `comercial` no publica las otras herramientas ni pasarelas: tiene solo
+`calidad_agua`, `clima`, `observaciones_inumet`, `balance_hidrico` y `precio_tierra`, más el recurso
+`uru://origen-comercial` y `GET /v1/origen.json`. Reutiliza los mismos wrappers saneados y cupos.
+Ver [configuración y nota de origen](api-agua-agro.md#paquete-comercial-inicial-opcional).
+No modifica la instancia pública por cambiar este documento; requiere un despliegue autorizado.
 
 El diseño (caché compartida, límite de pedidos, `diagnostico`) está en
 [`docs/2026-11-18-plan-http.md`](docs/2026-11-18-plan-http.md).

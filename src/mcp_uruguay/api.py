@@ -38,7 +38,7 @@ def _referencias(nodo: Any, raiz: str) -> Any:
     return nodo
 
 
-def _openapi(fichas: dict[str, Tool]) -> dict[str, Any]:
+def _openapi(fichas: dict[str, Tool], *, comercial: bool = False) -> dict[str, Any]:
     caminos = {}
     esquemas = {}
     error = {
@@ -60,6 +60,10 @@ def _openapi(fichas: dict[str, Tool]) -> dict[str, Any]:
                 },
             },
         }
+        if comercial:
+            respuestas["200"]["headers"] = {
+                "Link": {"description": "Nota de origen completa en /v1/origen.json.", "schema": {"type": "string"}}
+            }
         for estado, descripcion in {
             "400": "Argumentos inválidos o consulta rechazada por el lector o la fuente; leer mensaje.",
             "421": "Host no permitido.",
@@ -91,7 +95,8 @@ def _openapi(fichas: dict[str, Tool]) -> dict[str, Any]:
             "title": "Uruguay: agua y agro",
             "version": __version__,
             "description": (
-                "Trece consultas públicas de solo lectura. Parámetros y resultados del servidor MCP. "
+                ("Cinco" if comercial else "Trece")
+                + " consultas públicas de solo lectura. Parámetros y resultados del servidor MCP. "
                 "Cada respuesta conserva fuente, bajado y procedencia; null no equivale a cero. "
                 "Caché y cupos compartidos con /mcp: dos llamadas a la vez; la primera puede tardar. "
                 "Límite por IP configurable (por defecto 30/minuto, ráfaga 5). "
@@ -137,15 +142,16 @@ def _argumentos(request: Request, ficha: Tool) -> dict[str, Any]:
 class APIAguaAgro:
     """Un catálogo por app; siempre llama al servidor piloto, nunca a funciones crudas."""
 
-    def __init__(self, servidor: MCPServer) -> None:
+    def __init__(self, servidor: MCPServer, *, notas: dict[str, Any] | None = None) -> None:
         self.servidor = servidor
+        self.notas = notas
         self.fichas: dict[str, Tool] | None = None
         self.documento: dict[str, Any] | None = None
 
     async def _catalogo(self) -> dict[str, Tool]:
         if self.fichas is None:
             fichas = {t.name: t for t in await self.servidor.list_tools() if t.name in AGUA_AGRO}
-            self.documento = _openapi(fichas)
+            self.documento = _openapi(fichas, comercial=self.notas is not None)
             self.fichas = fichas
         return self.fichas
 
@@ -168,7 +174,10 @@ class APIAguaAgro:
                 return _error(500, "error_interno", "La herramienta no devolvió un resultado JSON.")
             if resultado.is_error:
                 return _error(400, "consulta_rechazada", "La consulta no pudo completarse.")
-            return _json(resultado.structured_content)
+            respuesta = _json(resultado.structured_content)
+            if self.notas is not None:
+                respuesta.headers["Link"] = '</v1/origen.json>; rel="describedby"'
+            return respuesta
         except UnexpectedToolError:
             return _error(500, "error_interno", "La consulta no pudo completarse por un error interno.")
         except ToolError as e:
@@ -177,8 +186,12 @@ class APIAguaAgro:
         except Exception:
             return _error(500, "error_interno", "La consulta no pudo completarse por un error interno.")
 
+    async def origen(self, request: Request) -> JSONResponse:
+        return _json(self.notas)
+
     def rutas(self) -> list[Route]:
-        return [
-            Route("/v1/openapi.json", self.openapi, methods=["GET"]),
-            Route("/v1/{nombre}", self.consultar, methods=["GET"]),
-        ]
+        rutas = [Route("/v1/openapi.json", self.openapi, methods=["GET"])]
+        if self.notas is not None:
+            rutas.append(Route("/v1/origen.json", self.origen, methods=["GET"]))
+        rutas.append(Route("/v1/{nombre}", self.consultar, methods=["GET"]))
+        return rutas

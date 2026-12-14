@@ -28,6 +28,39 @@ Un parámetro omitido conserva el valor predeterminado de MCP; una cadena vacía
 cadena vacía, no `null`. Los límites de fechas, cobertura y tamaño siguen siendo los de cada lector.
 La descripción completa de cada herramienta está en [herramientas](herramientas.md).
 
+## Paquete comercial inicial (opcional)
+
+Para preparar una instancia separada que solo ofrezca las cinco funciones con licencia verificada:
+
+```sh
+MCP_URUGUAY_HTTP_PAQUETE=comercial uv run --extra remoto mcp-uruguay --remoto
+curl --fail http://127.0.0.1:8420/v1/openapi.json
+curl --fail http://127.0.0.1:8420/v1/origen.json
+```
+
+`comercial` limita tanto `/mcp` como los datos de `/v1` a `calidad_agua`, `clima`,
+`observaciones_inumet`, `balance_hidrico` y `precio_tierra`. El OpenAPI solo publica esas cinco
+operaciones de datos. Las demás herramientas, el catálogo y las pasarelas de ejecución no están
+registrados: no se puede llegar a INAC, CTM ni a otras fuentes pendientes por otro nombre.
+El nombre del paquete no agrega cobro, autenticación ni exclusividad sobre los datos.
+
+Sin la variable, o con `MCP_URUGUAY_HTTP_PAQUETE=general`, se mantiene el modo general de
+22 herramientas MCP y trece operaciones JSON. Un valor distinto falla al arrancar, sin volver
+silenciosamente al modo general. La variable se aplica solo al modo HTTP; no cambia stdio.
+No cambia los límites de pedidos ni las protecciones de Host, caché, turnos y concurrencia.
+
+La nota de origen completa está en `GET /v1/origen.json` y en el recurso MCP
+`uru://origen-comercial`. Cada respuesta de datos JSON del paquete comercial agrega el encabezado
+`Link: </v1/origen.json>; rel="describedby"`, sin modificar el cuerpo ni el esquema de salida.
+El cliente debe conservar y presentar la atribución, la referencia a los conjuntos y la licencia,
+y las transformaciones al redistribuir los resultados. Ver [nota de origen](origen-paquete-comercial.md).
+Un endpoint accesible no garantiza que un intermediario conserve la atribución: ese punto debe
+acordarse con Alexandria antes de publicar la oferta.
+
+Esta configuración está preparada localmente: no cambia la instancia desplegada ni envía la
+postulación. Las condiciones de INAC exigen permiso previo para su reutilización comercial; no se
+incluye `precio_hacienda`. Las otras fuentes pendientes tampoco se ofrecen en este paquete.
+
 ## Origen, transformación y licencia
 
 Esta tabla identifica al organismo y el conjunto, y resume las transformaciones del servidor.

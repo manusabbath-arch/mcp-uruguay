@@ -264,6 +264,16 @@ async def salud(request: Request) -> JSONResponse:
 
 def construir_app(servidor: "MCPServer") -> "Starlette":
     """La app de Starlette del servidor MCP, con limitador y lista de `Host` ya puestos."""
+    paquete = os.environ.get("MCP_URUGUAY_HTTP_PAQUETE", "general")
+    if paquete not in {"general", "comercial"}:
+        raise SystemExit("MCP_URUGUAY_HTTP_PAQUETE: se espera general o comercial")
+    notas = None
+    if paquete == "comercial":
+        from mcp_uruguay.comercial import NOTAS
+        from mcp_uruguay.servidor import servidor_comercial
+
+        servidor = servidor_comercial
+        notas = NOTAS
     por_minuto = _env_entero("MCP_URUGUAY_RATE_LIMIT_POR_MIN", POR_MINUTO_DEFAULT)
     rafaga = _env_entero("MCP_URUGUAY_RATE_LIMIT_RAFAGA", RAFAGA_DEFAULT)
     permitidos = _hosts_permitidos()
@@ -274,7 +284,7 @@ def construir_app(servidor: "MCPServer") -> "Starlette":
     )
     from mcp_uruguay.api import APIAguaAgro
 
-    app.routes[0:0] = [Route("/health", salud), *APIAguaAgro(servidor).rutas()]
+    app.routes[0:0] = [Route("/health", salud), *APIAguaAgro(servidor, notas=notas).rutas()]
     app.add_middleware(SoloPost, ruta="/mcp")  # el más interno: un GET gastado gasta cupo del limitador
     app.add_middleware(LimitadorPorIP, por_minuto=por_minuto, rafaga=rafaga)
     app.add_middleware(VerificadorHost, permitidos=permitidos)

@@ -2,6 +2,13 @@
 
 ## Sin publicar
 
+- **Paquete comercial inicial, optativo.** `MCP_URUGUAY_HTTP_PAQUETE=comercial` limita MCP, JSON y
+  OpenAPI a las cinco funciones con licencia verificada. No publica catálogos ni pasarelas hacia las
+  excluidas. `general` conserva la superficie anterior; una configuración desconocida falla al arrancar.
+  Las notas de origen se sirven por `/v1/origen.json` y `uru://origen-comercial`, y las respuestas JSON
+  las enlazan sin alterar el cuerpo. Reutiliza la caché, saneamiento, turnos y límite de concurrencia.
+  No activa un cobro, despliega ni cambia instalaciones.
+
 - **La grilla de INIA-GRAS declara su licencia verificada.** `balance_hidrico` conserva sus cifras y
   esquemas, pero su procedencia ahora registra `odc-uy` para IBH, ANR y PAD, según los metadatos de
   los tres conjuntos del catálogo consultados el 2026-12-14. No asigna licencias a otras fuentes.
