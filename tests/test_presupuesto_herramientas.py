@@ -69,7 +69,9 @@ from mcp_uruguay.servidor import servidor
 # 2026-12-13: 38.797 al unir los dos main: las 51 de main local mas `capa_geografica`: 52 herramientas.
 # 2026-12-13: 38.846 (+1.232) con `agenda_comisiones` y `comision_parlamentaria`: 53 herramientas.
 # 2026-12-13: 40.029 al unir las comisiones al arbol unificado (capa incluida): 54 herramientas.
-TOPE_CARACTERES = 42_651
+# 2026-12-14: 42.729 (+78) con `total_depurado` en `compras_estado` y la mediana del grupo en `mayores_items`:
+# los totales anuales de la ARCE tienen registros imposibles (un ítem del 64,5 %). Informe v0.19, prioridad 1.
+TOPE_CARACTERES = 42_729
 TOPE_HERRAMIENTAS = 58
 
 
@@ -137,7 +139,9 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: procedencia. 56 herramientas.
 #: 2026-12-13: 134.632 (+1.565) con `remision_leche`: los cinco campos de cada mes. 57 herramientas.
 #: 2026-12-13: 137.065 (+2.433) con `balance_hidrico`: la salida tipada de la celda y sus décadas. 58 herramientas.
-TOPE_LISTA_COMPLETA = 137_065
+#: 2026-12-14: 137.551 (+486) con `total_depurado` e `items_depurados` en `compras_estado` y la referencia de
+#: precio en `mayores_items`: cuatro campos, un tipo de salida más por cada mayor ítem. Informe v0.19, prioridad 1.
+TOPE_LISTA_COMPLETA = 137_551
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

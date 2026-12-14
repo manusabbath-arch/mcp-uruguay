@@ -220,7 +220,8 @@ los mayores ítems. Filtros: `organismo` («Intendencia de Salto»), `buscar` en
 trae precios unitarios por unidad), `modalidad` («Compra Directa») y `rubro`, el código del catálogo de
 la ARCE (7570 son neumáticos; va por prefijo). 2 de cada 3 adjudicaciones no traen modalidad
 (sin_modalidad) y 1 de cada 7 ítems no trae catálogo, así que `rubro` lo deja afuera y lo dice.
-Monedas a pesos con la cotización del día. Avisa si un ítem domina el total: hay registros imposibles.
+Monedas a pesos con la cotización del día. Avisa si un ítem domina el total, porque hay registros
+imposibles, y devuelve `total_depurado`, el total sin los que solos pasan el 20 %.
 La primera consulta de un año baja ~30 MB y tarda.
 
 | parametro | tipo | obligatorio |

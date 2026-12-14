@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import statistics
 from collections import Counter, defaultdict
 from datetime import date, timedelta
 from pathlib import Path
@@ -30,7 +31,11 @@ NOTA_COMPRAS = (
     "posterior (medido: 21/01/2025 adjudicada, 27/02/2025 publicada; 3,1 % de diferencia en el "
     "importe). sin_moneda son "
     "ítems sin moneda declarada, que no se suman. `aviso` salta cuando, entre al menos 20 ítems, uno solo "
-    "pasa del 20% del total. La modalidad (compra directa, licitación…) sale del llamado; unas dos de "
+    "pasa del 20% del total. `total_depurado` es ese total sin los ítems que solos pasan ese umbral "
+    "(`total_pesos` los incluye): con pocos ítems no se depura nada. En `mayores_items`, `veces_la_mediana` "
+    "compara el precio con la mediana del mismo catálogo, unidad y moneda del año, si el grupo tiene al menos "
+    "cinco precios; el total depurado no corrige los registros imposibles que no llegan a ese umbral. La modalidad "
+    "(compra directa, licitación…) sale del llamado; unas dos de "
     "cada tres adjudicaciones no lo tienen en el archivo y van en sin_modalidad, nunca como compra "
     "directa. Con `buscar`, precios_unitarios agrupa por catálogo, unidad y moneda (nunca mezcla una caja con "
     "una unidad), excluye con motivo los precios 0, sin moneda o sin unidad, y señala con su ocid los "
@@ -295,6 +300,12 @@ class ItemMayor(TypedDict):
     moneda: str
     importe_pesos: float
     pct_del_total: float
+    #: Mediana del precio unitario en el mismo catálogo, unidad y moneda, si el grupo tiene al menos
+    #: `compras.MINIMO_PARA_ATIPICOS` precios; si no, no hay referencia y queda null.
+    mediana_del_grupo: Optional[float]
+    n_del_grupo: int
+    veces_la_mediana: Optional[float]
+    precio_atipico: bool
 
 
 class ComprasEstado(cache.Procedencia, TypedDict):
@@ -308,6 +319,8 @@ class ComprasEstado(cache.Procedencia, TypedDict):
     adjudicaciones: int
     items: int
     total_pesos: float
+    total_depurado: float
+    items_depurados: int
     importes_por_moneda: dict[str, float]
     sin_moneda: float
     sin_convertir: dict[str, float]
@@ -509,6 +522,7 @@ def compras_estado(
     if anio < PRIMER_ANIO_COMPRAS:
         raise ValueError(f"año {anio}: la ARCE publica desde {PRIMER_ANIO_COMPRAS}")
     adjs, bajado = _compras(anio)
+    todos = adjs  # el año entero, para la mediana del grupo: los filtros de abajo no la cambian
     mod = _sin_tildes(modalidad)
     if mod:
         conocidas = sorted({a["modalidad"] for a in adjs if a.get("modalidad")})
@@ -621,6 +635,40 @@ def compras_estado(
         o["pesos"] += c["pesos"]
         con_pesos.append((c["pesos"], a, comp, i))
     con_pesos.sort(key=lambda x: -x[0])
+
+    # Precio de referencia de los mayores ítems: la mediana del mismo catálogo, unidad y moneda en el
+    # año entero, sin los filtros pedidos. Nunca compara una caja con una unidad. Solo se calcula para
+    # los grupos de los mayores: recorrer el año una vez más por cinco claves es barato.
+    claves = {(str(i.get("catalogo") or ""), i.get("unidad") or "", i["moneda"]) for _, _, _, i in con_pesos[:5]}
+    precios_del_grupo: dict[tuple[str, str, str], list[float]] = defaultdict(list)
+    if claves:
+        for a in todos:
+            if a["estado"] != "active":
+                continue
+            for i in a["items"]:
+                k = (str(i.get("catalogo") or ""), i.get("unidad") or "", i["moneda"])
+                if k in claves and i["precio_unitario"] > 0:
+                    precios_del_grupo[k].append(i["precio_unitario"])
+
+    def referencia(i: dict) -> dict:
+        k = (str(i.get("catalogo") or ""), i.get("unidad") or "", i["moneda"])
+        valores = precios_del_grupo.get(k, [])
+        if len(valores) < compras.MINIMO_PARA_ATIPICOS:
+            return {
+                "mediana_del_grupo": None,
+                "n_del_grupo": len(valores),
+                "veces_la_mediana": None,
+                "precio_atipico": False,
+            }
+        mediana = statistics.median(valores)
+        veces = i["precio_unitario"] / mediana if mediana else None
+        return {
+            "mediana_del_grupo": round(mediana, 4),
+            "n_del_grupo": len(valores),
+            "veces_la_mediana": round(veces, 4) if veces is not None else None,
+            "precio_atipico": bool(veces and veces > compras.VECES_ATIPICO),
+        }
+
     mayores: list[ItemMayor] = [
         {
             "ocid": a["ocid"],
@@ -632,16 +680,30 @@ def compras_estado(
             "moneda": i["moneda"],
             "importe_pesos": round(p, 2),
             "pct_del_total": round(100 * p / total, 2) if total else 0.0,
+            **referencia(i),
         }
         for p, a, comp, i in con_pesos[:5]
     ]
+    # El total sin los ítems que solos pasan el umbral del aviso. No corrige los demás registros
+    # dudosos: con grupos de uno o dos precios no hay mediana que los delate.
+    dominantes = (
+        [p for p, _, _, _ in con_pesos if total and 100 * p / total > UMBRAL_AVISO_PCT]
+        if len(con_pesos) >= MINIMO_ITEMS_AVISO
+        else []
+    )
+    total_depurado = total - sum(dominantes)
     aviso = ""
-    if mayores and len(con_pesos) >= MINIMO_ITEMS_AVISO and mayores[0]["pct_del_total"] > UMBRAL_AVISO_PCT:
+    if dominantes:
+        cuantos = (
+            "un solo ítem pasa del 20 % del total"
+            if len(dominantes) == 1
+            else f"{len(dominantes)} ítems pasan solos del 20 % del total"
+        )
         aviso = (
-            f"Atención: un solo ítem es el {mayores[0]['pct_del_total']}% del total "
+            f"Atención: {cuantos}, y el mayor es el {mayores[0]['pct_del_total']}% "
             f"({mayores[0]['descripcion'][:60]}, {mayores[0]['cantidad']} × {mayores[0]['precio_unitario']}). "
             "En estos archivos hay registros con cantidad × precio imposibles; revisar los mayores ítems antes "
-            "de citar el total."
+            "de citar el total. `total_depurado` los excluye; no corrige los que no llegan a ese umbral."
         )
     if rechazados:
         iso = {c: m for m, c in compras.BCU_POR_MONEDA.items()}
@@ -691,6 +753,8 @@ def compras_estado(
         "adjudicaciones": base["adjudicaciones"],
         "items": base["items"],
         "total_pesos": round(total, 2),
+        "total_depurado": round(total_depurado, 2),
+        "items_depurados": len(dominantes),
         "importes_por_moneda": base["importes"],
         "sin_moneda": base["sin_moneda"],
         "sin_convertir": sin_convertir,

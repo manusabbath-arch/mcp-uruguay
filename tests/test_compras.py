@@ -85,6 +85,37 @@ class TestComprasEstado:
         r2 = h.compras_estado(2025, buscar="guantes")
         assert r2["aviso"] == "" and r2["total_pesos"] == 300.0
 
+    def test_el_total_depurado_saca_el_item_que_domina(self, compras_2025, monkeypatch):
+        """`total_pesos` no se toca: se agrega un total sin los ítems que solos pasan el 20 %."""
+        monkeypatch.setattr(estado, "MINIMO_ITEMS_AVISO", 3)
+        r = h.compras_estado(2025)
+        assert r["total_pesos"] == pytest.approx(850000 * 461611 + 300 + 10000 + 40000)
+        assert r["total_depurado"] == pytest.approx(300 + 10000 + 40000)
+        assert r["items_depurados"] == 1
+        assert "depurado" in r["aviso"]
+
+    def test_con_pocos_items_no_se_depura(self, compras_2025):
+        """Con pocos ítems, que uno sea mucho del total es lo esperable: no se toca el total."""
+        r = h.compras_estado(2025)
+        assert r["total_depurado"] == r["total_pesos"]
+        assert r["items_depurados"] == 0
+
+    def test_los_mayores_items_se_comparan_con_la_mediana_de_su_grupo(self, cache_temporal, monkeypatch):
+        """Un precio unitario muy lejos de la mediana del mismo catálogo y unidad se marca, no se borra."""
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+        carpeta = cache_temporal / "compras"
+        carpeta.mkdir(parents=True)
+        precios = [100, 110, 120, 130, 140, 5000]
+        adjs = [_adj(n, IM, [_item("REPUESTO", 1, p)]) for n, p in enumerate(precios, start=1)]
+        with zipfile.ZipFile(carpeta / "2025.zip", "w") as z:
+            z.writestr("2025/a-03-2025.json", json.dumps({"releases": adjs}))
+        primero = h.compras_estado(2025)["mayores_items"][0]
+        assert primero["precio_unitario"] == 5000
+        assert primero["n_del_grupo"] == 6
+        assert primero["mediana_del_grupo"] == pytest.approx(125)
+        assert primero["veces_la_mediana"] == pytest.approx(40)
+        assert primero["precio_atipico"] is True
+
     def test_no_devuelve_nombres_de_proveedores(self, compras_2025):
         """Un proveedor puede ser una persona física: el servidor no expone su nombre."""
         assert "PERSONA FISICA" not in json.dumps(h.compras_estado(2025), ensure_ascii=False)
