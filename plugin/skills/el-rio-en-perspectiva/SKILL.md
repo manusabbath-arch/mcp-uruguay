@@ -21,5 +21,5 @@ Entregá: (a) el resultado en una tabla o una frase, con su unidad; (b) `fuente`
 
 ## Trampas de las herramientas que nombra
 
-- `nivel_rio_ina`: el id es de serie y no de estación (hay una 'Concordia' de Brasil); el caudal de Concordia trae meses de atraso y el dato del día se carga por la tarde: mirar `dias_de_atraso`; un período que el rango corta viene con `completo: false`
+- `nivel_rio_ina`: el id es de serie y no de estación (hay una 'Concordia' de Brasil); `dias_de_atraso: 0` solo garantiza para alturas (H), para caudales (Q) el dato viene con meses de atraso; el dato del día se carga por la tarde: mirar `dias_de_atraso`; un período que el rango corta viene con `completo: false`
 - `nivel_rio`: declara la cobertura; una estación sin lecturas no es un cero

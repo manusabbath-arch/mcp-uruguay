@@ -16,4 +16,4 @@ description: "Lo que el Estado adjudicó de un producto en un año. Cuánto adju
 
 ## Trampas de las herramientas que nombra
 
-- `compras_estado`: el importe es cantidad por precio unitario; un solo ítem puede dominar el total; dos de cada tres adjudicaciones no traen modalidad: «X% fue compra directa» es un piso
+- `compras_estado`: el importe es cantidad por precio unitario; un solo ítem puede dominar el total; hasta nueve de cada diez adjudicaciones pueden no traer modalidad (sin_modalidad), nunca como compra directa; revisar los atípicos antes de citar un total

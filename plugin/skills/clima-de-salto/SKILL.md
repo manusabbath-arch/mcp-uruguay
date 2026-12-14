@@ -16,5 +16,5 @@ Las dos estaciones no están en el mismo punto ni cortan el día a la misma hora
 
 ## Trampas de las herramientas que nombra
 
-- `clima`: el día va de 9 a 9; un vacío es nulo, no cero; la fuente se actualiza cada quincena
+- `clima`: el día va de 9 a 9; un vacío es nulo, no cero; la fuente se actualiza cada quincena y un rango más allá del último dato devuelve vacío sin aviso
 - `observaciones_inumet`: la fuente publica en UTC y el día es el local (UTC-3); un día incompleto devuelve null; la agregación es obligatoria
