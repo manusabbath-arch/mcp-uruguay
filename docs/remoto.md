@@ -7,6 +7,8 @@ cuenta ni clave). En Claude Code: `claude mcp add --transport http uruguay https
 en Claude, como conector personalizado con esa URL. La instancia publicada puede estar en una versión
 anterior: consultá `tools/list` para conocer su superficie. Esta versión del código prepara las 22
 herramientas del modo remoto (abajo); no implica que ya estén desplegadas.
+La [API JSON de agua y agro](api-agua-agro.md) usa el mismo
+proceso y ofrece `GET /v1/<función>` para el paquete de trece y `GET /v1/openapi.json`.
 
 Qué registra y qué comparte el servidor público: [privacidad del servidor remoto](https://github.com/manusabbath-arch/mcp-uruguay/blob/main/docs/privacidad-servidor-remoto.md).
 

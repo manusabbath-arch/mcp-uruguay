@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+- **API JSON de agua y agro.** El mismo proceso `--remoto` expone `GET /v1/<función>` para el paquete
+  de trece y `GET /v1/openapi.json`, generado desde los esquemas MCP. Reutiliza sus respuestas,
+  procedencia, validación y ejecución; comparte el límite por IP y los controles de Host. La nota de
+  origen distingue licencias verificadas y pendientes: no presume permiso comercial para todo el
+  paquete. No despliega ni envía una postulación.
+
 - **Agua y agro en el modo remoto.** Se agregan las diez herramientas que faltaban del paquete de
   trece; las doce existentes se conservan (22 en total). Reutilizan la misma caché, procedencia,
   errores saneados, turno por herramienta y límite de dos llamadas simultáneas. Es preparación local:

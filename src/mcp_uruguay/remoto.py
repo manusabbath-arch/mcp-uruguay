@@ -272,7 +272,9 @@ def construir_app(servidor: "MCPServer") -> "Starlette":
         json_response=True,
         transport_security=_seguridad_para_transport(permitidos),
     )
-    app.routes.insert(0, Route("/health", salud))
+    from mcp_uruguay.api import APIAguaAgro
+
+    app.routes[0:0] = [Route("/health", salud), *APIAguaAgro(servidor).rutas()]
     app.add_middleware(SoloPost, ruta="/mcp")  # el más interno: un GET gastado gasta cupo del limitador
     app.add_middleware(LimitadorPorIP, por_minuto=por_minuto, rafaga=rafaga)
     app.add_middleware(VerificadorHost, permitidos=permitidos)
