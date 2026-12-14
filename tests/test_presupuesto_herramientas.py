@@ -160,7 +160,9 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: no en la clase: como `description` costaban 3.800 caracteres más.
 #: 2026-12-14: 141.956 (+973) con `senales.por_organismo`: diez campos por organismo en el ranking, que es
 #: la pregunta de la auditoría («¿dónde miro primero?») sin tener que pedir organismo por organismo.
-TOPE_LISTA_COMPLETA = 141_956
+#: 2026-12-14: 142.379 (+423) con `senales.umbrales`: los dos porcentajes y el mínimo de procesos viajan en
+#: la respuesta, así el consumidor clasifica cada fila del ranking sin leer un documento ni el código.
+TOPE_LISTA_COMPLETA = 142_379
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

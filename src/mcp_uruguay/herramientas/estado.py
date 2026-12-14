@@ -401,6 +401,14 @@ class OrganismoSenal(TypedDict):
     pct_sin_modalidad_procesos: Optional[float]
 
 
+class UmbralesSenales(TypedDict):
+    """Con qué se decide un aviso de señales, para que la cifra no dependa de un documento aparte."""
+
+    concentracion_pct: float
+    sin_modalidad_pct: float
+    minimo_procesos: int
+
+
 class Senales(TypedDict):
     """Concentración de proveedores y peso de la falta de modalidad."""
 
@@ -408,6 +416,7 @@ class Senales(TypedDict):
     modalidad: SenalModalidad
     #: Las mismas dos señales organismo por organismo, del que más importe al que menos.
     por_organismo: list[OrganismoSenal]
+    umbrales: UmbralesSenales
 
 
 class AvisoEstructurado(TypedDict):
@@ -931,6 +940,11 @@ def compras_estado(
         "concentracion": concentracion,
         "modalidad": modalidad_senal,
         "por_organismo": por_organismo[:cantidad],
+        "umbrales": {
+            "concentracion_pct": UMBRAL_CONCENTRACION_PCT,
+            "sin_modalidad_pct": UMBRAL_SIN_MODALIDAD_PCT,
+            "minimo_procesos": MINIMO_PROCESOS_SENALES,
+        },
     }
 
     # Precio de referencia de los mayores ítems: la mediana del mismo catálogo, unidad y moneda en el
@@ -1135,7 +1149,8 @@ def compras_estado(
                 "alcance": "concentracion",
                 "motivo": (
                     f"Los cinco mayores proveedores concentran el {pct_top_5}% del importe, por encima del "
-                    f"p90 medido en 2025 (81,5 % de los organismos). No prueba irregularidad: prioriza revisar."
+                    f"umbral de {UMBRAL_CONCENTRACION_PCT}% fijado sobre el p90 de 2025. No prueba "
+                    "irregularidad: prioriza revisar."
                 ),
                 "evidencia": {
                     "pct_top_5": pct_top_5,

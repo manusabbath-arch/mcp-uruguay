@@ -75,6 +75,10 @@ De ahí salen `UMBRAL_CONCENTRACION_PCT = 80` (arriba del p90 de top 5) y
 diez organismos; el de modalidad, a uno de cada cuatro. Ninguno de los dos prueba irregularidad: ordenan
 qué revisar primero.
 
+Los tres números —los dos porcentajes y el mínimo de veinte procesos— viajan en cada respuesta, en
+`senales.umbrales`. Así quien lee puede aplicar el mismo criterio a cada fila del ranking sin abrir este
+documento, y si un día cambian, cambian en la respuesta y en el aviso al mismo tiempo.
+
 La cobertura de proveedor es 100 % en todos los organismos medidos. Los 4.151 registros sin proveedor del
 año son de importe despreciable, pero el campo `importe_sin_proveedor_pesos` existe porque eso es un hecho
 de 2025, no una garantía.

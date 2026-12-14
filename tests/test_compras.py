@@ -770,3 +770,20 @@ class TestSenalesPorOrganismo:
         filas = h.compras_estado(2025, buscar="papel")["senales"]["por_organismo"]
         assert [f["nombre"] for f in filas] == [IM[1]]
         assert filas[0]["importe_pesos"] == 2500.0 and filas[0]["pct_top_5"] == 20.0
+
+    def test_los_umbrales_viajan_en_la_respuesta_y_no_se_despegan_de_las_constantes(self, compras_concentracion):
+        """El consumidor tiene que poder aplicar el mismo umbral a cada fila del ranking sin leer el código."""
+        u = h.compras_estado(2025)["senales"]["umbrales"]
+        assert u == {
+            "concentracion_pct": estado.UMBRAL_CONCENTRACION_PCT,
+            "sin_modalidad_pct": estado.UMBRAL_SIN_MODALIDAD_PCT,
+            "minimo_procesos": estado.MINIMO_PROCESOS_SENALES,
+        }
+
+    def test_una_fila_del_ranking_se_puede_clasificar_con_los_umbrales_de_la_respuesta(self, compras_concentracion):
+        r = h.compras_estado(2025)
+        fila = r["senales"]["por_organismo"][0]
+        u = r["senales"]["umbrales"]
+        assert fila["procesos"] >= u["minimo_procesos"]
+        assert fila["pct_top_5"] >= u["concentracion_pct"]
+        assert "concentracion_alta" in [a["codigo"] for a in r["avisos"]]

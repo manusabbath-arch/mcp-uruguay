@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+- **`senales.umbrales`: los umbrales en la respuesta.** Los dos porcentajes de aviso (80 % de concentración
+  en los cinco mayores proveedores, 90 % de procesos sin modalidad) y el mínimo de veinte procesos viajan en
+  cada respuesta. Quien lee clasifica cada fila de `senales.por_organismo` con el mismo criterio que el
+  servidor, sin abrir la documentación ni el código; y el aviso de concentración ya no repite un p90 medido
+  que envejece, sino el umbral que usa.
+
 - **`senales.por_organismo`: el ranking para priorizar una revisión.** Las mismas dos señales —concentración
   de proveedores y falta de modalidad— repetidas en cada organismo con importe en pesos, ordenadas de mayor
   a menor y cortadas con `cantidad`. Es la pregunta de la auditoría («¿dónde miro primero?») sin pedir

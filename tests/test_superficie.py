@@ -93,9 +93,13 @@ async def test_el_nucleo_pesa_mucho_menos_que_la_superficie_completa():
     14/12/2026: **34.192** el núcleo (+973) por `senales.por_organismo`: el ranking de concentración y falta
     de modalidad por organismo. Es la pregunta de la auditoría —dónde mirar primero— sin pedir organismo por
     organismo, y va por importe, no por concentración.
+
+    14/12/2026: **34.615** el núcleo (+423) por `senales.umbrales`: los dos porcentajes de aviso y el mínimo
+    de procesos viajan en la respuesta. El consumidor clasifica cada fila del ranking con el mismo criterio
+    que el servidor, sin leer la documentación.
     """
     completa, nucleo = await _tamano(construir_servidor("completa")), await _tamano(construir_servidor("nucleo"))
-    assert nucleo <= 34_192, nucleo
+    assert nucleo <= 34_615, nucleo
     assert nucleo < completa * 0.45, (nucleo, completa)
 
 
