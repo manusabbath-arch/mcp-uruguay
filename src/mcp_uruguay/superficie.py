@@ -43,12 +43,12 @@ CATALOGO: dict[str, tuple[str, str]] = {
         "actualizar",
     ),
     "precio_hacienda": (
-        "impuestos",
+        "agro",
         "hacienda ganado novillo vaca vaquillona cordero oveja ovino precio kilo en pie balanza gancho frigorifico "
         "faena inac productor rural",
     ),
     "precio_tierra": (
-        "impuestos",
+        "agro",
         "tierra hectarea campo arrendamiento arriendo renta compraventa precio hectarea departamento soriano "
         "agropecuario diea mgap rural productor",
     ),
@@ -89,6 +89,10 @@ CATALOGO: dict[str, tuple[str, str]] = {
     "indice_salarios": (
         "trabajo",
         "salarios sueldos ims indice medio salarios nominal nominales ine cuanto aumentaron ajuste salarial",
+    ),
+    "remision_leche": (
+        "agro",
+        "leche remision tambos plantas inale litros solidos grasa proteina lacteo produccion tambo",
     ),
     "variacion_real": (
         "moneda",

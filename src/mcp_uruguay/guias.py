@@ -76,6 +76,10 @@ TRAMPAS: dict[str, str] = {
         "en pie, 4ta balanza y en gancho son bases distintas y no se comparan; es el promedio mensual en USD "
         "corrientes, no el precio de la semana, y una celda vacía no es cero"
     ),
+    "remision_leche": (
+        "es la remisión a plantas, no la producción total de leche; grasa y proteína son fracciones (0,0352 = "
+        "3,52 %) aunque la planilla diga «%»; una parte de la serie es estimada y la fuente no dice qué meses"
+    ),
     "precio_tierra": (
         "solo operaciones de 10 o más hectáreas; el precio es monto total sobre superficie total y en arrendamientos "
         "es por año; dólares corrientes; el semestre 999 es sin dato y se suma al año; un año que falta no es cero"

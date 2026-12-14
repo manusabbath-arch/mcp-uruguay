@@ -159,6 +159,13 @@ FUENTES: dict[str, Fuente] = {
         motivo_publicado=_MOTIVO_PUBLICADO_CKAN,
     ),
     "inac_hacienda": Fuente("INAC, serie mensual de precios de hacienda, planilla del sitio de INAC"),
+    "inale_leche": Fuente(
+        "INALE, remisión de leche a plantas y composición, planilla del sitio de INALE",
+        motivo_url=(
+            "la URL del .xls lleva el año y el mes de la subida y cambia cada mes: una dirección fija se "
+            "rompería en silencio, y `uydatos` la resuelve al bajar"
+        ),
+    ),
     "arce_llamados": Fuente("ARCE, RSS de llamados de compras estatales"),
     "senaclaft_pep": Fuente(
         "SENACLAFT, lista de Personas Expuestas Políticamente, catálogo de datos abiertos", en_vivo=True
@@ -582,6 +589,7 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
         lambda r, a: _rango(_de(r.get("meses"), "mes")),
         lambda r, a: inac_hacienda.PAGINA,
     ),
+    "remision_leche": _simple("inale_leche", lambda r, a: _rango(_de(r.get("meses"), "mes"))),
     "llamados_abiertos": _simple(
         "arce_llamados",
         lambda r, a: _rango([x["cierra"][:10] for x in r.get("llamados") or []]),
@@ -773,6 +781,7 @@ def _clasificar(archivo: str) -> Optional[str]:
         "inumet": "inumet",
         "ina": "ina",
         "inac": "inac_hacienda",
+        "inale": "inale_leche",
         "ose": "ose",
         "comisiones": "parlamento_comisiones",
         "llamados": "arce_llamados",

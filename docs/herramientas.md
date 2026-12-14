@@ -614,6 +614,17 @@ identificador (por ejemplo `inia-precipitacion-temps-extremas-sg`).
 |---|---|---|
 | `dataset` | `string` | si |
 
+## `remision_leche` — Remisión de leche a plantas y composición (INALE)
+
+Litros de leche cruda remitidos a plantas industriales y su composición (sólidos, grasa y proteína) por
+mes, según INALE; sin fechas, los últimos 13. Grasa y proteína son fracciones, no porcentajes. No es la
+producción total de leche ni el precio. Para el ganado: `precio_hacienda`.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `desde` | `string` | no |
+| `hasta` | `string` | no |
+
 ## `resultados_electorales` — Resultados electorales (Corte Electoral)
 
 Resultados de una elección uruguaya, del país o de un departamento: habilitados, emitidos,

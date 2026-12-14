@@ -159,6 +159,12 @@ from mcp_uruguay.herramientas.ine import (  # noqa: F401
     desempleo_ine,
     indice_salarios,
 )
+from mcp_uruguay.herramientas.leche import (  # noqa: F401
+    FUENTE_INALE,
+    MesLeche,
+    RemisionLeche,
+    remision_leche,
+)
 from mcp_uruguay.herramientas.monedas import (  # noqa: F401
     FUENTE_BCU,
     FUENTE_IBGE,
