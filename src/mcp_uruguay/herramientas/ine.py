@@ -139,6 +139,9 @@ def desempleo_ine(
                 f"sin datos de {zona}/{periodicidad} entre {canon_desde} y {canon_hasta}: la serie va de "
                 f"{puntos[0]['periodo']} a {puntos[-1]['periodo']}. No se estiman períodos."
             )
+    # por clave y no por posición: la planilla puede traer los trimestres desordenados
+    primero = min(puntos, key=lambda p: _clave(p["periodo"], periodicidad))["periodo"]
+    ultimo = max(puntos, key=lambda p: _clave(p["periodo"], periodicidad))["periodo"]
     return {
         "serie": f"Tasa de desempleo, {serie['zona_etiqueta']}, {periodicidad}",
         "zona": zona,
@@ -148,13 +151,13 @@ def desempleo_ine(
         "notas": datos["notas"],
         "nota": NOTA
         + (
-            f" La serie publicada arranca en {puntos[0]['periodo']}: lo anterior no está."
-            if inicio and clave_desde < _clave(puntos[0]["periodo"], periodicidad)
+            f" La serie publicada arranca en {primero}: lo anterior no está."
+            if inicio and clave_desde < _clave(primero, periodicidad)
             else ""
         )
         + (
-            f" La serie publicada llega a {puntos[-1]['periodo']}: lo posterior no está."
-            if inicio and _clave(puntos[-1]["periodo"], periodicidad) < clave_hasta
+            f" La serie publicada llega a {ultimo}: lo posterior no está."
+            if inicio and _clave(ultimo, periodicidad) < clave_hasta
             else ""
         ),
         "fuente": FUENTE_DESEMPLEO_INE,

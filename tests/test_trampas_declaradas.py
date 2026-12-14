@@ -173,3 +173,15 @@ def test_cotizacion_mensual_cita_el_ultimo_mes_con_datos(monkeypatch):
     monkeypatch.setattr(cache, "bcu_serie", lambda *a, **k: ({date(2026, 12, 1): 40.0}, "2027-01-01T00:00:00-03:00"))
     r = monedas.cotizacion_mensual("USD", "2026-12", "2027-06", hoy=date(2027, 1, 1))
     assert "llega a 2026-12" in r["nota"]
+
+
+def test_desempleo_trimestral_desordenado_no_contradice_los_datos(copia):
+    serie = {
+        "zona": "total_pais",
+        "frecuencia": "trimestral",
+        "zona_etiqueta": "Total país",
+        "puntos": [{"periodo": "2026-T4", "tasa": 7.0}, {"periodo": "2026-T3", "tasa": 7.1}],
+    }
+    copia({"series": [serie], "notas": []})
+    nota = ine.desempleo_ine(periodicidad="trimestral", desde="2026-T3", hasta="2026-T4")["nota"]
+    assert "lo posterior no está" not in nota and "lo anterior no está" not in nota
