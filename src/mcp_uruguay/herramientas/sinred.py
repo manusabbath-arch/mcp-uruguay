@@ -368,12 +368,27 @@ def geocodificar_direccion(direccion: str, localidad: str = "", departamento: st
     if not direccion.strip():
         raise ValueError("direccion vacía")
     r = ideuy.geocodificar(direccion, localidad, departamento)
+    # Una esquina sin localidad puede resolverse al centro de una calle homónima en otra ciudad: la API
+    # avisa que eligió una entre varias. Ahí no hay coordenada que servir.
+    if (
+        ideuy.es_esquina(direccion)
+        and r["calidad"] == "calle_sin_numero"
+        and "localidades y se eligió una" in r["aviso_de_la_api"]
+    ):
+        r.update(
+            calidad="esquina_ambigua",
+            lat=None,
+            lon=None,
+            dentro_de_uruguay=None,
+            aviso_de_la_api=r["aviso_de_la_api"] + " | se pidió una esquina: no se devuelve coordenada",
+        )
     return {
         **r,
         "nota": (
             "calidad, de mejor a peor: puerta_exacta, puerta_aproximada (la API ajustó a una puerta vecina), "
-            "esquina, calle_sin_numero (centro de la calle). calle_distinta, localidad_descartada y "
-            "no_encontrado no traen coordenada: la API devolvió otra calle o el centro de la localidad."
+            "esquina, calle_sin_numero (centro de la calle). calle_distinta, localidad_descartada, "
+            "esquina_ambigua y no_encontrado no traen coordenada: la API devolvió otra calle, el centro de la "
+            "localidad o una esquina que aparece en varias localidades."
         ),
         "fuente": FUENTE_IDE,
     }

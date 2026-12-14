@@ -562,12 +562,15 @@ def _refrescar_mes_bcu(moneda: int, mes: date, ruta: Path, *, tolera_sin_datos: 
         shutil.rmtree(aparte, ignore_errors=True)
 
 
-def bcu_serie(moneda: int, desde: date, hasta: date, hoy: date | None = None) -> tuple[dict[date, float], str]:
+def bcu_serie(
+    moneda: int, desde: date, hasta: date, hoy: date | None = None, forzar: bool = False
+) -> tuple[dict[date, float], str]:
     """La serie diaria de una moneda entre dos fechas, bajando solo los meses que faltan.
 
     El mes en curso se vuelve a pedir si el archivo tiene más de 3 horas, y un mes bajado mientras
     corría se vuelve a pedir una vez cerrado. Un mes en curso sin publicaciones todavía (el 1.º de
-    enero, por ejemplo) no es un error: aporta cero días.
+    enero, por ejemplo) no es un error: aporta cero días. `forzar` vuelve a bajar el mes en curso
+    aunque la copia esté vigente: sirve para el dato de hoy, que se publica durante la mañana.
 
     La respuesta es el rango pedido, inclusive en los dos extremos y recortado en «hoy»: el mes en
     curso puede traer en la copia días posteriores a hoy (el BCU los publica con anticipación) y no
@@ -591,7 +594,7 @@ def bcu_serie(moneda: int, desde: date, hasta: date, hoy: date | None = None) ->
         en_curso = (mes.year, mes.month) == (hoy.year, hoy.month)
         copia = _copia_mes_bcu(ruta, moneda) if en_curso else ruta
         sin_datos = False
-        if not _vigente(copia, mes, hoy, 3 * HORA):
+        if (forzar and en_curso) or not _vigente(copia, mes, hoy, 3 * HORA):
             sin_datos = _refrescar_mes_bcu(moneda, mes, ruta, tolera_sin_datos=en_curso)
             if en_curso:
                 copia = _copia_mes_bcu(ruta, moneda)

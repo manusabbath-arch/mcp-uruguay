@@ -786,7 +786,7 @@ def de_una_direccion_a_sus_datos(direccion: str, localidad: str = "", departamen
         + (f", departamento `{departamento}`" if departamento else "")
         + ". Pasar localidad y departamento mejora mucho el resultado. Mirá `calidad`: solo `puerta_exacta`, "
         "`puerta_aproximada`, `esquina` y `calle_sin_numero` traen coordenada. Si viene `calle_distinta`, "
-        "`localidad_descartada` o `no_encontrado`, pará acá y decilo.\n"
+        "`localidad_descartada`, `esquina_ambigua` o `no_encontrado`, pará acá y decilo.\n"
         "2. `ubicar_punto` con la `lat` y la `lon` del paso 1, en ese orden. Rechaza un punto a más de 400 km de "
         "Uruguay y, si latitud y longitud vienen cruzadas, lo sugiere en el error: la latitud de Uruguay está "
         "cerca de -30 a -35 y la longitud cerca de -53 a -58.\n"

@@ -168,6 +168,34 @@ class TestGeocodificarDireccion:
         with pytest.raises(ValueError, match="direccion vacía"):
             h.geocodificar_direccion("   ")
 
+    def test_una_esquina_que_aparece_en_varias_localidades_no_da_coordenada(self, monkeypatch):
+        """Informe v0.19: «18 de Julio y Ejido» sin localidad devolvía una coordenada en Pando."""
+
+        def ambiguo(direccion, localidad="", departamento=""):
+            return {
+                **self._geocodificar_falso(direccion, localidad, departamento),
+                "calidad": "calle_sin_numero",
+                "lat": -34.7215,
+                "lon": -55.9610,
+                "direccion_devuelta": "18 DE JULIO PANDO",
+                "aviso_de_la_api": "la dirección aparece en 32 localidades y se eligió una: pasar `localidad`",
+            }
+
+        monkeypatch.setattr(ideuy, "geocodificar", ambiguo)
+        r = h.geocodificar_direccion("18 de Julio y Ejido")
+        assert r["calidad"] == "esquina_ambigua"
+        assert (r["lat"], r["lon"], r["dentro_de_uruguay"]) == (None, None, None)
+        assert "no se devuelve coordenada" in r["aviso_de_la_api"]
+        assert "esquina_ambigua" in r["nota"]
+
+    def test_una_esquina_resuelta_conserva_la_coordenada(self, monkeypatch):
+        def esquina(direccion, localidad="", departamento=""):
+            return {**self._geocodificar_falso(direccion, localidad, departamento), "calidad": "esquina"}
+
+        monkeypatch.setattr(ideuy, "geocodificar", esquina)
+        r = h.geocodificar_direccion("18 de Julio y Ejido")
+        assert r["calidad"] == "esquina" and r["lat"] == -34.9056
+
 
 class TestRecursosCatalogo:
     def test_lista_los_recursos_del_dataset(self, monkeypatch):

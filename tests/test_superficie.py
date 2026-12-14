@@ -75,9 +75,12 @@ async def test_el_nucleo_pesa_mucho_menos_que_la_superficie_completa():
     14/12/2026: **30.042** el núcleo (+454): `total_depurado`, `items_depurados` y la referencia de precio
     de `mayores_items` en `compras_estado`, que está en el núcleo. Es la prioridad 1 del informe v0.19:
     sin ese campo, los totales anuales de la ARCE no sirven para comparar.
+
+    14/12/2026: **30.166** el núcleo (+124): la cotización del día en `cotizacion` y la esquina ambigua en
+    `geocodificar_direccion`, las dos en el núcleo. Mismo informe, prioridades altas.
     """
     completa, nucleo = await _tamano(construir_servidor("completa")), await _tamano(construir_servidor("nucleo"))
-    assert nucleo <= 30_042, nucleo
+    assert nucleo <= 30_166, nucleo
     assert nucleo < completa * 0.45, (nucleo, completa)
 
 

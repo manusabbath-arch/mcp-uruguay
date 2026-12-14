@@ -236,6 +236,32 @@ class TestCotizacion:
         assert r["valor_en_pesos"] is None and r["fecha_cotizacion"] is None
         assert "7 días previos" in r["nota"] and "no es un fin de semana" in r["nota"]
 
+    def test_la_cotizacion_de_hoy_no_es_un_dato_que_falta(self, monkeypatch):
+        """Informe v0.19: a las 10:10 del día la respuesta decía que no era fin de semana, sin decir que
+        el BCU publica más tarde. Se vuelve a bajar una vez antes de responder."""
+        falso = BcuFalso(hasta=date(2026, 10, 8))
+        monkeypatch.setattr(bcu, "descargar", falso)
+        r = h.cotizacion("USD", "2026-10-09", hoy=HOY)
+        assert r["valor_en_pesos"] is None
+        assert "publica la cotización del día durante la mañana" in r["nota"]
+        assert "no es un fin de semana" not in r["nota"]
+        assert falso.bajadas.count("2026-10") == 2  # la copia y el reintento del día
+
+    def test_si_el_bcu_publica_en_el_reintento_la_trae(self, monkeypatch):
+        class PublicaTarde(BcuFalso):
+            def __init__(self):
+                super().__init__(hasta=date(2026, 10, 8))
+                self.veces = 0
+
+            def __call__(self, *args, **kwargs):
+                self.veces += 1
+                self.hasta = date(2026, 10, 9) if self.veces > 1 else date(2026, 10, 8)
+                return super().__call__(*args, **kwargs)
+
+        monkeypatch.setattr(bcu, "descargar", PublicaTarde())
+        r = h.cotizacion("USD", "2026-10-09", hoy=HOY)
+        assert r["valor_en_pesos"] == 40.0 and r["fecha_cotizacion"] == "2026-10-09"
+
 
 class TestPesosConstantes:
     def test_un_mes_sin_ui_se_rechaza(self, monkeypatch):

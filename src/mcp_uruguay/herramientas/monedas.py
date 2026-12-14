@@ -202,14 +202,30 @@ def cotizacion(
     desde = dia - timedelta(days=bcu.MAX_DIAS_ATRAS) if hacia_atras else dia
     serie, bajado = cache.bcu_serie(codigo, desde, dia, hoy=hoy)
     valor = bcu.cotizacion_del_dia(serie, dia, hacia_atras=hacia_atras)
+    if valor is None and dia == hoy_:
+        # La cotización del día se publica durante la mañana: si todavía no está, se reintenta una vez
+        # antes de responder. Un fallo de red en el reintento no tapa lo que ya se sabe.
+        try:
+            serie, bajado = cache.bcu_serie(codigo, desde, dia, hoy=hoy, forzar=True)
+        except (OSError, bcu.BcuInvalido):
+            pass
+        else:
+            valor = bcu.cotizacion_del_dia(serie, dia, hacia_atras=hacia_atras)
     usada = next((d for d in sorted(serie, reverse=True) if d <= dia), None) if valor is not None else None
     if valor is None:
-        nota = (
-            f"Sin publicación ese día: {_tipo_de_dia(dia)}. "
-            "Pedir hacia_atras=true para usar el último día hábil previo, hasta una semana."
-            if not hacia_atras
-            else f"Sin publicación en los {bcu.MAX_DIAS_ATRAS} días previos: falta el dato, no es un fin de semana."
-        )
+        if dia == hoy_:
+            nota = (
+                "El BCU publica la cotización del día durante la mañana: si a esta hora todavía no está, no es que "
+                "falte el dato. Se reintentó la descarga; volver a consultar más tarde o pedir hacia_atras=true para "
+                "usar el último día hábil previo."
+            )
+        else:
+            nota = (
+                f"Sin publicación ese día: {_tipo_de_dia(dia)}. "
+                "Pedir hacia_atras=true para usar el último día hábil previo, hasta una semana."
+                if not hacia_atras
+                else f"Sin publicación en los {bcu.MAX_DIAS_ATRAS} días previos: falta el dato, no es un fin de semana."
+            )
     elif usada != dia:
         nota = f"Se usó la cotización del {usada}, último día publicado antes del {dia}."
     else:

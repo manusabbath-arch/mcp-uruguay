@@ -428,7 +428,8 @@ def cotizacion(
     Monedas: USD (dólar billete), UI (Unidad Indexada), ARS (peso argentino billete), BRL (real billete).
     `serie_dolar` (solo USD) elige la serie interbancaria del BCU; no hay comprador y vendedor aparte.
     Fines de semana y feriados no tienen publicación: con hacia_atras=true se usa el último día hábil
-    previo (hasta 7 días) y la respuesta dice qué día se usó."""
+    previo (hasta 7 días) y la respuesta dice qué día se usó. La cotización del día se publica durante la
+    mañana: si todavía no está, la respuesta lo dice en vez de darla por faltante."""
     return h.cotizacion(moneda, fecha, hacia_atras, serie_dolar=serie_dolar)
 
 
@@ -1001,8 +1002,9 @@ def feriados(anio: Optional[int] = None, desde: str = "", hasta: str = "") -> h.
 def geocodificar_direccion(direccion: str, localidad: str = "", departamento: str = "") -> h.Geocodificacion:
     """Coordenadas (lat, lon) de una dirección o esquina de Uruguay con la API oficial de IDE.uy, con la
     calidad del resultado: puerta exacta, puerta aproximada, esquina o centro de calle. Si la API devuelve
-    otra calle o el centro de la localidad, no se da coordenada. Pasar localidad y departamento mejora
-    mucho el resultado. Esquinas: '18 de Julio y Ejido' o 'Artigas esq. Solari'."""
+    otra calle, el centro de la localidad o una esquina que aparece en varias localidades, no se da
+    coordenada. Pasar localidad y departamento mejora mucho el resultado. Esquinas: '18 de Julio y Ejido' o
+    'Artigas esq. Solari'."""
     return h.geocodificar_direccion(direccion, localidad, departamento)
 
 

@@ -253,7 +253,8 @@ Cotización oficial del Banco Central del Uruguay, en pesos uruguayos, para una 
 Monedas: USD (dólar billete), UI (Unidad Indexada), ARS (peso argentino billete), BRL (real billete).
 `serie_dolar` (solo USD) elige la serie interbancaria del BCU; no hay comprador y vendedor aparte.
 Fines de semana y feriados no tienen publicación: con hacia_atras=true se usa el último día hábil
-previo (hasta 7 días) y la respuesta dice qué día se usó.
+previo (hasta 7 días) y la respuesta dice qué día se usó. La cotización del día se publica durante la
+mañana: si todavía no está, la respuesta lo dice en vez de darla por faltante.
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -354,8 +355,9 @@ texto exacto. No todos los recursos están en el datastore: si el recurso no est
 
 Coordenadas (lat, lon) de una dirección o esquina de Uruguay con la API oficial de IDE.uy, con la
 calidad del resultado: puerta exacta, puerta aproximada, esquina o centro de calle. Si la API devuelve
-otra calle o el centro de la localidad, no se da coordenada. Pasar localidad y departamento mejora
-mucho el resultado. Esquinas: '18 de Julio y Ejido' o 'Artigas esq. Solari'.
+otra calle, el centro de la localidad o una esquina que aparece en varias localidades, no se da
+coordenada. Pasar localidad y departamento mejora mucho el resultado. Esquinas: '18 de Julio y Ejido' o
+'Artigas esq. Solari'.
 
 | parametro | tipo | obligatorio |
 |---|---|---|
