@@ -711,54 +711,64 @@ def _tabla_exportada(texto: str, dimension: str) -> tuple[list[str], list[dict]]
     return periodos, filas
 
 
-def _completar_serie(indicador: dict, pagina: str, nombre: str) -> dict:
+def _completar_serie(indicador: dict, pagina: str, nombre: str) -> tuple[dict, Optional[str]]:
     """La página de los indicadores con mapa muestra un solo corte; el servicio exporta la serie entera.
 
     Solo se completa con una dimensión: la exportación es una tabla de doble entrada y con más
     dimensiones se perderían filas. Si la descarga falla, queda el corte de la página con el aviso.
+    Devuelve también el sello de la copia que sustentó la serie, para que `bajado` no cite la página.
     """
     if not indicador["parcial"] or len(indicador["dimensiones"]) != 1:
-        return indicador
+        return indicador, None
     enlace = _EXPORTACION.search(pagina)
     if enlace is None:
-        return {
-            **indicador,
-            "avisos": [
-                *indicador["avisos"],
-                "la página trae un solo corte y no ofrece la tabla completa: el resto no está",
-            ],
-        }
+        return (
+            {
+                **indicador,
+                "avisos": [
+                    *indicador["avisos"],
+                    "la página trae un solo corte y no ofrece la tabla completa: el resto no está",
+                ],
+            },
+            None,
+        )
     try:
-        tabla, _ = cache.archivo(
+        tabla, ruta_csv = cache.archivo(
             cache.directorio() / "observatorio" / f"{nombre}.csv",
             lambda ruta: observatorio.red.bajar(f"{observatorio.BASE}/{enlace.group(0)}", ruta),
             lambda ruta: ruta.read_text(encoding="utf-8"),
             cache.DIA,
         )
     except OSError:
-        return {
-            **indicador,
-            "avisos": [
-                *indicador["avisos"],
-                "la página trae un solo corte y la tabla completa no se pudo bajar: el resto no está",
-            ],
-        }
+        return (
+            {
+                **indicador,
+                "avisos": [
+                    *indicador["avisos"],
+                    "la página trae un solo corte y la tabla completa no se pudo bajar: el resto no está",
+                ],
+            },
+            None,
+        )
     periodos, filas = _tabla_exportada(tabla, indicador["dimensiones"][0])
     if len(periodos) <= len(indicador["periodos"]):
-        return indicador
+        return indicador, None
     avisos = [a for a in indicador["avisos"] if "esta lectura no trae" not in a]
     avisos.append(
         f"la página mostraba {len(indicador['periodos'])} de {len(periodos)} períodos; la serie completa viene "
         "de la tabla exportada del mismo indicador"
     )
-    return {
-        **indicador,
-        "periodos": periodos,
-        "filas": filas,
-        "parcial": False,
-        "periodos_disponibles": [],
-        "avisos": avisos,
-    }
+    return (
+        {
+            **indicador,
+            "periodos": periodos,
+            "filas": filas,
+            "parcial": False,
+            "periodos_disponibles": [],
+            "avisos": avisos,
+        },
+        cache.sello(ruta_csv),
+    )
 
 
 def indicador_social(indicador: str, filtro: str = "") -> IndicadorSocial:
@@ -786,7 +796,7 @@ def indicador_social(indicador: str, filtro: str = "") -> IndicadorSocial:
     # Una lectura válida recupera el indicador inmediatamente, aunque la marca no haya vencido.
     if nombre in _ilegibles():
         _guardar_marca(nombre, "")
-    r = _completar_serie(r, ruta.read_text(encoding="utf-8"), nombre)
+    r, bajado_csv = _completar_serie(r, ruta.read_text(encoding="utf-8"), nombre)
     filas = r["filas"]
     if filtro:
         palabras = [_sin_tildes(p) for p in filtro.split(",") if p.strip()]
@@ -821,7 +831,7 @@ def indicador_social(indicador: str, filtro: str = "") -> IndicadorSocial:
         "avisos": avisos + [_NOTA_OBSERVATORIO],
         "url": url,
         "fuente": FUENTE_OBSERVATORIO,
-        "bajado": cache.sello(ruta),
+        "bajado": bajado_csv or cache.sello(ruta),
     }
 
 
