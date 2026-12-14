@@ -82,6 +82,14 @@ CATALOGO: dict[str, tuple[str, str]] = {
         "trabajo",
         "desempleo tasa desocupacion empleo trabajo ine ech mercado laboral montevideo interior localidades",
     ),
+    "costo_construccion": (
+        "moneda",
+        "construccion costo icc iccv edificacion vivienda obra indice material mano de obra ine actualizar presupuesto",
+    ),
+    "indice_salarios": (
+        "trabajo",
+        "salarios sueldos ims indice medio salarios nominal nominales ine cuanto aumentaron ajuste salarial",
+    ),
     "variacion_real": (
         "moneda",
         "variacion real inflacion nominal subio bajo descontando ventas sueldos alquiler salario poder de compra",

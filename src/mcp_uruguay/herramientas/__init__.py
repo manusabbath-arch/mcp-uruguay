@@ -148,9 +148,16 @@ from mcp_uruguay.herramientas.impuestos import (  # noqa: F401
 )
 from mcp_uruguay.herramientas.ine import (  # noqa: F401
     FUENTE_DESEMPLEO_INE,
+    FUENTE_ICC_INE,
+    FUENTE_IMS_INE,
+    CostoConstruccion,
     DesempleoIne,
+    IndiceSalarios,
     PuntoDesempleo,
+    PuntoIndiceIne,
+    costo_construccion,
     desempleo_ine,
+    indice_salarios,
 )
 from mcp_uruguay.herramientas.monedas import (  # noqa: F401
     FUENTE_BCU,
