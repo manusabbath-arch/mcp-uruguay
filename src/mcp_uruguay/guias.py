@@ -27,15 +27,19 @@ TRAMPAS: dict[str, str] = {
         "puede ser que el número no exista"
     ),
     "debida_diligencia": (
-        "«no figura» es de la copia consultada, no un certificado; `null` es no consultado; la mayoría de las "
-        "sanciones traen el RUT ilegible en la fuente y no se pueden cruzar"
+        "«no figura» es de la copia consultada, no un certificado; `null` es no consultado; una cédula con "
+        "dígito verificador inválido se rechaza antes de consultar; la mayoría de las sanciones traen el RUT "
+        "ilegible y no se pueden cruzar"
     ),
     "cotizacion": (
         "un fin de semana o feriado no tiene cotización: devuelve null salvo `hacia_atras`, y no salta "
         "más de una semana"
     ),
     "cotizacion_mensual": "el mes en curso es parcial y lo dice",
-    "pesos_constantes": "usa la Unidad Indexada promedio del mes; es una decisión de análisis, no una lectura",
+    "pesos_constantes": (
+        "usa la Unidad Indexada promedio del mes; el mes en curso usa solo los días publicados hasta hoy, no "
+        "el mes completo; es una decisión de análisis, no una lectura"
+    ),
     "variacion_real": "con la UI, el mes en curso usa los días publicados",
     "ipc_argentina": "es un índice, no una inflación; la API sigue sirviendo bases discontinuadas",
     "ipca_brasil": "la tabla trae varias variables: una variación leída como índice no da error",
@@ -44,21 +48,34 @@ TRAMPAS: dict[str, str] = {
         "no se estiman meses anteriores ni faltantes"
     ),
     "desempleo_ine": (
-        "mensual, trimestral y anual son frecuencias distintas: el trimestre es el promedio publicado de las "
-        "estimaciones mensuales sin redondear y no se recalcula; un período con etiqueta y sin valor no se estima"
+        "el último dato publicado puede tener al menos un mes de atraso y las cifras están sujetas a revisión "
+        "con el cierre anual de la base; mensual, trimestral y anual son frecuencias distintas: el trimestre es "
+        "el promedio publicado de las estimaciones mensuales sin redondear y no se recalcula; un período con "
+        "etiqueta y sin valor no se estima"
     ),
     "costo_construccion": (
         "es un índice con base junio 2023 = 100, no una inflación ni un precio; `general` y `privada` empiezan "
-        "en 2023 y solo `publica` llega a 1976; los meses con nota al pie traen el índice corregido"
+        "en 2023 y solo `publica` llega a 1976; un mes puede traer un salto brusco de variación mensual sin "
+        "explicación en el resultado; los meses con nota al pie traen el índice corregido"
     ),
     "indice_salarios": (
         "son salarios nominales: no descuentan inflación (el real es otra planilla); es un índice con base julio "
         "2008 = 100, no pesos; sirve para cocientes, no para leerse solo"
     ),
     "combustible_ancap": "es el máximo al público con IVA; el precio ex planta es otro dataset y otro número",
-    "ventas_combustible": "la columna Unidad mezcla miles de m3 con toneladas; la ventana tiene huecos",
-    "paridad_combustibles": "se compara sin impuestos contra sin impuestos; el GLP no se compara ($/L contra $/kg)",
-    "clima": "el día va de 9 a 9; un vacío es nulo, no cero; la fuente se actualiza cada quincena",
+    "ventas_combustible": (
+        "la columna Unidad mezcla miles de m3 con toneladas; la ventana tiene huecos; comparar totales "
+        "anuales sin mirar cuántos meses tiene cada año da comparaciones falsas"
+    ),
+    "paridad_combustibles": (
+        "se compara sin impuestos contra sin impuestos; el GLP no se compara ($/L contra $/kg); el desglose del "
+        "último PPI puede mezclar unidades (m3 contra litros) y traer ventanas descartadas por imposible sin "
+        "decir cuál se usó en su lugar"
+    ),
+    "clima": (
+        "el día va de 9 a 9; un vacío es nulo, no cero; la fuente se actualiza cada quincena y un rango más "
+        "allá del último dato devuelve vacío sin aviso"
+    ),
     "observaciones_inumet": (
         "la fuente publica en UTC y el día es el local (UTC-3); un día incompleto devuelve "
         "null; la agregación es obligatoria"
@@ -68,9 +85,9 @@ TRAMPAS: dict[str, str] = {
         "la unidad de la altura la publica el servicio sin declararla y la cifra es viva: cambia entre dos corridas"
     ),
     "nivel_rio_ina": (
-        "el id es de serie y no de estación (hay una 'Concordia' de Brasil); el caudal de Concordia trae meses "
-        "de atraso y el dato del día se carga por la tarde: mirar `dias_de_atraso`; un período que el rango "
-        "corta viene con `completo: false`"
+        "el id es de serie y no de estación (hay una 'Concordia' de Brasil); `dias_de_atraso: 0` solo garantiza "
+        "para alturas (H), para caudales (Q) el dato viene con meses de atraso; el dato del día se carga por la "
+        "tarde: mirar `dias_de_atraso`; un período que el rango corta viene con `completo: false`"
     ),
     "balance_hidrico": (
         "es la salida de un modelo para una pastura, no una medición en un campo; la fuente no declara "
@@ -148,12 +165,13 @@ TRAMPAS: dict[str, str] = {
         "pob_tot_23 no es la cifra oficial, y las localidades no suman el departamento ni el país"
     ),
     "resultados_electorales": (
-        "los observados se escrutan en mesas especiales sin habilitados ni localidad: sumar "
-        "solo las comunes deja votos afuera"
+        "los porcentajes van sobre emitidos con observados incluidos, así que los porcentajes "
+        "de partido no suman 100 %; los observados no se reparten por partido ni localidad"
     ),
     "compras_estado": (
-        "el importe es cantidad por precio unitario; un solo ítem puede dominar el total; dos de cada "
-        "tres adjudicaciones no traen modalidad: «X% fue compra directa» es un piso"
+        "el importe es cantidad por precio unitario; un solo ítem puede dominar el total; hasta nueve de "
+        "cada diez adjudicaciones pueden no traer modalidad (sin_modalidad), nunca como compra directa; "
+        "revisar los atípicos antes de citar un total"
     ),
     "asistencia_parlamentaria": (
         "hay más personas que bancas (suplentes) y no hay identificador de persona: los homónimos se confunden"

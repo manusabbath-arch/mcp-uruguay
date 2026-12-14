@@ -1,10 +1,21 @@
-# mcp-uruguay
-
 <!-- mcp-name: io.github.manusabbath-arch/mcp-uruguay -->
+
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/manusabbath-arch/mcp-uruguay/main/assets/banner-dark.svg" />
+  <img alt="mcp-uruguay: datos públicos de Uruguay, leídos de la fuente primaria" src="https://raw.githubusercontent.com/manusabbath-arch/mcp-uruguay/main/assets/banner-light.svg" width="100%" />
+</picture>
 
 [![tests](https://github.com/manusabbath-arch/mcp-uruguay/actions/workflows/tests.yml/badge.svg)](https://github.com/manusabbath-arch/mcp-uruguay/actions/workflows/tests.yml)
 [![PyPI](https://img.shields.io/pypi/v/mcp-uruguay)](https://pypi.org/project/mcp-uruguay/)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
+![MCP](https://img.shields.io/badge/MCP-servidor-1F6FB2)
+![Solo lectura](https://img.shields.io/badge/herramientas-solo%20lectura-1F6FB2)
+
+**Probalo sin instalar** · [Vitrina](https://mcp.cuantocuestauruguay.com/) · [Instalación](#instalación) · [Herramientas](#herramientas)
+
+</div>
 
 > **In English:** an MCP server that gives AI agents Uruguayan and regional public data straight
 > from the primary sources: Central Bank of Uruguay rates and index units, INE consumer prices,

@@ -23,5 +23,5 @@ Entregá: (a) el resultado en una tabla o una frase, con su unidad; (b) `fuente`
 - `localidad`: el año sale del nombre del campo; el centro aproximado es el del rectángulo, no un centroide; pob_tot_23 no es la cifra oficial, y las localidades no suman el departamento ni el país
 - `buscar_indicador_social`: los nombres salen del título sin tildes; la copia del catálogo abierto es vieja
 - `indicador_social`: trae filas Total mezcladas, puede venir parcial y los mapas pueden traer un solo año
-- `resultados_electorales`: los observados se escrutan en mesas especiales sin habilitados ni localidad: sumar solo las comunes deja votos afuera
+- `resultados_electorales`: los porcentajes van sobre emitidos con observados incluidos, así que los porcentajes de partido no suman 100 %; los observados no se reparten por partido ni localidad
 - `calidad_agua`: un `<5` es un límite de detección, no una medición, y no se promedia; el separador decimal cambia por localidad; una muestra puede tener varios laboratorios

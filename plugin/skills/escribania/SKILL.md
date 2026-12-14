@@ -26,8 +26,8 @@ Cerrá con la lista de lo que NO se pudo verificar: identidad y representación,
 
 - `validar_documento`: Excel convierte el RUT en número y se come el cero inicial; la validez es aritmética, no inscripción
 - `cotizacion`: un fin de semana o feriado no tiene cotización: devuelve null salvo `hacia_atras`, y no salta más de una semana
-- `pesos_constantes`: usa la Unidad Indexada promedio del mes; es una decisión de análisis, no una lectura
+- `pesos_constantes`: usa la Unidad Indexada promedio del mes; el mes en curso usa solo los días publicados hasta hoy, no el mes completo; es una decisión de análisis, no una lectura
 - `feriados`: el 19/4, el 18/5 y el 12/10 se observan el lunes más cercano; hábil tiene dos definiciones; no incluye el día del Censo ni feriados departamentales
 - `geocodificar_direccion`: ante lo que no encuentra devuelve el centro de la localidad, una puerta vecina u otra calle, sin error: mirar la calidad
 - `leyes`: las filas no son leyes: hay duplicadas y una ley 0
-- `debida_diligencia`: «no figura» es de la copia consultada, no un certificado; `null` es no consultado; la mayoría de las sanciones traen el RUT ilegible en la fuente y no se pueden cruzar
+- `debida_diligencia`: «no figura» es de la copia consultada, no un certificado; `null` es no consultado; una cédula con dígito verificador inválido se rechaza antes de consultar; la mayoría de las sanciones traen el RUT ilegible y no se pueden cruzar
