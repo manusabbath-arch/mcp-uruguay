@@ -1,5 +1,22 @@
 # Cambios
 
+## Sin publicar
+
+- **Cuatro lectores de `uydatos` que el servidor no publicaba.** `costo_construccion` (ICCV del INE: las
+  tres series, base junio 2023 = 100, variación mensual publicada, los meses corregidos con su nota y el
+  factor entre dos extremos; `publica` es la única que llega a 1976), `indice_salarios` (IMS general,
+  nominal, base julio 2008 = 100: sirve para cocientes, no descuenta inflación), `remision_leche` (INALE:
+  litros remitidos a plantas y composición desde 2002, con grasa y proteína como fracciones, que es como
+  las publica la fuente) y `balance_hidrico` (INIA-GRAS: IBH, PAD o ANR de la celda de 30 km más cercana
+  a un punto, mes a mes con sus tres décadas; es un modelo para una pastura, no una medición, y la fuente
+  no declara umbrales de sequía, así que no se clasifica ninguna celda). Los dos índices rechazan un
+  extremo fuera de la serie en vez de recortarlo; el año por defecto de `balance_hidrico` es el último
+  cerrado, porque el actual se publica con el mes a medio cerrar y el lector lo rechaza. No cambia
+  ninguna herramienta existente.
+- **`precio_hacienda` y `precio_tierra` pasan al módulo `agro`.** Estaban en `impuestos`, que no es su
+  lugar; `MCP_URUGUAY_MODULOS=agro` ahora los devuelve junto con la leche y el balance hídrico. Es un
+  cambio para quien filtre por módulo.
+
 ## 0.28.0 - 2026-12-13
 
 - **La instancia pública pasa de cinco herramientas a doce.** Se suman `validar_documento`, `feriados` y
