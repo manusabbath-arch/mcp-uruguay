@@ -95,6 +95,17 @@ class RecursosCatalogo(cache.Procedencia, TypedDict):
     fuente: str
 
 
+class FilasCatalogo(cache.Procedencia, TypedDict):
+    """La respuesta de `filas_catalogo()`."""
+
+    recurso: str
+    total: int
+    campos: list[str]
+    filas: list[dict[str, str]]
+    nota: str
+    fuente: str
+
+
 class IndicadoresEncontrados(cache.Procedencia, TypedDict):
     """La respuesta de `buscar_indicador_social()`: nombres para pasar a `indicador_social`."""
 
@@ -407,6 +418,32 @@ def recursos_catalogo(dataset: str) -> RecursosCatalogo:
         "dataset": dataset,
         "recursos": catalogo.recursos(dataset),
         "fuente": f"catalogodatos.gub.uy, package_show?id={dataset}",
+    }
+
+
+def filas_catalogo(
+    recurso: str, limite: int = 100, desde: int = 0, filtros: Optional[dict[str, str]] = None
+) -> FilasCatalogo:
+    recurso = recurso.strip()
+    if not recurso:
+        raise ValueError("Indica el id del recurso (sale de recursos_catalogo).")
+    if not 1 <= limite <= 500:
+        raise ValueError("Indica un limite entre 1 y 500.")
+    if desde < 0:
+        raise ValueError("Indica desde 0 o más.")
+    resultado = catalogo.datastore_search(recurso, limite=limite, desde=desde, filtros=filtros)
+    return {
+        "recurso": recurso,
+        "total": resultado["total"],
+        "campos": resultado["campos"],
+        "filas": resultado["filas"],
+        "nota": (
+            "Filas del datastore del catálogo, no del archivo original: CKAN las cargó de un archivo y "
+            "puede no estar al día. Todos los valores vuelven como texto; `total` cuenta la fila de "
+            "encabezado, así que quedan las filas de dato menos una. `filtros` compara valores exactos "
+            "como texto. No todos los recursos del catálogo están cargados en el datastore."
+        ),
+        "fuente": f"catalogodatos.gub.uy, datastore_search?resource_id={recurso}",
     }
 
 

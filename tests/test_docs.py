@@ -17,7 +17,8 @@ def test_el_documento_dice_lo_mismo_que_el_servidor():
 
 def test_la_tabla_del_readme_lista_las_mismas_herramientas():
     """La tabla del README es lo que se ve en GitHub y en PyPI: no puede listar herramientas que ya no
-    existen ni faltarle las nuevas (pasó en la 0.3.0)."""
+    existen ni faltarle las nuevas (pasó en la 0.3.0). La versión en inglés también: una tabla que
+    envejece en otro idioma miente igual."""
     import re
     from pathlib import Path
 
@@ -25,16 +26,19 @@ def test_la_tabla_del_readme_lista_las_mismas_herramientas():
 
     from mcp_uruguay.servidor import servidor
 
-    readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
-    # Solo la seccion de herramientas: los prompts y los recursos tienen sus propias tablas.
-    seccion = readme.split("## Herramientas", 1)[1].split("\n## ", 1)[0]
-    en_tabla = set(re.findall(r"^\| `([a-z_]+)` \|", seccion, flags=re.M))
+    raiz = Path(__file__).resolve().parents[1]
 
     async def registradas():
         async with Client(servidor) as c:
             return {t.name for t in (await c.list_tools()).tools}
 
-    assert en_tabla == anyio.run(registradas)
+    reales = anyio.run(registradas)
+    for archivo, encabezado in (("README.md", "## Herramientas"), ("README.en.md", "## Tools")):
+        readme = (raiz / archivo).read_text(encoding="utf-8")
+        # Solo la seccion de herramientas: los prompts y los recursos tienen sus propias tablas.
+        seccion = readme.split(encabezado, 1)[1].split("\n## ", 1)[0]
+        en_tabla = set(re.findall(r"^\| `([a-z_]+)` \|", seccion, flags=re.M))
+        assert en_tabla == reales, archivo
 
 
 def test_la_politica_de_estabilidad_esta_escrita_y_enlazada():
@@ -47,3 +51,17 @@ def test_la_politica_de_estabilidad_esta_escrita_y_enlazada():
     for regla in ("versionado semántico", "versión de margen", "additionalProperties", "No se promete"):
         assert regla in doc, regla
     assert "docs/estabilidad.md" in (raiz / "README.md").read_text(encoding="utf-8")
+
+
+def test_el_rango_de_uydatos_de_la_politica_es_el_de_pyproject():
+    """La política promete qué lector se probó. Decía `>=0.21.1,<0.22` con pyproject pidiendo 0.22.12:
+    un documento que vende trazabilidad no puede equivocarse en su propia dependencia."""
+    import re
+    from pathlib import Path
+
+    raiz = Path(__file__).resolve().parents[1]
+    en_pyproject = re.search(r'"uydatos[^"]*?"', (raiz / "pyproject.toml").read_text(encoding="utf-8"))
+    assert en_pyproject, "pyproject.toml no declara la dependencia de uydatos"
+    requisito = en_pyproject.group(0).strip('"')
+    doc = (raiz / "docs" / "estabilidad.md").read_text(encoding="utf-8")
+    assert requisito in doc, f"docs/estabilidad.md no dice {requisito}"

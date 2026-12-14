@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
+import hashlib
 from collections import Counter, defaultdict
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Iterable, Optional
 
 # En Python < 3.12, pydantic no arma el esquema de un `typing.TypedDict`: el SDK se queda sin
 # esquema de salida y la respuesta sin `structuredContent`. Medido en el CI de 3.10 y 3.11.
 from typing_extensions import NotRequired, TypedDict
-from uydatos import bcu, compras, elecciones, parlamento
+from uydatos import bcu, compras, elecciones, impo_normas, parlamento
 
 from mcp_uruguay import cache
 from mcp_uruguay.herramientas.comun import _cantidad, _fecha, _nombre_propio, _orden, _sin_tildes
@@ -20,10 +21,12 @@ FUENTE_COMPRAS = "ARCE, compras del Estado en OCDS (dataset arce-datos-historico
 #: La nota de `compras_estado`. Vive acá y no dentro del `return` para poder probarla: la fecha con
 #: la que se convierte no es evidente, y las dos fechas del archivo no son lo mismo.
 NOTA_COMPRAS = (
+    "El año es el del archivo de publicación: trae adjudicaciones fechadas antes y no las publicadas después. "
     "Adjudicaciones activas del año (los llamados, las anulaciones y las adjudicaciones canceladas, "
     "fallidas o pendientes no son gasto). Importe = cantidad × precio unitario; cada moneda (dólar y real "
     "billete) se lleva a pesos con la cotización del BCU del día de la adjudicación cuando el archivo "
-    "trae esa fecha (`awards[].date`); si no la trae, con la del registro publicado, que puede ser "
+    "trae esa fecha (`awards[].date`); si no la trae o es anterior a 2002 (hay filas con "
+    "01/01/1970), con la del registro publicado, que puede ser "
     "posterior (medido: 21/01/2025 adjudicada, 27/02/2025 publicada; 3,1 % de diferencia en el "
     "importe). sin_moneda son "
     "ítems sin moneda declarada, que no se suman. `aviso` salta cuando, entre al menos 20 ítems, uno solo "
@@ -229,7 +232,9 @@ def resultados_electorales(eleccion: str, departamento: str = "", por_departamen
             "votos por hoja más votos al lema. Los porcentajes son sobre los votos emitidos, observados incluidos. "
             "La cifra difundida la noche de la elección es el escrutinio primario, sin observados, y por eso "
             "difiere en unas décimas: al citar un porcentaje, decir que es del escrutinio definitivo con "
-            "observados. En las nacionales, opciones son los plebiscitos."
+            "observados. En las nacionales, opciones son los plebiscitos. `opciones` son columnas de la Corte con su "
+            "nombre original y cambian según la elección; `partidos` vacío es que no publica desglose, no que no hubo "
+            "votos."
             + (
                 " `por_departamento` reparte esas mismas mesas por el departamento que declaran: la suma de los "
                 "19 cierra con el país, y cada porcentaje es sobre los emitidos de ese departamento."
@@ -428,8 +433,14 @@ def _fecha_cotizacion(a: dict) -> date:
     precio. No siempre coinciden: medido el 09/12/2026, cinco ambulancias del Ejército se adjudicaron
     el 21/01/2025 y su registro se publicó el 27/02/2025; con una fecha u otra el importe cambia
     3,1 %. Con lectores de `uydatos` que no exponen `fecha_adjudicacion`, queda `fecha`.
+
+    También queda `fecha` si la de adjudicación es anterior al primer archivo: la ARCE trae filas con
+    01/01/1970 (medido el 10/12/2026 en 2023, 2024 y 2025) y el BCU no cotiza ese día.
     """
-    return a.get("fecha_adjudicacion") or a["fecha"]
+    adjudicada = a.get("fecha_adjudicacion")
+    if adjudicada and adjudicada.year >= PRIMER_ANIO_COMPRAS:
+        return adjudicada
+    return a["fecha"]
 
 
 def _compras(anio: int) -> tuple[list[dict], str]:
@@ -556,15 +567,36 @@ def compras_estado(
             if i["moneda"] and (not txt or txt in _sin_tildes(i["descripcion"])):
                 elegidos.append((a, comp, i))
 
-    monedas = {i["moneda"] for _, _, i in elegidos if i["moneda"] != "UYU"}
+    # Solo los meses que usa algún ítem en otra moneda: el archivo trae adjudicaciones de muchos años
+    # antes, y un mes que el lector del BCU rechaza dentro del intervalo tumbaba la consulta entera.
+    necesarios: set[tuple[int, date]] = set()
+    for a, _, i in elegidos:
+        codigo = compras.BCU_POR_MONEDA.get(i["moneda"])
+        if i["moneda"] != "UYU" and codigo:
+            necesarios.add((codigo, min(_fecha_cotizacion(a), hoy_)))
     series: dict[int, dict] = {}
-    if monedas and elegidos:
-        desde = min(_fecha_cotizacion(a) for a, _, _ in elegidos)
-        hasta = min(max(_fecha_cotizacion(a) for a, _, _ in elegidos), hoy_)
-        for m in monedas:
-            codigo = compras.BCU_POR_MONEDA.get(m)
-            if codigo:
-                series[codigo], _ = cache.bcu_serie(codigo, desde, hasta, hoy=hoy_)
+    pedidos: set[tuple[int, date]] = set()
+    rechazados: set[tuple[int, date]] = set()  # meses que el BCU contestó con error (issue #41)
+
+    def pedir(codigo: int, dia: date) -> None:
+        mes = dia.replace(day=1)
+        if (codigo, mes) not in pedidos:
+            pedidos.add((codigo, mes))
+            fin_de_mes = (mes + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+            try:
+                dias, _ = cache.bcu_serie(codigo, mes, fin_de_mes, hoy=hoy_)
+            except bcu.BcuInvalido:
+                # El BCU contestó, pero sin cotización usable para ese mes («No existe cotización para la
+                # fecha indicada»): sus ítems quedan en `sin_convertir` y el aviso lo dice. Un fallo de red
+                # no entra acá: sin conexión no hay año que contar y el error sube.
+                dias = {}
+                rechazados.add((codigo, mes))
+            series.setdefault(codigo, {}).update(dias)
+
+    for codigo, dia in sorted(necesarios):
+        pedir(codigo, dia)
+        if bcu.cotizacion_del_dia(series[codigo], dia, hacia_atras=True) is None:
+            pedir(codigo, dia - timedelta(days=bcu.MAX_DIAS_ATRAS))  # `hacia_atras` cruza de mes
 
     def cotizar(codigo: int, fecha: date) -> Optional[float]:
         serie = series.get(codigo)
@@ -611,6 +643,14 @@ def compras_estado(
             "En estos archivos hay registros con cantidad × precio imposibles; revisar los mayores ítems antes "
             "de citar el total."
         )
+    if rechazados:
+        iso = {c: m for m, c in compras.BCU_POR_MONEDA.items()}
+        meses = ", ".join(f"{iso.get(c, c)} {m:%Y-%m}" for c, m in sorted(rechazados))
+        sin_bcu = (
+            f"El BCU no dio cotización para {meses}: los ítems que se convertían con esos meses quedan en "
+            "`sin_convertir` y no se suman al total en pesos."
+        )
+        aviso = f"{aviso} Además: {sin_bcu}" if aviso else sin_bcu
     if mod and base["sin_modalidad"]:
         todas = compras.resumen(adjs, organismo, buscar)["adjudicaciones"]  # sin filtrar por modalidad
         piso = (
@@ -955,6 +995,96 @@ def leyes(
     }
 
 
+# --- normas de IMPO en texto oficial -------------------------------------------------------------------
+
+FUENTE_IMPO_NORMAS = "IMPO, Banco de Datos Jurídico Normativo (datos abiertos), impo.com.uy/bases"
+
+#: La concordancia de una norma se revisa: una semana alcanza para ver un «Documento Actualizado».
+TTL_IMPO = 7 * cache.DIA
+
+_NOTA_NORMA = (
+    "El texto es el que IMPO publica en esa ficha; la concordancia puede actualizarse y `leyenda` dice si "
+    "es un documento actualizado. No resuelve vigencia ni reformas. Buscar por texto o por fecha sigue en "
+    "`leyes`, que enlaza a IMPO: esta herramienta trae el articulado oficial de una norma concreta."
+)
+
+
+class ArticuloImpo(TypedDict):
+    numero: str
+    titulo: str
+    texto: str
+    notas: str
+    url: Optional[str]
+
+
+class NormaImpo(cache.Procedencia, TypedDict):
+    """La respuesta de `norma_impo()`."""
+
+    tipo: str
+    numero: str
+    anio: int
+    nombre: str
+    leyenda: str
+    promulgacion: Optional[str]
+    publicacion: Optional[str]
+    firmantes: Optional[str]
+    diario_oficial: Optional[str]
+    articulos: list[ArticuloImpo]
+    nota: str
+    fuente: str
+    bajado: str
+    copia_vencida: NotRequired[bool]
+    aviso: NotRequired[str]
+
+
+#: La página con que IMPO contesta por una norma que **no publica**, medida el 13/12/2026: 4.450
+#: bytes, la misma para dos números inexistentes distintos. Se reconoce por sus bytes exactos y no
+#: por el título: si IMPO cambia la página, la ausencia deja de reconocerse y la respuesta vuelve a
+#: rechazarse como «llegó HTML» —nunca al revés, una página parecida no se informa como ausencia.
+_PAGINA_SIN_NORMA = "3fb221a81095ee915808d29c31fb2b07a7e7426646fa546c7dca773de6bf3f27"
+
+
+def _impo_no_publica(ruta: Path) -> Optional[str]:
+    """El motivo si el archivo es la página con que IMPO contesta por una norma que no publica.
+
+    Medido el 13/12/2026: `/bases/leyes/19999-2020?json=true` y su vecino `19999-2980` devolvieron
+    **200 con la misma página de ingreso del sitio** (4.450 bytes, sha256 `3fb221a8…`), no un JSON:
+    la fuente no tiene esa norma. Solo esos bytes cuentan como prueba: un corte, un mantenimiento o
+    una página parecida se rechazan como siempre. El 404 de `decretos` no entra acá: `red.bajar` lo
+    convierte en un error sin cuerpo que citar.
+    """
+    try:
+        crudo = ruta.read_bytes()
+    except OSError:
+        return None
+    if hashlib.sha256(crudo).hexdigest() != _PAGINA_SIN_NORMA:
+        return None
+    return "el sitio contestó su página de ingreso en lugar de la norma (200 sin JSON)"
+
+
+def norma_impo(anio: int, numero: str, tipo: str = "leyes") -> NormaImpo:
+    if not isinstance(anio, int) or not 1830 <= anio <= 2100:
+        raise ValueError(f"anio {anio!r}: se espera un entero entre 1830 y 2100")
+    numero = str(numero).strip()
+    if not numero.isdigit():
+        raise ValueError(f"numero {numero!r}: se espera solo dígitos, sin puntos ni guiones")
+    try:
+        datos, ruta = cache.archivo(
+            cache.directorio() / "impo_normas" / f"{tipo}-{numero}-{anio}.json",
+            lambda destino: impo_normas.descargar(destino, tipo, anio, numero),
+            impo_normas.leer,
+            TTL_IMPO,
+            url=f"{impo_normas.URL}/{tipo}/{numero}-{anio}?json=true",
+            ausencia=_impo_no_publica,
+        )
+    except cache.SinDatos as e:
+        # La fuente contestó que no la publica: es una ausencia, no una caída. Dentro del `ttl` no
+        # se vuelve a pedir y se cita la copia que la prueba.
+        fecha = f" (copia del {e.bajado})" if e.bajado else ""
+        raise ValueError(f"IMPO no publica {tipo} {numero}/{anio}: {e.motivo}{fecha}") from None
+    return {**datos, "nota": _NOTA_NORMA, "fuente": FUENTE_IMPO_NORMAS, "bajado": cache.sello(ruta)}
+
+
 def proyectos_parlamento(
     buscar: str = "", legislatura: Optional[int] = None, tipo: str = "", cantidad: int = 20
 ) -> ProyectosParlamento:
@@ -966,10 +1096,10 @@ def proyectos_parlamento(
     legs = [legislatura] if legislatura is not None else list(LEGISLATURAS_PROYECTOS)
     txt, tip = _sin_tildes(buscar), _sin_tildes(tipo)
     por_asunto: dict[int, Proyecto] = {}
-    sellos = []
+    sello_de_leg: dict[int, str] = {}
     for leg in legs:
         ruta = _archivo_parlamento("proyectos", leg)
-        sellos.append(cache.sello(ruta))
+        sello_de_leg[leg] = cache.sello(ruta)
         try:
             filas = parlamento.leer_proyectos(ruta)
         except parlamento.ParlamentoInvalido as e:
@@ -990,6 +1120,11 @@ def proyectos_parlamento(
                 "legislaturas": [leg],
             }
     proyectos = sorted(por_asunto.values(), key=lambda p: p["fecha"], reverse=True)
+    # La copia que trae el proyecto más nuevo de la respuesta; sin proyectos, la leída más nueva.
+    if proyectos:
+        bajado = sello_de_leg[max(proyectos[0]["legislaturas"])]
+    else:
+        bajado = max(sello_de_leg.values()) if sello_de_leg else ""
     return {
         "total": len(proyectos),
         "proyectos": proyectos[:cantidad],
@@ -999,5 +1134,5 @@ def proyectos_parlamento(
             "haya entrado no dice si se aprobó: para eso, leyes."
         ),
         "fuente": FUENTE_PARLAMENTO,
-        "bajado": min(sellos) if sellos else "",
+        "bajado": bajado,
     }

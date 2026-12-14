@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "nota": "Los brazos de la comparación. `sin` es solo el modelo. Los servidores de terceros se corren tal como los publica su autor, sin ajustarlos; sus paquetes van pineados (`==version` de PyPI, consultado el 2026-12-06) para que una reanudación no mezcle publicaciones. Cada brazo stdio declara `sonda`: la llamada MCP real y barata que el preflight exige ejecutar antes de aceptar el brazo. Antes de publicar un resultado, confirmar a mano cada `nota`: el estado de estos proyectos cambia.",
+  "brazos": [
+    {
+      "id": "sin",
+      "tipo": "sin",
+      "paneles": ["uruguay", "francia"],
+      "descripcion": "Solo el modelo, sin herramientas."
+    },
+    {
+      "id": "mcp-uruguay",
+      "tipo": "stdio",
+      "comando": "uvx",
+      "args": ["mcp-uruguay==0.27.0"],
+      "paneles": ["uruguay"],
+      "sonda": {"herramienta": "diagnostico", "argumentos": {}},
+      "descripcion": "Este proyecto, publicado en PyPI (no el árbol de trabajo).",
+      "nota": "Pineado a la 0.27.0 de PyPI (publicada el 2026-12-13); la 0.18.1 con la que se armó el banco quedó vieja. La sonda es `diagnostico`: no sale a la red y confirma una llamada MCP real con la configuración efectiva del cliente."
+    },
+    {
+      "id": "uruguay-mcp",
+      "tipo": "stdio",
+      "comando": "uvx",
+      "args": ["uruguay-mcp==0.4.2"],
+      "paneles": ["uruguay"],
+      "sonda": {"herramienta": "list_modules", "argumentos": {}},
+      "descripcion": "uruguay-mcp en PyPI: despachador con 5 herramientas de entrada.",
+      "nota": "--listar confirmó el 2026-12-06 que expone 5 herramientas: call_tool, discover_tools, execute_batch, list_modules, plan_query. Se corre tal como lo publica su autor, sin adaptaciones ni ayuda adicional. El resultado depende de que el modelo use discover_tools; un modelo pequeño puede penalizarlo. El paquete de PyPI corresponde a github.com/Ellweb3/uruguay-mcp (pineado a la 0.4.2, publicada el 2026-05-30). Algunas superficies piden credenciales (transporte de Montevideo): sin ellas, esas herramientas no funcionan y cuenta como cobertura. La sonda es `list_modules`, sin credenciales y sin red a fuentes externas."
+    },
+    {
+      "id": "okfn-uruguay",
+      "activo": false,
+      "tipo": "http",
+      "url": "https://mcp-uruguay.okfn.org/mcp",
+      "paneles": ["uruguay"],
+      "descripcion": "Servidor alojado de OKFN para datos de Uruguay (presentado en una charla de CEPAL, junio de 2026).",
+      "nota": "probadas / y /mcp el 2026-12-06: no conectan; endpoint real sin ubicar"
+    },
+    {
+      "id": "datagouv-francia",
+      "tipo": "http",
+      "url": "https://mcp.data.gouv.fr/mcp",
+      "paneles": ["francia"],
+      "descripcion": "MCP oficial de data.gouv.fr (lanzado el 2026-02-25, experimental)."
+    }
+  ]
+}

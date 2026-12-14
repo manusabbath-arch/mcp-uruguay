@@ -1,0 +1,228 @@
+"""La API JSON usa la ejecución MCP pública, sin exponer el registro stdio."""
+
+import copy
+
+import anyio
+import pytest
+
+pytest.importorskip("starlette")
+
+from starlette.testclient import TestClient  # noqa: E402
+
+from mcp_uruguay import herramientas as h  # noqa: E402
+from mcp_uruguay.remoto import construir_app  # noqa: E402
+from mcp_uruguay.servidor import servidor_piloto  # noqa: E402
+
+PAQUETE = {
+    "calidad_agua",
+    "rios_del_pais",
+    "nivel_rio",
+    "nivel_rio_comparado",
+    "nivel_rio_ina",
+    "estaciones_cercanas",
+    "clima",
+    "observaciones_inumet",
+    "avisos_inumet",
+    "balance_hidrico",
+    "precio_hacienda",
+    "precio_tierra",
+    "remision_leche",
+}
+
+
+@pytest.fixture
+def cliente(monkeypatch):
+    monkeypatch.setenv("MCP_URUGUAY_RATE_LIMIT_RAFAGA", "100")
+    with TestClient(construir_app(servidor_piloto), base_url="http://127.0.0.1:8420") as c:
+        yield c
+
+
+def rpc(cliente, nombre, argumentos):
+    return cliente.post(
+        "/mcp",
+        json={
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {
+                "name": nombre,
+                "arguments": argumentos,
+            },
+        },
+        headers={"Accept": "application/json, text/event-stream"},
+    )
+
+
+def test_openapi_trece_operaciones_y_esquemas_mcp(cliente):
+    respuesta = cliente.get("/v1/openapi.json")
+    assert respuesta.status_code == 200
+    documento = respuesta.json()
+    assert documento["openapi"] == "3.1.0"
+    assert set(documento["paths"]) == {f"/v1/{n}" for n in PAQUETE}
+    herramientas = {t.name: t for t in anyio.run(servidor_piloto.list_tools)}
+    for nombre in PAQUETE:
+        herramienta = herramientas[nombre]
+        operacion = documento["paths"][f"/v1/{nombre}"]["get"]
+        assert operacion["operationId"] == nombre
+        parametros = operacion["parameters"]
+        esquema = herramienta.input_schema
+        assert {p["name"] for p in parametros} == set(esquema["properties"])
+        for p in parametros:
+            assert p["in"] == "query"
+            assert p["required"] == (p["name"] in esquema.get("required", []))
+            assert p["schema"] == esquema["properties"][p["name"]]
+        salida = operacion["responses"]["200"]["content"]["application/json"]["schema"]
+        clave = salida["$ref"].rsplit("/", 1)[1]
+        original = copy.deepcopy(documento["components"]["schemas"][clave])
+
+        def deslocalizar(nodo):
+            if isinstance(nodo, dict):
+                for k, v in nodo.items():
+                    if k == "$ref":
+                        nodo[k] = v.replace(f"#/components/schemas/{clave}/$defs/", "#/$defs/")
+                    else:
+                        deslocalizar(v)
+            elif isinstance(nodo, list):
+                for v in nodo:
+                    deslocalizar(v)
+
+        deslocalizar(original)
+        assert original == herramienta.output_schema
+
+    def verificar_refs(nodo):
+        if isinstance(nodo, dict):
+            if "$ref" in nodo:
+                destino = documento
+                for parte in nodo["$ref"].removeprefix("#/").split("/"):
+                    destino = destino[parte.replace("~1", "/").replace("~0", "~")]
+            for v in nodo.values():
+                verificar_refs(v)
+        elif isinstance(nodo, list):
+            for v in nodo:
+                verificar_refs(v)
+
+    verificar_refs(documento)
+    assert "no-store" in respuesta.headers["cache-control"]
+
+
+def test_get_devuelve_el_mismo_json_y_procedencia_que_mcp(cliente, monkeypatch):
+    monkeypatch.setattr(
+        h,
+        "avisos_inumet",
+        lambda: {
+            "avisos": [],
+            "hoy": "2026-12-13",
+            "vigentes": 0,
+            "nota": "Fixture sin avisos.",
+            "fuente": "INUMET (fixture)",
+            "bajado": "2026-12-13T12:00:00-03:00",
+        },
+    )
+    esperado = rpc(cliente, "avisos_inumet", {}).json()["result"]
+    assert not esperado.get("isError")
+    respuesta = cliente.get("/v1/avisos_inumet")
+    assert respuesta.status_code == 200
+    assert respuesta.json() == esperado["structuredContent"]
+    assert respuesta.json()["procedencia"]
+    assert respuesta.headers["content-type"].startswith("application/json")
+
+
+@pytest.mark.parametrize(
+    "nombre,query",
+    [
+        ("calidad_agua", "localidad=Salto"),
+        ("rios_del_pais", ""),
+        ("nivel_rio", ""),
+        ("nivel_rio_comparado", ""),
+        ("nivel_rio_ina", ""),
+        ("estaciones_cercanas", "lat=-31&lon=-57"),
+        ("clima", ""),
+        ("observaciones_inumet", "variable=temperatura"),
+        ("avisos_inumet", ""),
+        ("balance_hidrico", "lat=-31&lon=-57"),
+        ("precio_hacienda", ""),
+        ("precio_tierra", ""),
+        ("remision_leche", ""),
+    ],
+)
+def test_cada_get_ejecuta_su_lector_y_conserva_el_motivo(cliente, monkeypatch, nombre, query):
+    llamadas = []
+
+    def rechazar(*args, **kwargs):
+        llamadas.append((args, kwargs))
+        raise ValueError("Rechazo controlado de la fuente de prueba")
+
+    monkeypatch.setattr(h, nombre, rechazar)
+    respuesta = cliente.get(f"/v1/{nombre}?{query}")
+    assert respuesta.status_code == 400
+    assert len(llamadas) == 1
+    assert "Rechazo controlado de la fuente de prueba" in respuesta.json()["mensaje"]
+
+
+@pytest.mark.parametrize("ruta", ["diagnostico", "semana", "usar_herramienta", "inexistente"])
+def test_get_no_publica_otras_herramientas(cliente, ruta):
+    assert cliente.get(f"/v1/{ruta}").status_code == 404
+
+
+@pytest.mark.parametrize(
+    "consulta",
+    [
+        "lat=abc&lon=-57",
+        "lat=nan&lon=-57",
+        "lat=inf&lon=-57",
+        "lat=-31&lon=-57&cantidad=1.2",
+        "lat=-31&lon=-57&cantidad=1&cantidad=2",
+        "lat=-31&lon=-57&inventado=1",
+        "lon=-57",
+    ],
+)
+def test_argumentos_invalidos_no_ejecutan_la_fuente(cliente, monkeypatch, consulta):
+    def no_llamar(*args, **kwargs):
+        pytest.fail("La consulta inválida alcanzó el lector")
+
+    monkeypatch.setattr(h, "estaciones_cercanas", no_llamar)
+    respuesta = cliente.get(f"/v1/estaciones_cercanas?{consulta}")
+    assert respuesta.status_code == 400
+    assert respuesta.json()["mensaje"]
+
+
+def test_numeros_llegan_tipados_y_se_conserva_el_motivo(cliente, monkeypatch):
+    llamadas = []
+
+    def rechazar(lat, lon, cantidad):
+        llamadas.append((lat, lon, cantidad))
+        raise ValueError("El punto no tiene cobertura")
+
+    monkeypatch.setattr(h, "estaciones_cercanas", rechazar)
+    respuesta = cliente.get("/v1/estaciones_cercanas?lat=-31.39&lon=-57.96&cantidad=3")
+    assert respuesta.status_code == 400
+    assert llamadas == [(-31.39, -57.96, 3)]
+    assert "El punto no tiene cobertura" in respuesta.json()["mensaje"]
+
+
+@pytest.mark.parametrize("error,estado", [(OSError, 400), (RuntimeError, 500)])
+def test_errores_no_exponen_rutas(cliente, monkeypatch, tmp_path, error, estado):
+    def falla():
+        raise error(str(tmp_path))
+
+    monkeypatch.setattr(h, "avisos_inumet", falla)
+    respuesta = cliente.get("/v1/avisos_inumet")
+    assert respuesta.status_code == estado
+    assert str(tmp_path) not in respuesta.text
+    assert respuesta.json()["mensaje"]
+
+
+def test_api_conserva_host_cupo_compartido_y_post_mcp(monkeypatch):
+    monkeypatch.setenv("MCP_URUGUAY_RATE_LIMIT_RAFAGA", "2")
+    with TestClient(construir_app(servidor_piloto), base_url="http://127.0.0.1:8420") as c:
+        assert c.get("/v1/openapi.json", headers={"Host": "host-ajeno.example"}).status_code == 421
+        assert c.get("/v1/openapi.json").status_code == 200
+        assert c.get("/mcp").status_code == 405
+        limitada = c.get("/v1/openapi.json")
+        assert limitada.status_code == 429
+        assert int(limitada.headers["Retry-After"]) >= 1
+        assert c.get("/health").json() == {"estado": "ok"}
+
+
+def test_get_no_acepta_post(cliente):
+    assert cliente.post("/v1/avisos_inumet").status_code == 405

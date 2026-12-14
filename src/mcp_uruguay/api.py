@@ -1,0 +1,184 @@
+"""API JSON de agua y agro: el transporte reutiliza validación y ejecución MCP."""
+
+from __future__ import annotations
+
+import math
+from typing import Any
+
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
+from mcp.types import CallToolResult, Tool
+from starlette.requests import Request
+from starlette.responses import JSONResponse
+from starlette.routing import Route
+
+from mcp_uruguay import __version__
+from mcp_uruguay.superficie import AGUA_AGRO
+
+
+def _json(contenido: Any, estado: int = 200) -> JSONResponse:
+    return JSONResponse(contenido, status_code=estado, headers={"Cache-Control": "no-store"})
+
+
+def _error(estado: int, codigo: str, mensaje: str) -> JSONResponse:
+    return _json({"error": codigo, "mensaje": mensaje}, estado)
+
+
+def _referencias(nodo: Any, raiz: str) -> Any:
+    """Ancla los $defs locales al componente propio, sin colisiones entre herramientas."""
+    if isinstance(nodo, dict):
+        return {
+            k: raiz + v[1:]
+            if k == "$ref" and isinstance(v, str) and v.startswith("#/$defs/")
+            else _referencias(v, raiz)
+            for k, v in nodo.items()
+        }
+    if isinstance(nodo, list):
+        return [_referencias(v, raiz) for v in nodo]
+    return nodo
+
+
+def _openapi(fichas: dict[str, Tool]) -> dict[str, Any]:
+    caminos = {}
+    esquemas = {}
+    error = {
+        "type": "object",
+        "required": ["error", "mensaje"],
+        "properties": {"error": {"type": "string"}, "mensaje": {"type": "string"}},
+    }
+    for nombre, ficha in sorted(fichas.items()):
+        entrada = f"{nombre}_entrada"
+        salida = f"{nombre}_salida"
+        esquema = _referencias(ficha.input_schema, f"#/components/schemas/{entrada}")
+        esquemas[entrada] = esquema
+        esquemas[salida] = _referencias(ficha.output_schema, f"#/components/schemas/{salida}")
+        respuestas: dict[str, Any] = {
+            "200": {
+                "description": "Resultado MCP con su procedencia, sin envoltorio JSON-RPC.",
+                "content": {
+                    "application/json": {"schema": {"$ref": f"#/components/schemas/{salida}"}},
+                },
+            },
+        }
+        for estado, descripcion in {
+            "400": "Argumentos inválidos o consulta rechazada por el lector o la fuente; leer mensaje.",
+            "421": "Host no permitido.",
+            "429": "Límite por IP; esperar Retry-After segundos.",
+            "500": "Error interno; no se publican detalles del servidor.",
+        }.items():
+            respuestas[estado] = {"description": descripcion, "content": {"application/json": {"schema": error}}}
+        respuestas["429"]["headers"] = {
+            "Retry-After": {
+                "description": "Segundos de espera.",
+                "schema": {"type": "integer", "minimum": 1},
+            }
+        }
+        caminos[f"/v1/{nombre}"] = {
+            "get": {
+                "operationId": nombre,
+                "summary": ficha.title or nombre,
+                "description": ficha.description or "",
+                "parameters": [
+                    {"name": clave, "in": "query", "required": clave in esquema.get("required", []), "schema": valor}
+                    for clave, valor in esquema.get("properties", {}).items()
+                ],
+                "responses": respuestas,
+            }
+        }
+    return {
+        "openapi": "3.1.0",
+        "info": {
+            "title": "Uruguay: agua y agro",
+            "version": __version__,
+            "description": (
+                "Trece consultas públicas de solo lectura. Parámetros y resultados del servidor MCP. "
+                "Cada respuesta conserva fuente, bajado y procedencia; null no equivale a cero. "
+                "Caché y cupos compartidos con /mcp: dos llamadas a la vez; la primera puede tardar. "
+                "Límite por IP configurable (por defecto 30/minuto, ráfaga 5). "
+                "Consultar la licencia de cada fuente en procedencia; no se supone una licencia global."
+            ),
+        },
+        "servers": [{"url": "/"}],
+        "externalDocs": {"url": "https://github.com/manusabbath-arch/mcp-uruguay/blob/main/docs/api-agua-agro.md"},
+        "paths": caminos,
+        "components": {"schemas": esquemas},
+    }
+
+
+def _argumentos(request: Request, ficha: Tool) -> dict[str, Any]:
+    propiedades = ficha.input_schema.get("properties", {})
+    argumentos: dict[str, Any] = {}
+    for clave, valor in request.query_params.multi_items():
+        if clave not in propiedades:
+            raise ValueError(f"Argumento desconocido: {clave}")
+        if clave in argumentos:
+            raise ValueError(f"Argumento repetido: {clave}")
+        esquema = propiedades[clave]
+        tipos = {esquema.get("type")} | {opcion.get("type") for opcion in esquema.get("anyOf", [])}
+        if "integer" in tipos:
+            try:
+                convertido = int(valor)
+            except ValueError:
+                raise ValueError(f"{clave}: se requiere un entero") from None
+        elif "number" in tipos:
+            try:
+                convertido = float(valor)
+            except ValueError:
+                raise ValueError(f"{clave}: se requiere un número finito") from None
+            if not math.isfinite(convertido):
+                raise ValueError(f"{clave}: se requiere un número finito")
+        else:
+            convertido = valor
+        argumentos[clave] = convertido
+    # El SDK valida obligatorios, enums, rangos y tipos; no se duplica el modelo.
+    return argumentos
+
+
+class APIAguaAgro:
+    """Un catálogo por app; siempre llama al servidor piloto, nunca a funciones crudas."""
+
+    def __init__(self, servidor: MCPServer) -> None:
+        self.servidor = servidor
+        self.fichas: dict[str, Tool] | None = None
+        self.documento: dict[str, Any] | None = None
+
+    async def _catalogo(self) -> dict[str, Tool]:
+        if self.fichas is None:
+            fichas = {t.name: t for t in await self.servidor.list_tools() if t.name in AGUA_AGRO}
+            self.documento = _openapi(fichas)
+            self.fichas = fichas
+        return self.fichas
+
+    async def openapi(self, request: Request) -> JSONResponse:
+        await self._catalogo()
+        return _json(self.documento)
+
+    async def consultar(self, request: Request) -> JSONResponse:
+        nombre = request.path_params["nombre"]
+        fichas = await self._catalogo()
+        if nombre not in fichas:
+            return _error(404, "funcion_no_publicada", "Esta función no forma parte de la API de agua y agro.")
+        try:
+            argumentos = _argumentos(request, fichas[nombre])
+        except ValueError as e:
+            return _error(400, "argumentos_invalidos", str(e))
+        try:
+            resultado = await self.servidor.call_tool(nombre, argumentos)
+            if not isinstance(resultado, CallToolResult) or resultado.structured_content is None:
+                return _error(500, "error_interno", "La herramienta no devolvió un resultado JSON.")
+            if resultado.is_error:
+                return _error(400, "consulta_rechazada", "La consulta no pudo completarse.")
+            return _json(resultado.structured_content)
+        except UnexpectedToolError:
+            return _error(500, "error_interno", "La consulta no pudo completarse por un error interno.")
+        except ToolError as e:
+            # El piloto ya saneó el detalle de red/disco; el SDK valida los argumentos.
+            return _error(400, "consulta_rechazada", str(e))
+        except Exception:
+            return _error(500, "error_interno", "La consulta no pudo completarse por un error interno.")
+
+    def rutas(self) -> list[Route]:
+        return [
+            Route("/v1/openapi.json", self.openapi, methods=["GET"]),
+            Route("/v1/{nombre}", self.consultar, methods=["GET"]),
+        ]

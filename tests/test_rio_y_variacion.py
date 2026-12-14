@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import os
 import shutil
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
 from conftest import BcuFalso, SgFalso
 from uydatos import bcu, salto_grande
 
+from mcp_uruguay import cache
 from mcp_uruguay import herramientas as h
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -83,6 +85,19 @@ class TestNivelRioComparado:
         assert 2020 in r["anios_excluidos"]
         assert 2020 not in {a["anio"] for a in r["anios_anteriores"]}
 
+    def test_cita_la_copia_de_las_lecturas_y_no_la_lista_de_estaciones(self, estaciones, monkeypatch):
+        """`bajado` era el sello de `salto_grande.xml`, la lista de estaciones, que no aporta lecturas."""
+        lista = cache.directorio() / "salto_grande.xml"
+        # Una lista de estaciones bajada hace tres horas: fresca (no se vuelve a pedir) y con un sello
+        # distinto del archivo de lecturas, que se escribe ahora. Si se citara la lista, se vería acá.
+        hace_tres_horas = (cache.ahora() - timedelta(hours=3)).timestamp()
+        os.utime(lista, (hace_tres_horas, hace_tres_horas))
+        monkeypatch.setattr(salto_grande, "descargar_datos", SgFalso(hasta=HOY))
+        r = h.nivel_rio_comparado("Salto", dias=7, hasta="2026-10-09", hoy=HOY)
+        octubre = cache.directorio() / "salto_grande" / "A501258E_2026-10.xml"
+        assert r["bajado"] == cache.sello(octubre)
+        assert r["bajado"] != cache.sello(lista)
+
 
 class TestVariacionReal:
     def test_con_la_ui(self, monkeypatch):
@@ -94,6 +109,26 @@ class TestVariacionReal:
         assert r["variacion_real_pct"] == pytest.approx(20.0)
         assert r["monto_inicial_en_moneda_final"] == pytest.approx(105.0)
         assert r["moneda"] == "pesos uruguayos"
+
+    def test_cita_la_copia_del_mes_mas_nuevo_y_no_la_del_mas_viejo(self, monkeypatch):
+        """Dos meses de UI: `bajado` es el del mes que aporta el índice más nuevo, no el de 2025."""
+        ui = {2025: 6.0, 2026: 6.3}
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: ui[d.year], hasta=HOY))
+        h.variacion_real(100.0, "2025-09", 126.0, "2026-09", indice="UI", hoy=HOY)
+        carpeta = cache.directorio() / "bcu"
+        viejo = carpeta / "9800_2025-09.xml"
+        nuevo = carpeta / "9800_2026-09.xml"
+        # Los dos meses cerrados se bajan ahora; se separan los sellos como en la caché real.
+        ahora = cache.ahora()
+        for ruta, hace in ((viejo, timedelta(days=2)), (nuevo, timedelta(minutes=5))):
+            epoch = (ahora - hace).timestamp()
+            os.utime(ruta, (epoch, epoch))
+        monkeypatch.setattr(bcu, "descargar", lambda *a, **k: pytest.fail("no debe bajarse: las copias existen"))
+
+        r = h.variacion_real(100.0, "2025-09", 126.0, "2026-09", indice="UI", hoy=HOY)
+
+        assert r["bajado"] == cache.sello(nuevo)
+        assert r["bajado"] != cache.sello(viejo)
 
     def test_con_el_ipc_argentino(self, cache_temporal):
         cache_temporal.mkdir(parents=True, exist_ok=True)

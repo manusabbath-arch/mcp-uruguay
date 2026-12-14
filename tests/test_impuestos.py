@@ -7,7 +7,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from uydatos import dgi_vencimientos
+from uydatos import dgi_tasas, dgi_vencimientos
 
 from mcp_uruguay import herramientas as h
 
@@ -97,3 +97,62 @@ def test_la_pagina_se_sirve_de_la_copia_dentro_del_ttl(dgi):
     h.vencimientos_dgi("2026-12", "cede", hoy=HOY)
     h.vencimientos_dgi("2026-11", "no_cede", hoy=HOY)
     assert dgi == ["dgi"]
+
+
+# --- tasas de la DGI -----------------------------------------------------------------------------------
+
+
+@pytest.fixture
+def tasas(monkeypatch):
+    bajadas: list[str] = []
+
+    def bajar(destino: Path, serie: str = "mora") -> Path:
+        bajadas.append(serie)
+        shutil.copy(Path(__file__).parent / "fixtures" / f"dgi_tasas_{serie}.html", destino)
+        return destino
+
+    monkeypatch.setattr(dgi_tasas, "descargar", bajar)
+    return bajadas
+
+
+class TestTasasDgi:
+    def test_la_mora_por_defecto_trae_el_anio_completo(self, tasas):
+        r = h.tasas_dgi()
+        assert r["serie"] == "mora" and r["unidad"] == "% mensual"
+        assert (r["desde"], r["hasta"]) == ("2026-01", "2026-12")
+        assert len(r["puntos"]) == 12
+        assert r["puntos"][0] == {"periodo": "2026-01", "tasa": 1.0}
+        assert r["puntos"][-1]["tasa"] == 0.8
+        assert "PORCENTAJE mensual" in r["nota"]
+
+    def test_el_rango_recorta_los_meses(self, tasas):
+        r = h.tasas_dgi("mora", desde="2026-05", hasta="2026-08")
+        assert [p["periodo"] for p in r["puntos"]] == ["2026-05", "2026-06", "2026-07", "2026-08"]
+        assert r["puntos"][0]["tasa"] == 0.8
+
+    def test_la_reducida_es_capitalizable_y_empieza_en_090(self, tasas):
+        r = h.tasas_dgi("reducida")
+        assert r["unidad"] == "% mensual capitalizable cuatrimestralmente"
+        assert r["puntos"][0]["tasa"] == 0.9 and r["puntos"][-1]["tasa"] == 0.7
+
+    def test_las_facilidades_van_de_080_a_070(self, tasas):
+        r = h.tasas_dgi("facilidades")
+        assert (r["puntos"][0]["tasa"], r["puntos"][-1]["tasa"]) == (0.8, 0.7)
+
+    @pytest.mark.parametrize(
+        "argumentos, motivo",
+        [
+            ({"serie": "otra"}, "mora, facilidades o reducida"),
+            ({"desde": "2025-01", "hasta": "2025-12"}, "2026-01 a 2026-12"),
+            ({"desde": "2026-08", "hasta": "2026-05"}, "posterior"),
+            ({"desde": "mayo"}, "desde"),
+        ],
+    )
+    def test_los_pedidos_incoherentes_se_rechazan(self, tasas, argumentos, motivo):
+        with pytest.raises(ValueError, match=motivo):
+            h.tasas_dgi(**argumentos)
+
+    def test_la_pagina_se_sirve_de_la_copia_dentro_del_ttl(self, tasas):
+        h.tasas_dgi("mora")
+        h.tasas_dgi("mora", desde="2026-01")
+        assert tasas == ["mora"]

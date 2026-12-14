@@ -35,18 +35,26 @@ from typing import Any, Callable, Iterable, Optional
 from uydatos import (
     ancap,
     ancap_ventas,
+    arce_llamados,
     bps_valores,
+    capas,
     censo,
     compras,
+    dgi_tasas,
     dgi_vencimientos,
     diea_tierra,
     dinagua,
     elecciones,
     ibge,
     ideuy,
+    impo_normas,
     impo_valores,
     ina,
+    inac_hacienda,
     indec,
+    ine_ech,
+    ine_icc,
+    ine_ims,
     ine_ipc,
     inia,
     inumet,
@@ -54,7 +62,11 @@ from uydatos import (
     limites,
     ose,
     parlamento,
+    parlamento_comisiones,
     red,
+    rupe,
+    sanciones,
+    senaclaft_pep,
     ursea,
 )
 
@@ -128,6 +140,14 @@ FUENTES: dict[str, Fuente] = {
     "inia": Fuente(
         "INIA, Unidad GRAS, estación Salto Grande", licencia="odc-uy", motivo_publicado=_MOTIVO_PUBLICADO_CKAN
     ),
+    "inia_grilla": Fuente(
+        "INIA-GRAS, balance hídrico por grilla (IBH, ANR, PAD), catálogo de datos abiertos",
+        motivo_url=(
+            "cada año tiene su CSV en el catálogo y `uydatos` lo elige por nombre al bajar: la respuesta "
+            "no repite una URL que el catálogo puede cambiar (recursos_catalogo la lista)"
+        ),
+        motivo_publicado=_MOTIVO_PUBLICADO_CKAN,
+    ),
     "inumet": Fuente(
         "INUMET, observaciones meteorológicas, catálogo de datos abiertos",
         licencia="odc-uy",
@@ -146,15 +166,46 @@ FUENTES: dict[str, Fuente] = {
         licencia="odc-uy",
         motivo_publicado=_MOTIVO_PUBLICADO_CKAN,
     ),
+    "inac_hacienda": Fuente("INAC, serie mensual de precios de hacienda, planilla del sitio de INAC"),
+    "inale_leche": Fuente(
+        "INALE, remisión de leche a plantas y composición, planilla del sitio de INALE",
+        motivo_url=(
+            "la URL del .xls lleva el año y el mes de la subida y cambia cada mes: una dirección fija se "
+            "rompería en silencio, y `uydatos` la resuelve al bajar"
+        ),
+    ),
+    "arce_llamados": Fuente("ARCE, RSS de llamados de compras estatales"),
+    "senaclaft_pep": Fuente(
+        "SENACLAFT, lista de Personas Expuestas Políticamente, catálogo de datos abiertos", en_vivo=True
+    ),
+    "rupe": Fuente("ARCE, Registro Único de Proveedores del Estado, catálogo de datos abiertos", en_vivo=True),
+    "sanciones": Fuente("Defensa del Consumidor, sanciones a empresas, catálogo de datos abiertos"),
+    "parlamento_comisiones": Fuente("Parlamento del Uruguay, comisiones (parlamento.gub.uy)"),
     "bps_valores": Fuente("BPS, valores históricos, página oficial"),
+    "bps_observatorio": Fuente(
+        "BPS, Observatorio «BPS en Cifras», observatorio.bps.gub.uy",
+        motivo_url=(
+            "el tablero se consulta por POST JSON en observatorio.bps.gub.uy; no hay URL GET que repita la consulta"
+        ),
+        motivo_publicado="el tablero no declara la fecha de publicación: trae la de subida del archivo fuente",
+    ),
     "dgi_vencimientos": Fuente("DGI, calendario general de vencimientos, página oficial"),
+    "dgi_tasas": Fuente("DGI, tasas de interés mensuales (recargos, facilidades y reducida), página oficial"),
     "impo_valores": Fuente("IMPO, valores de la UR, la URA y el CRA fijados por decreto"),
+    "impo_normas": Fuente("IMPO, Banco de Datos Jurídico Normativo, datos abiertos JSON"),
     "ine_ipc": Fuente("INE, IPC del total del país, planilla del sitio del INE"),
+    "ine_ech": Fuente("INE, tasa de desempleo por área geográfica (ECH0013), planilla del sitio del INE"),
+    "ine_icc": Fuente("INE, Índice del Costo de la Construcción de Vivienda (ICCV), planilla del sitio del INE"),
+    "ine_ims": Fuente("INE, Índice Medio de Salarios (IMS) general, planilla del sitio del INE"),
     "dinagua": Fuente("DINAGUA (Ministerio de Ambiente), Observatorio Hidrológico, API del visor"),
     "inumet_avisos": Fuente("INUMET, avisos meteorológicos vigentes, sitio web"),
     "ose": Fuente(
         "OSE, calidad de agua, datos abiertos de OSE", licencia="dag-uy", motivo_publicado=_MOTIVO_PUBLICADO_CKAN
     ),
+    "capas_dinagua": Fuente("DINAGUA, cuencas hidrográficas, WFS de ambiente.gub.uy"),
+    "capas_ambiente": Fuente("Ministerio de Ambiente, áreas protegidas y playas, WFS de ambiente.gub.uy"),
+    "capas_mtop": Fuente("MTOP, planos de balnearios, aguas navegables y lagunas, WFS"),
+    "capas_pmb": Fuente("PMB, asentamientos irregulares (2014), WFS del MIDES"),
     "limites_departamentos": Fuente("INE, límites departamentales, vía la IDE"),
     "limites_localidades": Fuente("INE, localidades con población 2023, vía el MIDES"),
     "censo": Fuente("INE, Censo 2023, tabulados de población"),
@@ -377,6 +428,22 @@ def _paridad(resultado: dict, _: dict) -> list[Cita]:
     ]
 
 
+def _diligencia(resultado: dict, _: dict) -> list[Cita]:
+    """Una cita por fuente que contestó. Las URL son las de los datasets: nunca llevan el documento."""
+    citas = []
+    for campo, clave, dataset in (
+        ("pep", "senaclaft_pep", senaclaft_pep.DATASET),
+        ("proveedor_estado", "rupe", None),
+        ("sanciones_consumidor", "sanciones", sanciones.DATASET),
+    ):
+        consulta = resultado.get(campo) or {}
+        if consulta.get("consultado"):
+            mes = consulta.get("copia_del") or ""
+            url = _ckan(dataset or rupe.DATASET.format(anio=mes[:4]))
+            citas.append(Cita(clave, periodo=mes if clave == "rupe" else None, url=url))
+    return citas
+
+
 def _ubicar(resultado: dict, argumentos: dict) -> list[Cita]:
     citas = [
         Cita("limites_departamentos", url=limites.CAPAS["departamentos"]["url"]),
@@ -385,7 +452,26 @@ def _ubicar(resultado: dict, argumentos: dict) -> list[Cita]:
     ]
     if resultado.get("direccion_mas_cercana"):
         citas.append(Cita("ide", url=_url_inversa(resultado, argumentos)))
+    if resultado.get("cuenca"):
+        citas.append(Cita("capas_dinagua", url=capas.CAPAS["cuencas_1"]["url"], motivo_periodo=_SIN_SERIE))
     return citas
+
+
+_SIN_SERIE = "es una capa geográfica, no una serie con período; la fecha es la de la copia"
+
+
+def _fuente_de_capa(capa: str) -> str:
+    if capa.startswith("cuencas_"):
+        return "capas_dinagua"
+    if capa == "asentamientos":
+        return "capas_pmb"
+    return "capas_ambiente" if capa in ("areas_protegidas", "playas") else "capas_mtop"
+
+
+def _capa_geografica(resultado: dict, argumentos: dict) -> list[Cita]:
+    capa = argumentos["capa"]
+    periodo = "2014" if capa == "asentamientos" else None
+    return [Cita(_fuente_de_capa(capa), periodo=periodo, url=capas.CAPAS[capa]["url"], motivo_periodo=_SIN_SERIE)]
 
 
 def _localidad(resultado: dict, _: dict) -> list[Cita]:
@@ -448,6 +534,26 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
         lambda r, a: f"{indec.URL}?ids={indec.ID_NACIONAL_VIVA}&format=json&limit=1000",
     ),
     "ipca_brasil": _simple("ibge", lambda r, a: _rango(_de(r.get("puntos"), "periodo")), lambda r, a: ibge.URL),
+    "ipc_uruguay": _simple(
+        "ine_ipc",
+        lambda r, a: _rango(_de(r.get("puntos"), "periodo")),
+        lambda r, a: ine_ipc.URL,
+    ),
+    "desempleo_ine": _simple(
+        "ine_ech",
+        lambda r, a: _rango(_de(r.get("puntos"), "periodo")),
+        lambda r, a: ine_ech.URL,
+    ),
+    "costo_construccion": _simple(
+        "ine_icc",
+        lambda r, a: _rango(_de(r.get("meses"), "mes")),
+        lambda r, a: ine_icc.URL,
+    ),
+    "indice_salarios": _simple(
+        "ine_ims",
+        lambda r, a: _rango(_de(r.get("meses"), "mes")),
+        lambda r, a: ine_ims.URL,
+    ),
     "combustible_ancap": _simple(
         "ancap",
         lambda r, a: _rango(_de(r.get("precios"), "mes")),
@@ -486,6 +592,19 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
             publicado=_iso(r.get("ultima_carga")),
         )
     ],
+    "precio_hacienda": _simple(
+        "inac_hacienda",
+        lambda r, a: _rango(_de(r.get("meses"), "mes")),
+        lambda r, a: inac_hacienda.PAGINA,
+    ),
+    "balance_hidrico": _simple("inia_grilla", lambda r, a: _rango(_de(r.get("meses"), "mes"))),
+    "remision_leche": _simple("inale_leche", lambda r, a: _rango(_de(r.get("meses"), "mes"))),
+    "llamados_abiertos": _simple(
+        "arce_llamados",
+        lambda r, a: _rango([x["cierra"][:10] for x in r.get("llamados") or []]),
+        lambda r, a: arce_llamados.url(a.get("inciso") or None),
+    ),
+    "debida_diligencia": _diligencia,
     "precio_tierra": lambda r, a: [
         Cita(
             "diea_tierra",
@@ -500,11 +619,29 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
             url=bps_valores.URL,
         )
     ],
+    "bps_menu": _simple(
+        "bps_observatorio", lambda r, a: None, motivo_periodo="es el menú del tablero, no una serie con período"
+    ),
+    "bps_paneles": _simple(
+        "bps_observatorio", lambda r, a: None, motivo_periodo="son los paneles del tablero, no una serie con período"
+    ),
+    "bps_indicador": _simple(
+        "bps_observatorio",
+        lambda r, a: None,
+        motivo_periodo="el indicador trae la fecha de subida del archivo fuente, no un período",
+    ),
     "vencimientos_dgi": lambda r, a: [
         Cita(
             "dgi_vencimientos",
             periodo=(r.get("vencimiento") or {}).get("mes") or (str(r["anio"]) if r.get("anio") else None),
             url=dgi_vencimientos.URL,
+        )
+    ],
+    "tasas_dgi": lambda r, a: [
+        Cita(
+            "dgi_tasas",
+            periodo=_rango([r.get("desde"), r.get("hasta")]),
+            url=dgi_tasas.SERIES.get(a.get("serie") or "mora"),
         )
     ],
     "ajuste_alquiler": lambda r, a: [
@@ -540,6 +677,7 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
         motivo_periodo="es un catálogo de lugares, no una serie con período; la fecha es la de la copia",
     ),
     "ubicar_punto": _ubicar,
+    "capa_geografica": _capa_geografica,
     "localidad": _localidad,
     "resultados_electorales": _simple(
         "elecciones",
@@ -559,7 +697,26 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
     "leyes": _simple(
         "parlamento", lambda r, a: _rango(_de(r.get("leyes"), "fecha")), _url_parlamento(lambda a: "leyes")
     ),
+    "norma_impo": _simple(
+        "impo_normas",
+        lambda r, a: None,
+        lambda r, a: (
+            f"{impo_normas.URL}/{a.get('tipo') or 'leyes'}/{str(a.get('numero')).strip()}-{a.get('anio')}?json=true"
+        ),
+        motivo_periodo="es una norma, no una serie con período",
+    ),
     "pedidos_de_informes": _simple("parlamento", _pedidos, _url_parlamento(lambda a: "pedidos-informes")),
+    "agenda_comisiones": _simple(
+        "parlamento_comisiones",
+        lambda r, a: f"{r.get('desde')}/{r.get('hasta')}" if r.get("desde") else None,
+        lambda r, a: parlamento_comisiones.BASE + "/actividad-parlamentaria/calendario-de-actividades",
+    ),
+    "comision_parlamentaria": _simple(
+        "parlamento_comisiones",
+        lambda r, a: _rango(_de(r.get("actas"), "fecha")),
+        lambda r, a: r.get("url"),
+        "sin actas en la respuesta no hay un período que declarar",
+    ),
     "proyectos_parlamento": _simple(
         "parlamento", lambda r, a: _rango(_de(r.get("proyectos"), "fecha")), _url_parlamento(lambda a: "proyectos")
     ),
@@ -594,6 +751,12 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
         lambda r, a: _url_dataset(a.get("dataset")),
         "lista los archivos de un dataset: cada uno trae su propia fecha, no hay un período único",
     ),
+    "filas_catalogo": _simple(
+        "catalogo",
+        lambda r, a: None,
+        lambda r, a: f"https://catalogodatos.gub.uy/api/3/action/datastore_search?resource_id={a.get('recurso')}",
+        "consulta las filas vigentes del datastore, no una serie con período",
+    ),
     "diagnostico": _simple(
         "cache_local", lambda r, a: None, motivo_periodo="es el estado de la caché, no un dato con período"
     ),
@@ -615,22 +778,44 @@ def _clasificar(archivo: str) -> Optional[str]:
     }
     if nombre in simples:
         return simples[nombre]
+    if primera == "ine":
+        for prefijo, clave in (("ech", "ine_ech"), ("icc", "ine_icc"), ("ims", "ine_ims")):
+            if resto.startswith(prefijo):
+                return clave
+        return "ine_ipc"
     carpetas = {
         "bcu": "bcu",
         "salto_grande": "ctm",
         "inia": "inia",
+        "inia_grilla": "inia_grilla",
         "inumet": "inumet",
         "ina": "ina",
+        "inac": "inac_hacienda",
+        "inale": "inale_leche",
         "ose": "ose",
+        "comisiones": "parlamento_comisiones",
+        "llamados": "arce_llamados",
+        "sanciones": "sanciones",
         "elecciones": "elecciones",
         "compras": "compras",
         "parlamento": "parlamento",
         "montevideo": "im_espacios_culturales",
+        "dgi_tasas": "dgi_tasas",
+        "dgi": "dgi_vencimientos",
+        "impo": "impo_valores",
+        "impo_normas": "impo_normas",
+        "inumet_avisos": "inumet_avisos",
+        "diea": "diea_tierra",
+        "dinagua": "dinagua",
+        "bps": "bps_valores",
+        "bps_observatorio": "bps_observatorio",
     }
     if resto and primera in carpetas:
         return carpetas[primera]
     if primera == "limites" and resto:
         return "limites_localidades" if resto.startswith("localidades") else "limites_departamentos"
+    if primera == "capas" and resto:
+        return _fuente_de_capa(resto.partition(".")[0])
     if primera == "censo" and resto:
         return "censo"
     if primera == "observatorio" and resto:

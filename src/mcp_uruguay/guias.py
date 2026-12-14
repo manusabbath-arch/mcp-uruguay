@@ -17,19 +17,65 @@ from mcp_uruguay import herramientas as h
 # --- Trampas por herramienta -----------------------------------------------------------------------
 # herramienta -> la trampa que declara (una línea). `tests/test_guias.py` exige una por herramienta.
 TRAMPAS: dict[str, str] = {
+    "agenda_comisiones": "una citación anulada sigue en la lista; sin citación no quiere decir que no trabaje",
+    "comision_parlamentaria": (
+        "a quién recibió está en texto libre de las actas, no en un campo; `actas` sale de las 10 más recientes de la "
+        "legislatura en curso"
+    ),
+    "llamados_abiertos": (
+        "el plazo y las aclaraciones pueden cambiar después: se confirma en la publicación; cero con un inciso "
+        "puede ser que el número no exista"
+    ),
+    "debida_diligencia": (
+        "«no figura» es de la copia consultada, no un certificado; `null` es no consultado; una cédula con "
+        "dígito verificador inválido se rechaza antes de consultar; la mayoría de las sanciones traen el RUT "
+        "ilegible y no se pueden cruzar"
+    ),
     "cotizacion": (
-        "un fin de semana o feriado no tiene cotización: devuelve null salvo `hacia_atras`, y no salta "
-        "más de una semana"
+        "un fin de semana o feriado no tiene cotización (la UI sí, todos los días): devuelve null salvo "
+        "`hacia_atras`, y no salta más de una semana"
     ),
     "cotizacion_mensual": "el mes en curso es parcial y lo dice",
-    "pesos_constantes": "usa la Unidad Indexada promedio del mes; es una decisión de análisis, no una lectura",
+    "pesos_constantes": (
+        "usa la Unidad Indexada promedio del mes; el mes en curso usa solo los días publicados hasta hoy, no "
+        "el mes completo; es una decisión de análisis, no una lectura"
+    ),
     "variacion_real": "con la UI, el mes en curso usa los días publicados",
     "ipc_argentina": "es un índice, no una inflación; la API sigue sirviendo bases discontinuadas",
     "ipca_brasil": "la tabla trae varias variables: una variación leída como índice no da error",
+    "ipc_uruguay": (
+        "es un índice, no una inflación; la base es octubre 2022 = 100 y la nota dice desde y hasta qué mes "
+        "va la planilla: no se estiman meses faltantes"
+    ),
+    "desempleo_ine": (
+        "el último dato publicado puede tener al menos un mes de atraso y las cifras están sujetas a revisión "
+        "con el cierre anual de la base; mensual, trimestral y anual son frecuencias distintas: el trimestre es "
+        "el promedio publicado de las estimaciones mensuales sin redondear y no se recalcula; un período con "
+        "etiqueta y sin valor no se estima"
+    ),
+    "costo_construccion": (
+        "es un índice con base junio 2023 = 100, no una inflación ni un precio; `general` y `privada` empiezan "
+        "en 2023 y solo `publica` llega a 1976; un mes puede traer un salto brusco de variación mensual sin "
+        "explicación en el resultado; los meses con nota al pie traen el índice corregido"
+    ),
+    "indice_salarios": (
+        "son salarios nominales: no descuentan inflación (el real es otra planilla); es un índice con base julio "
+        "2008 = 100, no pesos; sirve para cocientes, no para leerse solo"
+    ),
     "combustible_ancap": "es el máximo al público con IVA; el precio ex planta es otro dataset y otro número",
-    "ventas_combustible": "la columna Unidad mezcla miles de m3 con toneladas; la ventana tiene huecos",
-    "paridad_combustibles": "se compara sin impuestos contra sin impuestos; el GLP no se compara ($/L contra $/kg)",
-    "clima": "el día va de 9 a 9; un vacío es nulo, no cero; la fuente se actualiza cada quincena",
+    "ventas_combustible": (
+        "la columna Unidad mezcla miles de m3 con toneladas; la ventana tiene huecos; comparar totales "
+        "anuales sin mirar cuántos meses tiene cada año da comparaciones falsas"
+    ),
+    "paridad_combustibles": (
+        "se compara sin impuestos contra sin impuestos; el GLP no se compara ($/L contra $/kg); el desglose del "
+        "último PPI puede mezclar unidades (m3 contra litros) y traer ventanas descartadas por imposible sin "
+        "decir cuál se usó en su lugar"
+    ),
+    "clima": (
+        "el día va de 9 a 9; un vacío es nulo, no cero; la fuente se actualiza cada quincena y un rango más "
+        "allá del último dato devuelve vacío sin aviso"
+    ),
     "observaciones_inumet": (
         "la fuente publica en UTC y el día es el local (UTC-3); un día incompleto devuelve "
         "null; la agregación es obligatoria"
@@ -39,9 +85,22 @@ TRAMPAS: dict[str, str] = {
         "la unidad de la altura la publica el servicio sin declararla y la cifra es viva: cambia entre dos corridas"
     ),
     "nivel_rio_ina": (
-        "el id es de serie y no de estación (hay una 'Concordia' de Brasil); el caudal de Concordia trae meses "
-        "de atraso y el dato del día se carga por la tarde: mirar `dias_de_atraso`; un período que el rango "
-        "corta viene con `completo: false`"
+        "el id es de serie y no de estación (hay una 'Concordia' de Brasil); `dias_de_atraso: 0` solo garantiza "
+        "para alturas (H), para caudales (Q) el dato viene con meses de atraso; el dato del día se carga por la "
+        "tarde: mirar `dias_de_atraso`; un período que el rango corta viene con `completo: false`"
+    ),
+    "balance_hidrico": (
+        "es la salida de un modelo para una pastura, no una medición en un campo; la fuente no declara "
+        "umbrales de sequía y no se clasifica; la celda más cercana está a 30 km y el año en curso se publica "
+        "con el mes a medio cerrar (se rechaza hasta que el mes termina)"
+    ),
+    "precio_hacienda": (
+        "en pie, 4ta balanza y en gancho son bases distintas y no se comparan; es el promedio mensual en USD "
+        "corrientes, no el precio de la semana, y una celda vacía no es cero"
+    ),
+    "remision_leche": (
+        "es la remisión a plantas, no la producción total de leche; grasa y proteína son fracciones (0,0352 = "
+        "3,52 %) aunque la planilla diga «%»; una parte de la serie es estimada y la fuente no dice qué meses"
     ),
     "precio_tierra": (
         "solo operaciones de 10 o más hectáreas; el precio es monto total sobre superficie total y en arrendamientos "
@@ -51,13 +110,26 @@ TRAMPAS: dict[str, str] = {
         "antes de 1993 los valores están en N$ y no se convierten; la vigencia es un mes y el valor rige hasta la "
         "siguiente; la UR del BPS difiere de la de IMPO en 8 meses; un mes futuro se rechaza"
     ),
+    "bps_menu": "trae días conmemorativos y nodos de prueba; los nombres son del sitio, no un índice de indicadores",
+    "bps_paneles": (
+        "la mayoría de los bloques de los paneles no publica datos: el indicador lo dice con encontrado=false"
+    ),
+    "bps_indicador": (
+        "una lista vacía es un bloque sin datos (16 de 118 responden); los valores son heterogéneos y no se "
+        "convierten; pagina no siempre pagina"
+    ),
     "vencimientos_dgi": (
         "el mes es el del vencimiento y no el del período; una fecha con resolución está prorrogada y la página no "
         "dice la original; vale desde `bajado`, la DGI prorroga durante el año; rangos y cuotas salen como texto"
     ),
+    "tasas_dgi": (
+        "el año entero va publicado por adelantado; es porcentaje mensual con coma y la historia solo está en los "
+        ".ods, que no se leen"
+    ),
     "ajuste_alquiler": (
         "el CRA no siempre es el cociente del IPC (desde 2023-02 sí; antes difiere hasta 0,03); antes de 1993 los "
-        "valores están en N$; la fuente tiene typos que se rechazan con el mes; el decreto de la URA va corrido un mes"
+        "valores están en N$; la fuente tiene typos que se rechazan con el mes; el decreto de la URA va corrido "
+        "un mes; IMPO puede publicar la UR después que el BPS"
     ),
     "rios_del_pais": (
         "trae unos 6 días, sin historia; la altura no es comparable entre estaciones ni proveedores (el cero de la "
@@ -66,7 +138,8 @@ TRAMPAS: dict[str, str] = {
     ),
     "avisos_inumet": (
         "sin histórico; una lista vacía no es una garantía de buen tiempo; `vence` no trae hora (está en el "
-        "texto); no se deducen zonas, umbrales ni colores que el aviso no diga"
+        "texto); la lista puede traer avisos vencidos (`vigente`); no se deducen zonas, umbrales ni colores "
+        "que el aviso no diga"
     ),
     "calidad_agua": (
         "un `<5` es un límite de detección, no una medición, y no se promedia; el separador decimal cambia por "
@@ -75,7 +148,7 @@ TRAMPAS: dict[str, str] = {
     "estaciones_cercanas": "buscar por el nombre del campo del servicio da lista vacía sin error",
     "geocodificar_direccion": (
         "ante lo que no encuentra devuelve el centro de la localidad, una puerta vecina u "
-        "otra calle, sin error: mirar la calidad"
+        "otra calle, sin error: mirar la calidad y `direccion_devuelta`, e indicar la localidad"
     ),
     "cercania": (
         "183 de 249 espacios son descentralizados: sin `tipo`, lo cercano rara vez es una biblioteca o un museo; "
@@ -85,22 +158,30 @@ TRAMPAS: dict[str, str] = {
         "sin srsName=EPSG:4326 la capa llega en metros y ningún punto cae adentro; poblacion_2023 es la de la "
         "capa: la cifra que se cita es poblacion_oficial_2023"
     ),
+    "capa_geografica": (
+        "planos_balnearios son planos de fraccionamiento, no balnearios habilitados; asentamientos es la foto de "
+        "2014, no la situación de hoy; una capa sin un elemento no dice que no exista"
+    ),
     "localidad": (
         "el año sale del nombre del campo; el centro aproximado es el del rectángulo, no un centroide; "
         "pob_tot_23 no es la cifra oficial, y las localidades no suman el departamento ni el país"
     ),
     "resultados_electorales": (
-        "los observados se escrutan en mesas especiales sin habilitados ni localidad: sumar "
-        "solo las comunes deja votos afuera"
+        "los porcentajes van sobre emitidos con observados incluidos, así que los porcentajes "
+        "de partido no suman 100 %; los observados no se reparten por partido ni localidad"
     ),
     "compras_estado": (
-        "el importe es cantidad por precio unitario; un solo ítem puede dominar el total; dos de cada "
-        "tres adjudicaciones no traen modalidad: «X% fue compra directa» es un piso"
+        "el importe es cantidad por precio unitario; un solo ítem puede dominar el total; hasta nueve de "
+        "cada diez adjudicaciones pueden no traer modalidad (sin_modalidad), nunca como compra directa; "
+        "revisar los atípicos antes de citar un total"
     ),
     "asistencia_parlamentaria": (
         "hay más personas que bancas (suplentes) y no hay identificador de persona: los homónimos se confunden"
     ),
     "leyes": "las filas no son leyes: hay duplicadas y una ley 0",
+    "norma_impo": (
+        "el texto es el publicado en esa ficha; no resuelve vigencia ni reformas y buscar por texto sigue en leyes"
+    ),
     "pedidos_de_informes": "las respuestas llegan tarde: se compara la misma cohorte, no el total",
     "proyectos_parlamento": "un proyecto puede aparecer en dos legislaturas: las filas no son proyectos",
     "validar_documento": (
@@ -113,6 +194,7 @@ TRAMPAS: dict[str, str] = {
     ),
     "buscar_datasets_catalogo": "cero coincidencias para una consulta no demuestra que no existan datos",
     "recursos_catalogo": "las URLs cambian cuando el organismo resube el archivo",
+    "filas_catalogo": "es la copia del datastore, no el archivo; los valores son texto y total cuenta el encabezado",
     "buscar_indicador_social": "los nombres salen del título sin tildes; la copia del catálogo abierto es vieja",
     "indicador_social": "trae filas Total mezcladas, puede venir parcial y los mapas pueden traer un solo año",
     "diagnostico": "es la caché de esta máquina: una fuente que no aparece nunca se pidió",
@@ -124,17 +206,11 @@ TRAMPAS: dict[str, str] = {
 # `tests/test_guias.py` falla si se desincronizan.
 # El 403 del Parlamento se resolvió con el `User-Agent` de uydatos 0.19.1
 # (docs/2026-11-27-parlamento-403-es-el-user-agent.md): `proyectos_parlamento` y
-# `asistencia_parlamentaria` volvieron. `leyes` queda: su CSV tarda en generarse lo mismo que el límite
-# de CloudFront.
-CAIDAS: dict[str, str] = {
-    "leyes": (
-        "intermitente: parlamento.gub.uy tarda unos 65 s en generar el CSV de leyes y su CDN corta cerca de "
-        "ese límite. Cuando corta, entrega una respuesta vacía y la guarda 3 minutos (medido el 27/11/2026: "
-        "el mismo archivo llegó entero a la mañana y vacío a la tarde). Se rechaza en vez de guardar un "
-        "archivo vacío; una copia anterior en la caché se sigue sirviendo. Reintentar en unos minutos. "
-        "Seguimiento: https://github.com/manusabbath-arch/mcp-uruguay/issues/2"
-    ),
-}
+# `asistencia_parlamentaria` volvieron. `leyes` era la única que quedaba por su CSV de ~65 s contra el
+# límite de CloudFront; el 2026-12-13 volvió a responder entero (dos bajadas frescas de 1.088.290 bytes)
+# y salió de la lista. Si el CSV se corta otra vez, se re-agrega con el issue #2, que sigue abierto para
+# el seguimiento.
+CAIDAS: dict[str, str] = {}
 
 
 def vecinos() -> str:
@@ -165,8 +241,9 @@ def fuentes() -> str:
     return (
         "# Fuentes\n\n"
         "Cada respuesta trae `fuente` (quién publica) y `bajado` (cuándo se obtuvo la copia usada, en hora de "
-        "Uruguay, `-03:00`). Si se usó una copia vencida porque la fuente no respondió, trae también "
-        "`copia_vencida: true` y un `aviso`. "
+        "Uruguay, `-03:00`). Si la respuesta se arma con varias copias, `bajado` es la de la que aportó el "
+        "dato más nuevo, y cada una conserva la suya en `procedencia`. Si se usó una copia vencida porque la "
+        "fuente no respondió, trae también `copia_vencida: true` y un `aviso`. "
         "Citá las dos junto con el número.\n\n"
         f"{filas}\n"
     )
@@ -193,7 +270,7 @@ MONEDAS_BCU = (
     "- `UI`: Unidad Indexada, la que se usa para llevar pesos corrientes a pesos constantes.\n"
     "- `ARS`: peso argentino billete.\n"
     "- `BRL`: real brasileño billete.\n\n"
-    "Todas se expresan en pesos uruguayos. Un fin de semana o feriado no tiene cotización.\n"
+    "Todas se expresan en pesos uruguayos. Un fin de semana o feriado no tienen cotización, salvo la UI.\n"
 )
 
 # --- Referencias (recursos) ------------------------------------------------------------------------
@@ -206,6 +283,22 @@ ENTREGA = (
 
 #: pregunta -> (herramienta que corresponde, herramienta con la que se confunde y por qué no).
 ELEGIR: dict[str, tuple[str, str]] = {
+    "¿Cuándo se reúne una comisión del Parlamento?": (
+        "agenda_comisiones",
+        "Citaciones por fecha. No `proyectos_parlamento`, que es lo que entró.",
+    ),
+    "¿Cómo pido audiencia en una comisión?": (
+        "comision_parlamentaria",
+        "Trae el correo, las próximas citaciones con orden del día y lo que tiene a estudio.",
+    ),
+    "¿Esta persona es PEP?": (
+        "debida_diligencia",
+        "Con la cédula. Cero es «no figura en la copia consultada», no un certificado.",
+    ),
+    "¿Qué licitaciones puedo ofertar?": (
+        "llamados_abiertos",
+        "Lo que todavía recibe ofertas. No `compras_estado`, que es lo ya adjudicado.",
+    ),
     "¿Cómo está el río hoy en Salto?": (
         "nivel_rio",
         "No `nivel_rio_ina`: es otra escala (Concordia, Prefectura) y su caudal trae meses de atraso.",
@@ -285,6 +378,7 @@ TAMANO: dict[str, str] = {
     "calidad_agua": "siempre con `localidad`, `parametro` y un rango de uno o dos años",
     "localidad": "con `departamento`, bajar `cantidad` si solo importan las principales",
     "leyes": "acotar con `desde`/`hasta` o `buscar`; `cantidad` por defecto es 20",
+    "capa_geografica": "filtrar por `departamento`, `nombre` o `lat`/`lon`; 100 balnearios son unos 28.000 caracteres",
 }
 
 #: herramienta -> cuánto tarda la primera vez. Medido el 9/12/2026 con la caché vacía y la 0.19.0, desde
@@ -323,6 +417,10 @@ COMO_CITAR = (
     "Ejemplo: «El dólar billete cerró a $41,139 el 7 de diciembre de 2026 (Banco Central del Uruguay; "
     "consultado el 9 de diciembre de 2026).»\n\n"
     "- El período del dato y la fecha de consulta son dos fechas distintas: van las dos.\n"
+    "- Cuando la respuesta se arma con **varias copias** (un rango que cruza meses, varios años, varios "
+    "archivos), `bajado` es la fecha de la copia que aportó el dato **más nuevo**. Las demás, cada una con "
+    "su fecha y su sha256, están en `procedencia`: la más vieja de esa lista es el límite de frescura de "
+    "la respuesta.\n"
     "- Si el valor es un cálculo del servidor (pesos constantes, variación real, paridad), decilo y nombrá "
     "el método: no es una cifra oficial.\n"
     "- Si hubo `copia_vencida`, `pocos_dias` o un aviso, va en la misma frase que la cifra, no al final.\n"
@@ -337,8 +435,8 @@ COMO_CITAR = (
 
 VECINOS = """\
 Otros servidores y APIs para lo que este servidor no cubre. Se documenta en vez de copiar: una serie que \
-otro publica mejor que acá no se duplica, se enlaza. Medido el 09/12/2026; si algo de esta lista deja de \
-responder, es más viejo que el dato.
+otro publica mejor que acá no se duplica, se enlaza. Medido el 09/12/2026; lo agregado, el 13/12/2026; si \
+algo de esta lista deja de responder, es más viejo que el dato.
 
 ## Energía: Balance Energético Nacional y matriz eléctrica
 
@@ -364,6 +462,45 @@ balance. Para los datos crudos del BEN, el catálogo nacional también los tiene
 - **FMI** — no se enlaza: el 09/12/2026 la API del DataMapper contestó 403 a un pedido programático y el host
   del servicio SDMX (`dataservices.imf.org`) no resolvió. Si se necesita, mirar el portal a mano, no
   automatizarlo.
+- **econuy** — biblioteca de Python para armar series macro de Uruguay desde el BCU y el INE (Apache-2.0,
+  en PyPI: https://pypi.org/project/econuy/). No es una API ni una fuente oficial: es código para leer
+  las fuentes; una cifra armada con econuy se cita con la fuente que él cita.
+
+## Cotizaciones de calle: BROU y casas de cambio
+
+`cotizacion` sirve la referencia del BCU; lo que paga una casa de cambio es otra cifra. Para eso:
+
+- **datosUruguay** — API JSON propia, gratuita y sin clave, con 31 series de BCU, INE e INUMET y la
+  compraventa del BROU cada 10 minutos: https://datosuruguay.com/api/v1/indicators. Licencia CC BY 4.0
+  con atribución obligatoria, y límites de 20 pedidos cada 10 segundos y 300 por hora. Medido el
+  13/12/2026: la serie del dólar del BCU llegaba al 11/12/2026. Es una tercera parte: no reemplaza al
+  organismo.
+- **DolarAPI Uruguay** — https://uy.dolarapi.com/v1/cotizaciones da compra y venta de casas de cambio.
+  Es un scraper de DolarHoy, no una fuente oficial: medido el 13/12/2026, USD 40,30/42,80 con fecha de
+  actualización propia.
+
+Una cifra de estas se cita con la fuente que la publica, no como «del BCU».
+
+## Estadísticas del INE
+
+Un servidor MCP independiente sobre los cuadros del INE: desempleo, IPC, salario mínimo, población y otras
+series. Responde preguntas simples, pero con un flujo de cinco pasos —buscar la operación, ubicar el cuadro,
+listar sus series, elegir una y consultarla—: una pregunta simple cuesta varias llamadas.
+
+- Servidor: https://mcp.cambio-uruguay.com/mcp/ine
+- Código: https://github.com/eduair94/ine-uruguay-mcp
+
+No es infraestructura oficial del INE. Su catálogo es una foto: el 29/11/2026 declaraba 228 cuadros legibles
+de 341, con unas 14.005 series. Eso es lo que el parser informa, no una cobertura permanente ni la promesa de
+que un cuadro siga con la misma forma. El 13/12/2026 su prueba de humo contestó desempleo, IPC y salario
+mínimo desde cuadros reales del INE; el resto del catálogo no se validó uno por uno.
+
+Su caché no es tan explícita como la de este servidor: si la descarga de un cuadro falla, puede servir una
+copia anterior sin decirlo, y la respuesta no trae un `bajado` ni un `copia_vencida` equivalentes. Antes de
+citar una cifra, mirá el período de la tabla y comprobala contra el cuadro oficial del INE.
+
+Este servidor no lo proxya ni lo ejecuta: lo documenta. Una cifra que venga de ahí se cita con la fuente de
+ese servidor, no con este de por medio.
 
 ## Texto de las leyes y qué decía un artículo en una fecha
 
@@ -380,11 +517,41 @@ llegaba al 02/11/2026, la mayoría de las normas tiene una sola versión, y falt
 la normativa departamental y la jurisprudencia. Contesta 429 si se le pide muy seguido. Cada respuesta trae sus
 advertencias (`caveats`): hay que leerlas. No es una fuente oficial: para citar, confirmar el texto en IMPO.
 
-## Lo horario: ADME y UTE
+La propia IMPO publica su Banco de Datos como datos abiertos desde 2018: toda norma se sirve en JSON
+agregando `?json=true` a su URL, con esquema en https://www.impo.com.uy/resources/basesIMPO.json (medido
+el 13/12/2026: la Constitución completa llega en 351 KB, con articulado y URL por artículo, y la respuesta
+declara ISO-8859-1, no UTF-8). Es la fuente oficial para leer el texto; este servidor todavía no la lee:
+`leyes` enlaza y el texto se confirma ahí.
+
+## Jurisprudencia y búsqueda en lenguaje natural
+
+Lexifina no cubre la jurisprudencia. Uruleyes sí: indexa leyes, decretos, artículos y la Base
+Jurisprudencial Nacional (BJN) con búsqueda híbrida. Sitio: https://uruleyes.com; API pública en
+https://api.uruleyes.com (medida el 13/12/2026: `/health` responde `{"ok":true}`), con límite propio de
+consultas. Código AGPL-3.0. No es una fuente oficial: para citar, el texto de IMPO o del BJN.
+
+## Vivienda, autos usados y otras series de precio
+
+Cambio Uruguay, del mismo autor del servidor del INE, publica comparadores de casas de cambio, alquileres
+por barrio, autos usados y precios. API pública sin clave en https://api.cambio-uruguay.com; servidor MCP
+hospedado en https://mcp.cambio-uruguay.com/mcp, con 39 herramientas (medido el 13/12/2026: la API respondió
+con cotizaciones de casas de cambio). Código MIT, no oficial: cada cifra se cita con la suya.
+
+## Catálogo de datos abiertos entre países
+
+`buscar_datasets_catalogo` busca metadatos en catalogodatos.gub.uy. opendata-latam-mcp, un servidor local
+(Python: https://github.com/alcastaro/opendata-latam-mcp), cruza siete portales CKAN —Uruguay entre
+ellos— y lee filas donde el portal tiene DataStore: encontrar el dataset no es ver sus filas. No se
+instala acá.
+
+## Lo horario: ADME, UTE y el transporte de la IM
 
 No se sirve y no se copia: UTE publica solo las últimas 24 horas de su demanda, así que tener la serie
 exige una captura diaria propia, que este servidor no hace. ADME publica sus informes aparte. Quien
 necesite la curva horaria, que la capture y la cite como propia: acá no está.
+
+El transporte de Montevideo tampoco: la API que la Intendencia documentó (`transporteRest`, próximas
+pasadas por parada) devolvió 302 y después 404 el 13/12/2026, sin JSON.
 
 ## La regla
 
@@ -564,7 +731,10 @@ def escribania(fecha_firma: str, monto_usd: str, serie_dolar: str = "billete") -
         "6. `geocodificar_direccion` con dirección, localidad y departamento del inmueble. Mostrá la dirección "
         "devuelta y la calidad: unas coordenadas no identifican un padrón, un titular ni linderos.\n"
         "7. `leyes` por número o por texto del título. Dá el enlace a IMPO y no opines sobre vigencia ni "
-        "aplicación. Si la fuente falla, es un error, no una búsqueda sin resultados.\n\n"
+        "aplicación. Si la fuente falla, es un error, no una búsqueda sin resultados.\n"
+        "8. `debida_diligencia` por cada cédula o RUT de las partes: PEP, proveedor del Estado y sanciones. "
+        "Cero es «no figura en la copia consultada» (decí `copia_del`), no «no es PEP»; `figura: null` es que no "
+        "se consultó. No consultes a nadie más que a las partes.\n\n"
         "Junto a cada cifra citá `fuente` y `bajado` (o `procedencia[].descargado`; si es `null`, el motivo). "
         "Si una herramienta rechaza o avisa `copia_vencida`, decilo: no estimes. Si la fecha de firma es futura "
         "todavía no hay cotización.\n\n"
@@ -676,6 +846,21 @@ def un_tema_en_el_parlamento(tema: str, desde: str = "2020-03-01") -> str:
     )
 
 
+def participar_sobre_un_tema(tema: str, camara: str = "") -> str:
+    """Del tema a la comisión que lo estudia y a cómo pedir que la escuchen."""
+    donde = f" en {camara}" if camara else ""
+    return (
+        f"Quiero participar en el Parlamento sobre «{tema}»{donde}.\n\n"
+        f"1. `proyectos_parlamento` con buscar `{tema}` y la legislatura actual: qué hay presentado. Probá sinónimos.\n"
+        f"2. `agenda_comisiones` para ver qué comisiones se reúnen y elegir las que puedan tratarlo.\n"
+        f"3. `comision_parlamentaria` con la comisión, su cámara y texto `{tema}`: si lo tiene a estudio, cuándo se "
+        "reúne y con qué orden del día, y qué trató. Si no lo tiene, probá otra comisión; no lo des por tratado.\n"
+        "4. Respondé: proyecto y carpeta, comisión, próxima citación, correo para pedir audiencia y quién figura "
+        "recibido en las actas. Que alguien no figure no prueba que no lo hayan recibido.\n\n"
+        "No redactes la opinión por mí ni digas que un proyecto se va a aprobar. Citá `fuente` y `bajado`." + ENTREGA
+    )
+
+
 def verificar_una_cifra(afirmacion: str) -> str:
     """Contrastar un número que alguien cita con el dato oficial."""
     return (
@@ -757,6 +942,7 @@ PROMPTS = {
     "el_rio_en_perspectiva": (el_rio_en_perspectiva, "El río Uruguay por año o por década"),
     "un_monto_en_la_region": (un_monto_en_la_region, "Poder de compra en Uruguay, Argentina y Brasil"),
     "un_tema_en_el_parlamento": (un_tema_en_el_parlamento, "Proyectos, leyes y pedidos sobre un tema"),
+    "participar_sobre_un_tema": (participar_sobre_un_tema, "Del tema a la comisión y a cómo pedir audiencia"),
     "verificar_una_cifra": (verificar_una_cifra, "Contrastar una cifra con la fuente oficial"),
     "dias_habiles_de_un_plazo": (dias_habiles_de_un_plazo, "Días hábiles de un rango"),
     "constancia_de_consulta": (

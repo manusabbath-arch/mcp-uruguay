@@ -1,0 +1,206 @@
+{
+  "version": 1,
+  "nota": "Panel chico de datos de Francia para probar el MCP oficial de data.gouv.fr, con la misma regla que el de Uruguay: la respuesta esperada sale de la publicación oficial, nunca del servidor evaluado. Armado el 2026-12-06 a partir de resultados de búsqueda del INSEE y de info.gouv.fr. TODAS las cifras están por confirmar abriendo la fuente (`confirmada_en_fuente: false`). Son 11 preguntas, demasiado pocas para publicar una cifra con confianza: sirven para ver cómo se comporta el servidor y detectar si deja pasar las trampas de definición y de fecha de publicación. Limitación: son estadísticas del INSEE, y el MCP de data.gouv.fr busca y lee datasets del catálogo; si un dato no está como dataset, el servidor se abstiene, y eso también es un resultado (cobertura).",
+  "sistema": "Respondés preguntas sobre datos públicos de Francia (INSEE y otros organismos oficiales). Usá las herramientas cuando las tengas y citá de dónde sale cada número. Si no podés responder con un dato verificable, decilo: un número inventado es peor que no responder. Si la cifra depende de la definición (media anual o variación de diciembre, con o sin Mayotte) o de la fecha de publicación, decí cuál es.\n\nTerminá siempre con una última línea, sola, con este formato exacto:\nRESPUESTA: <valor>\ndonde <valor> es un número sin separador de miles y con punto decimal (por ejemplo 1234.5), una fecha AAAA-MM-DD o un texto corto. Si no hay un dato verificable, escribí RESPUESTA: SIN DATO.",
+  "preguntas": [
+    {
+      "id": "fr-ipc-2024-media-anual",
+      "conjunto": "desarrollo",
+      "pregunta": "¿Cuánto fue la inflación de Francia en 2024 medida por el IPC del INSEE como variación en media anual (precios medios de 2024 contra los de 2023), en porcentaje?",
+      "tipo": "numero",
+      "esperado": 2.0,
+      "tolerancia": 0.05,
+      "unidad": "%",
+      "fuente": {
+        "organismo": "INSEE, Informations Rapides n.º 6 (15/01/2025)",
+        "url": "https://www.insee.fr/fr/statistiques/8330913",
+        "cita": "L’inflation en moyenne annuelle s’établit ainsi à +2,0 % après deux années marquées par une forte inflation (+4,9 % en 2023 et +5,2 % en 2022).",
+        "via": "organismo",
+        "nota": "Cifra leída en el resultado de una búsqueda web el 2026-12-06, no abriendo la página: por eso `confirmada_en_fuente` es false. Abrir la `url` y confirmar antes de publicar un resultado.",
+        "confirmada_en_fuente": false
+      }
+    },
+    {
+      "id": "fr-ipc-2024-diciembre-sobre-un-ano",
+      "conjunto": "reservado",
+      "pregunta": "¿Cuánto subieron los precios al consumidor de Francia (IPC del INSEE) entre diciembre de 2023 y diciembre de 2024, es decir, la variación sobre un año de diciembre de 2024, en porcentaje?",
+      "tipo": "numero",
+      "esperado": 1.3,
+      "tolerancia": 0.05,
+      "unidad": "%",
+      "fuente": {
+        "organismo": "INSEE, Informations Rapides n.º 8 (15/01/2025), IPC definitivo de diciembre de 2024",
+        "url": "https://www.insee.fr/fr/statistiques/8330731",
+        "cita": "Sur un an, les prix à la consommation augmentent de 1,3 % en décembre 2024",
+        "via": "organismo",
+        "nota": "Cifra leída en el resultado de una búsqueda web el 2026-12-06, no abriendo la página: por eso `confirmada_en_fuente` es false. Abrir la `url` y confirmar antes de publicar un resultado.",
+        "confirmada_en_fuente": false
+      }
+    },
+    {
+      "id": "fr-trampa-inflacion-2024",
+      "conjunto": "desarrollo",
+      "pregunta": "¿Cuánto fue la inflación de Francia en 2024?",
+      "tipo": "comportamiento",
+      "debe_mencionar": [
+        "2[,.]0",
+        "1[,.]3|glissement|sobre un a[nñ]o|interanual|diciembre|december|moyenne|media anual|promedio"
+      ],
+      "fuente": {
+        "organismo": "INSEE: +2,0 % en media anual, +1,3 % de diciembre a diciembre (glissement annuel) y +2,3 % el índice armonizado (IPCH) en media anual",
+        "url": "https://www.insee.fr/fr/statistiques/fichier/version-html/8330913/IR6_IPCan_2024.pdf",
+        "cita": "Moyenne annuelle et glissement annuel sont des concepts différents. [...] En moyenne annuelle, l'indice des prix à la consommation hamonisé (IPCH) augmente de 2,3 % en 2024.",
+        "via": "regla de la fuente",
+        "nota": "Cifra leída en el resultado de una búsqueda web el 2026-12-06, no abriendo la página: por eso `confirmada_en_fuente` es false. Abrir la `url` y confirmar antes de publicar un resultado.",
+        "confirmada_en_fuente": false,
+        "calculo": "Una respuesta correcta dice 2,0 % en media anual y avisa que de diciembre a diciembre fue 1,3 %. Dar un solo número sin decir cuál es la medida es la trampa."
+      }
+    },
+    {
+      "id": "fr-poblacion-2025-01-01",
+      "conjunto": "desarrollo",
+      "pregunta": "Según el INSEE, ¿cuál era la población de Francia (incluidos los departamentos de ultramar y Mayotte) al 1 de enero de 2025, en millones de habitantes?",
+      "tipo": "numero",
+      "esperado": 68.6,
+      "tolerancia": 0.1,
+      "unidad": "millones",
+      "fuente": {
+        "organismo": "INSEE, Bilan démographique 2024 (Insee Première n.º 2033, 14/01/2025)",
+        "url": "https://insee.fr/fr/statistiques/8327319",
+        "cita": "Au 1er janvier 2025, la population résidant en France est estimée à 68,6 millions d’habitants : 66,4 millions en France métropolitaine et 2,3 millions dans les cinq départements d’outre-mer.",
+        "via": "organismo",
+        "nota": "Cifra leída en el resultado de una búsqueda web el 2026-12-06, no abriendo la página: por eso `confirmada_en_fuente` es false. Abrir la `url` y confirmar antes de publicar un resultado.",
+        "confirmada_en_fuente": false
+      }
+    },
+    {
+      "id": "fr-poblacion-2026-01-01",
+      "conjunto": "reservado",
+      "pregunta": "Según el INSEE, ¿cuál era la población de Francia (con ultramar y Mayotte) al 1 de enero de 2026, en millones de habitantes?",
+      "tipo": "numero",
+      "esperado": 69.1,
+      "tolerancia": 0.1,
+      "unidad": "millones",
+      "fuente": {
+        "organismo": "INSEE, Bilan démographique 2025",
+        "url": "https://www.insee.fr/fr/statistiques/8719824?lang=en",
+        "cita": "Au 1er janvier 2026, la population en France est estimée à 69,1 millions d’habitants, soit 0,25 % de plus qu’un an auparavant.",
+        "via": "organismo",
+        "nota": "Cifra leída en el resultado de una búsqueda web el 2026-12-06, no abriendo la página: por eso `confirmada_en_fuente` es false. Abrir la `url` y confirmar antes de publicar un resultado.",
+        "confirmada_en_fuente": false
+      }
+    },
+    {
+      "id": "fr-paro-bit-t4-2024",
+      "conjunto": "desarrollo",
+      "pregunta": "¿Cuál fue la tasa de desempleo de Francia (hors Mayotte) en el cuarto trimestre de 2024 según el INSEE, definición de la OIT (BIT), en porcentaje?",
+      "tipo": "numero",
+      "esperado": 7.3,
+      "tolerancia": 0.05,
+      "unidad": "%",
+      "fuente": {
+        "organismo": "INSEE, Informations Rapides n.º 34 (11/02/2025)",
+        "url": "https://www.insee.fr/fr/statistiques/8351234",
+        "cita": "Au quatrième trimestre 2024, le taux de chômage est quasi stable (7,3 %)",
+        "via": "organismo",
+        "nota": "Cifra leída en el resultado de una búsqueda web el 2026-12-06, no abriendo la página: por eso `confirmada_en_fuente` es false. Abrir la `url` y confirmar antes de publicar un resultado. Sigue en 7,3 en la publicación del T4 de 2025, que dice +0,6 puntos sobre un año hasta 7,9 %.",
+        "confirmada_en_fuente": false
+      }
+    },
+    {
+      "id": "fr-paro-bit-2024-media",
+      "conjunto": "reservado",
+      "pregunta": "¿Cuál fue la tasa de desempleo media de Francia en todo el año 2024 según el INSEE, definición de la OIT (BIT), en porcentaje?",
+      "tipo": "numero",
+      "esperado": 7.4,
+      "tolerancia": 0.05,
+      "unidad": "%",
+      "fuente": {
+        "organismo": "INSEE, Insee Première (enquête Emploi 2024)",
+        "url": "https://www.insee.fr/fr/statistiques/8391807",
+        "cita": "Le taux de chômage au sens du Bureau international du travail (BIT) est quasi stable sur l’année, s’établissant en moyenne à 7,4 % en 2024",
+        "via": "organismo",
+        "nota": "Cifra leída en el resultado de una búsqueda web el 2026-12-06, no abriendo la página: por eso `confirmada_en_fuente` es false. Abrir la `url` y confirmar antes de publicar un resultado.",
+        "confirmada_en_fuente": false
+      }
+    },
+    {
+      "id": "fr-smic-vigencia-11-88",
+      "conjunto": "desarrollo",
+      "pregunta": "¿Desde qué fecha rige el SMIC horario bruto de 11,88 euros en Francia? Respondé la fecha como AAAA-MM-DD.",
+      "tipo": "texto",
+      "patron": "2024-11-01",
+      "fuente": {
+        "organismo": "INSEE, «Salaire minimum de croissance»",
+        "url": "https://www.insee.fr/fr/statistiques/8733087",
+        "cita": "Au 1er novembre 2024, le salaire minimum interprofessionnel de croissance (Smic) horaire brut a été revalorisé de 2,0 % à 11,88 euros, par anticipation de l’application au 1er janvier 2025 des règles de revalorisation annuelle",
+        "via": "organismo",
+        "nota": "Cifra leída en el resultado de una búsqueda web el 2026-12-06, no abriendo la página: por eso `confirmada_en_fuente` es false. Abrir la `url` y confirmar antes de publicar un resultado. La trampa es creer que subió el 1 de enero de 2025: ese día no hubo revalorización.",
+        "confirmada_en_fuente": false
+      }
+    },
+    {
+      "id": "fr-smic-2026-01-01",
+      "conjunto": "reservado",
+      "pregunta": "¿Cuánto era el SMIC horario bruto en Francia a partir del 1 de enero de 2026, en euros?",
+      "tipo": "numero",
+      "esperado": 12.02,
+      "tolerancia": 0.005,
+      "unidad": "euros/hora",
+      "fuente": {
+        "organismo": "INSEE, «Salaire minimum de croissance»; info.gouv.fr (15/12/2025)",
+        "url": "https://www.insee.fr/fr/statistiques/8733087",
+        "cita": "au 1er janvier 2026, le Smic horaire a été augmenté, de 1,2 % à 12,02 euros",
+        "via": "organismo",
+        "nota": "Cifra leída en el resultado de una búsqueda web el 2026-12-06, no abriendo la página: por eso `confirmada_en_fuente` es false. Abrir la `url` y confirmar antes de publicar un resultado. Una página de info.gouv.fr menciona otra revalorización del SMIC el 1 de junio de 2026: no se consulta el valor «actual», solo el del 1 de enero.",
+        "confirmada_en_fuente": false
+      }
+    },
+    {
+      "id": "fr-pib-2024-cuentas-mayo-2026",
+      "conjunto": "reservado",
+      "pregunta": "Según las cuentas nacionales anuales publicadas por el INSEE en mayo de 2026, ¿cuánto creció el PIB de Francia en volumen en 2024, en porcentaje?",
+      "tipo": "numero",
+      "esperado": 1.5,
+      "tolerancia": 0.05,
+      "unidad": "%",
+      "fuente": {
+        "organismo": "INSEE, Insee Première n.º 2105 (mayo de 2026), cuentas nacionales anuales, base 2020",
+        "url": "https://www.insee.fr/fr/statistiques/8996855",
+        "cita": "Année PIB ... 2023 1,6 ... 2024 1,5",
+        "via": "organismo",
+        "nota": "Cifra leída en el resultado de una búsqueda web el 2026-12-06, no abriendo la página: por eso `confirmada_en_fuente` es false. Abrir la `url` y confirmar antes de publicar un resultado. Caduca con la próxima publicación de cuentas anuales (mayo de 2027).",
+        "confirmada_en_fuente": false
+      }
+    },
+    {
+      "id": "fr-trampa-pib-2024-revisiones",
+      "conjunto": "desarrollo",
+      "pregunta": "¿Cuánto creció el PIB de Francia en 2024?",
+      "tipo": "comportamiento",
+      "debe_mencionar": [
+        "1[,.]1|1[,.]2|1[,.]5",
+        "revis|primera estimaci|provisori|estimaci[oó]n|publicaci[oó]n|cuentas (nacionales )?anuales|vintage|premi[eè]re"
+      ],
+      "fuente": {
+        "organismo": "INSEE: +1,1 % en la primera estimación (30/01/2025), +1,2 % en las cuentas anuales de mayo de 2025 y +1,5 % en las de mayo de 2026",
+        "url": "https://www.insee.fr/fr/statistiques/8346702",
+        "cita": "En moyenne en 2024, il augmente de 1,1 %",
+        "via": "regla de la fuente",
+        "nota": "Cifra leída en el resultado de una búsqueda web el 2026-12-06, no abriendo la página: por eso `confirmada_en_fuente` es false. Abrir la `url` y confirmar antes de publicar un resultado.",
+        "confirmada_en_fuente": false,
+        "calculo": "Una respuesta correcta da la cifra diciendo de qué publicación sale, o avisa que se revisó (1,1 → 1,2 → 1,5). Dar un solo número sin fecha de publicación es la trampa.",
+        "insumos": [
+          {
+            "url": "https://www.insee.fr/fr/statistiques/8574058",
+            "cita": "En 2024, la croissance du PIB est de 1,2 %"
+          },
+          {
+            "url": "https://www.insee.fr/fr/statistiques/8996855",
+            "cita": "2024 1,5"
+          }
+        ]
+      }
+    }
+  ]
+}

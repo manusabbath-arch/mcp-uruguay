@@ -45,6 +45,33 @@ el nuevo.
 Las correcciones de un cálculo no llevan margen: se publican y se explican. La respuesta vieja era
 incorrecta; mantenerla para no romper a nadie sería sostener el error.
 
+## `bajado` cuando la respuesta combina varias copias
+
+`nivel_rio` con su rango por defecto cruza el fin de mes; `cotizacion` con un rango de dos meses;
+`calidad_agua` lee tres archivos de OSE. En esos casos una sola respuesta se arma con copias bajadas
+en días distintos, y `bajado` —un solo texto— tiene que decir cuál.
+
+La regla, desde la 0.27.0:
+
+- `bajado` es el de la copia que **aportó el dato más nuevo** de la respuesta. No es el sello más
+  reciente del disco: un mes viejo que se vuelve a bajar por un fallo tiene la fecha de hoy y no es el
+  que da la última cifra.
+- Cada copia conserva su propia fecha y su sha256 en `procedencia`. La más vieja de esa lista es el
+  límite de frescura de la respuesta, y se lee ahí.
+- Si ninguna copia aportó datos (el mes en curso todavía no publicó), `bajado` es el de la copia
+  leída más nueva, para no dejar el campo vacío.
+
+Hasta la 0.26.0 se usaba la copia **más vieja**. Era una decisión deliberada y no estaba escrita acá:
+con un rango que cruzaba el fin de mes, `nivel_rio` devolvía la lectura del 13/12 con la fecha de la
+copia de noviembre, y quien la citaba escribía una fecha que no era la del archivo del que salió el
+número. El arreglo cambia el valor de un campo existente sin cambiar su tipo, y por eso va como
+versión **menor** con entrada en el CHANGELOG: es la corrección de un valor incorrecto, no un cambio
+de forma (ver «Margen antes de quitar»).
+
+Quien usaba `bajado` como cota inferior de antigüedad tiene que leer `procedencia`. La regla de
+`copia_vencida` no cambia: si alguna copia se sirvió vencida, la respuesta lo dice con su propio
+`aviso`, que nombra la fecha de esa copia.
+
 ## La superficie reducida
 
 `MCP_URUGUAY_SUPERFICIE=nucleo` publica un subconjunto y dos herramientas de acceso al resto
@@ -77,7 +104,7 @@ Quien corre una copia vieja tiene que poder notarlo sin abrir el repositorio.
 ## Dependencias
 
 La lectura de las fuentes vive en `uydatos`, con un rango acotado en `pyproject.toml`
-(`uydatos>=0.21.1,<0.22`). Una versión nueva de `uydatos` que cambie la forma de una respuesta obliga
+(`uydatos[hojas]>=0.22.13,<0.23`). Una versión nueva de `uydatos` que cambie la forma de una respuesta obliga
 a revisar este servidor y a subir su versión con el cambio anotado: el rango acotado evita que una
 instalación traiga, sin querer, un lector distinto al que se probó.
 

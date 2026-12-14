@@ -20,7 +20,7 @@ Citá `fuente` y `bajado` de cada herramienta junto a cada número. Si alguna he
 ## Trampas de las herramientas que nombra
 
 - `combustible_ancap`: es el máximo al público con IVA; el precio ex planta es otro dataset y otro número
-- `pesos_constantes`: usa la Unidad Indexada promedio del mes; es una decisión de análisis, no una lectura
+- `pesos_constantes`: usa la Unidad Indexada promedio del mes; el mes en curso usa solo los días publicados hasta hoy, no el mes completo; es una decisión de análisis, no una lectura
 - `variacion_real`: con la UI, el mes en curso usa los días publicados
-- `paridad_combustibles`: se compara sin impuestos contra sin impuestos; el GLP no se compara ($/L contra $/kg)
-- `ventas_combustible`: la columna Unidad mezcla miles de m3 con toneladas; la ventana tiene huecos
+- `paridad_combustibles`: se compara sin impuestos contra sin impuestos; el GLP no se compara ($/L contra $/kg); el desglose del último PPI puede mezclar unidades (m3 contra litros) y traer ventanas descartadas por imposible sin decir cuál se usó en su lugar
+- `ventas_combustible`: la columna Unidad mezcla miles de m3 con toneladas; la ventana tiene huecos; comparar totales anuales sin mirar cuántos meses tiene cada año da comparaciones falsas

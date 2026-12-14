@@ -44,6 +44,23 @@ def test_http_publica_solo_el_piloto_y_oculta_errores_locales(tmp_path, monkeypa
             "clima",
             "nivel_rio",
             "calidad_agua",
+            "validar_documento",
+            "feriados",
+            "semana",
+            "cotizacion",
+            "cotizacion_mensual",
+            "pesos_constantes",
+            "ajuste_alquiler",
+            "rios_del_pais",
+            "nivel_rio_comparado",
+            "nivel_rio_ina",
+            "estaciones_cercanas",
+            "observaciones_inumet",
+            "avisos_inumet",
+            "balance_hidrico",
+            "precio_hacienda",
+            "precio_tierra",
+            "remision_leche",
         }
         r = _rpc(cliente, "tools/call", {"name": "buscar_datasets_catalogo", "arguments": {"consulta": "Salto"}})
         assert r.json()["result"]["isError"]
@@ -397,3 +414,23 @@ class TestEnvEnteros:
         monkeypatch.setenv("MCP_URUGUAY_HTTP_PORT", "ocho-mil")
         with pytest.raises(SystemExit, match="MCP_URUGUAY_HTTP_PORT"):
             ejecutar_remoto(servidor_piloto)  # corta antes de construir la app y de arrancar uvicorn
+
+
+@pytest.mark.anyio
+async def test_el_servidor_publico_se_presenta_como_mcp_uruguay():
+    """Claude mostraba el conector como «mcp-uruguay-salto», con el logo del sitio principal del dominio."""
+    from pathlib import Path
+
+    from mcp_uruguay.servidor import ICONOS, TITULO
+
+    for instancia in (servidor_piloto, servidor):
+        async with Client(instancia) as cliente:
+            info = cliente.server_info
+        assert (info.name, info.title) == ("mcp-uruguay", TITULO)
+        assert info.website_url == "https://github.com/manusabbath-arch/mcp-uruguay"
+        assert [icono.src for icono in info.icons] == [icono.src for icono in ICONOS]
+
+    raiz = Path(__file__).resolve().parents[1]
+    prefijo = "https://raw.githubusercontent.com/manusabbath-arch/mcp-uruguay/main/"
+    assert ICONOS[0].src.startswith(prefijo)
+    assert (raiz / ICONOS[0].src.removeprefix(prefijo)).is_file()

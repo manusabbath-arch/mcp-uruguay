@@ -19,6 +19,30 @@ def _envejecer(ruta, segundos):
     os.utime(ruta, (t, t))
 
 
+def _restos(carpeta) -> list[str]:
+    """Lo que quedó en la carpeta, incluidos los temporales ocultos de una bajada."""
+    return sorted(p.name for p in carpeta.iterdir())
+
+
+def _baja_texto(texto):
+    return lambda p: p.write_text(texto, encoding="utf-8")
+
+
+def _lee_dato(p):
+    texto = p.read_text(encoding="utf-8")
+    if texto != "dato":
+        raise ValueError("no es un dato legible")
+    return texto
+
+
+_AUSENCIA = "el sitio contestó su página de ingreso en lugar del dato"
+
+
+def _ausencia_por_texto(p):
+    """Clasificador de prueba: unos bytes que dicen «no hay» prueban la ausencia."""
+    return _AUSENCIA if "no hay" in p.read_text(encoding="utf-8") else None
+
+
 class TestArchivo:
     def test_baja_si_falta_y_despues_usa_la_copia(self, tmp_path):
         bajadas = []
@@ -55,6 +79,120 @@ class TestArchivo:
         with pytest.raises(ValueError, match="ilegible"):
             cache.archivo(tmp_path / "x.txt", lambda p: p.write_text("roto"), leer, ttl=3600)
         assert not (tmp_path / "x.txt").exists()
+
+
+class TestAusenciaAutoritativa:
+    """Una fuente que **prueba** que el dato no existe no es una fuente caída.
+
+    Los tres estados de `archivo`: copia servida, ausencia probada (`SinDatos`, guardada aparte y no
+    reintentada dentro del `ttl`) y sin copia (el error de la bajada sube tal cual).
+    """
+
+    def test_la_respuesta_que_prueba_ausencia_se_guarda_aparte(self, tmp_path):
+        ruta = tmp_path / "norma.json"
+        with pytest.raises(cache.SinDatos) as error:
+            cache.archivo(ruta, _baja_texto("no hay tal norma"), _lee_dato, ttl=3600, ausencia=_ausencia_por_texto)
+        assert error.value.motivo == _AUSENCIA
+        assert error.value.bajado == cache.sello(tmp_path / "norma.sin-datos.json")
+        assert (tmp_path / "norma.sin-datos.json").read_text(encoding="utf-8") == "no hay tal norma"
+        assert not ruta.exists()  # una ausencia nunca se pone encima de los datos
+        assert _restos(tmp_path) == ["norma.sin-datos.json"]
+
+    def test_dentro_del_ttl_la_ausencia_no_se_reintenta(self, tmp_path):
+        ruta = tmp_path / "norma.json"
+        bajadas = []
+
+        def bajar(p):
+            bajadas.append(1)
+            p.write_text("no hay tal norma", encoding="utf-8")
+
+        for _ in range(2):
+            with pytest.raises(cache.SinDatos) as error:
+                cache.archivo(ruta, bajar, _lee_dato, ttl=3600, ausencia=_ausencia_por_texto)
+            assert error.value.motivo == _AUSENCIA
+        assert len(bajadas) == 1
+
+    def test_la_ausencia_vence_y_lo_que_se_publique_despues_se_sirve(self, tmp_path):
+        ruta = tmp_path / "norma.json"
+        with pytest.raises(cache.SinDatos):
+            cache.archivo(ruta, _baja_texto("no hay tal norma"), _lee_dato, ttl=3600, ausencia=_ausencia_por_texto)
+        _envejecer(tmp_path / "norma.sin-datos.json", 10_000)
+        dato, _ = cache.archivo(ruta, _baja_texto("dato"), _lee_dato, ttl=3600, ausencia=_ausencia_por_texto)
+        assert dato == "dato"
+        assert ruta.read_text(encoding="utf-8") == "dato"
+        assert not (tmp_path / "norma.sin-datos.json").exists()  # la ausencia vieja no queda al lado
+        assert _restos(tmp_path) == ["norma.json"]
+
+    def test_una_bajada_que_falla_no_es_ausencia(self, tmp_path):
+        def bajar(p):
+            raise OSError("sin red")
+
+        with pytest.raises(OSError, match="sin red"):
+            cache.archivo(tmp_path / "norma.json", bajar, _lee_dato, ttl=3600, ausencia=_ausencia_por_texto)
+        assert _restos(tmp_path) == []
+
+    def test_una_respuesta_ilegible_no_es_ausencia(self, tmp_path):
+        with pytest.raises(ValueError, match="no es un dato legible"):
+            cache.archivo(
+                tmp_path / "norma.json", _baja_texto("roto"), _lee_dato, ttl=3600, ausencia=_ausencia_por_texto
+            )
+        assert _restos(tmp_path) == []
+
+    def test_una_respuesta_vacia_no_es_ausencia(self, tmp_path):
+        """Una lista vacía («no encontró nada») no prueba que el dato no exista."""
+        with pytest.raises(ValueError, match="no es un dato legible"):
+            cache.archivo(tmp_path / "norma.json", _baja_texto(""), _lee_dato, ttl=3600, ausencia=_ausencia_por_texto)
+        assert _restos(tmp_path) == []
+
+    def test_un_clasificador_que_falla_no_inventa_ausencia(self, tmp_path):
+        def ausencia(p):
+            raise RuntimeError("clasificador roto")
+
+        with pytest.raises(ValueError, match="no es un dato legible"):
+            cache.archivo(tmp_path / "norma.json", _baja_texto("roto"), _lee_dato, ttl=3600, ausencia=ausencia)
+        assert _restos(tmp_path) == []
+
+    def test_con_una_copia_legible_la_ausencia_no_pisa_los_datos(self, tmp_path):
+        ruta = tmp_path / "norma.json"
+        ruta.write_text("dato", encoding="utf-8")
+        _envejecer(ruta, 10_000)
+        with cache.vigilar_copias() as vencidas:
+            dato, _ = cache.archivo(
+                ruta, _baja_texto("no hay tal norma"), _lee_dato, ttl=3600, ausencia=_ausencia_por_texto
+            )
+        assert dato == "dato"
+        assert ruta.read_text(encoding="utf-8") == "dato"
+        assert vencidas == [cache.sello(ruta)]
+        assert not (tmp_path / "norma.sin-datos.json").exists()
+
+    def test_la_negativa_queda_anotada_con_su_sha256(self, tmp_path):
+        with cache.vigilar_procedencia() as leidas, pytest.raises(cache.SinDatos):
+            cache.archivo(
+                tmp_path / "norma.json",
+                _baja_texto("no hay tal norma"),
+                _lee_dato,
+                ttl=3600,
+                ausencia=_ausencia_por_texto,
+            )
+        assert [c["archivo"] for c in leidas] == ["norma.sin-datos.json"]
+        assert leidas[0]["bytes"] == len("no hay tal norma")
+
+    def test_si_otro_escritor_gano_el_archivo_no_se_cita_una_copia_ajena(self, tmp_path, monkeypatch):
+        """No se pudo guardar la negativa: la ausencia se informa, pero sin citar un sello ajeno."""
+        ruta = tmp_path / "norma.json"
+        negativa = tmp_path / "norma.sin-datos.json"
+        negativa.write_text("otra cosa", encoding="utf-8")
+
+        def ocupado(a, b):
+            raise PermissionError("ocupado")
+
+        monkeypatch.setattr(cache.os, "replace", ocupado)
+        with pytest.raises(cache.SinDatos) as error:
+            cache.archivo(ruta, _baja_texto("no hay tal norma"), _lee_dato, ttl=3600, ausencia=_ausencia_por_texto)
+        assert error.value.motivo == _AUSENCIA
+        assert error.value.bajado == ""  # no hay copia propia que citar
+        assert negativa.read_text(encoding="utf-8") == "otra cosa"
+        assert _restos(tmp_path) == ["norma.sin-datos.json"]  # ningún temporal suelto
 
 
 class TestBcuSerie:
@@ -445,3 +583,110 @@ class TestUnTemporalPorDescarga:
                 cache.sg_lecturas("salto", date(2026, 10, 1), date(2026, 10, 31), hoy=date(2026, 11, 5))
         assert len(destinos) == 2 and destinos[0] != destinos[1]
         assert all(d.name != "salto_2026-10.xml.nuevo" for d in destinos)
+
+
+def _sin_replace(*_args, **_kwargs):
+    """El reemplazo atómico que nunca se logra: otro proceso tiene la copia abierta (Windows)."""
+    raise PermissionError("otro proceso tiene el archivo abierto")
+
+
+class TestProcedenciaDeLosBytesServidos:
+    """#57: la procedencia describe los bytes exactos que sustentaron la respuesta.
+
+    Dos ventanas de `archivo()`: otro proceso que comparte la caché reemplaza la copia entre `leer` y
+    el hash, y `_poner_en_su_lugar` puede rendirse dejando en disco una copia distinta de la servida.
+    En las dos, el sha256 publicado describía un archivo, y el dato venía de otro.
+    """
+
+    def test_otro_proceso_publica_entre_la_lectura_y_el_hash(self, tmp_path):
+        import hashlib
+
+        ruta = tmp_path / "x.txt"
+        ruta.write_text("viejo", encoding="utf-8")
+        publico = []
+
+        def leer(p):
+            texto = p.read_text(encoding="utf-8")
+            if texto == "viejo" and not publico:  # la otra sesión publica justo después de leer
+                publico.append(1)
+                ruta.write_text("nuevo", encoding="utf-8")
+                os.utime(ruta, (time.time() + 1, time.time() + 1))
+            return texto
+
+        with cache.vigilar_procedencia() as leidas:
+            dato, _ = cache.archivo(ruta, _sin_red, leer, ttl=3600)
+
+        (copia,) = leidas
+        assert copia["sha256"] == hashlib.sha256(dato.encode()).hexdigest()
+        assert copia["sha256"] == hashlib.sha256(ruta.read_bytes()).hexdigest()
+
+    def test_si_no_se_puede_publicar_se_sirve_la_copia_del_disco(self, tmp_path, monkeypatch):
+        import hashlib
+
+        ruta = tmp_path / "x.txt"
+        ruta.write_text("de-otro", encoding="utf-8")
+        _envejecer(ruta, 10_000)  # vencida: hay que volver a bajar
+        monkeypatch.setattr(cache.os, "replace", _sin_replace)
+        monkeypatch.setattr(cache.time, "sleep", lambda _: None)
+
+        with cache.vigilar_procedencia() as leidas:
+            dato, _ = cache.archivo(
+                ruta,
+                lambda p: p.write_text("nueva", encoding="utf-8"),
+                lambda p: p.read_text(encoding="utf-8"),
+                ttl=3600,
+            )
+
+        (copia,) = leidas
+        assert dato == ruta.read_text(encoding="utf-8") == "de-otro"
+        assert copia["sha256"] == hashlib.sha256(b"de-otro").hexdigest()
+        assert not list(tmp_path.glob("*.nuevo"))  # no queda la descarga que no se pudo publicar
+
+    def test_poner_en_su_lugar_dice_si_publico(self, tmp_path, monkeypatch):
+        ruta = tmp_path / "x.txt"
+        nueva = tmp_path / "x.txt.AAAA.nuevo"
+        nueva.write_text("nueva", encoding="utf-8")
+        assert cache._poner_en_su_lugar(nueva, ruta) is True
+        assert not nueva.exists() and ruta.read_text(encoding="utf-8") == "nueva"
+
+        monkeypatch.setattr(cache.os, "replace", _sin_replace)
+        monkeypatch.setattr(cache.time, "sleep", lambda _: None)
+        nueva.write_text("otra", encoding="utf-8")
+        assert cache._poner_en_su_lugar(nueva, ruta) is False
+
+    def test_si_la_copia_del_disco_no_se_lee_queda_la_descarga_propia(self, tmp_path, monkeypatch):
+        ruta = tmp_path / "x.txt"
+        ruta.write_text("ilegible", encoding="utf-8")
+        _envejecer(ruta, 10_000)
+        monkeypatch.setattr(cache.os, "replace", _sin_replace)
+        monkeypatch.setattr(cache.time, "sleep", lambda _: None)
+
+        def leer(p):
+            texto = p.read_text(encoding="utf-8")
+            if texto == "ilegible":
+                raise ValueError("ilegible")
+            return texto
+
+        with cache.vigilar_procedencia() as leidas:
+            dato, _ = cache.archivo(ruta, lambda p: p.write_text("nueva", encoding="utf-8"), leer, ttl=3600)
+
+        assert dato == "nueva"
+        assert leidas == []  # sin bloque de disco antes que un sha256 de otro archivo
+        assert not list(tmp_path.glob("*.nuevo"))
+
+    def test_si_la_copia_cambia_en_cada_lectura_se_sirve_sin_bloque(self, tmp_path):
+        ruta = tmp_path / "x.txt"
+        ruta.write_text("cero", encoding="utf-8")
+        lecturas = []
+
+        def leer(p):
+            lecturas.append(p.read_text(encoding="utf-8"))
+            os.utime(ruta, (time.time() + len(lecturas), time.time() + len(lecturas)))
+            return lecturas[-1]
+
+        with cache.vigilar_procedencia() as leidas:
+            dato, _ = cache.archivo(ruta, _sin_red, leer, ttl=3600)
+
+        assert dato == "cero"
+        assert leidas == []  # cada lectura vio otra copia: no hay una que el hash pueda describir
+        assert len(lecturas) > 1

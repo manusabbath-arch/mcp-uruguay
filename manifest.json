@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "mcp-uruguay",
   "display_name": "Uruguay: datos públicos",
-  "version": "0.24.0",
+  "version": "0.29.0",
   "description": "Datos públicos de Uruguay y la región, de la fuente primaria y con la fecha de la copia: BCU, INE, ANCAP, INIA, INUMET, el río Uruguay (Salto Grande, INA y DINAGUA), OSE, compras del Estado, elecciones, Parlamento, impuestos, salarios y RUT.",
   "long_description": "Servidor MCP construido sobre [uydatos](https://github.com/manusabbath-arch/uy-datos-abiertos), lectores estrictos que **rechazan en vez de arreglar**: ante un dato que no cumple, devuelven el motivo y no un número plausible pero falso. Cada respuesta trae `fuente` y `bajado` para citar el dato. Es de solo lectura y no es un servicio oficial: si una cifra no coincide con la del organismo, vale la del organismo.",
   "author": {
@@ -49,6 +49,30 @@
     {
       "name": "ipca_brasil",
       "description": "IPCA de Brasil (IBGE)"
+    },
+    {
+      "name": "ipc_uruguay",
+      "description": "IPC del Uruguay (INE): índice mensual"
+    },
+    {
+      "name": "desempleo_ine",
+      "description": "Tasa de desempleo del INE por área"
+    },
+    {
+      "name": "costo_construccion",
+      "description": "Costo de la construcción (ICCV) del INE: índice mensual"
+    },
+    {
+      "name": "indice_salarios",
+      "description": "Índice Medio de Salarios (IMS) del INE: mensual, nominal"
+    },
+    {
+      "name": "remision_leche",
+      "description": "Remisión de leche a plantas y composición (INALE)"
+    },
+    {
+      "name": "balance_hidrico",
+      "description": "Balance hídrico por celda de 30 km (INIA-GRAS)"
     },
     {
       "name": "combustible_ancap",
@@ -103,12 +127,32 @@
       "description": "Precio de la tierra: arrendamientos y compraventas por departamento (DIEA)"
     },
     {
+      "name": "precio_hacienda",
+      "description": "Precio de la hacienda gorda por mes (INAC)"
+    },
+    {
       "name": "valor_bps",
       "description": "Salario mínimo, BPC, BFC o UR vigentes en un mes (BPS)"
     },
     {
+      "name": "bps_menu",
+      "description": "Menú del Observatorio del BPS"
+    },
+    {
+      "name": "bps_paneles",
+      "description": "Paneles del Observatorio del BPS"
+    },
+    {
+      "name": "bps_indicador",
+      "description": "Indicador del Observatorio del BPS por bloque"
+    },
+    {
       "name": "vencimientos_dgi",
       "description": "Vencimientos de la DGI: fecha de un mes para CEDE, NO CEDE o entes"
+    },
+    {
+      "name": "tasas_dgi",
+      "description": "Tasas de interés mensuales de la DGI (mora, facilidades, reducida)"
     },
     {
       "name": "calidad_agua",
@@ -123,6 +167,10 @@
       "description": "En qué departamento y localidad cae un punto"
     },
     {
+      "name": "capa_geografica",
+      "description": "Playas, cuencas, áreas protegidas y otras capas geográficas"
+    },
+    {
       "name": "cercania",
       "description": "Lo más cercano a un punto de Montevideo"
     },
@@ -133,6 +181,14 @@
     {
       "name": "resultados_electorales",
       "description": "Resultados electorales (Corte Electoral)"
+    },
+    {
+      "name": "llamados_abiertos",
+      "description": "Llamados de compras del Estado que todavía reciben ofertas (ARCE)"
+    },
+    {
+      "name": "debida_diligencia",
+      "description": "Debida diligencia por cédula o RUT: PEP, proveedor del Estado y sanciones"
     },
     {
       "name": "compras_estado",
@@ -149,6 +205,18 @@
     {
       "name": "leyes",
       "description": "Leyes promulgadas (Parlamento)"
+    },
+    {
+      "name": "norma_impo",
+      "description": "Texto oficial de una norma de IMPO por número"
+    },
+    {
+      "name": "agenda_comisiones",
+      "description": "Agenda de las comisiones del Parlamento"
+    },
+    {
+      "name": "comision_parlamentaria",
+      "description": "Una comisión del Parlamento: cómo participar, qué estudia y qué trató"
     },
     {
       "name": "proyectos_parlamento",
@@ -185,6 +253,10 @@
     {
       "name": "recursos_catalogo",
       "description": "Recursos de un dataset del catálogo de Uruguay"
+    },
+    {
+      "name": "filas_catalogo",
+      "description": "Filas de una tabla del catálogo ya cargada en su datastore"
     },
     {
       "name": "diagnostico",

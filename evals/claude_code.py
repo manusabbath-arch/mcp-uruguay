@@ -32,6 +32,10 @@ AQUI = Path(__file__).resolve().parent
 #: El nombre con el que el servidor entra en el `--mcp-config`; fija el prefijo de las herramientas.
 SERVIDOR = "uruguay"
 PREFIJO = f"mcp__{SERVIDOR}__"
+#: El vecino del INE, que corre por HTTP: otro servidor y otro prefijo. No es una superficie local.
+SERVIDOR_EXTERNO = "ine"
+PREFIJO_EXTERNO = f"mcp__{SERVIDOR_EXTERNO}__"
+INE_URL = "https://mcp.cambio-uruguay.com/mcp/ine"
 #: Plazo de una pregunta, en segundos: una herramienta en frío tarda hasta ~78 s y después el modelo piensa.
 PLAZO = 900
 
@@ -49,15 +53,26 @@ def config_mcp(superficie: str, python: Optional[str] = None) -> dict:
     }
 
 
-def leer_eventos(lineas) -> dict:
+def config_mcp_http(url: str = INE_URL, servidor: str = SERVIDOR_EXTERNO) -> dict:
+    """El `--mcp-config` del vecino por HTTP.
+
+    Es otro servidor, con sus instrucciones y sus herramientas tal como las publica: no se disfraza
+    de superficie de `mcp-uruguay` ni se le inyecta `MCP_URUGUAY_SUPERFICIE`.
+    """
+    return {"mcpServers": {servidor: {"type": "http", "url": url}}}
+
+
+def leer_eventos(lineas, prefijo: str = PREFIJO) -> dict:
     """Las métricas de una corrida a partir del `stream-json` del CLI.
 
-    Los nombres de herramienta llegan como `mcp__uruguay__cotizacion`; se guardan sin el prefijo, que
-    es como los declara el banco. En la superficie `nucleo` la elegida de verdad viaja dentro de
-    `usar_herramienta`, igual que en `evaluar.py`.
+    Los nombres de herramienta llegan como `mcp__<servidor>__<herramienta>`; se quita solo el
+    `prefijo` que se pide. El nombre completo original queda en `nombres_originales`, así el brazo
+    externo conserva el nombre tal como lo publica el vecino. En la superficie `nucleo` la elegida de
+    verdad viaja dentro de `usar_herramienta`, igual que en `evaluar.py`.
     """
     m = {
         "llamadas": [],
+        "nombres_originales": [],
         "usadas": [],
         "errores_herramienta": 0,
         "tokens_entrada": 0,
@@ -83,12 +98,13 @@ def leer_eventos(lineas) -> dict:
             for bloque in evento.get("message", {}).get("content", []):
                 if bloque.get("type") != "tool_use":
                     continue
-                nombre = bloque.get("name", "")
-                if not nombre.startswith(PREFIJO) or bloque.get("id") in vistos:
+                original = bloque.get("name", "")
+                if not original.startswith(prefijo) or bloque.get("id") in vistos:
                     continue
                 vistos.add(bloque.get("id"))
-                nombre = nombre[len(PREFIJO) :]
+                nombre = original[len(prefijo) :]
                 m["llamadas"].append(nombre)
+                m["nombres_originales"].append(original)
                 entrada = bloque.get("input") or {}
                 if nombre == evaluar.USAR and isinstance(entrada.get("nombre"), str):
                     m["usadas"].append(entrada["nombre"])
@@ -138,14 +154,14 @@ def _comando(pregunta: str, config: Path, modelo: str) -> list[str]:
     ]
 
 
-def preguntar(pregunta: str, superficie: str, modelo: str, python: Optional[str] = None) -> dict:
-    """Una pregunta con el CLI: las métricas y el texto final."""
+def _preguntar(pregunta: str, config: dict, modelo: str, prefijo: str) -> dict:
+    """Una pregunta con el CLI y una configuración MCP: las métricas y el texto final."""
     inicio = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="mcp-uruguay-eval-") as carpeta:
-        config = Path(carpeta) / f"{SERVIDOR}-{superficie}.json"
-        config.write_text(json.dumps(config_mcp(superficie, python), ensure_ascii=False), encoding="utf-8")
+        ruta = Path(carpeta) / "mcp.json"
+        ruta.write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
         proceso = subprocess.run(
-            _comando(pregunta, config, modelo),
+            _comando(pregunta, ruta, modelo),
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -156,6 +172,7 @@ def preguntar(pregunta: str, superficie: str, modelo: str, python: Optional[str]
         return {
             "texto": "",
             "llamadas": [],
+            "nombres_originales": [],
             "usadas": [],
             "errores_herramienta": 0,
             "tokens_entrada": 0,
@@ -166,9 +183,26 @@ def preguntar(pregunta: str, superficie: str, modelo: str, python: Optional[str]
             "motivo_fin": f"error_cli_{proceso.returncode}",
             "segundos": round(time.monotonic() - inicio, 1),
         }
-    m = leer_eventos(proceso.stdout.splitlines())
+    m = leer_eventos(proceso.stdout.splitlines(), prefijo)
     m["segundos"] = round(time.monotonic() - inicio, 1)
     return m
+
+
+def preguntar(pregunta: str, superficie: str, modelo: str, python: Optional[str] = None) -> dict:
+    """Una pregunta contra `mcp-uruguay` con la superficie pedida."""
+    return _preguntar(pregunta, config_mcp(superficie, python), modelo, PREFIJO)
+
+
+def preguntar_externo(
+    pregunta: str, url: str = INE_URL, modelo: Optional[str] = None, servidor: str = SERVIDOR_EXTERNO
+) -> dict:
+    """Una pregunta contra el vecino por HTTP, con su prefijo y sin tocar su configuración."""
+    return _preguntar(
+        pregunta,
+        config_mcp_http(url, servidor),
+        modelo or evaluar.MODELO,
+        f"mcp__{servidor}__",
+    )
 
 
 def correr(preguntas: list[dict], superficies: list[str], *, modelo: str, python: Optional[str] = None) -> list[dict]:
@@ -201,9 +235,46 @@ def correr(preguntas: list[dict], superficies: list[str], *, modelo: str, python
     return filas
 
 
+def correr_externo(
+    preguntas: list[dict], url: str = INE_URL, *, modelo: str, servidor: str = SERVIDOR_EXTERNO
+) -> list[dict]:
+    """El brazo del vecino: respuesta y métricas, sin puntuar la elección contra nombres locales.
+
+    El vecino publica sus propias herramientas: comparar su elección con `herramientas_esperadas`
+    de este servidor mediría otra cosa. La elección se deja afuera; las llamadas quedan completas.
+    """
+    filas = []
+    for p in preguntas:
+        m = preguntar_externo(p["pregunta"], url, modelo, servidor)
+        v = (
+            {"correcta": False, "motivo": m["motivo_fin"], "valor": None}
+            if m["motivo_fin"].startswith("error_")
+            else evaluar.verificar(p, m["texto"])
+        )
+        fila = {
+            "id": p["id"],
+            "conjunto": p["conjunto"],
+            "tipo": p["tipo"],
+            "modo": servidor,
+            "categoria": p.get("categoria"),
+            **v,
+            **{k: valor for k, valor in m.items() if k != "texto"},
+            "respuesta": m["texto"],
+        }
+        filas.append(fila)
+        print(
+            f"{p['id']:<34} {servidor:<9} {'OK' if v['correcta'] else '--'}  "
+            f"{m['segundos']:5.1f}s  {m['costo_usd']:.2f} USD  {v['motivo']}",
+            file=sys.stderr,
+        )
+    return filas
+
+
 def main(argv: Optional[list[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--brazo", default="local", choices=["local", "ine", "ambos"], help="qué servidor corre")
     ap.add_argument("--superficie", default="completa", help="completa, nucleo o las dos separadas por coma")
+    ap.add_argument("--ine-url", default=INE_URL, help="el endpoint HTTP del vecino del INE")
     ap.add_argument("--conjunto", default="desarrollo", choices=["desarrollo", "reservado", "todos"])
     ap.add_argument("--archivo", type=Path, help="banco de preguntas aparte del conjunto habitual")
     ap.add_argument("--id", action="append", help="solo esta pregunta (se puede repetir)")
@@ -215,19 +286,32 @@ def main(argv: Optional[list[str]] = None) -> int:
     if not shutil.which("claude"):
         ap.error("no está `claude` en el PATH: es el CLI de Claude Code, con la sesión iniciada")
     superficies = [s.strip() for s in args.superficie.split(",") if s.strip()]
-    if not superficies or set(superficies) - {"completa", "nucleo"}:
+    if args.brazo != "ine" and (not superficies or set(superficies) - {"completa", "nucleo"}):
         ap.error(f"--superficie {args.superficie!r}: las válidas son completa, nucleo")
 
     preguntas = evaluar.cargar(args.conjunto, args.id, args.archivo)
     if not preguntas:
         print("ninguna pregunta con esos filtros", file=sys.stderr)
         return 2
-    filas = correr(preguntas, superficies, modelo=args.modelo, python=args.python)
+    filas = []
+    if args.brazo in ("local", "ambos"):
+        filas += correr(preguntas, superficies, modelo=args.modelo, python=args.python)
+    if args.brazo in ("ine", "ambos"):
+        filas += correr_externo(preguntas, args.ine_url, modelo=args.modelo)
 
     args.salida.mkdir(parents=True, exist_ok=True)
-    nombre = f"claude-code-{'-'.join(superficies)}-{args.conjunto}.json"
+    if args.brazo == "local":
+        nombre = f"claude-code-{'-'.join(superficies)}-{args.conjunto}.json"
+    elif args.brazo == "ine":
+        nombre = f"claude-code-ine-{args.conjunto}.json"
+    else:
+        nombre = f"claude-code-{'-'.join(superficies)}+ine-{args.conjunto}.json"
     (args.salida / nombre).write_text(
-        json.dumps({"modelo": args.modelo, "superficies": superficies, "filas": filas}, ensure_ascii=False, indent=2),
+        json.dumps(
+            {"modelo": args.modelo, "brazo": args.brazo, "superficies": superficies, "filas": filas},
+            ensure_ascii=False,
+            indent=2,
+        ),
         encoding="utf-8",
     )
     print(evaluar.resumen(filas))

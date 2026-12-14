@@ -55,6 +55,105 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"puntos": [{"periodo": "2024-01", "valor": 1.0}, {"periodo": "2024-03", "valor": 2.0}], "bajado": BAJADO},
         ["ibge_ipca.json"],
     ),
+    "balance_hidrico": (
+        {"lat": -31.39, "lon": -57.96, "variable": "ibh", "anio": 2025},
+        {
+            "variable": "ibh",
+            "anio": 2025,
+            "unidad": "% (ETR/ETP x 100)",
+            "celda": {"lat": -31.3335, "lon": -58.0, "id": 54, "distancia_km": 7.34},
+            "meses": [
+                {"mes": "2025-01", "promedio": 31.77, "decadas": [30.4, 30.1, 34.5]},
+                {"mes": "2025-02", "promedio": 40.1, "decadas": [41.0, 39.2, 40.3]},
+            ],
+            "nota": "…",
+            "fuente": "INIA-GRAS",
+            "bajado": BAJADO,
+        },
+        ["inia_grilla/ibh_2025.csv"],
+    ),
+    "remision_leche": (
+        {"desde": "2025-10", "hasta": "2026-10"},
+        {
+            "meses": [
+                {"mes": "2025-10", "litros": 2.1e8, "solidos_kg": 1.6e7, "grasa": 0.039, "proteina": 0.036},
+                {"mes": "2026-10", "litros": 2.38e8, "solidos_kg": 1.86e7, "grasa": 0.0395, "proteina": 0.0362},
+            ],
+            "nota": "…",
+            "fuente": "INALE",
+            "bajado": BAJADO,
+        },
+        ["inale/remision.xls"],
+    ),
+    "costo_construccion": (
+        {"serie": "general", "desde": "2025-10", "hasta": "2026-10"},
+        {
+            "serie": "general",
+            "base": "Junio 2023 = 100",
+            "meses": [
+                {"mes": "2025-10", "indice": 113.5, "variacion_mensual": 0.4},
+                {"mes": "2026-10", "indice": 119.3, "variacion_mensual": 0.15},
+            ],
+            "factor": 1.05088,
+            "variacion_pct": 5.088,
+            "corregidos": {},
+            "nota": "…",
+            "fuente": "INE, ICCV",
+            "bajado": BAJADO,
+        },
+        ["ine/icc.xlsx"],
+    ),
+    "indice_salarios": (
+        {"desde": "2019-10", "hasta": "2026-10"},
+        {
+            "base": "Julio 2008 = 100",
+            "meses": [
+                {"mes": "2019-10", "indice": 327.9, "variacion_mensual": 0.6},
+                {"mes": "2026-10", "indice": 533.71, "variacion_mensual": 0.1},
+            ],
+            "factor": 1.62776,
+            "variacion_pct": 62.776,
+            "nota": "…",
+            "fuente": "INE, IMS",
+            "bajado": BAJADO,
+        },
+        ["ine/ims.xls"],
+    ),
+    "ipc_uruguay": (
+        {"desde": "2024-01", "hasta": "2024-03"},
+        {"puntos": [{"periodo": "2024-01", "valor": 1.0}, {"periodo": "2024-03", "valor": 2.0}], "bajado": BAJADO},
+        ["ine/ipc.xlsx"],
+    ),
+    "desempleo_ine": (
+        {"zona": "total_pais", "periodicidad": "mensual", "desde": "2024-01", "hasta": "2024-03"},
+        {"puntos": [{"periodo": "2024-01", "valor": 1.0}, {"periodo": "2024-03", "valor": 2.0}], "bajado": BAJADO},
+        ["ine/ech.xlsx"],
+    ),
+    "precio_hacienda": (
+        {"categoria": "novillo"},
+        {"meses": [{"mes": "2026-10"}, {"mes": "2026-11"}], "bajado": BAJADO},
+        ["inac/hacienda.xlsx"],
+    ),
+    "llamados_abiertos": (
+        {"inciso": 3},
+        {"llamados": [{"cierra": "2026-12-15T10:00"}, {"cierra": "2027-01-20T10:00"}], "bajado": BAJADO},
+        ["llamados/3.xml"],
+    ),
+    "debida_diligencia": (
+        {"documento": "x"},
+        {"sanciones_consumidor": {"consultado": True, "copia_del": "resoluciones hasta 2025-12-01"}, "bajado": BAJADO},
+        ["sanciones/sanciones.csv"],
+    ),
+    "agenda_comisiones": (
+        {},
+        {"desde": "2026-12-13", "hasta": "2026-12-27", "citaciones": [], "bajado": BAJADO},
+        ["comisiones/citaciones.json"],
+    ),
+    "comision_parlamentaria": (
+        {"comision": "1", "camara": "senado"},
+        {"url": "https://parlamento.gub.uy/x", "actas": [{"fecha": "2026-12-08"}], "bajado": BAJADO},
+        ["comisiones/asuntos.json"],
+    ),
     "combustible_ancap": (
         {"producto": "SUPER 95 *"},
         {"producto": "SUPER 95 *", "precios": [{"mes": "2026-06"}, {"mes": "2026-07"}], "bajado": BAJADO},
@@ -115,6 +214,26 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"anio": 2026, "vencimiento": {"mes": "2026-12"}, "bajado": BAJADO},
         ["dgi/vencimientos.html"],
     ),
+    "bps_menu": (
+        {},
+        {"nodos": [{"id": 3}], "bajado": BAJADO},
+        ["bps_observatorio/menu.json"],
+    ),
+    "bps_paneles": (
+        {},
+        {"paneles": [{"id": 2}], "bajado": BAJADO},
+        ["bps_observatorio/paneles.json"],
+    ),
+    "bps_indicador": (
+        {"bloque": 2},
+        {"bloque": 2, "encontrado": True, "filas": [], "bajado": BAJADO},
+        ["bps_observatorio/bloque_2_1.json"],
+    ),
+    "tasas_dgi": (
+        {"serie": "mora"},
+        {"serie": "mora", "desde": "2026-01", "hasta": "2026-12", "puntos": [{"periodo": "2026-01", "tasa": 1.0}]},
+        ["dgi_tasas/mora.html"],
+    ),
     "ajuste_alquiler": (
         {"monto": 30000, "desde": "2025-11", "hasta": "2026-11"},
         {"indice": "cra", "desde": "2025-11", "hasta": "2026-11", "bajado": BAJADO},
@@ -150,6 +269,11 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"capa": "cultura", "resultados": [], "bajado": BAJADO},
         ["montevideo/espacios_culturales.csv"],
     ),
+    "capa_geografica": (
+        {"capa": "playas"},
+        {"capa": "playas", "resultados": [], "bajado": BAJADO},
+        ["capas/playas.geojson"],
+    ),
     "localidad": (
         {"nombre": "Salto"},
         {"localidades": [], "bajado": BAJADO},
@@ -174,6 +298,11 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"desde": "2025-01-01"},
         {"leyes": [{"fecha": "2025-02-01"}, {"fecha": "2025-09-30"}], "bajado": BAJADO},
         ["parlamento/leyes.csv"],
+    ),
+    "norma_impo": (
+        {"anio": 2019, "numero": "19850"},
+        {"tipo": "Ley", "numero": "19850", "anio": 2019, "articulos": []},
+        ["impo_normas/leyes-19850-2019.json"],
     ),
     "pedidos_de_informes": (
         {"desde": "2025-01-01"},
@@ -209,6 +338,11 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
     ),
     "buscar_datasets_catalogo": ({"consulta": "agua"}, {"datasets": [], "total": 0, "pagina": 1}, []),
     "recursos_catalogo": ({"dataset": "ancap-precio-combustible-pe"}, {"dataset": "x", "recursos": []}, []),
+    "filas_catalogo": (
+        {"recurso": "f800fc53-556b-4d1c-8bd6-28b41f9cf146"},
+        {"recurso": "f800fc53-556b-4d1c-8bd6-28b41f9cf146", "total": 0, "campos": [], "filas": []},
+        [],
+    ),
     "diagnostico": ({}, {"archivos": []}, []),
 }
 
@@ -243,20 +377,16 @@ async def test_las_muestras_cubren_las_herramientas_registradas():
     async with Client(servidor) as c:
         registradas = {t.name for t in (await c.list_tools()).tools}
     assert registradas == set(MUESTRAS) == set(contrato.ESPECIFICACIONES)
-    assert len(registradas) == 40
+    assert len(registradas) == 58
 
 
 # Medido el 2026-12-10: la carpeta de cache de estas seis herramientas no esta en `contrato._clasificar`, asi que
 # su respuesta trae un bloque «fuente no reconocida» con la copia real. Ya estaban asi en main cuando se
 # sumo `cercania`. `xfail(strict)`: al arreglar una, el test avisa y hay que sacarla de aca.
-SIN_RECONOCER_PENDIENTES = {
-    "ajuste_alquiler",
-    "avisos_inumet",
-    "precio_tierra",
-    "rios_del_pais",
-    "valor_bps",
-    "vencimientos_dgi",
-}
+SIN_RECONOCER_PENDIENTES: set[str] = set()
+# Vacío desde el 2026-12-13: se clasificaron `impo/`, `inumet_avisos/`, `diea/`, `dinagua/`, `bps/` y
+# `dgi/`. No agregar entradas para tapar un caso nuevo: la respuesta publicaría «fuente no reconocida»
+# en lugar de la fuente, que es justo lo que este servidor promete no hacer.
 
 
 @pytest.mark.parametrize(

@@ -132,6 +132,18 @@ class IpcaBrasil(cache.Procedencia, TypedDict):
     aviso: NotRequired[str]
 
 
+class IpcUruguay(cache.Procedencia, TypedDict):
+    """La respuesta de `ipc_uruguay()`."""
+
+    serie: str
+    puntos: list[PuntoIndice]
+    nota: str
+    fuente: str
+    bajado: str
+    copia_vencida: NotRequired[bool]
+    aviso: NotRequired[str]
+
+
 MAX_MESES = 240
 
 
@@ -235,7 +247,12 @@ def cotizacion_mensual(
         "moneda": moneda,
         "nombre_bcu": bcu.MONEDAS[codigo],
         "meses": meses,
-        "nota": "Promedio simple de los días publicados; `dias` dice cuántos. El mes en curso es parcial.",
+        "nota": "Promedio simple de los días publicados; `dias` dice cuántos. El mes en curso es parcial."
+        + (
+            f" `hasta` {hasta} es posterior a hoy: la respuesta llega a {meses[-1]['mes']}."
+            if meses and fin > _fin_de_mes(hoy)
+            else ""
+        ),
         "fuente": FUENTE_BCU,
         "bajado": bajado,
     }
@@ -245,16 +262,22 @@ def _ui_promedio(meses: list[date], hoy: Optional[date]) -> tuple[dict[str, floa
     """La UI promedio de cada mes pedido, bajando solo esos meses.
 
     Comparar enero de 2020 con octubre de 2026 pedía el rango entero: 82 archivos mensuales bajados y
-    citados en la procedencia (~14 KB) para usar dos. `bajado` es el de la copia más vieja de las usadas.
+    citados en la procedencia (~14 KB) para usar dos. `bajado` es el de la copia que aportó el
+    promedio más nuevo de los que entraron en el resultado, no el de la más vieja.
     """
     ui: dict[str, float] = {}
-    sellos = []
+    sello_de_mes: dict[str, str] = {}
     for mes in sorted(set(meses)):
         serie, bajado = cache.bcu_serie(MONEDAS["UI"], mes, _fin_de_mes(mes), hoy=hoy)
-        ui.update({f["mes"]: f["promedio"] for f in bcu.promedio_mensual(serie)})
+        promedios = {f["mes"]: f["promedio"] for f in bcu.promedio_mensual(serie)}
+        ui.update(promedios)
         if bajado:
-            sellos.append(bajado)
-    return ui, min(sellos) if sellos else ""
+            sello_de_mes[f"{mes:%Y-%m}"] = bajado
+    # La copia que contiene el promedio más nuevo del resultado; si no hay ninguno, la leída más nueva.
+    bajado_final = (
+        sello_de_mes[max(ui)] if ui and max(ui) in sello_de_mes else max(sello_de_mes.values()) if sello_de_mes else ""
+    )
+    return ui, bajado_final
 
 
 def _finito(valor: float, campo: str) -> float:
@@ -369,6 +392,16 @@ def _recortar(serie: list[dict], desde: str, hasta: str) -> list[dict]:
     return [p for p in serie if desde <= p["periodo"] <= hasta]
 
 
+def _fuera_de_serie(serie: list[dict], desde: str, hasta: str) -> str:
+    """El agregado a la nota cuando el rango pedido sale de lo publicado, por cualquiera de los extremos."""
+    periodos = [p["periodo"] for p in serie]
+    if not periodos:
+        return ""
+    primero, ultimo = min(periodos), max(periodos)
+    antes = f" La serie publicada arranca en {primero}: lo anterior no está." if desde < primero else ""
+    return antes + (f" La serie publicada llega a {ultimo}: lo posterior no está." if hasta > ultimo else "")
+
+
 def _validar_rango_mensual(desde: str, hasta: str) -> None:
     _orden(_mes(desde, "desde"), _mes(hasta, "hasta"))
 
@@ -380,7 +413,8 @@ def ipc_argentina(desde: str, hasta: str) -> IpcArgentina:
     return {
         "serie": "IPC nacional de Argentina, base diciembre 2016 = 100",
         "puntos": puntos,
-        "nota": "Es un índice, no una inflación. La variación entre dos meses es índice(b)/índice(a) - 1.",
+        "nota": "Es un índice, no una inflación. La variación entre dos meses es índice(b)/índice(a) - 1."
+        + _fuera_de_serie(serie, desde, hasta),
         "fuente": FUENTE_INDEC,
         "bajado": cache.sello(ruta),
     }
@@ -393,9 +427,48 @@ def ipca_brasil(desde: str, hasta: str) -> IpcaBrasil:
     return {
         "serie": "IPCA de Brasil, número-índice, base diciembre 1993 = 100",
         "puntos": puntos,
-        "nota": "Es un índice, no una inflación. La variación entre dos meses es índice(b)/índice(a) - 1.",
+        "nota": "Es un índice, no una inflación. La variación entre dos meses es índice(b)/índice(a) - 1."
+        + _fuera_de_serie(serie, desde, hasta),
         "fuente": FUENTE_IBGE,
         "bajado": cache.sello(ruta),
+    }
+
+
+def ipc_uruguay(desde: str = "", hasta: str = "") -> IpcUruguay:
+    """El IPC del total del país del INE, como índice mensual (base octubre 2022 = 100).
+
+    Sin fechas devuelve el último mes publicado; con las dos, el rango inclusivo. Un solo extremo,
+    un rango invertido o un rango sin ningún mes publicado se rechazan con el motivo."""
+    inicio, fin = desde.strip(), hasta.strip()
+    if bool(inicio) != bool(fin):
+        vacio = "desde" if not inicio else "hasta"
+        raise ValueError(f"{vacio} vacío: se piden los dos meses AAAA-MM o ninguno (para el último publicado)")
+    if inicio:
+        desde_mes, hasta_mes = _mes(inicio, "desde"), _mes(fin, "hasta")
+        _orden(desde_mes, hasta_mes)
+        inicio, fin = desde_mes.strftime("%Y-%m"), hasta_mes.strftime("%Y-%m")
+    serie, bajado = _ipc_ine()
+    if not serie:
+        raise ValueError("IPC del INE: la planilla llegó sin ningún mes")
+    cobertura = f"{min(serie)} a {max(serie)}"
+    if not inicio:
+        ultimo = max(serie)
+        puntos = [{"periodo": ultimo, "valor": serie[ultimo]}]
+    else:
+        puntos = [{"periodo": mes, "valor": serie[mes]} for mes in sorted(serie) if inicio <= mes <= fin]
+        if not puntos:
+            raise ValueError(
+                f"sin IPC del INE entre {inicio} y {fin}: la planilla va de {cobertura}. No se estiman meses."
+            )
+    return {
+        "serie": "IPC del total del país, base octubre 2022 = 100",
+        "puntos": puntos,
+        "nota": (
+            "Es un índice, no una inflación: la variación entre dos meses es índice(b)/índice(a) - 1, y no es "
+            f"una variación publicada por el INE. La planilla va de {cobertura}; un mes que falta no se interpola."
+        ),
+        "fuente": FUENTE_IPC,
+        "bajado": bajado,
     }
 
 

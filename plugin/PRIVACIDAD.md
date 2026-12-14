@@ -15,6 +15,7 @@ una serie por fecha, sin nada que hayas escrito. Estas herramientas sí envían 
 | `geocodificar_direccion` | la dirección, la localidad y el departamento | `direcciones.ide.uy` (IDE.uy, Estado uruguayo) |
 | `ubicar_punto` | las coordenadas | `direcciones.ide.uy` |
 | `buscar_datasets_catalogo`, `recursos_catalogo` | el texto buscado o el nombre del dataset | `catalogodatos.gub.uy` |
+| `indicador_social`, `buscar_indicador_social` | qué indicador se abre, porque cada uno es una página; el texto buscado no | el Observatorio Social del MIDES |
 
 Como en cualquier conexión, cada sitio ve tu dirección IP, y lo que haga con ella lo define su propia política. Los
 sitios son de BCU, INE, ANCAP, URSEA, INIA, INUMET, IDE.uy, OSE, ARCE, Corte Electoral, Parlamento, IMPO, DGI, BPS, MIDES,
@@ -41,6 +42,6 @@ no incluyas datos personales.
 ---
 
 **In English:** the author receives and stores no user data. There are no accounts, keys, telemetry or author-run server.
-The local server queries public sites. Only address lookups, coordinates and catalog searches send what the user typed, to
-the Uruguayan government services listed above. Tax and ID numbers are checked locally and never sent. Downloaded public
+The local server queries public sites. Address lookups, coordinates and catalog searches send what the user typed, and opening a social
+indicator reveals which one, to the Uruguayan government services listed above. Tax and ID numbers are checked locally and never sent. Downloaded public
 data is cached in `~/.cache/mcp-uruguay` until the user deletes it.
