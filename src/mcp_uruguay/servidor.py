@@ -902,6 +902,8 @@ def compras_estado(
     (sin_modalidad) y 1 de cada 7 ítems no trae catálogo, así que `rubro` lo deja afuera y lo dice.
     Monedas a pesos con la cotización del día. Avisa si un ítem domina el total, porque hay registros
     imposibles, y devuelve `total_depurado`, el total sin los que solos pasan el 20 %.
+    `senales` dice qué parte del importe se llevan los 1, 5 y 10 mayores proveedores (sin nombres ni
+    documentos) y cuántos procesos no traen modalidad; `avisos` trae cada aviso con su código y su `ocid`.
     La primera consulta de un año baja ~30 MB y tarda."""
     return h.compras_estado(anio, organismo, buscar, cantidad, modalidad=modalidad, rubro=rubro)
 

@@ -84,9 +84,14 @@ async def test_el_nucleo_pesa_mucho_menos_que_la_superficie_completa():
 
     14/12/2026: **30.256** el núcleo (+61): `parcial` en el día y `hasta` en la cobertura de `nivel_rio`.
     El día en curso ya no espera las lecturas que no ocurrieron.
+
+    14/12/2026: **33.219** el núcleo (+2.963) por `senales` y `avisos` de `compras_estado`: concentración de
+    proveedores, modalidad por proceso y por adjudicación, el aviso estructurado y su descripción. Prioridad
+    1 del plan de compras; los tipos nuevos llevan el detalle en comentarios y una sola línea de docstring,
+    que es lo que viaja al esquema (en la clase costaban 3.800 caracteres más).
     """
     completa, nucleo = await _tamano(construir_servidor("completa")), await _tamano(construir_servidor("nucleo"))
-    assert nucleo <= 30_256, nucleo
+    assert nucleo <= 33_219, nucleo
     assert nucleo < completa * 0.45, (nucleo, completa)
 
 

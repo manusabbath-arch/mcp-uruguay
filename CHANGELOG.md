@@ -2,6 +2,31 @@
 
 ## Sin publicar
 
+- **`compras_estado` dice quién se lleva el gasto.** El bloque `senales` reparte el importe entre
+  proveedores (%, top 1, 5 y 10), informa la cobertura y los `ocid` de cada proveedor dominante, y cuenta
+  los procesos sin modalidad. No lleva nombres ni documentos: el archivo los trae y una persona física que
+  le vende al Estado es un dato personal; el nombre se cita por `ocid` en el portal de la ARCE. La base de
+  las señales no aplica el filtro `modalidad` —si lo aplicara, pedir «Compra Directa» volvería cero la
+  falta de modalidad— y los porcentajes son sobre el importe de esa base, con `cobertura` aparte.
+
+- **`avisos`: los mismos avisos, legibles por un programa.** Cada uno con `codigo` estable, `alcance`,
+  `motivo` y `evidencia` con el `ocid` o los números que lo comprueban. `aviso` sigue igual.
+
+- **Dos umbrales medidos, no elegidos.** El aviso de concentración salta con el 80 % del importe en los
+  cinco mayores proveedores y el de modalidad con el 90 % de los procesos sin modalidad. Medido el
+  2026-12-14 con el ZIP de 2025 sobre los 231 organismos con veinte procesos o más: mediana 56,3 % y p90
+  81,5 % para la concentración, mediana 80,2 % y p75 91,9 % para la falta de modalidad. Con menos de veinte
+  procesos se devuelve la cifra y no se avisa. El detalle está en
+  `docs/2026-12-14-senales-de-compras.md`.
+
+- **`compras_estado` no retiene el RUT del proveedor.** Para agrupar la concentración guarda un hash de
+  ocho bytes de su identificación. Medido: las 140.128 adjudicaciones activas de 2025 traen identificación,
+  así que no se pierde ninguna.
+
+- **`tools/list` crece 2.761 caracteres** por la salida tipada de `senales` y `avisos`. Los docstrings de
+  los tipos nuevos van como comentarios: en la clase viajaban al esquema y costaban 3.800.
+
+
 ## 0.30.0 - 2026-12-14
 
 - **Las respuestas dicen hasta dónde llegan.** IPC de Argentina y Brasil, desempleo, cotización mensual,
