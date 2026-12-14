@@ -15,6 +15,8 @@
 
 **Probalo sin instalar** · [Vitrina](https://mcp.cuantocuestauruguay.com/) · [Instalación](#instalación) · [Herramientas](#herramientas)
 
+**Español** · [English](README.en.md)
+
 </div>
 
 > **In English:** an MCP server that gives AI agents Uruguayan and regional public data straight
