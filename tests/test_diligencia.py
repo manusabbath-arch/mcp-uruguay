@@ -62,7 +62,7 @@ def test_el_inciso_va_a_la_fuente_y_la_cantidad_recorta(arce):
 
 
 @pytest.mark.parametrize(
-    "argumentos", [{"cantidad": 0}, {"cantidad": 51}, {"inciso": -1}, {"cierra_antes": "15/12/2026"}]
+    "argumentos", [{"cantidad": 0}, {"cantidad": 51}, {"inciso": -1}, {"cierra_antes": "2026-12-32"}]
 )
 def test_un_argumento_fuera_de_rango_se_rechaza(arce, argumentos):
     with pytest.raises(ValueError):

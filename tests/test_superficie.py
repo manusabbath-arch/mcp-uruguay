@@ -78,9 +78,12 @@ async def test_el_nucleo_pesa_mucho_menos_que_la_superficie_completa():
 
     14/12/2026: **30.166** el núcleo (+124): la cotización del día en `cotizacion` y la esquina ambigua en
     `geocodificar_direccion`, las dos en el núcleo. Mismo informe, prioridades altas.
+
+    14/12/2026: **30.195** el núcleo (+29): la descripción de `clima` dice tmax y tmin, que es lo que
+    devuelve. Mismo informe, hallazgos bajos.
     """
     completa, nucleo = await _tamano(construir_servidor("completa")), await _tamano(construir_servidor("nucleo"))
-    assert nucleo <= 30_166, nucleo
+    assert nucleo <= 30_195, nucleo
     assert nucleo < completa * 0.45, (nucleo, completa)
 
 
@@ -194,7 +197,7 @@ async def test_usar_herramienta_rechaza_un_argumento_que_la_herramienta_no_decla
 
 async def test_usar_herramienta_conserva_el_motivo_de_un_rechazo_del_lector():
     async with Client(construir_servidor("nucleo")) as c:
-        r = await c.call_tool("usar_herramienta", {"nombre": "semana", "argumentos": {"fecha": "09/10/2026"}})
+        r = await c.call_tool("usar_herramienta", {"nombre": "semana", "argumentos": {"fecha": "2026-13-45"}})
     assert r.is_error and "AAAA-MM-DD" in r.content[0].text
 
 

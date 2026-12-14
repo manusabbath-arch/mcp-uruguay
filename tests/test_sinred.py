@@ -224,6 +224,19 @@ class TestRecursosCatalogo:
             "fuente": "catalogodatos.gub.uy, package_show?id=ancap-precio-combustible-pe",
         }
 
+    def test_filtra_por_formato(self, monkeypatch):
+        """Informe v0.19: cada serie se repite en CSV, XLSX y XML y no había filtro."""
+
+        def recursos_falsos(dataset):
+            return [
+                {"nombre": "Plan", "url": "u1", "formato": "CSV", "modificado": "2026-10-12"},
+                {"nombre": "Plan", "url": "u2", "formato": "XLSX", "modificado": "2026-10-13"},
+            ]
+
+        monkeypatch.setattr(catalogo, "recursos", recursos_falsos)
+        r = h.recursos_catalogo("x", formato="csv")
+        assert [x["formato"] for x in r["recursos"]] == ["CSV"]
+
 
 class TestFilasCatalogo:
     def test_consulta_el_datastore_y_declara_la_nota(self, monkeypatch):

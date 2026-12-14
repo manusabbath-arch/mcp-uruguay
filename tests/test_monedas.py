@@ -262,6 +262,12 @@ class TestCotizacion:
         r = h.cotizacion("USD", "2026-10-09", hoy=HOY)
         assert r["valor_en_pesos"] == 40.0 and r["fecha_cotizacion"] == "2026-10-09"
 
+    def test_el_peso_argentino_avisa_la_precision(self, monkeypatch):
+        """Informe v0.19: el BCU publica 3 decimales (0,027) y el redondeo mueve el valor cerca de 2 %."""
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 0.027))
+        r = h.cotizacion_mensual("ARS", "2026-09", "2026-09", hoy=HOY)
+        assert "tres decimales" in r["nota"]
+
 
 class TestPesosConstantes:
     def test_un_mes_sin_ui_se_rechaza(self, monkeypatch):

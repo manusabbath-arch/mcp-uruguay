@@ -251,7 +251,7 @@ def clima_tendencia() -> dict:
         "periodo": f"{c['primera']} a {c['ultima']}",
         "dias": c["filas"],
         "tendencia_c_por_decada": {k: {kk: round(vv, 3) for kk, vv in v.items()} for k, v in t.items()},
-        "nota": "Regresión lineal de la media anual, solo años completos 1971-2025.",
+        "nota": "Regresión lineal de las medias anuales de tmax y de tmin, solo años completos 1971-2025.",
         "fuente": FUENTE_INIA,
         "bajado": bajado,
     }

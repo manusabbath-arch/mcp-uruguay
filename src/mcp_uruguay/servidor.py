@@ -566,9 +566,9 @@ def paridad_combustibles(producto: str = "", desde: str = "", hasta: str = "") -
 def clima(desde: str = "", hasta: str = "", agregacion: Literal["dia", "mes", "anio"] = "dia") -> h.Clima:
     """Clima de la estacion INIA Salto Grande, la misma serie desde 1970.
 
-    Sin fechas: la tendencia de la temperatura media anual, en grados Celsius por decada, con su
-    error estandar. Con `desde` y `hasta` (AAAA-MM-DD, hasta 400 dias): la lluvia y las temperaturas
-    maxima y minima de cada dia, con la anomalia respecto de la normal 1971-2025. Con `agregacion`
+    Sin fechas: la tendencia de las medias anuales de la máxima y de la mínima, en grados Celsius por decada,
+    cada una con su error estandar. Con `desde` y `hasta` (AAAA-MM-DD, hasta 400 dias): la lluvia y las
+    temperaturas maxima y minima de cada dia, con la anomalia respecto de la normal 1971-2025. Con `agregacion`
     `mes` (desde y hasta en AAAA-MM) o `anio` (AAAA): una fila por periodo con la lluvia sumada y la
     temperatura promediada —la lluvia no se promedia ni la temperatura se suma—, y la lluvia en null
     si al periodo le falta un dia. Se pasan las dos fechas o ninguna."""
@@ -1036,10 +1036,11 @@ def buscar_datasets_catalogo(consulta: str, limite: int = 10, pagina: int = 1) -
 
 
 @herramienta("Recursos de un dataset del catálogo de Uruguay", EN_RED)
-def recursos_catalogo(dataset: str) -> h.RecursosCatalogo:
+def recursos_catalogo(dataset: str, formato: str = "") -> h.RecursosCatalogo:
     """Los archivos vigentes (nombre, URL, formato, fecha) de un dataset de catalogodatos.gub.uy, por su
-    identificador (por ejemplo `inia-precipitacion-temps-extremas-sg`)."""
-    return h.recursos_catalogo(dataset)
+    identificador (por ejemplo `inia-precipitacion-temps-extremas-sg`). Con `formato` (csv, xlsx, xml...)
+    deja solo esos: la misma serie suele estar publicada en varios."""
+    return h.recursos_catalogo(dataset, formato)
 
 
 @herramienta("Filas de una tabla del catálogo ya cargada en su datastore", EN_RED)

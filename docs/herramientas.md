@@ -175,9 +175,9 @@ de una dirección a un punto, usar geocodificar_direccion.
 
 Clima de la estacion INIA Salto Grande, la misma serie desde 1970.
 
-Sin fechas: la tendencia de la temperatura media anual, en grados Celsius por decada, con su
-error estandar. Con `desde` y `hasta` (AAAA-MM-DD, hasta 400 dias): la lluvia y las temperaturas
-maxima y minima de cada dia, con la anomalia respecto de la normal 1971-2025. Con `agregacion`
+Sin fechas: la tendencia de las medias anuales de la máxima y de la mínima, en grados Celsius por decada,
+cada una con su error estandar. Con `desde` y `hasta` (AAAA-MM-DD, hasta 400 dias): la lluvia y las
+temperaturas maxima y minima de cada dia, con la anomalia respecto de la normal 1971-2025. Con `agregacion`
 `mes` (desde y hasta en AAAA-MM) o `anio` (AAAA): una fila por periodo con la lluvia sumada y la
 temperatura promediada —la lluvia no se promedia ni la temperatura se suma—, y la lluvia en null
 si al periodo le falta un dia. Se pasan las dos fechas o ninguna.
@@ -627,11 +627,13 @@ vez. La primera búsqueda sin legislatura baja nueve archivos.
 ## `recursos_catalogo` — Recursos de un dataset del catálogo de Uruguay
 
 Los archivos vigentes (nombre, URL, formato, fecha) de un dataset de catalogodatos.gub.uy, por su
-identificador (por ejemplo `inia-precipitacion-temps-extremas-sg`).
+identificador (por ejemplo `inia-precipitacion-temps-extremas-sg`). Con `formato` (csv, xlsx, xml...)
+deja solo esos: la misma serie suele estar publicada en varios.
 
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `dataset` | `string` | si |
+| `formato` | `string` | no |
 
 ## `remision_leche` — Remisión de leche a plantas y composición (INALE)
 
