@@ -196,8 +196,9 @@ def debida_diligencia(documento: str) -> DebidaDiligencia:
         "nota": (
             "`figura: false` es «no figura en la copia consultada» (`copia_del`), no un certificado; `null` es que "
             "no se consultó o no se puede saber (ver `motivo`). No prueba identidad, "
-            "y no reemplaza certificados de DGI, BPS ni registrales. En sanciones, lo posterior "
-            "a la fecha de `copia_del` no está, y un `tipo` de apercibimiento no es una multa de 0."
+            "y no reemplaza certificados de DGI, BPS ni registrales. En sanciones, `copia_del` trae dos fechas: "
+            "el límite es la de la última resolución, no la de bajada. Un `tipo` de apercibimiento no es una "
+            "multa de 0."
         ),
         "fuente": FUENTE_DILIGENCIA,
         "bajado": cache.ahora().isoformat(timespec="minutes"),

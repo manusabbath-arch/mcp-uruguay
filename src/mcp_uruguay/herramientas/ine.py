@@ -148,6 +148,11 @@ def desempleo_ine(
         "notas": datos["notas"],
         "nota": NOTA
         + (
+            f" La serie publicada arranca en {puntos[0]['periodo']}: lo anterior no está."
+            if inicio and clave_desde < _clave(puntos[0]["periodo"], periodicidad)
+            else ""
+        )
+        + (
             f" La serie publicada llega a {puntos[-1]['periodo']}: lo posterior no está."
             if inicio and _clave(puntos[-1]["periodo"], periodicidad) < clave_hasta
             else ""

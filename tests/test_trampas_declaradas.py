@@ -149,3 +149,27 @@ def test_un_aviso_vencido_se_dice(copia, monkeypatch):
     copia([aviso])
     monkeypatch.setattr(ambiente.inumet_avisos, "vigentes", lambda a, h: [])
     assert "vencidos en la lista: 1" in ambiente.avisos_inumet(hoy=date(2026, 12, 14))["nota"]
+
+
+@pytest.mark.parametrize("herramienta", [monedas.ipc_argentina, monedas.ipca_brasil])
+def test_un_rango_anterior_a_la_serie_dice_desde_donde_va(copia, herramienta):
+    copia(SERIE)
+    assert "arranca en 2026-09" in herramienta("2026-01", "2026-10")["nota"]
+    assert "arranca en" not in herramienta("2026-09", "2026-10")["nota"]
+
+
+def test_desempleo_dice_desde_donde_va(copia):
+    serie = {
+        "zona": "total_pais",
+        "frecuencia": "mensual",
+        "zona_etiqueta": "Total país",
+        "puntos": [{"periodo": "2026-10", "tasa": 7.0}],
+    }
+    copia({"series": [serie], "notas": []})
+    assert "arranca en 2026-10" in ine.desempleo_ine(desde="2026-01", hasta="2026-10")["nota"]
+
+
+def test_cotizacion_mensual_cita_el_ultimo_mes_con_datos(monkeypatch):
+    monkeypatch.setattr(cache, "bcu_serie", lambda *a, **k: ({date(2026, 12, 1): 40.0}, "2027-01-01T00:00:00-03:00"))
+    r = monedas.cotizacion_mensual("USD", "2026-12", "2027-06", hoy=date(2027, 1, 1))
+    assert "llega a 2026-12" in r["nota"]

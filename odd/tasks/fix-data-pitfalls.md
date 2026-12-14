@@ -1,6 +1,6 @@
 # Fix the data pitfalls found on 2026-12-14
 
-Branches: `agente/trampas` (mcp-uruguay), `agente/geocodificar-calle` (uy-datos-abiertos). Delivery: ask-on-risk; no push or release without the user's decision. Tests: `uv run --frozen pytest -q <file>`, `uvx ruff check`, `uvx ruff format --check`.
+Branches: `agente/trampas` (mcp-uruguay), `agente/geocodificar-calle` (uy-datos-abiertos). Delivery: ask-on-risk; no push or release without the user's decision. Tests: `uv run --frozen --extra test pytest -q <file>`, `uvx ruff check`, `uvx ruff format --check`.
 
 ## Specs
 

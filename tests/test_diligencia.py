@@ -113,7 +113,7 @@ def test_un_rut_consulta_rupe_y_sanciones_y_dice_cuantas_no_se_pudieron_cruzar(f
     assert s["detalle"] == [
         {"razon_social": "EMPRESA", "fecha": "2025-03-01", "motivo": "M", "tipo": "T", "monto_ur": 5}
     ]
-    assert "posterior" in r["nota"]
+    assert "última resolución" in r["nota"]
 
 
 def test_una_fuente_caida_queda_sin_respuesta_y_no_como_limpia(fuentes, monkeypatch):

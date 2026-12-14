@@ -6,6 +6,7 @@
   observaciones de INUMET, nivel del río, ríos del país, avisos, ventas y precios de combustible, BPS,
   comisiones, compras y elecciones declaran en `nota` la cobertura o el límite que antes se perdía.
   Las sanciones de `debida_diligencia` traen el `tipo` (#61 a #65).
+- **El geocodificador ya no devuelve otra calle** (uydatos 0.22.13).
 
 ## 0.29.0 - 2026-12-14
 
