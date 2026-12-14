@@ -1074,7 +1074,13 @@ def leyes(
         and (ini is None or x["fecha"] >= ini)
         and (fin is None or x["fecha"] <= fin)
     ]
-    elegidas.sort(key=lambda x: -x["numero"])
+    elegidas.sort(key=lambda x: (x["fecha"], x["numero"]), reverse=True)
+    if numero is not None and not elegidas:
+        numeros = [x["numero"] for x in datos["leyes"]]
+        raise ValueError(
+            f"ley {numero}: no está entre las publicadas. La más nueva es la {max(numeros)} y la más vieja, la "
+            f"{min(numeros)}."
+        )
     return {
         "total": len(elegidas),
         "leyes": [

@@ -239,10 +239,19 @@ def calidad_agua(localidad: str = "", parametro: str = "", desde: str = "", hast
             f"Parecidas: {parecidas[:10] or 'ninguna'}. Sin `localidad`, la lista completa."
         )
     if parametro:
-        p = _sin_tildes(parametro)
-        if p not in ose.PARAMETROS:
-            raise ValueError(f"parametro {parametro!r}: los que publica OSE son {sorted(ose.PARAMETROS)}")
-        parametro = p
+        p = _sin_tildes(parametro).upper()
+        exacto = next((x for x in ose.PARAMETROS if _sin_tildes(x).upper() == p), None)
+        if exacto:
+            parametro = exacto
+        else:
+            candidatos = [x for x in ose.PARAMETROS if p in _sin_tildes(x).upper()]
+            if len(candidatos) == 1:
+                parametro = candidatos[0]
+            else:
+                raise ValueError(
+                    f"parametro {parametro!r}: los que publica OSE son {sorted(ose.PARAMETROS)}"
+                    + (f". Coinciden {candidatos}" if candidatos else "")
+                )
     ini = _trimestre(desde, "desde") if desde else (0, 0)
     fin = _trimestre(hasta, "hasta") if hasta else (9999, 4)
     if ini > fin:

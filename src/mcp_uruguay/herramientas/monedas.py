@@ -265,6 +265,12 @@ def cotizacion_mensual(
         "meses": meses,
         "nota": "Promedio simple de los días publicados; `dias` dice cuántos. El mes en curso es parcial."
         + (
+            " El peso argentino se publica con tres decimales (0,027): el promedio mensual puede moverse cerca "
+            "de un 2 % por el redondeo."
+            if moneda == "ARS"
+            else ""
+        )
+        + (
             f" `hasta` {hasta} es posterior a hoy: la respuesta llega a {meses[-1]['mes']}."
             if meses and fin > _fin_de_mes(hoy)
             else ""

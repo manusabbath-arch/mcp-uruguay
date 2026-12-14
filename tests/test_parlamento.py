@@ -73,6 +73,8 @@ def parlamento(cache_temporal):
             "RIEGO CON DESTINO AGRARIO.,1,0,3",
             "2009-09-11,18547,u,v,CONVENIO.,36961,0,0",
             "2009-09-11,18547,u,v,CONVENIO.,36961,0,0",
+            "2026-11-25,20553,u,v,PROTECCION AL CONSUMIDOR.,1,0,0",
+            "2026-11-26,20552,u,v,LOPEZ BLANQUET.,1,0,0",
         ],
     )
     return c
@@ -106,13 +108,22 @@ class TestLeyes:
         assert [x["numero"] for x in r["leyes"]] == [20531]
         assert r["leyes"][0]["texto_impo"].startswith("https://www.impo.com.uy")
 
+    def test_orden_por_fecha_y_no_por_numero(self, parlamento):
+        """Informe v0.19: la 20.553 (25/11) salía antes que la 20.552 (26/11)."""
+        r = h.leyes(desde="2026-11-01", hasta="2026-11-30")
+        assert [x["numero"] for x in r["leyes"]] == [20552, 20553]
+
+    def test_un_numero_que_no_existe_dice_el_rango(self, parlamento):
+        with pytest.raises(ValueError, match="20553"):
+            h.leyes(numero=99999)
+
     def test_por_numero_y_por_fechas(self, parlamento):
         assert h.leyes(numero=20500)["leyes"][0]["titulo"] == "RIEGO CON DESTINO AGRARIO."
         assert [x["numero"] for x in h.leyes(desde="2025-01-01", hasta="2025-12-31")["leyes"]] == [20500]
 
     def test_declara_lo_que_dejo_afuera(self, parlamento):
         r = h.leyes()
-        assert r["total"] == 3 and r["duplicadas_descartadas"] == 1
+        assert r["total"] == 5 and r["duplicadas_descartadas"] == 1
 
 
 class TestProyectos:

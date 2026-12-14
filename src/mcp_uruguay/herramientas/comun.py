@@ -14,10 +14,20 @@ from mcp_uruguay import cache
 
 
 def _fecha(texto: str, campo: str) -> date:
+    limpio = texto.strip()
     try:
-        return date.fromisoformat(texto.strip())
+        return date.fromisoformat(limpio)
     except ValueError:
-        raise ValueError(f"{campo}: {texto!r} no es una fecha AAAA-MM-DD") from None
+        pass
+    # «14/12/2026» es como se escribe una fecha en Uruguay; se acepta para no obligar a recordar el ISO.
+    partes = limpio.split("/")
+    if len(partes) == 3 and all(p.isdigit() for p in partes):
+        dia, mes, anio = (int(p) for p in partes)
+        try:
+            return date(anio, mes, dia)
+        except ValueError:
+            pass
+    raise ValueError(f"{campo}: {texto!r} no es una fecha AAAA-MM-DD ni DD/MM/AAAA") from None
 
 
 def _mes(texto: str, campo: str) -> date:

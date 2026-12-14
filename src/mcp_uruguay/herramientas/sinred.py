@@ -428,10 +428,17 @@ def buscar_datasets_catalogo(consulta: str, limite: int = 10, pagina: int = 1) -
     return {"datasets": datasets, "total": busqueda["total"], "pagina": pagina, "fuente": "catalogodatos.gub.uy"}
 
 
-def recursos_catalogo(dataset: str) -> RecursosCatalogo:
+def recursos_catalogo(dataset: str, formato: str = "") -> RecursosCatalogo:
+    todos = catalogo.recursos(dataset)
+    if formato:
+        buscado = formato.strip().upper()
+        todos = [r for r in todos if (r.get("formato") or "").upper() == buscado]
+        if not todos:
+            hay = sorted({(r.get("formato") or "") for r in catalogo.recursos(dataset)})
+            raise ValueError(f"formato {formato!r}: ese dataset no tiene recursos en ese formato. Hay: {hay}")
     return {
         "dataset": dataset,
-        "recursos": catalogo.recursos(dataset),
+        "recursos": todos,
         "fuente": f"catalogodatos.gub.uy, package_show?id={dataset}",
     }
 

@@ -51,8 +51,14 @@ class TestCotizacion:
             h.cotizacion("EUR", "2026-10-08")
 
     def test_fecha_mal_escrita(self):
-        with pytest.raises(ValueError, match="AAAA-MM-DD"):
-            h.cotizacion("USD", "08/10/2026")
+        with pytest.raises(ValueError, match="DD/MM/AAAA"):
+            h.cotizacion("USD", "14/13/2026")
+
+    def test_acepta_la_fecha_como_se_escribe_aca(self, bcu_falso):
+        """Informe v0.19: `14/12/2026` se rechazaba aunque es la forma local."""
+        r = h.cotizacion("USD", "08/10/2026", hoy=HOY)
+        assert r["fecha_pedida"] == "2026-10-08"
+        assert r["valor_en_pesos"] == pytest.approx(40.08)
 
 
 class TestCotizacionYUsoFiscal:

@@ -96,7 +96,7 @@ async def test_una_llamada_devuelve_datos_estructurados():
 
 async def test_un_error_vuelve_como_error_con_el_motivo():
     async with Client(servidor) as c:
-        r = await c.call_tool("semana", {"fecha": "09/10/2026"})
+        r = await c.call_tool("semana", {"fecha": "2026-13-45"})
     assert r.is_error
     assert "AAAA-MM-DD" in r.content[0].text
 

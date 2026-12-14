@@ -19,9 +19,12 @@ class TestFecha:
     def test_acepta_aaaa_mm_dd_y_saca_espacios(self):
         assert comun._fecha(" 2026-10-09 ", "fecha") == date(2026, 10, 9)
 
-    def test_rechaza_lo_que_no_es_iso_diciendo_el_campo(self):
-        with pytest.raises(ValueError, match="desde: '08/10/2026' no es una fecha AAAA-MM-DD"):
-            comun._fecha("08/10/2026", "desde")
+    def test_acepta_la_forma_local_dd_mm_aaaa(self):
+        assert comun._fecha("09/10/2026", "fecha") == date(2026, 10, 9)
+
+    def test_rechaza_lo_que_no_es_fecha_diciendo_el_campo(self):
+        with pytest.raises(ValueError, match="desde: '09/13/2026' no es una fecha AAAA-MM-DD ni DD/MM/AAAA"):
+            comun._fecha("09/13/2026", "desde")
 
     def test_rechaza_un_dia_que_no_existe(self):
         with pytest.raises(ValueError, match="no es una fecha AAAA-MM-DD"):

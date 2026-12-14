@@ -73,7 +73,9 @@ from mcp_uruguay.servidor import servidor
 # los totales anuales de la ARCE tienen registros imposibles (un ítem del 64,5 %). Informe v0.19, prioridad 1.
 # 2026-12-14: 42.899 (+170) con la cotización del día en `cotizacion` y la esquina ambigua en
 # `geocodificar_direccion`: las dos descripciones avisan lo que ahora hacen. Informe v0.19, prioridades altas.
-TOPE_CARACTERES = 42_899
+# 2026-12-14: 43.092 (+193) con el clima (tendencia de tmax y tmin, no de una media) y `formato` en
+# `recursos_catalogo`. Informe v0.19, hallazgos bajos.
+TOPE_CARACTERES = 43_092
 TOPE_HERRAMIENTAS = 58
 
 
@@ -146,7 +148,8 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-14: 137.593 (+42) con `columna` en `VotosOpcion`: `opcion` pasa a ser el nombre legible y la columna
 #: original de la Corte queda a la vista. Informe v0.19, hallazgo medio 5.
 #: 2026-12-14: 137.765 (+172) con la cotización del día y la esquina ambigua: dos descripciones más largas.
-TOPE_LISTA_COMPLETA = 137_765
+#: 2026-12-14: 137.959 (+194) con `formato` en `recursos_catalogo` y la tendencia de tmax/tmin en `clima`.
+TOPE_LISTA_COMPLETA = 137_959
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():
