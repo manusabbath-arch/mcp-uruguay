@@ -77,7 +77,7 @@ def avisos_inumet(hoy: Optional[date] = None) -> AvisosInumet:
             "de buen tiempo, y esto no reemplaza el aviso oficial de INUMET ni los de emergencias. No se "
             "deducen zonas, umbrales ni colores que el aviso no diga."
             + (
-                f" De la lista, {vencidos} ya venció: activos son solo los de `vigente: true`."
+                f" Avisos vencidos en la lista: {vencidos}. Activos son solo los de `vigente: true`."
                 if (vencidos := len(avisos) - len(vigentes))
                 else ""
             )

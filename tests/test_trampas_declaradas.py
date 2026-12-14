@@ -148,4 +148,4 @@ def test_un_aviso_vencido_se_dice(copia, monkeypatch):
     aviso = {"emitido": date(2026, 12, 8), "vence": date(2026, 12, 10), "titulo": "t", "parrafos": []}
     copia([aviso])
     monkeypatch.setattr(ambiente.inumet_avisos, "vigentes", lambda a, h: [])
-    assert "1 ya venció" in ambiente.avisos_inumet(hoy=date(2026, 12, 14))["nota"]
+    assert "vencidos en la lista: 1" in ambiente.avisos_inumet(hoy=date(2026, 12, 14))["nota"]
