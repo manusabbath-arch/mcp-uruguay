@@ -149,7 +149,8 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: original de la Corte queda a la vista. Informe v0.19, hallazgo medio 5.
 #: 2026-12-14: 137.765 (+172) con la cotización del día y la esquina ambigua: dos descripciones más largas.
 #: 2026-12-14: 137.959 (+194) con `formato` en `recursos_catalogo` y la tendencia de tmax/tmin en `clima`.
-TOPE_LISTA_COMPLETA = 137_959
+#: 2026-12-14: 138.020 (+61) con `parcial` en el día y `hasta` en la cobertura de `nivel_rio`.
+TOPE_LISTA_COMPLETA = 138_020
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

@@ -81,9 +81,12 @@ async def test_el_nucleo_pesa_mucho_menos_que_la_superficie_completa():
 
     14/12/2026: **30.195** el núcleo (+29): la descripción de `clima` dice tmax y tmin, que es lo que
     devuelve. Mismo informe, hallazgos bajos.
+
+    14/12/2026: **30.256** el núcleo (+61): `parcial` en el día y `hasta` en la cobertura de `nivel_rio`.
+    El día en curso ya no espera las lecturas que no ocurrieron.
     """
     completa, nucleo = await _tamano(construir_servidor("completa")), await _tamano(construir_servidor("nucleo"))
-    assert nucleo <= 30_195, nucleo
+    assert nucleo <= 30_256, nucleo
     assert nucleo < completa * 0.45, (nucleo, completa)
 
 
