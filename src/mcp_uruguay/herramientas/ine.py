@@ -130,18 +130,19 @@ def desempleo_ine(
     )
     serie = next(s for s in datos["series"] if s["zona"] == zona and s["frecuencia"] == periodicidad)
     puntos = serie["puntos"]
+    # por clave y no por posición: la planilla puede traer los períodos desordenados
+    ultimo_punto = max(puntos, key=lambda p: _clave(p["periodo"], periodicidad))
+    primero = min(puntos, key=lambda p: _clave(p["periodo"], periodicidad))["periodo"]
+    ultimo = ultimo_punto["periodo"]
     if not inicio:
-        elegidos = puntos[-1:]
+        elegidos = [ultimo_punto]
     else:
         elegidos = [p for p in puntos if clave_desde <= _clave(p["periodo"], periodicidad) <= clave_hasta]
         if not elegidos:
             raise ValueError(
                 f"sin datos de {zona}/{periodicidad} entre {canon_desde} y {canon_hasta}: la serie va de "
-                f"{puntos[0]['periodo']} a {puntos[-1]['periodo']}. No se estiman períodos."
+                f"{primero} a {ultimo}. No se estiman períodos."
             )
-    # por clave y no por posición: la planilla puede traer los trimestres desordenados
-    primero = min(puntos, key=lambda p: _clave(p["periodo"], periodicidad))["periodo"]
-    ultimo = max(puntos, key=lambda p: _clave(p["periodo"], periodicidad))["periodo"]
     return {
         "serie": f"Tasa de desempleo, {serie['zona_etiqueta']}, {periodicidad}",
         "zona": zona,

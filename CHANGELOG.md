@@ -2,6 +2,9 @@
 
 ## Sin publicar
 
+- **El desempleo trimestral no depende del orden de la planilla.** El último período y los avisos de
+  cobertura salen del período mínimo y máximo de la serie, no de la primera y la última fila.
+
 ## 0.30.0 - 2026-12-14
 
 - **Las respuestas dicen hasta dónde llegan.** IPC de Argentina y Brasil, desempleo, cotización mensual,

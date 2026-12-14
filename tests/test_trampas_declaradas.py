@@ -185,3 +185,28 @@ def test_desempleo_trimestral_desordenado_no_contradice_los_datos(copia):
     copia({"series": [serie], "notas": []})
     nota = ine.desempleo_ine(periodicidad="trimestral", desde="2026-T3", hasta="2026-T4")["nota"]
     assert "lo posterior no está" not in nota and "lo anterior no está" not in nota
+
+
+def test_desempleo_sin_fechas_elige_el_ultimo_periodo_y_no_la_ultima_fila(copia):
+    """Con la planilla desordenada, «el último publicado» es T4 aunque T3 venga después."""
+    serie = {
+        "zona": "total_pais",
+        "frecuencia": "trimestral",
+        "zona_etiqueta": "Total país",
+        "puntos": [{"periodo": "2026-T4", "tasa": 7.0}, {"periodo": "2026-T3", "tasa": 7.1}],
+    }
+    copia({"series": [serie], "notas": []})
+    r = ine.desempleo_ine(periodicidad="trimestral")
+    assert [p["periodo"] for p in r["puntos"]] == ["2026-T4"]
+
+
+def test_desempleo_sin_datos_dice_el_rango_real_aunque_la_planilla_este_desordenada(copia):
+    serie = {
+        "zona": "total_pais",
+        "frecuencia": "trimestral",
+        "zona_etiqueta": "Total país",
+        "puntos": [{"periodo": "2026-T4", "tasa": 7.0}, {"periodo": "2026-T3", "tasa": 7.1}],
+    }
+    copia({"series": [serie], "notas": []})
+    with pytest.raises(ValueError, match="la serie va de 2026-T3 a 2026-T4"):
+        ine.desempleo_ine(periodicidad="trimestral", desde="2025-T1", hasta="2025-T4")
