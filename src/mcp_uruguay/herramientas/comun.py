@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unicodedata
 from datetime import date
-from typing import Union
+from typing import Optional, Union
 
 # En Python < 3.12, pydantic no arma el esquema de un `typing.TypedDict`: el SDK se queda sin
 # esquema de salida y la respuesta sin `structuredContent`. Medido en el CI de 3.10 y 3.11.
@@ -92,3 +92,42 @@ def _nombre_propio(texto: str) -> str:
         palabra.lower() if i and palabra.lower() in _PARTICULAS else palabra.capitalize()
         for i, palabra in enumerate(palabras)
     )
+
+
+#: Veinte años de meses en una consulta: alcanza para un ajuste y para mirar una serie larga.
+MAX_MESES_RANGO = 240
+#: Doce meses más el actual: lo que se mira de una serie mensual cuando no se piden fechas.
+MESES_POR_DEFECTO = 13
+
+
+def _rango_meses(desde: str, hasta: str) -> Optional[tuple[str, str]]:
+    """Los dos extremos (AAAA-MM), o `None` si no se piden fechas: se piden los dos o ninguno."""
+    inicio, fin = desde.strip(), hasta.strip()
+    if bool(inicio) != bool(fin):
+        vacio = "desde" if not inicio else "hasta"
+        raise ValueError(f"{vacio} vacío: se piden los dos extremos o ninguno (para los últimos meses)")
+    if not inicio:
+        return None
+    d, h = _mes(inicio, "desde"), _mes(fin, "hasta")
+    _orden(d, h)
+    cuantos = (h.year - d.year) * 12 + h.month - d.month + 1
+    if cuantos > MAX_MESES_RANGO:
+        raise ValueError(f"{cuantos} meses: hasta {MAX_MESES_RANGO} por consulta")
+    return d.strftime("%Y-%m"), h.strftime("%Y-%m")
+
+
+def _meses_elegidos(serie: dict, rango: Optional[tuple[str, str]], nombre: str) -> list[str]:
+    """Los meses pedidos de una serie mensual, o los últimos por defecto.
+
+    Un extremo fuera de la serie se rechaza en vez de recortarlo: devolver 2023-06 cuando se pidió
+    1976 haría pasar una serie corta por la larga.
+    """
+    meses = sorted(serie)
+    if rango is None:
+        return meses[-MESES_POR_DEFECTO:]
+    desde, hasta = rango
+    if desde < meses[0] or hasta > meses[-1]:
+        raise ValueError(
+            f"la serie {nombre} va de {meses[0]} a {meses[-1]}: fuera de ese rango la fuente no publica y no se estima"
+        )
+    return [m for m in meses if desde <= m <= hasta]

@@ -512,6 +512,14 @@ def indice_salarios(desde: str = "", hasta: str = "") -> h.IndiceSalarios:
     return h.indice_salarios(desde, hasta)
 
 
+@herramienta("Remisión de leche a plantas y composición (INALE)", EN_RED)
+def remision_leche(desde: str = "", hasta: str = "") -> h.RemisionLeche:
+    """Litros de leche cruda remitidos a plantas industriales y su composición (sólidos, grasa y proteína) por
+    mes, según INALE; sin fechas, los últimos 13. Grasa y proteína son fracciones, no porcentajes. No es la
+    producción total de leche ni el precio. Para el ganado: `precio_hacienda`."""
+    return h.remision_leche(desde, hasta)
+
+
 @herramienta("Precios de combustibles de ANCAP", EN_RED)
 def combustible_ancap(
     producto: Optional[str] = None, anio: Optional[int] = None, mes: Optional[int] = None

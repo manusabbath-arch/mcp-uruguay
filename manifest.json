@@ -67,6 +67,10 @@
       "description": "Índice Medio de Salarios (IMS) del INE: mensual, nominal"
     },
     {
+      "name": "remision_leche",
+      "description": "Remisión de leche a plantas y composición (INALE)"
+    },
+    {
       "name": "combustible_ancap",
       "description": "Precios de combustibles de ANCAP"
     },

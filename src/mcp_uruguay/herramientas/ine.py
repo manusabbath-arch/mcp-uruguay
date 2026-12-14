@@ -27,7 +27,7 @@ from typing_extensions import NotRequired, TypedDict
 from uydatos import ine_ech, ine_icc, ine_ims
 
 from mcp_uruguay import cache
-from mcp_uruguay.herramientas.comun import _mes, _orden
+from mcp_uruguay.herramientas.comun import _mes, _meses_elegidos, _orden, _rango_meses
 
 FUENTE_DESEMPLEO_INE = "INE, Tasa de desempleo por área geográfica (ECH0013), planilla del sitio del INE"
 FUENTE_ICC_INE = "INE, Índice del Costo de la Construcción de Vivienda (ICCV), planilla del sitio del INE"
@@ -35,10 +35,6 @@ FUENTE_IMS_INE = "INE, Índice Medio de Salarios (IMS) general, planilla del sit
 
 #: El nombre que se pide -> la serie de la planilla.
 SERIES_ICC = {"general": "iccv", "publica": "iccv_pu", "privada": "iccv_pr"}
-#: Veinte años de meses en una consulta: alcanza para un ajuste y para mirar una serie larga.
-MAX_MESES_INDICE = 240
-#: Doce meses más el actual: lo que se mira de un índice cuando no se piden fechas.
-MESES_POR_DEFECTO = 13
 
 _TRIMESTRE = re.compile(r"^(\d{4})-T([1-4])$")
 _ANIO = re.compile(r"^(\d{4})$")
@@ -210,39 +206,6 @@ class IndiceSalarios(cache.Procedencia, TypedDict):
     aviso: NotRequired[str]
 
 
-def _fechas_indice(desde: str, hasta: str) -> Optional[tuple[str, str]]:
-    """Los dos extremos (AAAA-MM), o `None` si no se piden fechas: se piden los dos o ninguno."""
-    inicio, fin = desde.strip(), hasta.strip()
-    if bool(inicio) != bool(fin):
-        vacio = "desde" if not inicio else "hasta"
-        raise ValueError(f"{vacio} vacío: se piden los dos extremos o ninguno (para los últimos meses)")
-    if not inicio:
-        return None
-    d, h = _mes(inicio, "desde"), _mes(fin, "hasta")
-    _orden(d, h)
-    cuantos = (h.year - d.year) * 12 + h.month - d.month + 1
-    if cuantos > MAX_MESES_INDICE:
-        raise ValueError(f"{cuantos} meses: hasta {MAX_MESES_INDICE} por consulta")
-    return d.strftime("%Y-%m"), h.strftime("%Y-%m")
-
-
-def _elegidos(indice: dict[str, float], rango: Optional[tuple[str, str]], nombre: str) -> list[str]:
-    """Los meses pedidos, o los últimos por defecto.
-
-    Un extremo fuera de la serie se rechaza en vez de recortarlo: devolver 2023-06 cuando se pidió
-    1976 haría pasar la serie corta del ICCV por la larga.
-    """
-    meses = sorted(indice)
-    if rango is None:
-        return meses[-MESES_POR_DEFECTO:]
-    desde, hasta = rango
-    if desde < meses[0] or hasta > meses[-1]:
-        raise ValueError(
-            f"la serie {nombre} va de {meses[0]} a {meses[-1]}: fuera de ese rango la fuente no publica y no se estima"
-        )
-    return [m for m in meses if desde <= m <= hasta]
-
-
 def costo_construccion(serie: str = "general", desde: str = "", hasta: str = "") -> CostoConstruccion:
     """El Índice del Costo de la Construcción de Vivienda (ICCV) del INE, mes a mes.
 
@@ -251,14 +214,14 @@ def costo_construccion(serie: str = "general", desde: str = "", hasta: str = "")
     extremos. `publica` es la única serie que llega a 1976."""
     if serie not in SERIES_ICC:
         raise ValueError(f"serie {serie!r}: se espera general, publica o privada")
-    rango = _fechas_indice(desde, hasta)
+    rango = _rango_meses(desde, hasta)
     datos, ruta = cache.archivo(
         cache.directorio() / "ine" / "icc.xlsx", ine_icc.descargar, ine_icc.leer, cache.DIA, url=ine_icc.URL
     )
     nombre = SERIES_ICC[serie]
     indice = datos["series"][nombre]
     variaciones = datos["variacion_mensual"][nombre]
-    meses = _elegidos(indice, rango, serie)
+    meses = _meses_elegidos(indice, rango, serie)
     salida: CostoConstruccion = {
         "serie": serie,
         "base": datos["base"],
@@ -281,12 +244,12 @@ def indice_salarios(desde: str = "", hasta: str = "") -> IndiceSalarios:
     Sin fechas, los últimos 13 meses; con `desde` y `hasta` (AAAA-MM), el rango inclusivo de hasta 240
     meses, con `factor` y `variacion_pct` entre los dos extremos. Son salarios nominales: no descuenta
     la inflación."""
-    rango = _fechas_indice(desde, hasta)
+    rango = _rango_meses(desde, hasta)
     datos, ruta = cache.archivo(
         cache.directorio() / "ine" / "ims.xls", ine_ims.descargar, ine_ims.leer, cache.DIA, url=ine_ims.URL
     )
     indice = datos["indice"]
-    meses = _elegidos(indice, rango, "del IMS")
+    meses = _meses_elegidos(indice, rango, "del IMS")
     salida: IndiceSalarios = {
         "base": datos["base"],
         "meses": [

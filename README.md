@@ -68,6 +68,7 @@ detalle y sus límites están en [`plugin/evals/README.md`](plugin/evals/README.
 | `ipca_brasil` | IPCA número-índice, base dic-1993 = 100 | IBGE |
 | `ipc_uruguay` | IPC del total del país, base oct-2022 = 100: el último mes o un rango mensual | INE |
 | `desempleo_ine` | Tasa de desempleo por área y frecuencia (mensual, trimestral o anual), con su etiqueta trimestral | INE |
+| `remision_leche` | Litros de leche remitidos a plantas y su composición (sólidos, grasa y proteína) por mes, desde 2002 | INALE |
 | `costo_construccion` | Índice del Costo de la Construcción de Vivienda (base jun-2023 = 100) por mes; `general` y `privada` empiezan en 2023 y solo `publica` llega a 1976 | INE |
 | `indice_salarios` | Índice Medio de Salarios general, nominal (base jul-2008 = 100), por mes y su cociente entre dos meses | INE |
 | `combustible_ancap` | Precio máximo al público de cada combustible, por mes | ANCAP |
@@ -221,7 +222,7 @@ Para los que no, o para un modelo chico, hay una superficie reducida. Se elige c
 |---|---|---|
 | `MCP_URUGUAY_SUPERFICIE` | `completa` (por defecto) | Las 56 herramientas, cada una con su esquema, sus anotaciones y su salida tipada. |
 | | `nucleo` | Las 11 de uso más frecuente, más `buscar_herramientas` y `usar_herramienta` para el resto: 13 herramientas y unos 29.600 caracteres (−71 %). |
-| `MCP_URUGUAY_MODULOS` | lista separada por comas | Solo esos módulos, en cualquiera de las dos superficies: `moneda`, `combustibles`, `clima`, `rio`, `agua`, `impuestos`, `territorio`, `estado`, `parlamento`, `utilidades`, `indicadores`, `catalogo`, `trabajo`, `sistema`. |
+| `MCP_URUGUAY_MODULOS` | lista separada por comas | Solo esos módulos, en cualquiera de las dos superficies: `moneda`, `combustibles`, `clima`, `rio`, `agua`, `agro`, `impuestos`, `territorio`, `estado`, `parlamento`, `utilidades`, `indicadores`, `catalogo`, `trabajo`, `sistema`. |
 
 Por ejemplo, para un panel del litoral: `MCP_URUGUAY_SUPERFICIE=nucleo MCP_URUGUAY_MODULOS=rio,clima`.
 
