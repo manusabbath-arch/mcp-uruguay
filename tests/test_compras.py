@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import zipfile
+from datetime import date
 
 import pytest
 from conftest import BcuFalso, xml_bcu
@@ -128,6 +129,17 @@ class TestComprasEstado:
         with pytest.raises(ValueError, match="2002"):
             h.compras_estado(1995)
 
+    def test_el_ano_en_curso_dice_que_la_arce_publica_por_ano_cerrado(self, monkeypatch):
+        """Informe v0.19: el año sin archivo devolvía el error crudo del catálogo con los 24 años."""
+        from uydatos import compras
+
+        def sin_el_ano(anio, destino):
+            raise compras.ComprasInvalido(f"{compras.DATASET}: no hay «Compras {anio}». Hay: ['Compras 2025']")
+
+        monkeypatch.setattr(compras, "descargar", sin_el_ano)
+        with pytest.raises(ValueError, match="año cerrado.*OCDS"):
+            h.compras_estado(2026, hoy=date(2026, 12, 14))
+
 
 def _llamado(ocid, modalidad):
     return {
@@ -209,6 +221,22 @@ class TestPreciosDeReferencia:
         assert [(x["unidad"], x["n"], x["mediana"]) for x in g] == [("UNIDAD", 3, 1.2), ("CAJA", 1, 113.0)]
         assert g[0]["organismos"] == 2
         assert r["precios_excluidos"] == {"sin_moneda": 1}
+
+    def test_avisa_en_cada_grupo_con_unidad_poco_confiable(self, cache_temporal, monkeypatch):
+        """Informe v0.19: el aviso salía solo para el primer grupo. Con «ambulancia» hay tres."""
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+        carpeta = cache_temporal / "compras"
+        carpeta.mkdir(parents=True)
+        adjs = []
+        for n, (catalogo, unidad) in enumerate((("10", "UNIDAD"), ("11", "CAJA")), start=1):
+            for k, precio in enumerate((1, 1, 1, 1, 1000, 1000)):
+                adjs.append(_adj(f"{n}{k}", IM, [_item_u("REPUESTO", precio, unidad, catalogo)]))
+        with zipfile.ZipFile(carpeta / "2025.zip", "w") as z:
+            z.writestr("2025/a-03-2025.json", json.dumps({"releases": adjs}))
+        r = h.compras_estado(2025, buscar="REPUESTO")
+        assert len(r["precios_unitarios"]) == 2
+        assert "2 grupos" in r["aviso"]
+        assert "por UNIDAD, 2 de 6" in r["aviso"] and "por CAJA, 2 de 6" in r["aviso"]
 
     def test_sin_buscar_no_hay_precios_unitarios(self, compras_guantes):
         """Un precio de referencia de «todo lo que compró el Estado» no significa nada."""

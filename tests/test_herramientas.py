@@ -315,6 +315,39 @@ class TestIndicadorSocial:
         assert r["filas"][0] == {"dimensiones": {"Departamento": "Salto"}, "valores": {"2023": 50.1, "2024": None}}
         assert any("filas de total" in a for a in r["avisos"])
 
+    PAGINA_TRAMOS = (
+        "<html><head><title>Pobreza según tramo de edad. Total país | MIDES</title>"
+        '<meta name="description" content="Personas bajo la línea de pobreza." /></head><body>'
+        '<input name="current_filters" value="{&quot;Edad&quot;:{&quot;0 a 14&quot;:&quot;0 a 14&quot;},'
+        '&quot;A\\u00f1o&quot;:{&quot;2023&quot;:&quot;2023&quot;}}" />'
+        "<table><tr><th>Edad</th><th>2023</th></tr>"
+        "<tr><td>0 a 14</td><td>18,8</td></tr><tr><td>14 a 24</td><td>20,9</td></tr>"
+        "<tr><td>65 y más años</td><td>2,2</td></tr><tr><td>Total</td><td>10,1</td></tr></table>"
+        "<h3>Fuente</h3><p>INE Encuesta Continua de Hogares</p><h3>Unidad de observación</h3><p>Por cien</p>"
+        "<h3>Período</h3><ul><li>Año de inicio:\n2006</li><li>Año de fin:\n2023</li></ul></body></html>"
+    )
+
+    def test_avisa_si_los_tramos_de_edad_se_superponen(self, monkeypatch):
+        """Informe v0.19: la fuente publica «0 a 14» y «14 a 24» y el 14 entra en los dos."""
+        from uydatos import observatorio
+
+        monkeypatch.setattr(
+            observatorio.red, "bajar", lambda url, ruta: ruta.write_text(self.PAGINA_TRAMOS, encoding="utf-8") or ruta
+        )
+        r = h.indicador_social("tasa-empleo-segun-departamento-total-pais")
+        aviso = next(a for a in r["avisos"] if "superponen" in a)
+        assert "0 a 14" in aviso and "14 a 24" in aviso
+
+    def test_sin_solape_no_avisa_de_tramos(self, monkeypatch):
+        from uydatos import observatorio
+
+        sin_solape = self.PAGINA_TRAMOS.replace("0 a 14", "0 a 13")
+        monkeypatch.setattr(
+            observatorio.red, "bajar", lambda url, ruta: ruta.write_text(sin_solape, encoding="utf-8") or ruta
+        )
+        r = h.indicador_social("tasa-empleo-segun-departamento-total-pais")
+        assert not any("superponen" in a for a in r["avisos"])
+
     def test_el_filtro_compara_sin_tildes(self):
         r = h.indicador_social("tasa-empleo-segun-departamento-total-pais", "paysandu")
         assert [f["dimensiones"]["Departamento"] for f in r["filas"]] == ["Paysandú"] and r["filas_totales"] == 1

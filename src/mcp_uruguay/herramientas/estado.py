@@ -521,7 +521,15 @@ def compras_estado(
         )
     if anio < PRIMER_ANIO_COMPRAS:
         raise ValueError(f"año {anio}: la ARCE publica desde {PRIMER_ANIO_COMPRAS}")
-    adjs, bajado = _compras(anio)
+    try:
+        adjs, bajado = _compras(anio)
+    except compras.ComprasInvalido as e:
+        if "no hay «Compras" not in str(e):
+            raise
+        raise ValueError(
+            f"año {anio}: la ARCE publica el histórico por año cerrado y el de {anio} todavía no está. "
+            "Para el año en curso está la API OCDS de la ARCE; este servidor sirve los años cerrados."
+        ) from None
     todos = adjs  # el año entero, para la mediana del grupo: los filtros de abajo no la cambian
     mod = _sin_tildes(modalidad)
     if mod:
@@ -737,11 +745,14 @@ def compras_estado(
             g for g in precios["grupos"][:GRUPOS_DE_PRECIOS] if g["n_atipicos"] > FRACCION_ATIPICOS_AVISO * g["n"]
         ]
         if dudosos:
-            g = dudosos[0]
+            detalle = "; ".join(
+                f"«{g['descripcion'][:50]}» por {g['unidad']}, {g['n_atipicos']} de {g['n']}" for g in dudosos
+            )
+            cuantos = "1 grupo" if len(dudosos) == 1 else f"{len(dudosos)} grupos"
             nota_precios = (
-                f"En «{g['descripcion'][:50]}» por {g['unidad']}, {g['n_atipicos']} de {g['n']} precios están a "
-                "más de diez veces de la mediana: la unidad declarada no es confiable en ese grupo (hay precios "
-                "de una unidad cargados como caja, y al revés). Revisar los atípicos antes de usarlo."
+                f"La unidad declarada no es confiable en {cuantos}, con precios a más de diez veces "
+                f"de la mediana: {detalle}. Puede haber precios de una unidad cargados como caja, y al revés. "
+                "Revisar los atípicos antes de usar esos precios."
             )
             aviso = f"{aviso} Además: {nota_precios}" if aviso else nota_precios
     return {

@@ -624,6 +624,44 @@ def buscar_indicador_social(texto: str, cantidad: int = 20) -> IndicadoresEncont
     }
 
 
+_RANGO_DE_EDAD = re.compile(r"^(\d{1,3})\s*(?:a|-)\s*(\d{1,3})$")
+_DESDE_EDAD = re.compile(r"^(\d{1,3})\s*y\s+mas")
+
+
+def _tramos_de_edad(filas: list[dict]) -> dict[str, tuple[int, float]]:
+    """Los tramos de edad de la tabla, como (desde, hasta). «65 y más» no tiene techo."""
+    tramos: dict[str, tuple[int, float]] = {}
+    for fila in filas:
+        for dimension, valor in fila["dimensiones"].items():
+            if not _sin_tildes(dimension).lower().startswith("edad"):
+                continue
+            texto = _sin_tildes(valor).lower().strip()
+            rango = _RANGO_DE_EDAD.match(texto)
+            if rango:
+                tramos[valor] = (int(rango.group(1)), int(rango.group(2)))
+                continue
+            desde = _DESDE_EDAD.match(texto)
+            if desde:
+                tramos[valor] = (int(desde.group(1)), float("inf"))
+    return tramos
+
+
+def _aviso_de_tramos(tramos: dict[str, tuple[int, float]]) -> str:
+    """La fuente publica tramos que se pisan («0 a 14» y «14 a 24»): un valor puede estar en dos filas."""
+    nombres = list(tramos)
+    pares = []
+    for i, nombre in enumerate(nombres):
+        desde, hasta = tramos[nombre]
+        for otro in nombres[i + 1 :]:
+            desde_otro, hasta_otro = tramos[otro]
+            if desde <= hasta_otro and desde_otro <= hasta:
+                pares.append((nombre, otro))
+    if not pares:
+        return ""
+    detalle = ", ".join(f"«{a}» y «{b}»" for a, b in pares[:3])
+    return f"Los tramos de edad se superponen ({detalle}): un valor puede estar en dos filas; no sumarlos."
+
+
 def indicador_social(indicador: str, filtro: str = "") -> IndicadorSocial:
     url = observatorio.url_de(indicador)
     nombre = url.rsplit("/", 1)[-1]
@@ -661,6 +699,9 @@ def indicador_social(indicador: str, filtro: str = "") -> IndicadorSocial:
             valores = sorted({v for f in r["filas"] for v in f["dimensiones"].values()})
             raise ValueError(f"ninguna fila tiene {filtro!r}. Valores posibles: {valores[:60]}")
     avisos = list(r["avisos"])
+    aviso_tramos = _aviso_de_tramos(_tramos_de_edad(r["filas"]))
+    if aviso_tramos:
+        avisos.append(aviso_tramos)
     if len(filas) > _MAX_FILAS_INDICADOR:
         avisos.append(f"se muestran {_MAX_FILAS_INDICADOR} de {len(filas)} filas: usar `filtro` para acotar")
     return {
