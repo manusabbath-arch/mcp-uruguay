@@ -47,7 +47,7 @@ OpenAPI y en los lectores de `uydatos`; no se rellenan mediciones faltantes con 
 | `clima` | INIA-GRAS, estación Salto Grande | Agregación de lluvia y temperatura, normal y anomalías | odc-uy |
 | `observaciones_inumet` | INUMET, observaciones meteorológicas del catálogo | De UTC a día local; agregación explícita y cobertura | odc-uy |
 | `avisos_inumet` | INUMET, avisos vigentes del sitio web | Normalización de texto y vigencia; no prueba ausencia de riesgo | No verificada |
-| `balance_hidrico` | INIA-GRAS, grilla mensual IBH, ANR y PAD | Selección de celda de unos 30 km; no clasifica sequía | No verificada |
+| `balance_hidrico` | INIA-GRAS, grilla mensual IBH, ANR y PAD | Selección de celda de unos 30 km; no clasifica sequía | odc-uy |
 | `precio_hacienda` | INAC, planilla mensual de precios | Selección de categoría y período, unidades originales | No verificada |
 | `precio_tierra` | MGAP-DIEA, Precio de la tierra | Selección de compraventas o arrendamientos y cobertura disponible | odc-uy |
 | `remision_leche` | INALE, planilla de remisión y composición | Selección mensual; conserva estimaciones y fracciones | No verificada |

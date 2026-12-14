@@ -142,6 +142,8 @@ FUENTES: dict[str, Fuente] = {
     ),
     "inia_grilla": Fuente(
         "INIA-GRAS, balance hídrico por grilla (IBH, ANR, PAD), catálogo de datos abiertos",
+        # Verificado en package_show de inia-{ibh,anr,pad}-por-grilla (2026-12-14).
+        licencia="odc-uy",
         motivo_url=(
             "cada año tiene su CSV en el catálogo y `uydatos` lo elige por nombre al bajar: la respuesta "
             "no repite una URL que el catálogo puede cambiar (recursos_catalogo la lista)"

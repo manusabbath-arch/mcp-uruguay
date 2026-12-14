@@ -1,5 +1,11 @@
 # Cambios
 
+## Sin publicar
+
+- **La grilla de INIA-GRAS declara su licencia verificada.** `balance_hidrico` conserva sus cifras y
+  esquemas, pero su procedencia ahora registra `odc-uy` para IBH, ANR y PAD, según los metadatos de
+  los tres conjuntos del catálogo consultados el 2026-12-14. No asigna licencias a otras fuentes.
+
 ## 0.29.0 - 2026-12-14
 
 - **API JSON de agua y agro.** El mismo proceso `--remoto` expone `GET /v1/<función>` para el paquete

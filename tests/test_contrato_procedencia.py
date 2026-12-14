@@ -528,6 +528,24 @@ async def test_el_cliente_ve_los_campos_nuevos_de_una_herramienta_con_copia(monk
     assert e["descargado"] == e["bajado"] == cache.sello(tmp_path / "ancap.csv")
 
 
+@pytest.mark.parametrize("variable", ["ibh", "anr", "pad"])
+async def test_la_licencia_de_las_tres_grillas_llega_al_cliente(variable, monkeypatch):
+    from mcp_uruguay import herramientas as h
+
+    argumentos, muestra, _ = MUESTRAS["balance_hidrico"]
+    resultado = {**muestra, "variable": variable}
+    monkeypatch.setattr(h, "balance_hidrico", lambda *args: resultado)
+    async with Client(servidor) as cliente:
+        respuesta = await cliente.call_tool("balance_hidrico", {**argumentos, "variable": variable})
+    assert not respuesta.is_error
+    datos = respuesta.structured_content
+    assert {k: v for k, v in datos.items() if k != "procedencia"} == resultado
+    assert datos["procedencia"]
+    for entrada in datos["procedencia"]:
+        assert entrada["licencia"] == "Licencia de DAG de Uruguay (odc-uy)"
+        assert "licencia" not in entrada["faltantes"]
+
+
 async def test_todos_los_esquemas_declaran_la_procedencia():
     """El SDK descarta las claves de primer nivel que el esquema de salida no declara: `procedencia` tiene que
     estar en los 33. Sus campos no se declaran uno por uno —el esquema la publica como lista de objetos para
