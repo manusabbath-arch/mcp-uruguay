@@ -36,7 +36,10 @@ TRAMPAS: dict[str, str] = {
         "más de una semana"
     ),
     "cotizacion_mensual": "el mes en curso es parcial y lo dice",
-    "pesos_constantes": "usa la Unidad Indexada promedio del mes; el mes en curso usa solo los días publicados hasta hoy, no el mes completo; es una decisión de análisis, no una lectura",
+    "pesos_constantes": (
+        "usa la Unidad Indexada promedio del mes; el mes en curso usa solo los días publicados hasta hoy, no "
+        "el mes completo; es una decisión de análisis, no una lectura"
+    ),
     "variacion_real": "con la UI, el mes en curso usa los días publicados",
     "ipc_argentina": "es un índice, no una inflación; la API sigue sirviendo bases discontinuadas",
     "ipca_brasil": "la tabla trae varias variables: una variación leída como índice no da error",
@@ -60,9 +63,19 @@ TRAMPAS: dict[str, str] = {
         "2008 = 100, no pesos; sirve para cocientes, no para leerse solo"
     ),
     "combustible_ancap": "es el máximo al público con IVA; el precio ex planta es otro dataset y otro número",
-    "ventas_combustible": "la columna Unidad mezcla miles de m3 con toneladas; la ventana tiene huecos; comparar totales anuales sin mirar cuántos meses tiene cada año da comparaciones falsas",
-    "paridad_combustibles": "se compara sin impuestos contra sin impuestos; el GLP no se compara ($/L contra $/kg); el desglose del último PPI puede mezclar unidades (m3 contra litros) y traer ventanas descartadas por imposible sin decir cuál se usó en su lugar",
-    "clima": "el día va de 9 a 9; un vacío es nulo, no cero; la fuente se actualiza cada quincena y un rango más allá del último dato devuelve vacío sin aviso",
+    "ventas_combustible": (
+        "la columna Unidad mezcla miles de m3 con toneladas; la ventana tiene huecos; comparar totales "
+        "anuales sin mirar cuántos meses tiene cada año da comparaciones falsas"
+    ),
+    "paridad_combustibles": (
+        "se compara sin impuestos contra sin impuestos; el GLP no se compara ($/L contra $/kg); el desglose del "
+        "último PPI puede mezclar unidades (m3 contra litros) y traer ventanas descartadas por imposible sin "
+        "decir cuál se usó en su lugar"
+    ),
+    "clima": (
+        "el día va de 9 a 9; un vacío es nulo, no cero; la fuente se actualiza cada quincena y un rango más "
+        "allá del último dato devuelve vacío sin aviso"
+    ),
     "observaciones_inumet": (
         "la fuente publica en UTC y el día es el local (UTC-3); un día incompleto devuelve "
         "null; la agregación es obligatoria"
