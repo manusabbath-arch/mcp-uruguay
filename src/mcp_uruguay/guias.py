@@ -589,6 +589,16 @@ pasadas por parada) devolvió 302 y después 404 el 13/12/2026, sin JSON.
 se cita con la fuente del vecino, no con este servidor de por medio.
 """
 
+#: El parámetro de búsqueda libre de cada herramienta. Tiene cuatro nombres por historia, y renombrarlo rompe
+#: a los clientes que ya llaman: se documenta y un test lo ata al registro (auditoría, 14/12/2026: un
+#: agente llamó cuatro veces a `buscar_datasets_catalogo` con `texto`).
+PARAMETRO_DE_TEXTO = {
+    "buscar": ("compras_estado", "leyes", "proyectos_fdi", "proyectos_parlamento", "rios_del_pais"),
+    "texto": ("llamados_abiertos", "comision_parlamentaria", "agenda_comisiones", "buscar_indicador_social"),
+    "consulta": ("buscar_datasets_catalogo",),
+    "tema": ("pedidos_de_informes",),
+}
+
 GLOSARIO = (
     "# Glosario\n\n"
     "- **UI**: Unidad Indexada del BCU. Es el deflactor que usa `pesos_constantes` y `variacion_real` por "
@@ -612,6 +622,15 @@ GLOSARIO = (
     "- **Copia vencida**: la fuente no respondió y se sirvió una copia anterior de la caché. El dato existe, "
     "pero su fecha es la de `bajado`.\n"
     "- **Null**: sin dato. No es cero y no se interpola.\n"
+    "- **Buscar por texto**: el parámetro no se llama igual en todas. `buscar` en "
+    + ", ".join(f"`{n}`" for n in PARAMETRO_DE_TEXTO["buscar"])
+    + "; `texto` en "
+    + ", ".join(f"`{n}`" for n in PARAMETRO_DE_TEXTO["texto"])
+    + "; `consulta` en "
+    + ", ".join(f"`{n}`" for n in PARAMETRO_DE_TEXTO["consulta"])
+    + "; `tema` en "
+    + ", ".join(f"`{n}`" for n in PARAMETRO_DE_TEXTO["tema"])
+    + ".\n"
 )
 
 

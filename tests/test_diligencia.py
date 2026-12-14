@@ -217,3 +217,33 @@ def test_sin_coincidencia_y_con_rut_ilegibles_no_es_un_no(fuentes, monkeypatch):
     s = h.debida_diligencia(RUT)["sanciones_consumidor"]
     assert s["consultado"] is True and s["figura"] is None and s["detalle"] == []
     assert "no concluyente" in s["motivo"] and "1 de 1" in s["motivo"]
+
+
+def test_la_razon_social_encuentra_las_resoluciones_con_rut_ilegible(fuentes, monkeypatch):
+    """La respuesta decía «buscá por razón social» y ninguna herramienta lo permitía (auditoría, 14/12/2026).
+    Una coincidencia por nombre no es prueba: `figura` sigue en null y las filas van aparte."""
+    fila = {"rut": None, "fecha": datetime(2025, 3, 1).date(), "motivo": "M", "tipo": "Multa", "monto_ur": 10}
+    filas = [{**fila, "razon_social": "CONSTRUCTORA SUR S.A."}, {**fila, "razon_social": "OTRA SRL"}]
+    monkeypatch.setattr(sanciones, "leer", lambda ruta: filas)
+    s = h.debida_diligencia(RUT, razon_social="constructora sur")["sanciones_consumidor"]
+    assert s["figura"] is None
+    assert [c["razon_social"] for c in s["coincidencias_por_razon_social"]] == ["CONSTRUCTORA SUR S.A."]
+    assert "razón social" in s["motivo"]
+
+
+def test_sin_razon_social_no_hay_coincidencias_por_nombre(fuentes):
+    assert "coincidencias_por_razon_social" not in h.debida_diligencia(RUT)["sanciones_consumidor"]
+
+
+def test_la_razon_social_con_cedula_se_rechaza(fuentes):
+    with pytest.raises(ValueError, match="RUT"):
+        h.debida_diligencia(CI, razon_social="X")
+
+
+@pytest.mark.parametrize("largo", [9, 10, 11, 13])
+def test_un_largo_que_no_es_ni_rut_ni_cedula_lo_dice(fuentes, largo):
+    """Con 11 dígitos (un RUT al que le falta uno) el error hablaba solo de cédulas."""
+    with pytest.raises(ValueError) as e:
+        h.debida_diligencia("2" * largo)
+    assert "12" in str(e.value) and "7 u 8" in str(e.value) and str(largo) in str(e.value)
+    assert fuentes == []

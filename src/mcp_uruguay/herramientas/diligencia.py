@@ -138,6 +138,7 @@ class Consulta(TypedDict):
     copia_del: Optional[str]
     motivo: Optional[str]
     resoluciones_sin_rut_legible: NotRequired[int]
+    coincidencias_por_razon_social: NotRequired[list[dict]]
 
 
 class DebidaDiligencia(cache.Procedencia, TypedDict):
@@ -190,22 +191,23 @@ def _proveedor(numero: str) -> Consulta:
     return _respondida(r["figura"], r["proveedores"], r["mes"])
 
 
-def _sanciones(numero: str) -> Consulta:
+def _fila_sancion(f: dict) -> dict:
+    return {
+        "razon_social": f["razon_social"],
+        "fecha": f["fecha"].isoformat(),
+        "motivo": f["motivo"],
+        "tipo": f["tipo"],
+        "monto_ur": f["monto_ur"],
+    }
+
+
+def _sanciones(numero: str, razon_social: str = "") -> Consulta:
     filas, ruta = cache.archivo(
         cache.directorio() / "sanciones" / "sanciones.csv", sanciones.descargar, sanciones.leer, cache.DIA
     )
     buscado = numero.lstrip("0")
     suyas = [f for f in filas if f["rut"] and re.sub(r"\D", "", f["rut"]).lstrip("0") == buscado]
-    detalle = [
-        {
-            "razon_social": f["razon_social"],
-            "fecha": f["fecha"].isoformat(),
-            "motivo": f["motivo"],
-            "tipo": f["tipo"],
-            "monto_ur": f["monto_ur"],
-        }
-        for f in suyas
-    ]
+    detalle = [_fila_sancion(f) for f in suyas]
     ultima = max(f["fecha"] for f in filas).isoformat()
     consulta = _respondida(bool(suyas), detalle, f"resoluciones hasta {ultima}, bajada {cache.sello(ruta)[:10]}")
     ilegibles = sum(f["rut"] is None for f in filas)
@@ -216,12 +218,34 @@ def _sanciones(numero: str) -> Consulta:
             f"no concluyente: {ilegibles} de {len(filas)} resoluciones traen el RUT ilegible en la fuente; "
             "buscá por razón social en el dataset"
         )
+    palabras = _sin_tildes(razon_social).replace(".", " ").split()
+    if palabras:
+        # Solo entre las filas sin RUT legible: las que tienen RUT ya se cruzaron por número.
+        por_nombre = [
+            f
+            for f in filas
+            if f["rut"] is None
+            and all(p in _sin_tildes(f["razon_social"] or "").replace(".", " ").split() for p in palabras)
+        ]
+        consulta["coincidencias_por_razon_social"] = [_fila_sancion(f) for f in por_nombre]
+        if not suyas:
+            consulta["motivo"] = (
+                f"{len(por_nombre)} resoluciones sin RUT legible coinciden por razón social: el nombre no prueba que "
+                f"sean de este RUT (homónimos, cambios de nombre). De {len(filas)} resoluciones, {ilegibles} traen el "
+                "RUT ilegible."
+            )
     return consulta
 
 
-def debida_diligencia(documento: str) -> DebidaDiligencia:
+def debida_diligencia(documento: str, razon_social: str = "") -> DebidaDiligencia:
     """PEP, proveedor del Estado y sanciones de una cédula o un RUT."""
     digitos = re.sub(r"[.\-\s]", "", documento)
+    if digitos.isdigit() and len(digitos) not in (7, 8, 12):
+        raise ValueError(
+            f"{len(digitos)} dígitos: un RUT tiene 12 y una cédula 7 u 8 (con el verificador). Revisá el número."
+        )
+    if razon_social.strip() and len(digitos) != 12:
+        raise ValueError("razon_social va con un RUT: las sanciones se publican por empresa")
     if len(digitos) == 12:
         tipo, numero = "rut", rupe.normalizar_documento(digitos)
     else:
@@ -229,7 +253,11 @@ def debida_diligencia(documento: str) -> DebidaDiligencia:
     es_ci = tipo == "ci"
     pep = _consultar(lambda: _pep(numero)) if es_ci else _no_aplica("la lista PEP es de personas: va con cédula")
     proveedor = _consultar(lambda: _proveedor(numero))
-    multas = _no_aplica("las sanciones se publican por RUT") if es_ci else _consultar(lambda: _sanciones(numero))
+    multas = (
+        _no_aplica("las sanciones se publican por RUT")
+        if es_ci
+        else _consultar(lambda: _sanciones(numero, razon_social))
+    )
     aplicables = [c for c in (pep, proveedor, multas) if c["aplica"]]
     if not any(c["consultado"] for c in aplicables):
         raise OSError("ninguna fuente respondió: no se puede informar nada sobre este documento")

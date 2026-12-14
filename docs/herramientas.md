@@ -305,10 +305,13 @@ en cotizacion.
 De una cédula o un RUT (con o sin puntos): si figura en la lista PEP de SENACLAFT (solo cédula), en el
 registro de proveedores del Estado y, si es RUT, en las sanciones de Defensa del Consumidor. Son datos
 personales: consultá solo a las partes de la operación. `figura: null` es «no se sabe» (mirá `motivo`), no «no».
+Casi todas las sanciones traen el RUT ilegible: con `razon_social` (solo con RUT) se listan aparte las que
+coinciden por nombre, que no prueban que sean de ese RUT.
 
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `documento` | `string` | si |
+| `razon_social` | `string` | no |
 
 ## `desempleo_ine` — Tasa de desempleo del INE por área
 
@@ -758,12 +761,14 @@ Combinar con geocodificar_direccion para pasar de una dirección a su departamen
 ## `validar_documento` — Validar RUT o cédula uruguaya
 
 Valida el DV de RUT o CI. Admite puntos, guiones y comas internos; rechaza signo negativo inicial.
-`normalizado`: texto o `null` si no hay dígitos. No consulta DGI.
+`normalizado`: texto o `null` si no hay dígitos. No consulta DGI. Para muchos, `numeros` (hasta 1000)
+en vez de `numero`: una fila por número en `lista`.
 
 | parametro | tipo | obligatorio |
 |---|---|---|
-| `numero` | `string` | si |
 | `tipo` | `string` | si |
+| `numero` | `string` | no |
+| `numeros` | `array | null` | no |
 
 ## `valor_bps` — Salario mínimo, BPC, BFC o UR vigentes en un mes (BPS)
 

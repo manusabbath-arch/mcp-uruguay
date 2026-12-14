@@ -77,7 +77,9 @@ from mcp_uruguay.servidor import servidor
 # adjudicaciones de intendencias de 2026 no se podía validar con este servidor.
 # 2026-12-14: 45.028 (+688) con `proyectos_fdi`: 61 herramientas. No había fuente del FDI en el servidor; una
 # lista de leads trataba como «aprobado, sin licitación» un pluvial de Rivera que ya certificaba obra.
-TOPE_CARACTERES = 45_028
+# 2026-12-14: 45.489 (+461) con `numeros` en `validar_documento` y `razon_social` en `debida_diligencia`: una
+# lista de 397 RUT eran 397 llamadas, y las sanciones decían «buscá por razón social» sin parámetro para hacerlo.
+TOPE_CARACTERES = 45_489
 TOPE_HERRAMIENTAS = 61
 
 
@@ -149,7 +151,9 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-14: 143.013 (+5.446) con `adjudicaciones_recientes` y `adjudicacion`, cuyos esquemas de salida
 #: tipan cada ítem adjudicado (proveedor, cantidad, unidad, precios).
 #: 2026-12-14: 145.256 (+2.243) con `proyectos_fdi` y su esquema de salida por proyecto.
-TOPE_LISTA_COMPLETA = 145_256
+#: 2026-12-14: 146.258 (+1.002) con `numeros`/`lista` en `validar_documento` y `razon_social`/coincidencias en
+#: `debida_diligencia`.
+TOPE_LISTA_COMPLETA = 146_258
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

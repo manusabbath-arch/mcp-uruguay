@@ -27,6 +27,17 @@ FUENTE_OBSERVATORIO = "MIDES, Observatorio Social: página de cada indicador en 
 FUENTE_URSEA = "URSEA (PPI y componentes) y ANCAP (precio ex planta), catálogo de datos abiertos"
 
 
+class DocumentoValidado(TypedDict):
+    numero: str
+    normalizado: Optional[str]
+    estado: str
+    valido: bool
+
+
+#: Validar es cálculo local: el tope es para que la respuesta no sea enorme, no por costo de red.
+MAX_DOCUMENTOS = 1000
+
+
 class Validacion(cache.Procedencia, TypedDict):
     """La respuesta de `validar_documento()`."""
 
@@ -35,6 +46,9 @@ class Validacion(cache.Procedencia, TypedDict):
     estado: str
     valido: bool
     nota: str
+    lista: NotRequired[list[DocumentoValidado]]
+    validos: NotRequired[int]
+    invalidos: NotRequired[int]
 
 
 # Antes de `SemanaTyped`: en Python 3.10 pydantic no resuelve una referencia hacia adelante y la
@@ -229,7 +243,36 @@ class Diagnostico(cache.Procedencia, TypedDict):
     nota: str
 
 
-def validar_documento(numero: str, tipo: Literal["rut", "ci"]) -> Validacion:
+def validar_documento(
+    numero: str = "", tipo: Literal["rut", "ci"] = "rut", numeros: Optional[list[str]] = None
+) -> Validacion:
+    if numeros is not None:
+        if numero.strip():
+            raise ValueError("numero o numeros, no los dos: numeros es la lista")
+        if not 1 <= len(numeros) <= MAX_DOCUMENTOS:
+            raise ValueError(f"numeros: de 1 a {MAX_DOCUMENTOS} por llamada ({len(numeros)} pedidos)")
+        lista: list[DocumentoValidado] = []
+        for n in numeros:
+            r = _validar_uno(str(n), tipo)
+            lista.append(
+                {"numero": str(n), "normalizado": r["normalizado"], "estado": r["estado"], "valido": r["valido"]}
+            )
+        validos = sum(x["valido"] for x in lista)
+        return {
+            "tipo": tipo,
+            "normalizado": None,
+            "estado": "lista",
+            "valido": validos == len(lista),
+            "nota": "Una fila por número, en el orden pedido; `valido` arriba es «todos válidos». "
+            "Validez aritmética del dígito verificador, no inscripción ante DGI ni existencia de la persona.",
+            "lista": lista,
+            "validos": validos,
+            "invalidos": len(lista) - validos,
+        }
+    return _validar_uno(numero, tipo)
+
+
+def _validar_uno(numero: str, tipo: str) -> Validacion:
     # Los dígitos de ancho completo (U+FF10 a U+FF19) son `isdigit()` para Python, así que el
     # verificador los aceptaba y `normalizado` devolvía una cadena que no se puede copiar: ocho
     # ceros de ancho completo salían válidos (informe de fallas, 08/12/2026). NFKC los lleva a ASCII.

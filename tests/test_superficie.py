@@ -71,9 +71,13 @@ async def test_el_nucleo_pesa_mucho_menos_que_la_superficie_completa():
     11/12/2026: **29.588** el núcleo, tras sacar `diagnostico` de la superficie chica (sigue en el servidor:
     se llama con `usar_herramienta`). Su propia guía la describe como herramienta de depuración, y pesaba
     2.948 de los 32.536. No se tocó ninguna de las que cubren una pregunta diaria.
+
+    14/12/2026: **30.203** (+615) por `numeros` en `validar_documento` (núcleo) y `razon_social` en
+    `debida_diligencia`: validar 397 RUT costaba 397 llamadas, y la respuesta de sanciones mandaba a buscar
+    por razón social sin dar cómo (auditoría con una lista de leads de intendencias).
     """
     completa, nucleo = await _tamano(construir_servidor("completa")), await _tamano(construir_servidor("nucleo"))
-    assert nucleo <= 29_588, nucleo
+    assert nucleo <= 30_203, nucleo
     assert nucleo < completa * 0.45, (nucleo, completa)
 
 

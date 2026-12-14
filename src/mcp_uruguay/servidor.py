@@ -922,11 +922,13 @@ def proyectos_fdi(departamento: str, anio: int = 0, estado: str = "", buscar: st
 
 
 @herramienta("Debida diligencia por cédula o RUT: PEP, proveedor del Estado y sanciones", EN_RED)
-def debida_diligencia(documento: str) -> h.DebidaDiligencia:
+def debida_diligencia(documento: str, razon_social: str = "") -> h.DebidaDiligencia:
     """De una cédula o un RUT (con o sin puntos): si figura en la lista PEP de SENACLAFT (solo cédula), en el
     registro de proveedores del Estado y, si es RUT, en las sanciones de Defensa del Consumidor. Son datos
-    personales: consultá solo a las partes de la operación. `figura: null` es «no se sabe» (mirá `motivo`), no «no»."""
-    return h.debida_diligencia(documento)
+    personales: consultá solo a las partes de la operación. `figura: null` es «no se sabe» (mirá `motivo`), no «no».
+    Casi todas las sanciones traen el RUT ilegible: con `razon_social` (solo con RUT) se listan aparte las que
+    coinciden por nombre, que no prueban que sean de ese RUT."""
+    return h.debida_diligencia(documento, razon_social)
 
 
 @herramienta("Compras del Estado (ARCE)", EN_RED)
@@ -1015,10 +1017,15 @@ def proyectos_parlamento(
 
 
 @herramienta("Validar RUT o cédula uruguaya", LOCAL)
-def validar_documento(numero: str, tipo: Literal["rut", "ci"]) -> h.Validacion:
+def validar_documento(
+    tipo: Literal["rut", "ci"], numero: str = "", numeros: Optional[list[str]] = None
+) -> h.Validacion:
     """Valida el DV de RUT o CI. Admite puntos, guiones y comas internos; rechaza signo negativo inicial.
-    `normalizado`: texto o `null` si no hay dígitos. No consulta DGI."""
-    return h.validar_documento(numero, tipo)
+    `normalizado`: texto o `null` si no hay dígitos. No consulta DGI. Para muchos, `numeros` (hasta 1000)
+    en vez de `numero`: una fila por número en `lista`."""
+    if numeros is None:
+        return h.validar_documento(numero, tipo)
+    return h.validar_documento(numero, tipo, numeros=numeros)
 
 
 @herramienta("Semana ISO de una fecha", LOCAL)

@@ -33,6 +33,16 @@
   de obra pagado. No había fuente del FDI: medido el 14/12/2026, una lista de leads trataba como «aprobado,
   sin licitación» el pluvial Ventura Píriz de Rivera, que figura en EJECUCIÓN con $ 12,7 millones
   certificados en agosto y setiembre. **Requiere `uydatos` con `opp_fdi`, sin publicar.**
+- **Validar una lista de documentos en una llamada.** `validar_documento` acepta `numeros` (hasta 1000):
+  medido el 14/12/2026, validar 397 RUT de una lista de contratistas costaba 397 llamadas. Es cálculo
+  local, sin datos de nadie; `debida_diligencia` sigue de a uno.
+- **Sanciones por razón social.** El 95 % de las resoluciones trae el RUT ilegible y la respuesta decía
+  «buscá por razón social» sin forma de hacerlo: `razon_social` (con RUT) lista aparte las que coinciden
+  por nombre, sin darlas por propias del RUT.
+- **Un documento de 9 a 11 o de 13 dígitos se rechaza diciendo qué largo tiene un RUT y una cédula**; antes
+  un RUT con un dígito de menos recibía un error que hablaba solo de cédulas.
+- **El glosario dice cómo se llama el parámetro de búsqueda en cada herramienta** (`buscar`, `texto`,
+  `consulta` o `tema`), atado al registro por un test. No se renombra: rompería a los clientes.
 
 ## 0.29.0 - 2026-12-14
 

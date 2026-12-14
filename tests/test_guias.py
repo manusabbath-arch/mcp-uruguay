@@ -360,3 +360,25 @@ async def test_la_escribania_hace_la_debida_diligencia_de_las_partes_y_no_la_da_
 def test_elegir_dice_como_saber_si_alguien_es_pep_o_que_se_puede_ofertar():
     texto = guias.elegir()
     assert "PEP" in texto and "debida_diligencia" in texto and "llamados_abiertos" in texto
+
+
+def test_el_glosario_dice_bien_como_se_llama_el_parametro_de_busqueda():
+    """Cada herramienta nombrada tiene ese parámetro, y ninguna otra tiene uno de esos nombres sin figurar."""
+    import anyio
+    from mcp import Client
+
+    from mcp_uruguay.guias import GLOSARIO, PARAMETRO_DE_TEXTO
+    from mcp_uruguay.servidor import servidor
+
+    async def listar():
+        async with Client(servidor) as s:
+            return (await s.list_tools()).tools
+
+    propiedades = {t.name: set((t.input_schema or {}).get("properties", {})) for t in anyio.run(listar)}
+    for parametro, nombres in PARAMETRO_DE_TEXTO.items():
+        for n in nombres:
+            assert parametro in propiedades[n], (n, parametro)
+            assert f"`{n}`" in GLOSARIO
+    for n, props in propiedades.items():
+        for parametro in props & set(PARAMETRO_DE_TEXTO):
+            assert n in PARAMETRO_DE_TEXTO[parametro], f"{n} tiene `{parametro}` y el glosario no lo dice"
