@@ -48,6 +48,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          fetch-depth: 0  # el paso que compara contra la última etiqueta necesita la historia y los tags
       - name: La versión de main ya está en PyPI
         run: |
           version=$(grep -m1 '^version = ' pyproject.toml | cut -d'"' -f2)
@@ -80,6 +82,23 @@ jobs:
             echo "**Releases que prometen una versión que PyPI no tiene:**$faltan" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "Todas las Releases desde la 0.20.0 están en PyPI." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: main no tiene código sin liberar
+        # Los dos pasos anteriores miran el número de la versión. Si nadie lo sube, main puede tener
+        # código nuevo y los dos dicen que está todo al día: pasó el 2026-12-14, con 687 líneas
+        # nuevas en src/ y la versión todavía en la última publicada. Este compara el contenido.
+        run: |
+          ultima=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          if [ -z "$ultima" ]; then
+            echo "Sin etiquetas: no hay contra qué comparar." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if git diff --quiet "$ultima"..HEAD -- src/; then
+            echo "Sin cambios en \`src/\` desde $ultima." >> "$GITHUB_STEP_SUMMARY"
+          else
+            commits=$(git rev-list --count "$ultima"..HEAD)
+            echo "::warning title=Código sin liberar::Hay cambios en src/ desde $ultima ($commits commits) y la versión de main no los publica."
+            echo "**Hay cambios en \`src/\` desde $ultima** ($commits commits). Preparar una versión con \`scripts/publicar.sh\`." >> "$GITHUB_STEP_SUMMARY"
           fi
 
   fuentes-reales:
