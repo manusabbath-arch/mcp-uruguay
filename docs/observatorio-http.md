@@ -1,7 +1,7 @@
 # Beta HTTP del Observatorio de Salto
 
-El piloto publica doce herramientas: el nivel del río, el clima, el agua potable y el recorrido de
-descubrimiento del catálogo; tres cálculos locales —`validar_documento`, `feriados`, `semana`— y cuatro
+El piloto publica 22 herramientas: el paquete de agua y agro (`sup.AGUA_AGRO`, trece), el recorrido de
+descubrimiento del catálogo, tres cálculos locales —`validar_documento`, `feriados`, `semana`— y cuatro
 de cotizaciones e índices —`cotizacion`, `cotizacion_mensual`, `pesos_constantes`, `ajuste_alquiler`—.
 El servidor HTTP escucha en loopback. Una instalación local normal sigue usando stdio.
 
@@ -20,7 +20,8 @@ queda en la caché del servidor: la segunda consulta no descarga.
 | `pesos_constantes` | 299 ms | 23 KB | BCU |
 | `cotizacion_mensual` | 391 ms | 20 KB | BCU |
 
-Las doce suman 12.008 caracteres en `tools/list`, que viaja en cada sesión. `pesos_constantes` y
+Las 22 suman 53.891 caracteres en `tools/list`, que viaja en cada sesión: cuatro veces y media lo que
+sumaban las doce de la 0.27.0. `pesos_constantes` y
 `cotizacion_mensual` piden un rango que el cliente elige: con muchos meses, la primera consulta
 descarga un archivo por mes. El límite de dos llamadas simultáneas y el de pedidos por IP acotan el
 daño, pero no el trabajo de una sola llamada.
