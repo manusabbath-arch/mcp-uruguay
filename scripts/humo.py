@@ -65,7 +65,9 @@ LLAMADAS = [
 # repetida porque este script corre contra el paquete de PyPI, que puede ser anterior a la lista.
 # 2026-12-13: `leyes` volvió a responder (dos bajadas frescas de 1.088.290 bytes con 64 leyes de 2025,
 # sin copia vencida) y salió de la lista. Si el CSV vuelve a cortarse, se re-agrega con el issue #2.
-CAIDAS_CONOCIDAS: dict[str, int] = {}
+# 2026-12-14: `asistencia_parlamentaria` y `proyectos_parlamento` llevan siete semanas con 405 del
+# Parlamento; entran con el mismo issue #2.
+CAIDAS_CONOCIDAS: dict[str, int] = {"asistencia_parlamentaria": 2, "proyectos_parlamento": 2}
 
 
 def clasificar(nombre: str, ok: bool, vencida: bool = False) -> str:
