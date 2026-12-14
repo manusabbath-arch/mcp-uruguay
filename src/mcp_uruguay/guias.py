@@ -270,7 +270,7 @@ MONEDAS_BCU = (
     "- `UI`: Unidad Indexada, la que se usa para llevar pesos corrientes a pesos constantes.\n"
     "- `ARS`: peso argentino billete.\n"
     "- `BRL`: real brasileño billete.\n\n"
-    "Todas se expresan en pesos uruguayos. Un fin de semana o feriado no tiene cotización.\n"
+    "Todas se expresan en pesos uruguayos. Un fin de semana o feriado no tienen cotización, salvo la UI.\n"
 )
 
 # --- Referencias (recursos) ------------------------------------------------------------------------
