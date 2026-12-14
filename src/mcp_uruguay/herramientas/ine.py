@@ -146,7 +146,12 @@ def desempleo_ine(
         "periodicidad": periodicidad,
         "puntos": elegidos,
         "notas": datos["notas"],
-        "nota": NOTA,
+        "nota": NOTA
+        + (
+            f" La serie publicada llega a {puntos[-1]['periodo']}: lo posterior no está."
+            if inicio and _clave(puntos[-1]["periodo"], periodicidad) < clave_hasta
+            else ""
+        ),
         "fuente": FUENTE_DESEMPLEO_INE,
         "bajado": cache.sello(ruta),
     }

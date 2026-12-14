@@ -126,6 +126,14 @@ def _productos_que_calzan(pedido: str, productos: list[str]) -> list[str]:
     return [p for p in productos if all(any(t in admitida for t in _palabras_ancap(p)) for admitida in admitidas)]
 
 
+def _ultimo_con_precio(serie: list[dict], producto: str) -> str:
+    meses = [(s["anio"], s["mes"]) for s in serie if s["producto"] == producto and s["precio"] is not None]
+    if not meses:
+        return " Ningún mes de la serie tiene precio."
+    anio, mes = max(meses)
+    return f" Dato más reciente, último mes con precio: {anio}-{mes:02d}; no es necesariamente el de hoy."
+
+
 def combustible_ancap(
     producto: Optional[str] = None, anio: Optional[int] = None, mes: Optional[int] = None
 ) -> CombustibleAncap:
@@ -172,7 +180,8 @@ def combustible_ancap(
         "precios": [
             {"mes": f"{s['anio']}-{s['mes']:02d}", "precio": s["precio"], "unidad": s["unidad"]} for s in filas
         ],
-        "nota": "Precio máximo al público con IVA, fijado por el Poder Ejecutivo. precio null = sin cotización (S/C).",
+        "nota": "Precio máximo al público con IVA, fijado por el Poder Ejecutivo. precio null = sin cotización (S/C)."
+        + _ultimo_con_precio(serie, producto),
         **base,
     }
 
@@ -260,4 +269,11 @@ def ventas_combustible(linea: str = "", mercado: str = "", desde: str = "", hast
             for a, ss in sorted(anios.items())
         ],
         **base,
+        "nota": _NOTA_VENTAS
+        + (
+            " Con `desde`/`hasta`, `faltan` incluye los meses que quedaron fuera del rango: no quiere decir que la "
+            "fuente no los publicó."
+            if d or h_
+            else ""
+        ),
     }

@@ -156,6 +156,7 @@ def _sanciones(numero: str) -> Consulta:
             "razon_social": f["razon_social"],
             "fecha": f["fecha"].isoformat(),
             "motivo": f["motivo"],
+            "tipo": f["tipo"],
             "monto_ur": f["monto_ur"],
         }
         for f in suyas
@@ -195,7 +196,8 @@ def debida_diligencia(documento: str) -> DebidaDiligencia:
         "nota": (
             "`figura: false` es «no figura en la copia consultada» (`copia_del`), no un certificado; `null` es que "
             "no se consultó o no se puede saber (ver `motivo`). No prueba identidad, "
-            "y no reemplaza certificados de DGI, BPS ni registrales."
+            "y no reemplaza certificados de DGI, BPS ni registrales. En sanciones, lo posterior "
+            "a la fecha de `copia_del` no está, y un `tipo` de apercibimiento no es una multa de 0."
         ),
         "fuente": FUENTE_DILIGENCIA,
         "bajado": cache.ahora().isoformat(timespec="minutes"),

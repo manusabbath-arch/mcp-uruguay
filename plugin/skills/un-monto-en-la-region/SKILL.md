@@ -21,4 +21,4 @@ Entregá: (a) el resultado en una tabla o una frase, con su unidad; (b) `fuente`
 ## Trampas de las herramientas que nombra
 
 - `variacion_real`: con la UI, el mes en curso usa los días publicados
-- `cotizacion`: un fin de semana o feriado no tiene cotización: devuelve null salvo `hacia_atras`, y no salta más de una semana
+- `cotizacion`: un fin de semana o feriado no tiene cotización (la UI sí, todos los días): devuelve null salvo `hacia_atras`, y no salta más de una semana

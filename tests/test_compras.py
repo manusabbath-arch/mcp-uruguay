@@ -70,6 +70,7 @@ class TestComprasEstado:
         assert r["adjudicaciones"] == 3 and r["excluidas_por_estado"] == {"cancelled": 1}
         assert r["total_pesos"] == pytest.approx(300 + 10000 + 1000 * 40.0)
         assert r["sin_moneda"] == 77.0 and r["sin_convertir"] == {}
+        assert "publicación" in r["nota"]
 
     def test_el_registro_imposible_se_ve_y_se_avisa(self, compras_2025, monkeypatch):
         monkeypatch.setattr(estado, "MINIMO_ITEMS_AVISO", 3)  # la constante se lee en el módulo donde vive

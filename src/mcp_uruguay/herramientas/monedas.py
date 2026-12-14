@@ -247,7 +247,8 @@ def cotizacion_mensual(
         "moneda": moneda,
         "nombre_bcu": bcu.MONEDAS[codigo],
         "meses": meses,
-        "nota": "Promedio simple de los días publicados; `dias` dice cuántos. El mes en curso es parcial.",
+        "nota": "Promedio simple de los días publicados; `dias` dice cuántos. El mes en curso es parcial."
+        + (f" `hasta` {hasta} es posterior a hoy: la respuesta llega a {hoy:%Y-%m}." if fin > _fin_de_mes(hoy) else ""),
         "fuente": FUENTE_BCU,
         "bajado": bajado,
     }
@@ -387,6 +388,12 @@ def _recortar(serie: list[dict], desde: str, hasta: str) -> list[dict]:
     return [p for p in serie if desde <= p["periodo"] <= hasta]
 
 
+def _hasta_donde(serie: list[dict], hasta: str) -> str:
+    """El agregado a la nota cuando el rango pedido pasa lo publicado."""
+    ultimo = max((p["periodo"] for p in serie), default="")
+    return f" La serie publicada llega a {ultimo}: lo posterior no está." if ultimo and hasta > ultimo else ""
+
+
 def _validar_rango_mensual(desde: str, hasta: str) -> None:
     _orden(_mes(desde, "desde"), _mes(hasta, "hasta"))
 
@@ -398,7 +405,8 @@ def ipc_argentina(desde: str, hasta: str) -> IpcArgentina:
     return {
         "serie": "IPC nacional de Argentina, base diciembre 2016 = 100",
         "puntos": puntos,
-        "nota": "Es un índice, no una inflación. La variación entre dos meses es índice(b)/índice(a) - 1.",
+        "nota": "Es un índice, no una inflación. La variación entre dos meses es índice(b)/índice(a) - 1."
+        + _hasta_donde(serie, hasta),
         "fuente": FUENTE_INDEC,
         "bajado": cache.sello(ruta),
     }
@@ -411,7 +419,8 @@ def ipca_brasil(desde: str, hasta: str) -> IpcaBrasil:
     return {
         "serie": "IPCA de Brasil, número-índice, base diciembre 1993 = 100",
         "puntos": puntos,
-        "nota": "Es un índice, no una inflación. La variación entre dos meses es índice(b)/índice(a) - 1.",
+        "nota": "Es un índice, no una inflación. La variación entre dos meses es índice(b)/índice(a) - 1."
+        + _hasta_donde(serie, hasta),
         "fuente": FUENTE_IBGE,
         "bajado": cache.sello(ruta),
     }

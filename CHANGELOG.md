@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+- **Las respuestas dicen hasta dónde llegan.** IPC de Argentina y Brasil, desempleo, cotización mensual,
+  observaciones de INUMET, nivel del río, ríos del país, avisos, ventas y precios de combustible, BPS,
+  comisiones, compras y elecciones declaran en `nota` la cobertura o el límite que antes se perdía.
+  Las sanciones de `debida_diligencia` traen el `tipo` (#61 a #65).
+
 - **API JSON de agua y agro.** El mismo proceso `--remoto` expone `GET /v1/<función>` para el paquete
   de trece y `GET /v1/openapi.json`, generado desde los esquemas MCP. Reutiliza sus respuestas,
   procedencia, validación y ejecución; comparte el límite por IP y los controles de Host. La nota de
