@@ -378,6 +378,23 @@ def test_cerrar_no_retira_detached_ni_bloqueado(repo, vinculada):
     assert vinculada.is_dir()
 
 
+def test_sesiones_marca_lo_que_tiene_un_proceso_vivo(repo, vinculada):
+    import sys
+
+    if sys.platform == "win32":
+        pytest.skip("Windows no informa el directorio de trabajo de otros procesos")
+    proceso = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], cwd=vinculada)
+    try:
+        assert _estados(repo)["sesion"] == "en uso"
+        assert cargar().cerrar(repo, de_verdad=True) == []
+        assert vinculada.is_dir()
+        assert git(repo, "branch", "--list", "agente/tarea") != ""
+    finally:
+        proceso.terminate()
+        proceso.wait(timeout=10)
+    assert _estados(repo)["sesion"] == "integrada"
+
+
 def test_cerrar_retiene_lo_ignorado_que_no_esta_en_main(repo, vinculada):
     (repo / ".git" / "info" / "exclude").write_text("local.txt\n", encoding="utf-8")
     (vinculada / "local.txt").write_text("corrida paga\n", encoding="utf-8")

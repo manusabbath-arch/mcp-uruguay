@@ -21,8 +21,10 @@
   bloqueo común y no toca lo `pendiente` ni lo `redundante`: el mismo parche con otro SHA no prueba
   que no quede una decisión abierta. Una sesión `integrada` con rutas ignoradas queda retenida, porque
   `main` solo prueba lo versionado y `git worktree remove` borra `.venv/` o `evals/resultados/` sin
-  preguntar; `--con-ignorados` lo acepta de forma explícita. En este repo había 37 integrados
-  acumulados, 33 de ellos con rutas ignoradas. No cambia ninguna herramienta.
+  preguntar; `--con-ignorados` lo acepta de forma explícita. Un worktree integrado que todavía tiene
+  un proceso viviendo ahí queda `en uso` y no se retira: cerrar la sesión de otro no es parte de este
+  trabajo. En este repo había 37 integrados acumulados, 33 con rutas ignoradas y uno en uso.
+  No cambia ninguna herramienta.
 - **Publicar deja de poder quedar a medias en silencio.** `publicar.yml` mide la descripción de
   `server.json` antes de construir —el registro rechaza más de 100 caracteres y en la 0.23.0 eso pasó
   después de que PyPI ya tenía la versión— y, después de `mcp-publisher publish`, consulta el registro

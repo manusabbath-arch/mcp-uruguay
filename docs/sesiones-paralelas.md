@@ -72,6 +72,7 @@ desde cualquier árbol del repo; el propio árbol de integración nunca se retir
 | `redundante` | ningún commit aporta un parche que falte: está en `main` con otro SHA | no: lo decide una persona |
 | `pendiente` | hay al menos un commit cuyo parche no está en `main` | no |
 | `sucia` | hay cambios sin commit | no |
+| `en uso` | algún proceso tiene ahí su directorio de trabajo: puede ser otra sesión | no |
 | `detached` | HEAD sin rama | no |
 | `bloqueada` | `git worktree lock` | no |
 | `desaparecida` | el directorio ya no existe; `prune` suelta el registro | — |
@@ -82,6 +83,10 @@ bloqueo tomado, y recién entonces retira cada `integrada` con `git worktree rem
 borra su rama. Las dos comprobaciones son independientes: si Git ve algo que la clasificación no vio,
 se detiene. `redundante` no se retira automáticamente porque el mismo parche no prueba que no quede
 una decisión abierta; `git cherry` no reemplaza la revisión humana.
+
+Un worktree integrado puede seguir en uso por otra sesión: si algún proceso tiene ahí su directorio
+de trabajo, queda `en uso` y no se retira. El directorio de trabajo de otros procesos se lee de
+`/proc` en Linux y de `lsof` en macOS; Windows no lo informa y delega en el rechazo de Git al borrar.
 
 ### Lo ignorado no está en main
 

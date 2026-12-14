@@ -33,6 +33,7 @@
   `sesiones.py cerrar --de-verdad` retira los worktrees `integrada`. Lo `pendiente` o `redundante`
   lo decide una persona; no se borra trabajo ajeno. Lo `integrada` con rutas ignoradas queda
   retenido: `--con-ignorados` es la decisión explícita de perderlas (por ejemplo `evals/resultados/`).
+  Lo que tiene un proceso vivo dentro queda `en uso` y no se retira.
 - No robar bloqueos ni borrar worktrees de otras sesiones. El protocolo y la recuperación están
   documentados en `docs/sesiones-paralelas.md`.
 - Una revisión cita el SHA que inspeccionó; un informe viejo no aprueba cambios posteriores.

@@ -184,10 +184,40 @@ def _ignorados(raiz: Path) -> list[str]:
     return [campo[3:] for campo in salida.split("\0") if campo.startswith("!! ")]
 
 
+def _cwds_vivos() -> list[Path]:
+    """Directorios de trabajo de procesos vivos. Best-effort: en Windows no se informan."""
+    if sys.platform == "win32":
+        return []
+    if Path("/proc").is_dir():
+        vivos = []
+        for enlace in Path("/proc").glob("[0-9]*/cwd"):
+            try:
+                vivos.append(Path(enlace.resolve()))
+            except OSError:
+                continue  # procesos de otro usuario: no se pueden leer
+        return vivos
+    try:
+        salida = subprocess.run(
+            ["lsof", "-w", "-a", "-d", "cwd", "-F", "n"],
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=20,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [Path(linea[1:]) for linea in salida.splitlines() if linea.startswith("n")]
+
+
+def _esta_en_uso(ruta: Path, vivos: list[Path]) -> bool:
+    return any(actual == ruta or actual.is_relative_to(ruta) for actual in vivos)
+
+
 def sesiones(raiz: Path) -> list[dict]:
     """Clasifica cada worktree. Solo `integrada` es retirable: el resto se informa y no se toca."""
     principal = _integracion(raiz).resolve()
     propio = Path(git(raiz, "rev-parse", "--show-toplevel")).resolve()
+    vivos = _cwds_vivos()
     filas = []
     for arbol in _arboles(raiz):
         ruta = arbol["ruta"].resolve()
@@ -204,6 +234,8 @@ def sesiones(raiz: Path) -> list[dict]:
             fila.update(estado="bloqueada", detalle="bloqueo de Git: no se retira")
         elif git(ruta, "status", "--porcelain", "--untracked-files=all"):
             fila.update(estado="sucia", detalle="cambios sin commit")
+        elif _esta_en_uso(ruta, vivos):
+            fila.update(estado="en uso", detalle="un proceso tiene ahí su directorio de trabajo")
         elif arbol["rama"] is None:
             fila.update(estado="detached", detalle="HEAD sin rama: no se retira")
         elif _es_ancestro(raiz, arbol["rama"]):
