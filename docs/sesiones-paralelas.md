@@ -46,6 +46,9 @@ Después de commitear la tarea en su propio worktree:
 `verificar` exige un árbol limpio, ejecuta los mismos comandos de lint, formato y tests sin red
 usados por el proyecto y guarda un recibo local en el directorio Git del worktree. Una corrida
 fallida borra el recibo anterior. Si `HEAD` o `main` cambian durante las pruebas, no genera recibo.
+
+Cada comando de la verificación tiene un plazo de 30 minutos. Se ajusta con `SESIONES_PLAZO`, en
+segundos: con el plazo anterior de 10 la suite, que ya tarda cerca de 15, terminaba como fallo.
 Un commit posterior, incluso de documentación, obliga a verificar de nuevo.
 
 `integrar` adquiere el bloqueo común, exige ese recibo vigente y ambos árboles limpios y hace
