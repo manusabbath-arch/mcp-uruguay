@@ -186,17 +186,11 @@ TRAMPAS: dict[str, str] = {
 # `tests/test_guias.py` falla si se desincronizan.
 # El 403 del Parlamento se resolvió con el `User-Agent` de uydatos 0.19.1
 # (docs/2026-11-27-parlamento-403-es-el-user-agent.md): `proyectos_parlamento` y
-# `asistencia_parlamentaria` volvieron. `leyes` queda: su CSV tarda en generarse lo mismo que el límite
-# de CloudFront.
-CAIDAS: dict[str, str] = {
-    "leyes": (
-        "intermitente: parlamento.gub.uy tarda unos 65 s en generar el CSV de leyes y su CDN corta cerca de "
-        "ese límite. Cuando corta, entrega una respuesta vacía y la guarda 3 minutos (medido el 27/11/2026: "
-        "el mismo archivo llegó entero a la mañana y vacío a la tarde). Se rechaza en vez de guardar un "
-        "archivo vacío; una copia anterior en la caché se sigue sirviendo. Reintentar en unos minutos. "
-        "Seguimiento: https://github.com/manusabbath-arch/mcp-uruguay/issues/2"
-    ),
-}
+# `asistencia_parlamentaria` volvieron. `leyes` era la única que quedaba por su CSV de ~65 s contra el
+# límite de CloudFront; el 2026-12-13 volvió a responder entero (dos bajadas frescas de 1.088.290 bytes)
+# y salió de la lista. Si el CSV se corta otra vez, se re-agrega con el issue #2, que sigue abierto para
+# el seguimiento.
+CAIDAS: dict[str, str] = {}
 
 
 def vecinos() -> str:

@@ -13,6 +13,10 @@
   extremo fuera de la serie en vez de recortarlo; el año por defecto de `balance_hidrico` es el último
   cerrado, porque el actual se publica con el mes a medio cerrar y el lector lo rechaza. No cambia
   ninguna herramienta existente.
+- **`leyes` sale de las fuentes caídas conocidas.** El 2026-12-13 el CSV del Parlamento volvió a llegar
+  entero (dos bajadas frescas de 1.088.290 bytes, 64 leyes de 2025, sin copia vencida), así que la
+  corrida semanal ya no lo informa como `CAIDA`: si vuelve a cortarse, el rojo dice `ERROR` y se re-agrega
+  con el issue #2. `uru://trampas` deja de listarlo entre las fuentes que hoy no responden.
 - **`precio_hacienda` y `precio_tierra` pasan al módulo `agro`.** Estaban en `impuestos`, que no es su
   lugar; `MCP_URUGUAY_MODULOS=agro` ahora los devuelve junto con la leche y el balance hídrico. Es un
   cambio para quien filtre por módulo.
