@@ -173,7 +173,9 @@ TRAMPAS: dict[str, str] = {
     "compras_estado": (
         "el importe es cantidad por precio unitario; un solo ítem puede dominar el total; hasta nueve de "
         "cada diez adjudicaciones pueden no traer modalidad (sin_modalidad), nunca como compra directa; "
-        "revisar los atípicos antes de citar un total"
+        "revisar los atípicos antes de citar un total; `senales` no aplica el filtro `modalidad` y sus "
+        "porcentajes de proveedores son sobre el importe con proveedor, con la cobertura aparte; la falta "
+        "de modalidad por proceso no es la cifra por adjudicación"
     ),
     "asistencia_parlamentaria": (
         "hay más personas que bancas (suplentes) y no hay identificador de persona: los homónimos se confunden"
@@ -683,7 +685,14 @@ def compras_del_estado(anio: int, producto: str) -> str:
         "3. Las monedas se suman aparte; lo que no se pudo convertir a pesos viene en `sin_convertir` y los ítems sin "
         "moneda en `sin_moneda`: no los descartes en silencio.\n"
         "4. La búsqueda es por texto de la descripción: probá singular y plural y la palabra sin tilde, y "
-        "revisá que lo que coincidió sea el producto y no otra cosa con el mismo nombre."
+        "revisá que lo que coincidió sea el producto y no otra cosa con el mismo nombre.\n"
+        "5. Para revisar quién se lleva el gasto, `senales.concentracion` da el importe de los 1, 5 y 10 mayores "
+        "proveedores, y `senales.modalidad` cuántos procesos no traen modalidad. Citá siempre la base: "
+        "`importe_pesos`, `proveedores`, `cobertura` y `procesos`. Un 80 % con cobertura del 60 % no es lo mismo "
+        "que con cobertura del 100 %. No hay nombres de proveedores: `dominantes[].ocids` es el expediente donde "
+        "está el nombre, y es lo que se cita.\n"
+        "6. La falta de modalidad es «no se sabe», no «compra directa». `avisos` trae el mismo aviso que la prosa "
+        "con un código estable; usá el código y el `ocid` de `evidencia`, no una conclusión propia."
     )
 
 

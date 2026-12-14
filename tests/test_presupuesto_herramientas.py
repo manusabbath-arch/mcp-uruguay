@@ -75,7 +75,9 @@ from mcp_uruguay.servidor import servidor
 # `geocodificar_direccion`: las dos descripciones avisan lo que ahora hacen. Informe v0.19, prioridades altas.
 # 2026-12-14: 43.092 (+193) con el clima (tendencia de tmax y tmin, no de una media) y `formato` en
 # `recursos_catalogo`. Informe v0.19, hallazgos bajos.
-TOPE_CARACTERES = 43_092
+# 2026-12-14: 43.292 (+200) con la descripción de `senales` y `avisos` en `compras_estado`: qué mide cada
+# bloque y que los proveedores van sin nombre. Sin eso, un modelo no sabe que existen.
+TOPE_CARACTERES = 43_292
 TOPE_HERRAMIENTAS = 58
 
 
@@ -149,7 +151,12 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: original de la Corte queda a la vista. Informe v0.19, hallazgo medio 5.
 #: 2026-12-14: 137.765 (+172) con la cotización del día y la esquina ambigua: dos descripciones más largas.
 #: 2026-12-14: 137.959 (+194) con `formato` en `recursos_catalogo` y la tendencia de tmax/tmin en `clima`.
-TOPE_LISTA_COMPLETA = 137_959
+#: 2026-12-14: 140.720 (+2.761) con `senales` y `avisos` en `compras_estado`: la salida tipada de la
+#: concentración (cinco campos por proveedor dominante), la de modalidad por proceso y por adjudicación, y el
+#: aviso estructurado por código. Es la prioridad 1 del plan de compras: un porcentaje sin su denominador y
+#: sin cobertura no se puede citar. Los docstrings de los tipos nuevos van en comentarios, no en la clase:
+#: como `description` costaban 3.800 caracteres más. La descripción de la herramienta suma otros 202.
+TOPE_LISTA_COMPLETA = 140_922
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

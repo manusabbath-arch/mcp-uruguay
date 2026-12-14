@@ -681,3 +681,29 @@ class TestUnProveedorConVariosItems:
         primero = c["dominantes"][0]
         assert primero["procesos"] == 1
         assert primero["importe_pesos"] == 2000.0
+
+
+class TestInvariantesDeLasSenales:
+    def test_sin_filtro_de_modalidad_el_importe_de_las_senales_es_el_total(self, compras_2025):
+        """La base de las señales es la misma que la del total cuando no se filtra por modalidad."""
+        r = h.compras_estado(2025, organismo="Intendencia de Montevideo")
+        assert r["senales"]["concentracion"]["importe_pesos"] == r["total_pesos"]
+        assert r["senales"]["concentracion"]["importe_pesos"] > 0
+
+    def test_lo_que_no_tiene_moneda_no_entra_en_la_concentracion(self, compras_2025):
+        """`sin_moneda` no se suma al total ni, por lo tanto, al denominador de los porcentajes."""
+        r = h.compras_estado(2025, organismo="Intendencia de Montevideo")
+        assert r["sin_moneda"] == 77.0
+        assert r["senales"]["concentracion"]["importe_pesos"] == r["total_pesos"]
+
+    def test_la_suma_de_los_dominantes_cierra_con_el_top_cinco(self, compras_concentracion):
+        """Cada dominante trae su porcentaje redondeado; la suma puede diferir en centésimas."""
+        c = h.compras_estado(2025)["senales"]["concentracion"]
+        suma = sum(d["pct_del_importe"] for d in c["dominantes"])
+        assert abs(suma - c["pct_top_5"]) <= 0.05
+
+    def test_la_modalidad_por_proceso_nunca_es_menor_que_la_de_filas_en_este_archivo(self, compras_concentracion):
+        """Cada proceso aporta al menos una fila: si una fila no trae modalidad, su proceso tampoco."""
+        m = h.compras_estado(2025)["senales"]["modalidad"]
+        assert m["sin_modalidad"] <= m["adjudicaciones"]
+        assert m["con_modalidad"] + m["sin_modalidad"] == m["procesos"]

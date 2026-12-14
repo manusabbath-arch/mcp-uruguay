@@ -40,7 +40,11 @@ NOTA_COMPRAS = (
     "directa. Con `buscar`, precios_unitarios agrupa por catálogo, unidad y moneda (nunca mezcla una caja con "
     "una unidad), excluye con motivo los precios 0, sin moneda o sin unidad, y señala con su ocid los "
     "precios a más de diez veces de la mediana, sin borrarlos. No se devuelven nombres de proveedores: "
-    "pueden ser personas físicas."
+    "pueden ser personas físicas. `senales` reparte el importe entre proveedores sin nombrarlos —por eso "
+    "da el importe con proveedor y la cobertura, y el porcentaje es sobre el importe de esa base— y cuenta "
+    "los procesos sin modalidad contando ocid, que no es lo mismo que contar adjudicaciones; ni la "
+    "concentración ni la modalidad cambian con el filtro `modalidad`. `avisos` repite cada aviso con un "
+    "código estable, su alcance, el motivo y el ocid para comprobarlo."
 )
 
 
@@ -519,6 +523,10 @@ def _compactar_adjudicaciones(adjudicaciones: Iterable[dict]) -> list[dict]:
     (0.19): el año original nunca está entero en memoria (pico de 473 → 176 MB al leer, medido el mismo
     día). Además así el nombre de una persona física no queda en la memoria de un servidor que nunca lo
     devuelve.
+
+    `proveedor_clave` agrega una clave por adjudicación y unas diez mil cadenas (una por proveedor): el
+    año entero se sigue leyendo y el total no cambia. Medido el 2026-12-14 con la caché caliente, la
+    consulta del año sin filtros pasa de 10,3 a 12,0 s sobre una lectura de 31 s.
     """
     textos: dict[str, str] = {}
     compradores: dict[tuple[str, str], dict] = {}
