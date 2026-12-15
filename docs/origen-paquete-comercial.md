@@ -11,6 +11,10 @@ se sirven en `GET /v1/origen.json` cuando `MCP_URUGUAY_HTTP_PAQUETE=comercial`. 
 está disponible por MCP mediante `resources/read` de `uru://origen-comercial`.
 Las respuestas JSON de datos enlazan ese documento con el encabezado `Link`.
 
+El estado observado de las respuestas se ofrece, sin consultas a fuentes, en
+`GET /v1/estado-datos.json` y `uru://estado-comercial`. Distingue período devuelto de descarga declarada;
+no prueba el último dato publicado ni la disponibilidad actual. Véase [alcance del estado](estado-datos-comercial.md).
+
 Quien integre o redistribuya resultados debe conservar y presentar esta nota, además de la
 `procedencia` de la respuesta, su fecha de descarga, período y advertencias. No debe sustituir la
 fecha de descarga por una fecha de publicación ni presentar un modelo como medición de terreno.

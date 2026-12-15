@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import math
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
-from mcp.types import CallToolResult, Tool
+from mcp.types import CallToolResult, InputRequiredResult, Tool
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
@@ -189,9 +190,20 @@ class APIAguaAgro:
     async def origen(self, request: Request) -> JSONResponse:
         return _json(self.notas)
 
+    async def estado_datos(self, request: Request) -> JSONResponse:
+        try:
+            contenidos = await self.servidor.read_resource("uru://estado-comercial")
+            if isinstance(contenidos, InputRequiredResult):
+                return _error(500, "error_interno", "El estado no admite interacción.")
+            contenido = next(iter(contenidos))
+            return _json(json.loads(contenido.content))
+        except Exception:
+            return _error(500, "error_interno", "No se pudo leer el estado observado.")
+
     def rutas(self) -> list[Route]:
         rutas = [Route("/v1/openapi.json", self.openapi, methods=["GET"])]
         if self.notas is not None:
             rutas.append(Route("/v1/origen.json", self.origen, methods=["GET"]))
+            rutas.append(Route("/v1/estado-datos.json", self.estado_datos, methods=["GET"]))
         rutas.append(Route("/v1/{nombre}", self.consultar, methods=["GET"]))
         return rutas

@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+- **Estado observado del paquete comercial.** `/v1/estado-datos.json` y `uru://estado-comercial`
+  resumen la última respuesta comercial validada: período devuelto, descargas declaradas, registros
+  y nulos. No consultan fuentes, no prometen actualidad ni modifican las cinco respuestas de datos.
+  Estado acotado en memoria; sin argumentos, ubicaciones ni mensajes de error. Véase
+  [alcance y límites](docs/estado-datos-comercial.md).
+
 - **Paquete comercial inicial, optativo.** `MCP_URUGUAY_HTTP_PAQUETE=comercial` limita MCP, JSON y
   OpenAPI a las cinco funciones con licencia verificada. No publica catálogos ni pasarelas hacia las
   excluidas. `general` conserva la superficie anterior; una configuración desconocida falla al arrancar.

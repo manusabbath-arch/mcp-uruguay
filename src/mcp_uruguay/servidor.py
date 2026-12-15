@@ -18,6 +18,7 @@ from pydantic import Field
 from mcp_uruguay import __version__, cache, comercial, contrato, guias
 from mcp_uruguay import herramientas as h
 from mcp_uruguay import superficie as sup
+from mcp_uruguay.estado_comercial import ServidorComercial
 
 INSTRUCCIONES = """\
 Datos públicos de Uruguay y la región, leídos de la fuente primaria.
@@ -88,7 +89,7 @@ servidor_piloto = MCPServer(
         "cobertura. Una ausencia de mediciones nunca equivale a cero."
     ),
 )
-servidor_comercial = MCPServer(
+servidor_comercial = ServidorComercial(
     name="mcp-uruguay-comercial",
     title="Uruguay: agua y agro, paquete comercial inicial",
     website_url=SITIO,
@@ -108,6 +109,12 @@ servidor_comercial = MCPServer(
 def origen_comercial() -> str:
     """Proveedor, conjuntos, licencia y transformaciones del paquete comercial inicial."""
     return json.dumps(comercial.NOTAS, ensure_ascii=False)
+
+
+@servidor_comercial.resource("uru://estado-comercial", mime_type="application/json")
+def estado_comercial() -> str:
+    """Última respuesta observada de cada función; no consulta fuentes ni garantiza actualidad."""
+    return json.dumps(servidor_comercial.estado_datos.leer(), ensure_ascii=False)
 
 
 _HERRAMIENTAS_PILOTO = {

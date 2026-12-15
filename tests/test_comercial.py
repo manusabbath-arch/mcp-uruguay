@@ -90,7 +90,7 @@ def test_origen_tiene_proveedor_conjuntos_licencia_y_cambios_por_funcion(cliente
         assert nota["licencia"]["url"].startswith("https://www.gub.uy/")
         assert nota["cambios"]
     recursos = rpc(cliente, "resources/list").json()["result"]["resources"]
-    assert {r["uri"] for r in recursos} == {"uru://origen-comercial"}
+    assert {r["uri"] for r in recursos} == {"uru://origen-comercial", "uru://estado-comercial"}
     recurso = rpc(cliente, "resources/read", {"uri": "uru://origen-comercial"}).json()["result"]
     assert json.loads(recurso["contents"][0]["text"]) == notas
     assert rpc(cliente, "prompts/list").json()["result"].get("prompts", []) == []
