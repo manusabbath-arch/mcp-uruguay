@@ -80,7 +80,9 @@ from mcp_uruguay.servidor import servidor
 # 2026-12-14: 43.341 (+49) al nombrar el ranking de `senales.por_organismo` en la misma descripción.
 # 2026-12-15: 44.173 (+832) con `compras_proveedor`: la descripción, el argumento `documento` y su salida
 # tipada. La pregunta «cuánto le vendió esta empresa al Estado» no se podía responder sin bajar el ZIP.
-TOPE_CARACTERES = 44_173
+# 2026-12-15: 44.328 (+155) con `ocid` en `compras_proveedor`: la segunda entrada, que da el pivote sin
+# identidad. Sin el argumento en el esquema, un modelo no sabe que existe.
+TOPE_CARACTERES = 44_328
 TOPE_HERRAMIENTAS = 59
 
 
@@ -167,7 +169,9 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-15: 144.782 (+2.403) con `compras_proveedor`: 59 herramientas y la salida tipada de lo que se le
 #: adjudicó a un proveedor. Es la pregunta de la prensa y del control interno, y la que menos podía
 #: contestarse sin bajar el ZIP a mano.
-TOPE_LISTA_COMPLETA = 144_782
+#: 2026-12-15: 145.036 (+254) con `ocid` en `compras_proveedor`: el pivote sin identidad, en el mismo campo
+#: `documento` que pasa a ser opcional y con `ocid` al lado en la salida, más `organismos_total`.
+TOPE_LISTA_COMPLETA = 145_097
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

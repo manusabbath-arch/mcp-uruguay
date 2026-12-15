@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+- **`compras_proveedor` acepta un `ocid` en lugar del documento.** Es el pivote sin identidad: con el `ocid` de
+  un proveedor dominante —que `compras_estado` ya devuelve— dice en qué otros organismos aparece ese mismo
+  proveedor, cuánto y con qué expedientes, **sin nombre ni documento**. Responde «el que concentra en esta
+  intendencia, ¿es el mismo que aparece en ASSE y en la Armada?», que hasta hoy no tenía respuesta. Un test
+  exige que las dos entradas den los mismos números para el mismo proveedor.
+
 - **Nuevo: `compras_proveedor`.** Cuánto se le adjudicó a un proveedor en un año, por organismo, a partir
   de su RUT o cédula: importes en pesos, procesos, hasta cinco `ocid` por organismo y, si se pide
   `organismo`, qué parte del importe de ese organismo es suya. **El documento lo aporta quien pregunta y la

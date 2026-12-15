@@ -183,7 +183,7 @@ CATALOGO: dict[str, tuple[str, str]] = {
     ),
     "compras_proveedor": (
         "estado",
-        "proveedor empresa rut cedula cuanto le vendio al estado adjudicaciones concentracion arce",
+        "proveedor empresa rut cedula cuanto le vendio al estado adjudicaciones concentracion arce ocid",
     ),
     "asistencia_parlamentaria": (
         "parlamento",

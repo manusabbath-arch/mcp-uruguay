@@ -857,3 +857,64 @@ class TestComprasDeUnProveedor:
         r = h.compras_proveedor(2025, "R/1")
         assert r["importe_pesos"] == 0.0 and r["sin_convertir"] == {"CHF": 100.0}
         assert "CHF" in r["aviso"]
+
+
+class TestPivotePorOcid:
+    """Entrar por una adjudicación: el mismo proveedor en otros organismos, sin decir quién es."""
+
+    @pytest.fixture
+    def compras_mismo_proveedor(self, cache_temporal, monkeypatch):
+        """El mismo proveedor en dos organismos, más dos ajenos."""
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+        adjs = [
+            _adj(1, IM, [_item("OBRA", 1, 5000)], proveedor=("R/1", "EMPRESA UNO")),
+            _adj(2, IM, [_item("OBRA", 1, 1000)], proveedor=("R/2", "EMPRESA DOS")),
+            _adj(3, UTE, [_item("OBRA", 1, 3000)], proveedor=("R/1", "EMPRESA UNO")),
+            _adj(4, UTE, [_item("OBRA", 1, 2000)], proveedor=("R/3", "EMPRESA TRES")),
+        ]
+        return _zip_de(cache_temporal / "compras", adjs)
+
+    def test_por_ocid_encuentra_el_mismo_proveedor_en_los_otros_organismos(self, compras_mismo_proveedor):
+        r = h.compras_proveedor(2025, ocid="ocds-yfs5dr-1")
+        assert r["ocid"] == "ocds-yfs5dr-1" and r["documento"] is None
+        assert r["importe_pesos"] == 8000.0 and r["procesos"] == 2
+        assert [o["nombre"] for o in r["organismos"]] == [IM[1], UTE[1]]
+        assert sum(o["importe_pesos"] for o in r["organismos"]) == 8000.0
+
+    def test_las_dos_entradas_dan_los_mismos_numeros(self, compras_mismo_proveedor):
+        por_ocid = h.compras_proveedor(2025, ocid="ocds-yfs5dr-1")
+        por_documento = h.compras_proveedor(2025, "R/1")
+        for campo in ("importe_pesos", "procesos", "adjudicaciones", "organismos"):
+            assert por_ocid[campo] == por_documento[campo], campo
+
+    def test_por_ocid_no_devuelve_el_documento_ni_el_nombre(self, compras_mismo_proveedor):
+        r = h.compras_proveedor(2025, ocid="ocds-yfs5dr-1")
+        texto = json.dumps(r)
+        assert "R/1" not in texto and "EMPRESA" not in texto
+
+    def test_por_ocid_con_organismo_da_la_parte_de_ese_organismo(self, compras_mismo_proveedor):
+        r = h.compras_proveedor(2025, ocid="ocds-yfs5dr-3", organismo="Intendencia de Montevideo")
+        assert r["importe_pesos"] == 5000.0
+        assert r["organismos"][0]["pct_del_organismo"] == 83.33
+
+    def test_un_ocid_que_no_esta_se_rechaza_sin_inventar(self, compras_mismo_proveedor):
+        with pytest.raises(ValueError, match="no está en el archivo de 2025"):
+            h.compras_proveedor(2025, ocid="ocds-yfs5dr-9999")
+
+    def test_una_adjudicacion_sin_proveedor_no_tiene_a_quien_seguir(self, cache_temporal, monkeypatch):
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+        _zip_de(cache_temporal / "compras", [_adj(1, IM, [_item("OBRA", 1, 10)], proveedor=None)])
+        with pytest.raises(ValueError, match="no trae proveedor"):
+            h.compras_proveedor(2025, ocid="ocds-yfs5dr-1")
+
+    def test_hay_que_pasar_una_de_las_dos_entradas_y_solo_una(self, compras_mismo_proveedor):
+        with pytest.raises(ValueError, match="uno de los dos"):
+            h.compras_proveedor(2025)
+        with pytest.raises(ValueError, match="uno de los dos"):
+            h.compras_proveedor(2025, "R/1", ocid="ocds-yfs5dr-1")
+
+    def test_la_lista_de_organismos_dice_cuantos_son_en_total(self, compras_mismo_proveedor):
+        """Con la lista recortada, `organismos_total` es la respuesta a «¿aparece en muchos?»."""
+        r = h.compras_proveedor(2025, ocid="ocds-yfs5dr-1", cantidad=1)
+        assert len(r["organismos"]) == 1
+        assert r["organismos_total"] == 2

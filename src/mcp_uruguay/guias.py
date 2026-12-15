@@ -181,7 +181,8 @@ TRAMPAS: dict[str, str] = {
     "compras_proveedor": (
         "el documento lo aporta quien pregunta y la respuesta no trae el nombre: el `ocid` es la cita; un "
         "proveedor que no figura no es «no vendió»; si el documento es de una persona física, lo que le "
-        "vendió al Estado es un dato personal"
+        "vendió al Estado es un dato personal; con `ocid` se ve al mismo proveedor en otros organismos sin "
+        "saber quién es"
     ),
     "asistencia_parlamentaria": (
         "hay más personas que bancas (suplentes) y no hay identificador de persona: los homónimos se confunden"

@@ -58,6 +58,75 @@ Mi recomendación es la 1 ahora y la 3 solo con una razón escrita: la 2 suena m
 porque el umbral entre «empresa» y «persona» no es la forma jurídica sino el tamaño, y una unipersonal grande
 es exactamente el caso que interesa.
 
+## Lo que hay que contestar
+
+Para que esto se resuelva en una conversación y no en un debate abierto, las preguntas concretas son cinco:
+
+1. **¿Un nombre de persona jurídica junto a sus importes adjudicados tiene régimen distinto del de una persona
+   física?** Si sí, la opción 1 se aprueba sola y el resto sigue pendiente.
+2. **El nombre, el RUT y los montos ya están publicados** en `comprasestatales.gub.uy` y en el RUPE, un
+   expediente por vez. ¿Cambia algo que un servidor los *encuentre* en agregado, sin publicar nada nuevo?
+   Es la pregunta central: la decisión es sobre facilitar la re-publicación, no sobre revelar.
+3. **¿La finalidad importa?** Una herramienta que devuelve agregados para control interno o periodismo,
+   ¿queda amparada por interés público, o hay que declarar una finalidad y limitarla?
+4. **¿Hay que prever el derecho de oposición del titular** (Ley 18.331) y, si lo ejerciera, qué se apaga: el
+   nombre, el índice inverso, o los dos?
+5. **¿En qué se distingue de `debida_diligencia`**, que ya responde «este RUT figura como proveedor del
+   Estado»? Si esa respuesta se aceptó, ¿qué hace distinta a esta?
+
+No es mi opinión legal: es la lista de lo que un asesor necesita oír para decidir, con el artefacto al lado.
+
+## Qué es público hoy, sin esta herramienta
+
+- `comprasestatales.gub.uy` muestra, por `ocid`, el detalle de la adjudicación: proveedor, documento, ítems,
+  precios. Requiere saber el `ocid` o navegar.
+- El RUPE publica el registro de proveedores del Estado, con razón social, RUT y domicilio fiscal.
+- Las adjudicaciones OCDS que lee este servidor traen `suppliers[].name` y `suppliers[].id`.
+
+Lo que no existe es un camino **de un monto a una persona en un paso**. Eso es lo que la decisión habilita o
+no.
+
+## Ejemplo de lo que devolvería cada opción
+
+Con datos reales de 2025 (los importes son los medidos; el nombre es el que hoy no se devuelve):
+
+```
+Opción 1 y 2 — nombres en el ranking de compras_estado
+  Administración Nacional de Usinas y Trasmisiones Eléctricas
+    5 mayores proveedores: 96,8 % del importe, 380 proveedores en 1.011 procesos
+    1. [NOMBRE], el 80,9 % del importe del organismo, ocds-yfs5dr-…
+
+Opción 3 — el índice inverso completo
+  compras_proveedor(anio=2025, ocid="…")   — hoy devuelve todo esto, sin la última línea
+    importe: 304.746.611,78 | procesos: 1.629 | organismos: 10
+    proveedor: [NOMBRE], RUT […]
+```
+
+La opción 1 es una tabla que se lee sin tener ningún dato previo; la 3 agrega una línea a una respuesta que
+hoy ya existe. La diferencia de riesgo está en eso: la 1 se puede leer sin saber de quién se trata.
+
+## Lo que ya se puede hacer sin decidir: el pivote
+
+`compras_proveedor` acepta **un `ocid` en lugar de un documento**. Con el `ocid` de uno de los proveedores
+dominantes —que `compras_estado` ya devuelve— dice en qué otros organismos aparece ese mismo proveedor,
+cuánto y con qué expedientes, **sin nombre ni documento**:
+
+```
+compras_proveedor(anio=2025, ocid="ocds-yfs5dr-i455643")
+  importe: 304.746.611,78 | procesos: 1.629 | organismos: 10
+```
+
+No identifica a nadie: es el mismo dato que ya se da en `dominantes`, cruzado entre organismos. Y responde
+la pregunta que hoy no tiene respuesta: «el proveedor que concentra en esta intendencia, ¿es el mismo que
+aparece en ASSE y en la Armada?». Un test exige que las dos entradas —documento y `ocid`— devuelvan los
+mismos números para el mismo proveedor.
+
+## La propuesta, en una línea
+
+Aprobar la **1** con una condición escrita (nombres solo cuando una fuente declare la naturaleza jurídica, no
+por heurística del nombre), dejar **2** y **3** abiertas con fecha de revisión, y **usar el pivote mientras
+tanto**, que no necesita permiso de nadie.
+
 ## Lo que queda bloqueado hasta entonces
 
 - El **cruce automático** `senales.por_organismo` → `debida_diligencia`: sin nombres ni documentos en la

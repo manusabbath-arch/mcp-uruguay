@@ -1294,12 +1294,17 @@ class ComprasDeProveedor(cache.Procedencia, TypedDict):
     """La respuesta de `compras_proveedor()`."""
 
     anio: int
-    #: La identificación con la que se buscó, en la forma del archivo.
-    documento: str
+    #: La identificación con la que se buscó, en la forma del archivo. Null cuando se buscó por `ocid`.
+    documento: Optional[str]
+    #: El `ocid` con el que se buscó, cuando se entró por una adjudicación. Null cuando se buscó por documento.
+    ocid: Optional[str]
     importe_pesos: float
     procesos: int
     adjudicaciones: int
+    #: Los `cantidad` organismos donde más se le adjudicó, de mayor a menor.
     organismos: list[OrganismoDelProveedor]
+    #: Cuántos organismos son en total: la lista de arriba va recortada.
+    organismos_total: int
     sin_convertir: dict[str, float]
     sin_moneda: float
     aviso: str
@@ -1343,21 +1348,44 @@ def _cotizador(hoy_: date):
 
 def compras_proveedor(
     anio: int,
-    documento: str,
+    documento: str = "",
     organismo: str = "",
     cantidad: int = 10,
     hoy: Optional[date] = None,
+    ocid: str = "",
 ) -> ComprasDeProveedor:
     _cantidad(cantidad, 50)
     hoy_ = hoy or cache.hoy()
-    candidatos = _candidatos_de_documento(documento)
-    if not candidatos:
+    if bool(documento) == bool(ocid):
         raise ValueError(
-            f"«{documento}» no es una identificación de proveedor que este archivo use. Las formas que hay: "
-            f"{FORMAS_DE_DOCUMENTO}. Con el RUT de doce dígitos alcanza: se busca como R/."
+            "pasá `documento` (un RUT o una cédula) o `ocid` (el identificador de una adjudicación), uno de los "
+            "dos: con el documento se busca a ese proveedor en todo el año; con el `ocid` se busca al proveedor de "
+            "esa adjudicación, sin decir quién es."
         )
-    claves = {_clave_de_proveedor({"id": c}, {}) for c in candidatos}
+    if ocid:
+        candidatos, claves = [], set()
+    else:
+        candidatos = _candidatos_de_documento(documento)
+        if not candidatos:
+            raise ValueError(
+                f"«{documento}» no es una identificación de proveedor que este archivo use. Las formas que hay: "
+                f"{FORMAS_DE_DOCUMENTO}. Con el RUT de doce dígitos alcanza: se busca como R/."
+            )
+        claves = {_clave_de_proveedor({"id": c}, {}) for c in candidatos}
     adjs, bajado = _adjudicaciones_del_anio(anio, hoy_)
+    if ocid:
+        de_esa = [a for a in adjs if a["ocid"] == ocid.strip()]
+        if not de_esa:
+            raise ValueError(
+                f"«{ocid}» no está en el archivo de {anio}. Un `ocid` es de un año: si la adjudicación se publicó "
+                "en otro, hay que pedir ese año."
+            )
+        claves = {a["proveedor_clave"] for a in de_esa if a.get("proveedor_clave")}
+        if not claves:
+            raise ValueError(
+                f"«{ocid}» no trae proveedor en el archivo, así que no hay a quién seguir. En 2025 hay 4.151 "
+                "adjudicaciones así."
+            )
     org = _sin_tildes(organismo)
     if org:
         _exigir_comprador(adjs, organismo, org, anio)
@@ -1372,9 +1400,9 @@ def compras_proveedor(
     if not suyas:
         donde = f" en «{organismo}»" if organismo else ""
         raise ValueError(
-            f"«{documento}» no figura en las adjudicaciones activas de {anio}{donde}. Eso no prueba que no haya "
-            f"vendido: hay adjudicaciones sin proveedor en el archivo (4.151 en 2025) y otras que se publican en "
-            f"otro año. Las formas que usa el archivo: {FORMAS_DE_DOCUMENTO}."
+            f"«{documento or ocid}» no figura en las adjudicaciones activas de {anio}{donde}. Eso no prueba que no "
+            f"haya vendido: hay adjudicaciones sin proveedor en el archivo (4.151 en 2025) y otras que se publican "
+            f"en otro año. Las formas que usa el archivo: {FORMAS_DE_DOCUMENTO}."
         )
 
     cotizar = _cotizador(hoy_)
@@ -1432,17 +1460,27 @@ def compras_proveedor(
             f"El BCU no dio cotización para {meses}: esos ítems no están en `importe_pesos` y quedan en "
             "`sin_convertir`."
         )
-    figura = next(
-        (c for c in candidatos if _clave_de_proveedor({"id": c}, {}) in {a.get("proveedor_clave") for a, _ in suyas}),
-        candidatos[0],
+    figura = (
+        next(
+            (
+                c
+                for c in candidatos
+                if _clave_de_proveedor({"id": c}, {}) in {a.get("proveedor_clave") for a, _ in suyas}
+            ),
+            candidatos[0],
+        )
+        if candidatos
+        else None
     )
     return {
         "anio": anio,
         "documento": figura,
+        "ocid": ocid.strip() or None,
         "importe_pesos": round(importe, 2),
         "procesos": len(ocids),
         "adjudicaciones": len(suyas),
         "organismos": organismos,
+        "organismos_total": len(por_organismo),
         "sin_convertir": sin_convertir,
         "sin_moneda": round(sin_moneda, 2),
         "aviso": aviso,
@@ -1450,10 +1488,12 @@ def compras_proveedor(
             "Las adjudicaciones son las activas del archivo de publicación: no incluye prórrogas ni compras "
             "centralizadas que la ARCE no publica acá. El importe es cantidad × precio unitario, cada moneda "
             "llevada a pesos con la cotización del día de la adjudicación. `procesos` cuenta ocid distintos: una "
-            "misma compra puede tener varias adjudicaciones a este proveedor. El documento lo aporta quien "
-            "pregunta y la respuesta NO trae el nombre del proveedor; para el nombre está el ocid en el portal de "
-            "la ARCE. Si el documento es de una persona física, lo que le vendió al Estado es un dato personal: "
-            "no lo publiques sin decidir antes qué corresponde."
+            "misma compra puede tener varias adjudicaciones a este proveedor. `organismos` trae los `cantidad` "
+            "mayores por importe y `organismos_total` cuenta todos. Con `ocid` se llega al proveedor de esa "
+            "adjudicación sin saber quién es: sirve para ver si el mismo proveedor aparece en otros organismos. "
+            "La respuesta NO trae el nombre del proveedor ni su documento: para el nombre está el ocid en el "
+            "portal de la ARCE. Si el proveedor es una persona física, lo que le vendió al Estado es un dato "
+            "personal: no lo publiques sin decidir antes qué corresponde."
         ),
         "fuente": FUENTE_COMPRAS,
         "bajado": bajado,
