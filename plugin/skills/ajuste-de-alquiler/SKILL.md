@@ -18,4 +18,4 @@ Citá `fuente` y `bajado` de cada llamada y el decreto de `valor_final` cuando v
 
 ## Trampas de las herramientas que nombra
 
-- `ajuste_alquiler`: el CRA no siempre es el cociente del IPC (desde 2023-02 sí; antes difiere hasta 0,03); antes de 1993 los valores están en N$; la fuente tiene typos que se rechazan con el mes; el decreto de la URA va corrido un mes
+- `ajuste_alquiler`: el CRA no siempre es el cociente del IPC (desde 2023-02 sí; antes difiere hasta 0,03); antes de 1993 los valores están en N$; la fuente tiene typos que se rechazan con el mes; el decreto de la URA va corrido un mes; IMPO puede publicar la UR después que el BPS

@@ -227,7 +227,8 @@ def test_series_del_dolar_en_un_dia_en_que_difieren(serie, nombre, valor):
 def test_pesos_constantes():
     """La UI promedio de un mes cerrado no se revisa: los dos promedios y el monto son fijos."""
     r = h.pesos_constantes({"2025-09": 100.0}, "2026-09")
-    assert r["ui_promedio_usada"] == {"2025-09": 6.364777, "2026-09": 6.643503}
+    assert r["indice_usado"] == {"2025-09": 6.364777, "2026-09": 6.643503}
+    assert r["indice"] == "UI"
     assert r["montos_en_pesos_de_la_base"] == {"2025-09": 104.38}
 
 
@@ -315,7 +316,7 @@ def test_variacion_real_con_la_ui():
 def test_ubicar_un_punto_en_el_centro_de_salto():
     """El punto cae dentro de la localidad de Salto, con la población del censo de 2023."""
     r = h.ubicar_punto(-31.3833, -57.9606)
-    assert r["departamento"]["nombre"] == "SALTO" and r["localidad"]["nombre"] == "SALTO"
+    assert r["departamento"]["nombre"] == "Salto" and r["localidad"]["nombre"] == "Salto"
     local = r["localidad"]
     assert local["adentro"] and local["distancia_km"] == 0.0
     assert local["poblacion_2023"] == 114043
@@ -327,9 +328,9 @@ def test_localidad_con_nombre_repetido():
     """«San Antonio» es una localidad en tres departamentos: el nombre no las distingue."""
     r = h.localidad("San Antonio")
     assert [(x["nombre"], x["departamento"], x["codigo"], x["poblacion_2023"]) for x in r["localidades"]] == [
-        ("SAN ANTONIO", "CANELONES", 3730, 2039),
-        ("SAN ANTONIO", "SALTO", 15722, 996),
-        ("SAN ANTONIO", "ROCHA", 14969, 21),
+        ("San Antonio", "Canelones", 3730, 2039),
+        ("San Antonio", "Salto", 15722, 996),
+        ("San Antonio", "Rocha", 14969, 21),
     ]
 
 

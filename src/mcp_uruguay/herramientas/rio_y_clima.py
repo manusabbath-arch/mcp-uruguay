@@ -460,6 +460,12 @@ def observaciones_inumet(
         "fuente": FUENTE_INUMET,
         "bajado": cache.sello(ruta),
     }
+    if estacion:
+        ultima = inumet.resumen(serie)["estaciones"][nombre]["ultima"]
+        base["nota"] += (
+            f" La copia es una foto diaria, con datos hasta {ultima.isoformat()}: lo posterior no está y el último "
+            "día puede seguir incompleto."
+        )
     if not estacion:
         r = inumet.resumen(serie)
         return {
@@ -672,6 +678,11 @@ def nivel_rio(estacion: str = "Salto", desde: str = "", hasta: str = "", hoy: Op
             "H es la altura del río tal como la publica la CTM, una lectura cada 15 minutos; el servicio no "
             "declara la unidad. variacion_en_el_periodo es la media del último día menos la del primero. "
             "Q (caudal) es null cuando la estación no lo mide: la fuente usa -999 para 'sin dato'."
+            + (
+                " El último es el día en curso: su media y la variación son parciales."
+                if con_dato and str(con_dato[-1]["dia"]) == hoy_.isoformat()
+                else ""
+            )
         ),
         "fuente": FUENTE_CTM,
         "bajado": bajado,

@@ -69,8 +69,18 @@ from mcp_uruguay.servidor import servidor
 # 2026-12-13: 38.797 al unir los dos main: las 51 de main local mas `capa_geografica`: 52 herramientas.
 # 2026-12-13: 38.846 (+1.232) con `agenda_comisiones` y `comision_parlamentaria`: 53 herramientas.
 # 2026-12-13: 40.029 al unir las comisiones al arbol unificado (capa incluida): 54 herramientas.
-TOPE_CARACTERES = 42_651
-TOPE_HERRAMIENTAS = 58
+# 2026-12-14: 42.987 (+336) con `organismo` y `desde` en `llamados_abiertos`: sin ellos no se podía listar
+# un comprador entero (Montevideo tenía 93 abiertos y el tope es 50), y `texto` traía llamados de otro
+# organismo (auditoría con una lista de leads de intendencias).
+# 2026-12-14: 44.340 (+1.353) con `adjudicaciones_recientes` y `adjudicacion`: 60 herramientas. `compras_estado` no
+# tiene el año en curso (no hay «Compras 2026») y en 2025 le faltan cinco intendencias; una lista de 590
+# adjudicaciones de intendencias de 2026 no se podía validar con este servidor.
+# 2026-12-14: 45.028 (+688) con `proyectos_fdi`: 61 herramientas. No había fuente del FDI en el servidor; una
+# lista de leads trataba como «aprobado, sin licitación» un pluvial de Rivera que ya certificaba obra.
+# 2026-12-14: 45.489 (+461) con `numeros` en `validar_documento` y `razon_social` en `debida_diligencia`: una
+# lista de 397 RUT eran 397 llamadas, y las sanciones decían «buscá por razón social» sin parámetro para hacerlo.
+TOPE_CARACTERES = 45_489
+TOPE_HERRAMIENTAS = 61
 
 
 async def _definiciones():
@@ -137,7 +147,13 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: procedencia. 56 herramientas.
 #: 2026-12-13: 134.632 (+1.565) con `remision_leche`: los cinco campos de cada mes. 57 herramientas.
 #: 2026-12-13: 137.065 (+2.433) con `balance_hidrico`: la salida tipada de la celda y sus décadas. 58 herramientas.
-TOPE_LISTA_COMPLETA = 137_065
+#: 2026-12-14: 137.567 (+502) con `organismo`, `desde`, `siguiente`, `id` y `procedimiento` en `llamados_abiertos`.
+#: 2026-12-14: 143.013 (+5.446) con `adjudicaciones_recientes` y `adjudicacion`, cuyos esquemas de salida
+#: tipan cada ítem adjudicado (proveedor, cantidad, unidad, precios).
+#: 2026-12-14: 145.256 (+2.243) con `proyectos_fdi` y su esquema de salida por proyecto.
+#: 2026-12-14: 146.258 (+1.002) con `numeros`/`lista` en `validar_documento` y `razon_social`/coincidencias en
+#: `debida_diligencia`.
+TOPE_LISTA_COMPLETA = 146_258
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

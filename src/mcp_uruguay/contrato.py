@@ -35,6 +35,7 @@ from typing import Any, Callable, Iterable, Optional
 from uydatos import (
     ancap,
     ancap_ventas,
+    arce_adjudicaciones,
     arce_llamados,
     bps_valores,
     capas,
@@ -177,6 +178,8 @@ FUENTES: dict[str, Fuente] = {
         ),
     ),
     "arce_llamados": Fuente("ARCE, RSS de llamados de compras estatales"),
+    "opp_fdi": Fuente("OPP, tablero de ejecución del Fondo de Desarrollo del Interior"),
+    "arce_adjudicaciones": Fuente("ARCE, publicaciones de adjudicación: RSS por inciso y página de detalle"),
     "senaclaft_pep": Fuente(
         "SENACLAFT, lista de Personas Expuestas Políticamente, catálogo de datos abiertos", en_vivo=True
     ),
@@ -606,6 +609,21 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
         lambda r, a: _rango([x["cierra"][:10] for x in r.get("llamados") or []]),
         lambda r, a: arce_llamados.url(a.get("inciso") or None),
     ),
+    "adjudicaciones_recientes": _simple(
+        "arce_adjudicaciones",
+        lambda r, a: _rango([r["publicado_desde"], r["publicado_hasta"]]) if r.get("publicado_desde") else None,
+        lambda r, a: arce_adjudicaciones.url(r["inciso"]) if r.get("inciso") else None,
+    ),
+    "adjudicacion": _simple(
+        "arce_adjudicaciones",
+        lambda r, a: r.get("fecha") or r.get("publicado"),
+        lambda r, a: r.get("url"),
+    ),
+    "proyectos_fdi": _simple(
+        "opp_fdi",
+        lambda r, a: str(r["anio"]) if r.get("anio") else None,
+        lambda r, a: None,
+    ),
     "debida_diligencia": _diligencia,
     "precio_tierra": lambda r, a: [
         Cita(
@@ -797,6 +815,8 @@ def _clasificar(archivo: str) -> Optional[str]:
         "ose": "ose",
         "comisiones": "parlamento_comisiones",
         "llamados": "arce_llamados",
+        "adjudicaciones": "arce_adjudicaciones",
+        "fdi": "opp_fdi",
         "sanciones": "sanciones",
         "elecciones": "elecciones",
         "compras": "compras",

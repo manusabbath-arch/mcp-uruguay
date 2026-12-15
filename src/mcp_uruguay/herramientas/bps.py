@@ -157,4 +157,9 @@ def bps_indicador(bloque: int, pagina: int = 1) -> IndicadorBps:
             "filtro_sexo": False,
             "filtro_departamento": False,
         }
+    if indicador.get("fecha_upload"):
+        base["nota"] += (
+            f" El BPS subió este dato el {indicador['fecha_upload']} (`fecha_upload`): `bajado` es cuándo se copió, "
+            "no de cuándo es el dato."
+        )
     return {**base, "encontrado": True, **indicador}

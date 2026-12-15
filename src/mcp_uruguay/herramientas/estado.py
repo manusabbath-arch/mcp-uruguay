@@ -21,6 +21,7 @@ FUENTE_COMPRAS = "ARCE, compras del Estado en OCDS (dataset arce-datos-historico
 #: La nota de `compras_estado`. Vive acá y no dentro del `return` para poder probarla: la fecha con
 #: la que se convierte no es evidente, y las dos fechas del archivo no son lo mismo.
 NOTA_COMPRAS = (
+    "El año es el del archivo de publicación: trae adjudicaciones fechadas antes y no las publicadas después. "
     "Adjudicaciones activas del año (los llamados, las anulaciones y las adjudicaciones canceladas, "
     "fallidas o pendientes no son gasto). Importe = cantidad × precio unitario; cada moneda (dólar y real "
     "billete) se lleva a pesos con la cotización del BCU del día de la adjudicación cuando el archivo "
@@ -231,7 +232,9 @@ def resultados_electorales(eleccion: str, departamento: str = "", por_departamen
             "votos por hoja más votos al lema. Los porcentajes son sobre los votos emitidos, observados incluidos. "
             "La cifra difundida la noche de la elección es el escrutinio primario, sin observados, y por eso "
             "difiere en unas décimas: al citar un porcentaje, decir que es del escrutinio definitivo con "
-            "observados. En las nacionales, opciones son los plebiscitos."
+            "observados. En las nacionales, opciones son los plebiscitos. `opciones` son columnas de la Corte con su "
+            "nombre original y cambian según la elección; `partidos` vacío es que no publica desglose, no que no hubo "
+            "votos."
             + (
                 " `por_departamento` reparte esas mismas mesas por el departamento que declaran: la suma de los "
                 "19 cierra con el país, y cada porcentaje es sobre los emitidos de ese departamento."

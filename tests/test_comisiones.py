@@ -252,3 +252,8 @@ def test_una_purga_concurrente_no_tumba_la_consulta(parlamento, monkeypatch):
     assert len(inspecciones) == 1, "la copia se inspecciona una sola vez: no queda ventana"
     monkeypatch.setattr(Path, "stat", real)  # el borrado, con el stat de verdad
     assert not otra.exists()
+
+
+def test_con_texto_la_nota_dice_que_cuenta_cada_total(parlamento):
+    r = h.comision_parlamentaria("212", "diputados", texto="perros")
+    assert "asuntos_total cuenta los que coinciden" in r["nota"] and "sin filtrar" in r["nota"]

@@ -899,20 +899,61 @@ def resultados_electorales(
 
 @herramienta("Llamados de compras del Estado que todavía reciben ofertas (ARCE)", EN_RED)
 def llamados_abiertos(
-    texto: str = "", inciso: int = 0, cierra_antes: str = "", cantidad: int = 20
+    texto: str = "",
+    inciso: int = 0,
+    cierra_antes: str = "",
+    cantidad: int = 20,
+    organismo: str = "",
+    desde: int = 0,
 ) -> h.LlamadosAbiertos:
-    """Licitaciones y compras directas con plazo sin vencer, la que cierra primero adelante. `texto` busca en
-    título y objeto; `inciso` es el número del organismo (0, todos); `cierra_antes` es AAAA-MM-DD. Para lo ya
+    """Licitaciones y compras directas con plazo sin vencer, la que cierra primero adelante. `organismo` es el
+    comprador entero («Intendencia de Paysandú», sin tildes da igual); `texto` busca en título y objeto, y
+    «Artigas» trae también la Avenida Artigas de otro departamento. `inciso` es el número del organismo (0,
+    todos); `cierra_antes` es AAAA-MM-DD. Más de `cantidad`: seguir con `desde` = `siguiente`. Para lo ya
     adjudicado, `compras_estado`."""
-    return h.llamados_abiertos(texto, inciso, cierra_antes, cantidad)
+    return h.llamados_abiertos(texto, inciso, cierra_antes, cantidad, organismo, desde)
+
+
+@herramienta("Compras adjudicadas recientes de un organismo (ARCE)", EN_RED)
+def adjudicaciones_recientes(
+    organismo: str = "",
+    inciso: int = 0,
+    publicado_desde: str = "",
+    publicado_hasta: str = "",
+    cantidad: int = 20,
+    desde: int = 0,
+) -> h.AdjudicacionesRecientes:
+    """Compras adjudicadas que ARCE publicó entre dos fechas (AAAA-MM-DD; por defecto, los últimos 30 días),
+    de un `organismo` («Intendencia de Maldonado») o `inciso`. Es el año en curso, que `compras_estado` no tiene.
+    Trae el `id` de cada una: el monto y el proveedor salen de `adjudicacion`. ARCE corta en 1000 y lo avisa
+    `truncada`. Más de `cantidad`: `desde` = `siguiente`."""
+    return h.adjudicaciones_recientes(organismo, inciso, publicado_desde, publicado_hasta, cantidad, desde)
+
+
+@herramienta("Detalle de una compra del Estado por su id (ARCE)", EN_RED)
+def adjudicacion(id: str) -> h.DetalleAdjudicacion:
+    """Una compra de ARCE por su id (1371708 o i492735, el de la URL de la publicación): estado de la
+    resolución, monto total, proveedores participantes e ítems con adjudicatario, cantidad, unidad y precio.
+    Avisa cuando el monto es una tarifa (por HORA, por MES) y no el total del contrato."""
+    return h.adjudicacion(id)
+
+
+@herramienta("Proyectos del Fondo de Desarrollo del Interior (OPP)", EN_RED)
+def proyectos_fdi(departamento: str, anio: int = 0, estado: str = "", buscar: str = "") -> h.ProyectosFdi:
+    """Cartera de proyectos del FDI de un departamento en un año (0, el actual; desde 2015): código, nombre,
+    categoría, estado, financiamiento, certificado, saldo y el último mes con avance de obra pagado. Filtros:
+    `estado` (EJECUCIÓN, SUSPENDIDO, CIERRE, APROBADO) y `buscar` en el nombre. Montevideo no recibe FDI."""
+    return h.proyectos_fdi(departamento, anio, estado, buscar)
 
 
 @herramienta("Debida diligencia por cédula o RUT: PEP, proveedor del Estado y sanciones", EN_RED)
-def debida_diligencia(documento: str) -> h.DebidaDiligencia:
+def debida_diligencia(documento: str, razon_social: str = "") -> h.DebidaDiligencia:
     """De una cédula o un RUT (con o sin puntos): si figura en la lista PEP de SENACLAFT (solo cédula), en el
     registro de proveedores del Estado y, si es RUT, en las sanciones de Defensa del Consumidor. Son datos
-    personales: consultá solo a las partes de la operación. `figura: null` es «no se sabe» (mirá `motivo`), no «no»."""
-    return h.debida_diligencia(documento)
+    personales: consultá solo a las partes de la operación. `figura: null` es «no se sabe» (mirá `motivo`), no «no».
+    Casi todas las sanciones traen el RUT ilegible: con `razon_social` (solo con RUT) se listan aparte las que
+    coinciden por nombre, que no prueban que sean de ese RUT."""
+    return h.debida_diligencia(documento, razon_social)
 
 
 @herramienta("Compras del Estado (ARCE)", EN_RED)
@@ -1001,10 +1042,15 @@ def proyectos_parlamento(
 
 
 @herramienta("Validar RUT o cédula uruguaya", LOCAL)
-def validar_documento(numero: str, tipo: Literal["rut", "ci"]) -> h.Validacion:
+def validar_documento(
+    tipo: Literal["rut", "ci"], numero: str = "", numeros: Optional[list[str]] = None
+) -> h.Validacion:
     """Valida el DV de RUT o CI. Admite puntos, guiones y comas internos; rechaza signo negativo inicial.
-    `normalizado`: texto o `null` si no hay dígitos. No consulta DGI."""
-    return h.validar_documento(numero, tipo)
+    `normalizado`: texto o `null` si no hay dígitos. No consulta DGI. Para muchos, `numeros` (hasta 1000)
+    en vez de `numero`: una fila por número en `lista`."""
+    if numeros is None:
+        return h.validar_documento(numero, tipo)
+    return h.validar_documento(numero, tipo, numeros=numeros)
 
 
 @herramienta("Semana ISO de una fecha", LOCAL)

@@ -26,14 +26,26 @@ TRAMPAS: dict[str, str] = {
         "el plazo y las aclaraciones pueden cambiar después: se confirma en la publicación; cero con un inciso "
         "puede ser que el número no exista"
     ),
+    "adjudicaciones_recientes": (
+        "es por fecha de publicación, no de resolución; ARCE corta en 1000 sin avisar (lo marca `truncada`); "
+        "no trae montos: van en `adjudicacion`"
+    ),
+    "adjudicacion": (
+        "un monto por HORA o por MES es una tarifa, no el contrato; sin efecto o rechazadas no traen ítems; "
+        "un proveedor extranjero no trae RUT"
+    ),
+    "proyectos_fdi": (
+        "el financiamiento OPP no es el costo de la obra; la cartera de un año trae proyectos de años anteriores; "
+        "Montevideo no recibe FDI; una aprobación reciente puede no figurar todavía"
+    ),
     "debida_diligencia": (
         "«no figura» es de la copia consultada, no un certificado; `null` es no consultado; una cédula con "
         "dígito verificador inválido se rechaza antes de consultar; la mayoría de las sanciones traen el RUT "
         "ilegible y no se pueden cruzar"
     ),
     "cotizacion": (
-        "un fin de semana o feriado no tiene cotización: devuelve null salvo `hacia_atras`, y no salta "
-        "más de una semana"
+        "un fin de semana o feriado no tiene cotización (la UI sí, todos los días): devuelve null salvo "
+        "`hacia_atras`, y no salta más de una semana"
     ),
     "cotizacion_mensual": "el mes en curso es parcial y lo dice",
     "pesos_constantes": (
@@ -44,8 +56,8 @@ TRAMPAS: dict[str, str] = {
     "ipc_argentina": "es un índice, no una inflación; la API sigue sirviendo bases discontinuadas",
     "ipca_brasil": "la tabla trae varias variables: una variación leída como índice no da error",
     "ipc_uruguay": (
-        "es un índice, no una inflación; la base es octubre 2022 = 100 y la planilla arranca en 2022-01: "
-        "no se estiman meses anteriores ni faltantes"
+        "es un índice, no una inflación; la base es octubre 2022 = 100 y la nota dice desde y hasta qué mes "
+        "va la planilla: no se estiman meses faltantes"
     ),
     "desempleo_ine": (
         "el último dato publicado puede tener al menos un mes de atraso y las cifras están sujetas a revisión "
@@ -128,7 +140,8 @@ TRAMPAS: dict[str, str] = {
     ),
     "ajuste_alquiler": (
         "el CRA no siempre es el cociente del IPC (desde 2023-02 sí; antes difiere hasta 0,03); antes de 1993 los "
-        "valores están en N$; la fuente tiene typos que se rechazan con el mes; el decreto de la URA va corrido un mes"
+        "valores están en N$; la fuente tiene typos que se rechazan con el mes; el decreto de la URA va corrido "
+        "un mes; IMPO puede publicar la UR después que el BPS"
     ),
     "rios_del_pais": (
         "trae unos 6 días, sin historia; la altura no es comparable entre estaciones ni proveedores (el cero de la "
@@ -137,7 +150,8 @@ TRAMPAS: dict[str, str] = {
     ),
     "avisos_inumet": (
         "sin histórico; una lista vacía no es una garantía de buen tiempo; `vence` no trae hora (está en el "
-        "texto); no se deducen zonas, umbrales ni colores que el aviso no diga"
+        "texto); la lista puede traer avisos vencidos (`vigente`); no se deducen zonas, umbrales ni colores "
+        "que el aviso no diga"
     ),
     "calidad_agua": (
         "un `<5` es un límite de detección, no una medición, y no se promedia; el separador decimal cambia por "
@@ -146,7 +160,7 @@ TRAMPAS: dict[str, str] = {
     "estaciones_cercanas": "buscar por el nombre del campo del servicio da lista vacía sin error",
     "geocodificar_direccion": (
         "ante lo que no encuentra devuelve el centro de la localidad, una puerta vecina u "
-        "otra calle, sin error: mirar la calidad"
+        "otra calle, sin error: mirar la calidad y `direccion_devuelta`, e indicar la localidad"
     ),
     "cercania": (
         "183 de 249 espacios son descentralizados: sin `tipo`, lo cercano rara vez es una biblioteca o un museo; "
@@ -203,12 +217,21 @@ TRAMPAS: dict[str, str] = {
 # la fuente, y se saca de acá el día que vuelve. `scripts/humo.py` lleva la misma lista y
 # `tests/test_guias.py` falla si se desincronizan.
 # El 403 del Parlamento se resolvió con el `User-Agent` de uydatos 0.19.1
-# (docs/2026-11-27-parlamento-403-es-el-user-agent.md): `proyectos_parlamento` y
-# `asistencia_parlamentaria` volvieron. `leyes` era la única que quedaba por su CSV de ~65 s contra el
-# límite de CloudFront; el 2026-12-13 volvió a responder entero (dos bajadas frescas de 1.088.290 bytes)
-# y salió de la lista. Si el CSV se corta otra vez, se re-agrega con el issue #2, que sigue abierto para
-# el seguimiento.
-CAIDAS: dict[str, str] = {}
+# (docs/2026-11-27-parlamento-403-es-el-user-agent.md) y los tres volvieron. `leyes` era la única que
+# quedaba por su CSV de ~65 s contra el límite de CloudFront; el 2026-12-13 volvió a responder entero
+# (dos bajadas frescas de 1.088.290 bytes) y salió de la lista. Si el CSV se corta otra vez, se
+# re-agrega con el issue #2, que sigue abierto para el seguimiento. Siete semanas después el
+# Parlamento pasó a 405 para `asistencia_parlamentaria` y `proyectos_parlamento`: entran en la lista.
+CAIDAS: dict[str, str] = {
+    "asistencia_parlamentaria": (
+        "el Parlamento responde 405 a clientes automáticos desde hace siete semanas (medido el 2026-12-14); "
+        "issue #2: https://github.com/manusabbath-arch/mcp-uruguay/issues/2"
+    ),
+    "proyectos_parlamento": (
+        "el Parlamento responde 405 a clientes automáticos desde hace siete semanas (medido el 2026-12-14); "
+        "issue #2: https://github.com/manusabbath-arch/mcp-uruguay/issues/2"
+    ),
+}
 
 
 def vecinos() -> str:
@@ -268,7 +291,7 @@ MONEDAS_BCU = (
     "- `UI`: Unidad Indexada, la que se usa para llevar pesos corrientes a pesos constantes.\n"
     "- `ARS`: peso argentino billete.\n"
     "- `BRL`: real brasileño billete.\n\n"
-    "Todas se expresan en pesos uruguayos. Un fin de semana o feriado no tiene cotización.\n"
+    "Todas se expresan en pesos uruguayos. Un fin de semana o feriado no tienen cotización, salvo la UI.\n"
 )
 
 # --- Referencias (recursos) ------------------------------------------------------------------------
@@ -292,6 +315,15 @@ ELEGIR: dict[str, tuple[str, str]] = {
     "¿Esta persona es PEP?": (
         "debida_diligencia",
         "Con la cédula. Cero es «no figura en la copia consultada», no un certificado.",
+    ),
+    "¿Quién ganó las compras de una intendencia este año?": (
+        "adjudicaciones_recientes",
+        "Con el organismo y el rango; después `adjudicacion` por cada id para monto y proveedor. No `compras_estado`, "
+        "que recién tiene el año cuando termina.",
+    ),
+    "¿Qué obras financia el FDI en un departamento y en qué estado están?": (
+        "proyectos_fdi",
+        "Con el departamento. Un proyecto en EJECUCIÓN con `ultima_certificacion` ya tiene obra en marcha.",
     ),
     "¿Qué licitaciones puedo ofertar?": (
         "llamados_abiertos",
@@ -557,6 +589,16 @@ pasadas por parada) devolvió 302 y después 404 el 13/12/2026, sin JSON.
 se cita con la fuente del vecino, no con este servidor de por medio.
 """
 
+#: El parámetro de búsqueda libre de cada herramienta. Tiene cuatro nombres por historia, y renombrarlo rompe
+#: a los clientes que ya llaman: se documenta y un test lo ata al registro (auditoría, 14/12/2026: un
+#: agente llamó cuatro veces a `buscar_datasets_catalogo` con `texto`).
+PARAMETRO_DE_TEXTO = {
+    "buscar": ("compras_estado", "leyes", "proyectos_fdi", "proyectos_parlamento", "rios_del_pais"),
+    "texto": ("llamados_abiertos", "comision_parlamentaria", "agenda_comisiones", "buscar_indicador_social"),
+    "consulta": ("buscar_datasets_catalogo",),
+    "tema": ("pedidos_de_informes",),
+}
+
 GLOSARIO = (
     "# Glosario\n\n"
     "- **UI**: Unidad Indexada del BCU. Es el deflactor que usa `pesos_constantes` y `variacion_real` por "
@@ -580,6 +622,15 @@ GLOSARIO = (
     "- **Copia vencida**: la fuente no respondió y se sirvió una copia anterior de la caché. El dato existe, "
     "pero su fecha es la de `bajado`.\n"
     "- **Null**: sin dato. No es cero y no se interpola.\n"
+    "- **Buscar por texto**: el parámetro no se llama igual en todas. `buscar` en "
+    + ", ".join(f"`{n}`" for n in PARAMETRO_DE_TEXTO["buscar"])
+    + "; `texto` en "
+    + ", ".join(f"`{n}`" for n in PARAMETRO_DE_TEXTO["texto"])
+    + "; `consulta` en "
+    + ", ".join(f"`{n}`" for n in PARAMETRO_DE_TEXTO["consulta"])
+    + "; `tema` en "
+    + ", ".join(f"`{n}`" for n in PARAMETRO_DE_TEXTO["tema"])
+    + ".\n"
 )
 
 
