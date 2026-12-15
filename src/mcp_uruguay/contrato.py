@@ -689,6 +689,7 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
         _url_eleccion,
     ),
     "compras_estado": _compras,
+    "compras_proveedor": _compras,  # el mismo dataset y el BCU para las conversiones
     "asistencia_parlamentaria": _simple(
         "parlamento",
         lambda r, a: f"legislatura {r['legislatura']}" if r.get("legislatura") is not None else None,

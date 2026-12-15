@@ -57,6 +57,7 @@ ESPERADAS = {
     "calidad_agua",
     "resultados_electorales",
     "compras_estado",
+    "compras_proveedor",
     "asistencia_parlamentaria",
     "leyes",
     "norma_impo",

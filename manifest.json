@@ -195,6 +195,10 @@
       "description": "Compras del Estado (ARCE)"
     },
     {
+      "name": "compras_proveedor",
+      "description": "Compras de un proveedor (ARCE)"
+    },
+    {
       "name": "asistencia_parlamentaria",
       "description": "Asistencia de legisladores (Parlamento)"
     },
