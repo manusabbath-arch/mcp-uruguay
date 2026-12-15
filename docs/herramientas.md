@@ -4,6 +4,32 @@
 `python -m mcp_uruguay.documentar`, y `tests/test_docs.py` falla si quedo viejo.
 
 
+## `adjudicacion` — Detalle de una compra del Estado por su id (ARCE)
+
+Una compra de ARCE por su id (1371708 o i492735, el de la URL de la publicación): estado de la
+resolución, monto total, proveedores participantes e ítems con adjudicatario, cantidad, unidad y precio.
+Avisa cuando el monto es una tarifa (por HORA, por MES) y no el total del contrato.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `id` | `string` | si |
+
+## `adjudicaciones_recientes` — Compras adjudicadas recientes de un organismo (ARCE)
+
+Compras adjudicadas que ARCE publicó entre dos fechas (AAAA-MM-DD; por defecto, los últimos 30 días),
+de un `organismo` («Intendencia de Maldonado») o `inciso`. Es el año en curso, que `compras_estado` no tiene.
+Trae el `id` de cada una: el monto y el proveedor salen de `adjudicacion`. ARCE corta en 1000 y lo avisa
+`truncada`. Más de `cantidad`: `desde` = `siguiente`.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `organismo` | `string` | no |
+| `inciso` | `integer` | no |
+| `publicado_desde` | `string` | no |
+| `publicado_hasta` | `string` | no |
+| `cantidad` | `integer` | no |
+| `desde` | `integer` | no |
+
 ## `agenda_comisiones` — Agenda de las comisiones del Parlamento
 
 Citaciones de comisiones de senado, diputados o ambas, con las anuladas marcadas; por defecto, de hoy a
@@ -279,10 +305,13 @@ en cotizacion.
 De una cédula o un RUT (con o sin puntos): si figura en la lista PEP de SENACLAFT (solo cédula), en el
 registro de proveedores del Estado y, si es RUT, en las sanciones de Defensa del Consumidor. Son datos
 personales: consultá solo a las partes de la operación. `figura: null` es «no se sabe» (mirá `motivo`), no «no».
+Casi todas las sanciones traen el RUT ilegible: con `razon_social` (solo con RUT) se listan aparte las que
+coinciden por nombre, que no prueban que sean de ese RUT.
 
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `documento` | `string` | si |
+| `razon_social` | `string` | no |
 
 ## `desempleo_ine` — Tasa de desempleo del INE por área
 
@@ -432,8 +461,10 @@ por número. Devuelve el enlace al texto actualizado en IMPO.
 
 ## `llamados_abiertos` — Llamados de compras del Estado que todavía reciben ofertas (ARCE)
 
-Licitaciones y compras directas con plazo sin vencer, la que cierra primero adelante. `texto` busca en
-título y objeto; `inciso` es el número del organismo (0, todos); `cierra_antes` es AAAA-MM-DD. Para lo ya
+Licitaciones y compras directas con plazo sin vencer, la que cierra primero adelante. `organismo` es el
+comprador entero («Intendencia de Paysandú», sin tildes da igual); `texto` busca en título y objeto, y
+«Artigas» trae también la Avenida Artigas de otro departamento. `inciso` es el número del organismo (0,
+todos); `cierra_antes` es AAAA-MM-DD. Más de `cantidad`: seguir con `desde` = `siguiente`. Para lo ya
 adjudicado, `compras_estado`.
 
 | parametro | tipo | obligatorio |
@@ -442,6 +473,8 @@ adjudicado, `compras_estado`.
 | `inciso` | `integer` | no |
 | `cierra_antes` | `string` | no |
 | `cantidad` | `integer` | no |
+| `organismo` | `string` | no |
+| `desde` | `integer` | no |
 
 ## `localidad` — Población y viviendas de una localidad (INE)
 
@@ -608,6 +641,19 @@ sin dato no es cero. El precio es el monto total sobre la superficie total, como
 | `desde` | `integer` | no |
 | `hasta` | `integer` | no |
 
+## `proyectos_fdi` — Proyectos del Fondo de Desarrollo del Interior (OPP)
+
+Cartera de proyectos del FDI de un departamento en un año (0, el actual; desde 2015): código, nombre,
+categoría, estado, financiamiento, certificado, saldo y el último mes con avance de obra pagado. Filtros:
+`estado` (EJECUCIÓN, SUSPENDIDO, CIERRE, APROBADO) y `buscar` en el nombre. Montevideo no recibe FDI.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `departamento` | `string` | si |
+| `anio` | `integer` | no |
+| `estado` | `string` | no |
+| `buscar` | `string` | no |
+
 ## `proyectos_parlamento` — Proyectos entrados al Parlamento
 
 Proyectos entrados al Parlamento desde 1985 (legislaturas 42 a 50), por texto del título, legislatura o
@@ -715,12 +761,14 @@ Combinar con geocodificar_direccion para pasar de una dirección a su departamen
 ## `validar_documento` — Validar RUT o cédula uruguaya
 
 Valida el DV de RUT o CI. Admite puntos, guiones y comas internos; rechaza signo negativo inicial.
-`normalizado`: texto o `null` si no hay dígitos. No consulta DGI.
+`normalizado`: texto o `null` si no hay dígitos. No consulta DGI. Para muchos, `numeros` (hasta 1000)
+en vez de `numero`: una fila por número en `lista`.
 
 | parametro | tipo | obligatorio |
 |---|---|---|
-| `numero` | `string` | si |
 | `tipo` | `string` | si |
+| `numero` | `string` | no |
+| `numeros` | `array | null` | no |
 
 ## `valor_bps` — Salario mínimo, BPC, BFC o UR vigentes en un mes (BPS)
 

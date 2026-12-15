@@ -187,6 +187,18 @@
       "description": "Llamados de compras del Estado que todavía reciben ofertas (ARCE)"
     },
     {
+      "name": "adjudicaciones_recientes",
+      "description": "Compras adjudicadas recientes de un organismo (ARCE)"
+    },
+    {
+      "name": "adjudicacion",
+      "description": "Detalle de una compra del Estado por su id (ARCE)"
+    },
+    {
+      "name": "proyectos_fdi",
+      "description": "Proyectos del Fondo de Desarrollo del Interior (OPP)"
+    },
+    {
       "name": "debida_diligencia",
       "description": "Debida diligencia por cédula o RUT: PEP, proveedor del Estado y sanciones"
     },

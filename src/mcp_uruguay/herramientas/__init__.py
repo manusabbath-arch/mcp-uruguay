@@ -77,10 +77,15 @@ from mcp_uruguay.herramientas.comun import (  # noqa: F401
     VariacionReal,
 )
 from mcp_uruguay.herramientas.diligencia import (  # noqa: F401
+    FUENTE_ADJUDICACIONES,
     FUENTE_DILIGENCIA,
     FUENTE_LLAMADOS,
+    AdjudicacionesRecientes,
     DebidaDiligencia,
+    DetalleAdjudicacion,
     LlamadosAbiertos,
+    adjudicacion,
+    adjudicaciones_recientes,
     debida_diligencia,
     llamados_abiertos,
 )
@@ -122,6 +127,11 @@ from mcp_uruguay.herramientas.estado import (  # noqa: F401
     pedidos_de_informes,
     proyectos_parlamento,
     resultados_electorales,
+)
+from mcp_uruguay.herramientas.fdi import (  # noqa: F401
+    FUENTE_FDI,
+    ProyectosFdi,
+    proyectos_fdi,
 )
 from mcp_uruguay.herramientas.geografia import (  # noqa: F401
     FUENTES_CAPAS,
