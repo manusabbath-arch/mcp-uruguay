@@ -2,19 +2,8 @@
 
 ## Sin publicar
 
-- **Exige `uydatos` 0.22.14**, que trae `arce_adjudicaciones` y `opp_fdi`.
-- **El desempleo trimestral no depende del orden de la planilla.** El último período y los avisos de
-  cobertura salen del período mínimo y máximo de la serie, no de la primera y la última fila.
+## 0.31.0 - 2026-12-14
 
-## 0.30.0 - 2026-12-14
-
-- **Las respuestas dicen hasta dónde llegan.** IPC de Argentina y Brasil, desempleo, cotización mensual,
-  observaciones de INUMET, nivel del río, ríos del país, avisos, ventas y precios de combustible, BPS,
-  comisiones, compras y elecciones declaran en `nota` la cobertura o el límite que antes se perdía.
-  Las sanciones de `debida_diligencia` traen el `tipo` (#61 a #65).
-- **Geocodificador** (uydatos 0.22.13): deja de aceptar una calle por compartir una sola palabra
-  ("JULIO DELGADO" por "18 DE JULIO"). Otros casos, como "Calle 5", siguen sin poder verificarse.
-- **El aviso de vencidos ya no rompe la concordancia.** Dice «Avisos vencidos en la lista: N» en vez de «1 ya venció» con cualquier número.
 - **`llamados_abiertos` filtra por comprador y pagina.** `organismo` compara el nombre entero (sin
   tildes): medido el 14/12/2026, `texto="Intendencia de Artigas"` traía dos llamados de Maldonado
   porque el objeto nombraba la Avenida Artigas, y `"paysandu"` traía 13 cuando Paysandú tenía 5.
@@ -43,6 +32,20 @@
   un RUT con un dígito de menos recibía un error que hablaba solo de cédulas.
 - **El glosario dice cómo se llama el parámetro de búsqueda en cada herramienta** (`buscar`, `texto`,
   `consulta` o `tema`), atado al registro por un test. No se renombra: rompería a los clientes.
+
+- **Exige `uydatos` 0.22.14**, que trae `arce_adjudicaciones` y `opp_fdi`.
+- **El desempleo trimestral no depende del orden de la planilla.** El último período y los avisos de
+  cobertura salen del período mínimo y máximo de la serie, no de la primera y la última fila.
+
+## 0.30.0 - 2026-12-14
+
+- **Las respuestas dicen hasta dónde llegan.** IPC de Argentina y Brasil, desempleo, cotización mensual,
+  observaciones de INUMET, nivel del río, ríos del país, avisos, ventas y precios de combustible, BPS,
+  comisiones, compras y elecciones declaran en `nota` la cobertura o el límite que antes se perdía.
+  Las sanciones de `debida_diligencia` traen el `tipo` (#61 a #65).
+- **Geocodificador** (uydatos 0.22.13): deja de aceptar una calle por compartir una sola palabra
+  ("JULIO DELGADO" por "18 DE JULIO"). Otros casos, como "Calle 5", siguen sin poder verificarse.
+- **El aviso de vencidos ya no rompe la concordancia.** Dice «Avisos vencidos en la lista: N» en vez de «1 ya venció» con cualquier número.
 
 ## 0.29.0 - 2026-12-14
 
