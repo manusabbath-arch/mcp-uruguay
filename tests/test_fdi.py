@@ -105,3 +105,16 @@ def test_un_departamento_desconocido_sugiere(opp):
 def test_argumentos_fuera_de_contrato(opp, argumentos):
     with pytest.raises(ValueError):
         h.proyectos_fdi("Rivera", **argumentos)
+
+
+@pytest.mark.parametrize("alicuota", [float("nan"), float("inf")])
+def test_una_alicuota_no_finita_se_rechaza(opp, monkeypatch, alicuota):
+    """Revisión del PR #70: `float()` acepta «NaN» e «Infinity» y el lector de uydatos 0.22.14 los dejaba pasar."""
+    leer = opp_fdi.leer
+    monkeypatch.setattr(opp_fdi, "leer", lambda ruta: {**leer(ruta), "alicuota_pct": alicuota})
+    with pytest.raises(ValueError, match="alícuota"):
+        h.proyectos_fdi("Rivera")
+
+
+def test_una_alicuota_finita_pasa_sin_cambios(opp):
+    assert h.proyectos_fdi("Rivera")["alicuota_pct"] == 5.1

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Optional
 
 # En Python < 3.12, pydantic no arma el esquema de un `typing.TypedDict` (ver diligencia.py).
@@ -60,6 +61,15 @@ def _ultima(meses: dict, anio: int) -> Optional[str]:
     return f"{anio}-{max(con_monto):02d}" if con_monto else None
 
 
+def _leer_cartera(ruta) -> dict:
+    """`opp_fdi.leer` más el rechazo de una alícuota no finita: `float()` acepta «NaN» e «Infinity» y uydatos
+    0.22.14 no la controla. Al rechazar dentro de la lectura, la caché conserva la copia anterior."""
+    cartera = opp_fdi.leer(ruta)
+    if not math.isfinite(cartera["alicuota_pct"]):
+        raise opp_fdi.FdiInvalido(f"{ruta.name}: alícuota {cartera['alicuota_pct']} no es un porcentaje finito")
+    return cartera
+
+
 def proyectos_fdi(departamento: str, anio: int = 0, estado: str = "", buscar: str = "") -> ProyectosFdi:
     hoy = cache.hoy()
     anio = anio or hoy.year
@@ -79,7 +89,7 @@ def proyectos_fdi(departamento: str, anio: int = 0, estado: str = "", buscar: st
         cartera, ruta = cache.archivo(
             cache.directorio() / "fdi" / f"{numero}_{anio}.html",
             lambda destino: opp_fdi.descargar(destino, numero, anio),
-            opp_fdi.leer,
+            _leer_cartera,
             TTL_FDI,
             url=opp_fdi.url(numero, anio),
         )

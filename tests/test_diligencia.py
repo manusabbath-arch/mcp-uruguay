@@ -247,3 +247,14 @@ def test_un_largo_que_no_es_ni_rut_ni_cedula_lo_dice(fuentes, largo):
         h.debida_diligencia("2" * largo)
     assert "12" in str(e.value) and "7 u 8" in str(e.value) and str(largo) in str(e.value)
     assert fuentes == []
+
+
+def test_la_pagina_siguiente_no_pierde_un_llamado_si_otro_vence_en_el_medio(arce_organismos, monkeypatch):
+    """Revisión del PR #70: con A, B y C y cantidad=2, si A vencía antes de pedir la segunda página, las
+    posiciones se corrían y C se perdía. Las posiciones son las de la copia; lo vencido se saca de la página."""
+    primera = h.llamados_abiertos(cantidad=2)
+    assert [x["id"] for x in primera["llamados"]] == ["1", "2"] and primera["siguiente"] == 2
+    # Vence el 1 (cierra el 20/12 a las 10:00) antes de pedir la segunda página.
+    monkeypatch.setattr(cache, "ahora", lambda: datetime(2026, 12, 20, 11, 0, tzinfo=cache._zona()))
+    segunda = h.llamados_abiertos(cantidad=2, desde=primera["siguiente"])
+    assert [x["id"] for x in segunda["llamados"]] == ["3", "4"]

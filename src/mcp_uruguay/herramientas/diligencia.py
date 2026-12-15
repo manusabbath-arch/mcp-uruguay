@@ -8,7 +8,7 @@ nunca como limpia.
 from __future__ import annotations
 
 import re
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any, Callable, Optional
 
 # En Python < 3.12, pydantic no arma el esquema de un `typing.TypedDict`: el SDK se queda sin
@@ -90,17 +90,25 @@ def llamados_abiertos(
     palabras = _sin_tildes(texto).split()
     org = _sin_tildes(organismo)
     vigentes = [x for x in llamados if x["cierra"] >= ahora]
-    elegidos = [
+    # Las posiciones son las de la copia: lo que seguía abierto cuando se bajó. Si un llamado vence entre una
+    # página y la siguiente, las posiciones no se corren y no se pierde otro (revisión del PR #70); lo vencido
+    # se saca de cada página, que entonces puede traer menos que `cantidad`. La hora de la copia se acota por
+    # el reloj: nunca es posterior a ahora.
+    copia = datetime.fromtimestamp(ruta.stat().st_mtime, cache._zona()).strftime("%Y-%m-%dT%H:%M")
+    referencia = min(copia, ahora)
+    candidatos = [
         x
-        for x in vigentes
-        if (not limite or x["cierra"][:10] <= limite)
+        for x in llamados
+        if x["cierra"] >= referencia
+        and (not limite or x["cierra"][:10] <= limite)
         and (not org or _sin_tildes(x["organismo"] or "") == org)
         and all(p in _sin_tildes(f"{x['titulo']} {x['objeto'] or ''}") for p in palabras)
     ]
-    pagina = elegidos[desde : desde + cantidad]
+    elegidos = [x for x in candidatos if x["cierra"] >= ahora]
+    pagina = [x for x in candidatos[desde : desde + cantidad] if x["cierra"] >= ahora]
     respuesta: LlamadosAbiertos = {
         "total": len(elegidos),
-        "siguiente": desde + cantidad if desde + cantidad < len(elegidos) else None,
+        "siguiente": desde + cantidad if desde + cantidad < len(candidatos) else None,
         "llamados": [
             {**{k: x[k] for k in Llamado.__annotations__ if k in x}, "procedimiento": x["titulo"].partition(" - ")[0]}
             for x in pagina
@@ -109,7 +117,8 @@ def llamados_abiertos(
             "Solo llamados con plazo sin vencer; `cierra` es hora de Uruguay. `texto` se busca en el título y en el "
             "objeto, no en el pliego: «Artigas» trae también una obra en la Avenida Artigas de otro departamento; "
             "para un comprador, `organismo`. Verificá el plazo y las aclaraciones en la publicación (`url`): "
-            "pueden cambiar. Si `siguiente` no es null, hay más: pedilos con `desde`."
+            "pueden cambiar. Si `siguiente` no es null, hay más: pedilos con `desde`. Una página puede traer menos que "
+            "`cantidad` si algo venció entre una página y otra."
         ),
         "fuente": FUENTE_LLAMADOS,
         "bajado": cache.sello(ruta),
