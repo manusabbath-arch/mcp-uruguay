@@ -2,6 +2,18 @@
 
 ## Sin publicar
 
+- **Nuevo: `compras_proveedor`.** Cuánto se le adjudicó a un proveedor en un año, por organismo, a partir
+  de su RUT o cédula: importes en pesos, procesos, hasta cinco `ocid` por organismo y, si se pide
+  `organismo`, qué parte del importe de ese organismo es suya. **El documento lo aporta quien pregunta y la
+  respuesta no trae el nombre**: la dirección es documento → agregados, nunca gasto → personas. Rechaza con
+  motivo un documento que no figure —no es «no vendió»— y avisa que, si es de una persona física, lo que le
+  vendió al Estado es un dato personal. La decisión que sigue pendiente, con sus tres opciones, está en
+  `docs/2026-12-15-proveedores-identificados.md`.
+
+- **Una compra, dos caminos, la misma cifra.** `compras_proveedor` convierte con la misma
+  `compras.convertir` y la misma fecha de adjudicación que `compras_estado`; un test suma lo adjudicado a
+  veinticinco proveedores y lo compara con el total del organismo.
+
 - **`senales.umbrales`: los umbrales en la respuesta.** Los dos porcentajes de aviso (80 % de concentración
   en los cinco mayores proveedores, 90 % de procesos sin modalidad) y el mínimo de veinte procesos viajan en
   cada respuesta. Quien lee clasifica cada fila de `senales.por_organismo` con el mismo criterio que el

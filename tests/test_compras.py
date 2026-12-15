@@ -787,3 +787,73 @@ class TestSenalesPorOrganismo:
         assert fila["procesos"] >= u["minimo_procesos"]
         assert fila["pct_top_5"] >= u["concentracion_pct"]
         assert "concentracion_alta" in [a["codigo"] for a in r["avisos"]]
+
+
+class TestComprasDeUnProveedor:
+    """El documento lo aporta quien pregunta: la respuesta agrega importes y nunca devuelve el nombre."""
+
+    def test_encuentra_al_proveedor_por_el_rut_en_cualquier_forma(self, compras_concentracion):
+        for escrito in ("R/A", "R/A".lower()):
+            r = h.compras_proveedor(2025, escrito)
+            assert r["documento"] == "R/A" and r["importe_pesos"] == 8000.0
+
+    def test_docena_de_digitos_sueltos_se_busca_como_rut(self, cache_temporal, monkeypatch):
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+        adjs = [_adj(1, IM, [_item("OBRA", 2, 500)], proveedor=("R/210000000019", "EMPRESA UNO"))]
+        _zip_de(cache_temporal / "compras", adjs)
+        for escrito in ("210000000019", "21.000.000.0019"):
+            r = h.compras_proveedor(2025, escrito)
+            assert r["documento"] == "R/210000000019" and r["importe_pesos"] == 1000.0
+
+    def test_un_documento_de_ocho_digitos_se_busca_como_cedula(self, cache_temporal, monkeypatch):
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+        adjs = [_adj(1, IM, [_item("OBRA", 1, 300)], proveedor=("C/12345672", "PERSONA FISICA"))]
+        _zip_de(cache_temporal / "compras", adjs)
+        r = h.compras_proveedor(2025, "1.234.567-2")
+        assert r["documento"] == "C/12345672" and r["importe_pesos"] == 300.0
+
+    def test_no_devuelve_el_nombre_y_deja_los_ocid(self, compras_concentracion):
+        r = h.compras_proveedor(2025, "R/A")
+        texto = json.dumps(r)
+        assert "EMPRESA" not in texto
+        assert r["organismos"][0]["ocids"][0] == "ocds-yfs5dr-1"
+
+    def test_cuenta_procesos_y_adjudicaciones_por_separado(self, compras_concentracion):
+        r = h.compras_proveedor(2025, "R/A")
+        assert r["procesos"] == 8 and r["adjudicaciones"] == 8
+
+    def test_con_organismo_da_la_parte_que_le_toca(self, compras_concentracion):
+        """8.000 de 21.000 en la IM: el 38,1 % del importe del organismo."""
+        r = h.compras_proveedor(2025, "R/A", organismo="Intendencia de Montevideo")
+        assert r["importe_pesos"] == 8000.0
+        assert r["organismos"][0]["pct_del_organismo"] == 38.1
+
+    def test_sin_organismo_no_inventa_la_parte(self, compras_concentracion):
+        assert h.compras_proveedor(2025, "R/A")["organismos"][0]["pct_del_organismo"] is None
+
+    def test_un_documento_que_no_figura_se_rechaza_con_motivo(self, compras_concentracion):
+        with pytest.raises(ValueError, match="no figura en las adjudicaciones activas de 2025"):
+            h.compras_proveedor(2025, "R/999999999999")
+
+    def test_un_documento_que_no_es_una_identificacion_se_rechaza_con_las_formas(self, compras_concentracion):
+        with pytest.raises(ValueError, match="R/210000000019"):
+            h.compras_proveedor(2025, "una empresa cualquiera")
+
+    def test_siete_digitos_no_se_adivinan(self, compras_concentracion):
+        with pytest.raises(ValueError, match="no es una identificación"):
+            h.compras_proveedor(2025, "1234567")
+
+    def test_el_total_coincide_con_el_que_da_la_consulta_del_organismo(self, compras_dos_organismos):
+        """Si los dos caminos convierten distinto, una de las dos cifras está mal."""
+        todo = h.compras_estado(2025, organismo="Intendencia de Montevideo")["total_pesos"]
+        repartido = sum(h.compras_proveedor(2025, f"R/{n}")["importe_pesos"] for n in range(1, 26))
+        assert repartido == pytest.approx(todo, abs=0.02)
+
+    def test_lo_que_no_se_convierte_se_avisa_y_no_se_suma(self, cache_temporal, monkeypatch):
+        monkeypatch.setattr(bcu, "descargar", BcuQueRechaza({f"2021-{m:02d}" for m in range(1, 13)}))
+        francos = _adj(1, IM, [_item("REPUESTO", 2, 50, "CHF")], proveedor=("R/1", "EMPRESA"))
+        francos["awards"][0]["date"] = "2021-05-25T00:00:00Z"
+        _zip_de(cache_temporal / "compras", [francos])
+        r = h.compras_proveedor(2025, "R/1")
+        assert r["importe_pesos"] == 0.0 and r["sin_convertir"] == {"CHF": 100.0}
+        assert "CHF" in r["aviso"]

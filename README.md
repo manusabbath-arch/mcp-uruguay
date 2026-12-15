@@ -151,6 +151,7 @@ en `faltantes`. [Qué trae `procedencia`](docs/procedencia.md).
 | `llamados_abiertos` | Licitaciones y compras del Estado que todavía reciben ofertas, con su plazo | ARCE (RSS) |
 | `debida_diligencia` | Por cédula o RUT: lista PEP, registro de proveedores del Estado y sanciones de Defensa del Consumidor | SENACLAFT, ARCE, Defensa del Consumidor |
 | `compras_estado` | Cuánto adjudicó el Estado en un año, en pesos, por organismo o por texto, con los mayores ítems y un aviso si uno domina el total | ARCE (OCDS) |
+| `compras_proveedor` | Cuánto se le adjudicó a un proveedor en un año, por organismo, desde su RUT o cédula y sin devolver su nombre | ARCE (OCDS) |
 | `asistencia_parlamentaria` | Asistencia a sesiones del Senado o Diputados por legislatura, con un mínimo de citaciones y aviso de homónimos | Parlamento |
 | `pedidos_de_informes` | Pedidos de informes de Diputados a ministerios: cuántos se contestaron por organismo, semestre y partido, con el enlace al oficio y la respuesta | Parlamento |
 | `agenda_comisiones` | Citaciones de las comisiones del Parlamento, con las anuladas marcadas | Parlamento |

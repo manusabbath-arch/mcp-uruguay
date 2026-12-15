@@ -144,6 +144,7 @@ reason in `faltantes`. [What `procedencia` carries](docs/procedencia.md) (in Spa
 | `llamados_abiertos` | Government tenders and purchases still receiving offers, with their deadline | ARCE (RSS) |
 | `debida_diligencia` | By ID or RUT: PEP list, government supplier registry and Consumer Defence sanctions | SENACLAFT, ARCE, Consumer Defence |
 | `compras_estado` | How much the State awarded in a year, in pesos, by agency or by text, with the largest items and a warning if one dominates the total | ARCE (OCDS) |
+| `compras_proveedor` | How much a supplier was awarded in a year, per agency, from its tax ID or national ID, without returning its name | ARCE (OCDS) |
 | `asistencia_parlamentaria` | Attendance at Senate or Chamber sessions by legislature, with a minimum number of citations and a homonym warning | Parliament |
 | `pedidos_de_informes` | Information requests from the Chamber to ministries: how many were answered per agency, semester and party, with a link to the letter and the reply | Parliament |
 | `agenda_comisiones` | Parliament committee hearings, with cancelled ones marked | Parliament |

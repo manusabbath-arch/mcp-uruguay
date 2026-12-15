@@ -78,8 +78,10 @@ from mcp_uruguay.servidor import servidor
 # 2026-12-14: 43.292 (+200) con la descripción de `senales` y `avisos` en `compras_estado`: qué mide cada
 # bloque y que los proveedores van sin nombre. Sin eso, un modelo no sabe que existen.
 # 2026-12-14: 43.341 (+49) al nombrar el ranking de `senales.por_organismo` en la misma descripción.
-TOPE_CARACTERES = 43_341
-TOPE_HERRAMIENTAS = 58
+# 2026-12-15: 44.173 (+832) con `compras_proveedor`: la descripción, el argumento `documento` y su salida
+# tipada. La pregunta «cuánto le vendió esta empresa al Estado» no se podía responder sin bajar el ZIP.
+TOPE_CARACTERES = 44_173
+TOPE_HERRAMIENTAS = 59
 
 
 async def _definiciones():
@@ -162,7 +164,10 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: la pregunta de la auditoría («¿dónde miro primero?») sin tener que pedir organismo por organismo.
 #: 2026-12-14: 142.379 (+423) con `senales.umbrales`: los dos porcentajes y el mínimo de procesos viajan en
 #: la respuesta, así el consumidor clasifica cada fila del ranking sin leer un documento ni el código.
-TOPE_LISTA_COMPLETA = 142_379
+#: 2026-12-15: 144.782 (+2.403) con `compras_proveedor`: 59 herramientas y la salida tipada de lo que se le
+#: adjudicó a un proveedor. Es la pregunta de la prensa y del control interno, y la que menos podía
+#: contestarse sin bajar el ZIP a mano.
+TOPE_LISTA_COMPLETA = 144_782
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

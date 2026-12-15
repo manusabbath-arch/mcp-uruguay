@@ -236,6 +236,21 @@ La primera consulta de un año baja ~30 MB y tarda.
 | `modalidad` | `string` | no |
 | `rubro` | `string` | no |
 
+## `compras_proveedor` — Compras de un proveedor (ARCE)
+
+Cuánto se le adjudicó a un proveedor en un año, por organismo, a partir de su RUT o cédula. El documento
+lo ponés vos: la respuesta no trae el nombre, solo importes, procesos y `ocid` para abrir el expediente.
+Con `organismo`, agrega qué parte del importe de ese organismo es suya (convierte el organismo entero).
+Rechaza con motivo un documento que no figure: no es «no vendió». Si es una persona física, lo que le
+vendió al Estado es un dato personal.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `anio` | `integer` | si |
+| `documento` | `string` | si |
+| `organismo` | `string` | no |
+| `cantidad` | `integer` | no |
+
 ## `costo_construccion` — Costo de la construcción (ICCV) del INE: índice mensual
 
 Índice del Costo de la Construcción de Vivienda (INE), base junio 2023 = 100, entre dos meses AAAA-MM;

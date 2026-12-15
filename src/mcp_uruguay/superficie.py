@@ -181,6 +181,10 @@ CATALOGO: dict[str, tuple[str, str]] = {
         "estado",
         "compras estado licitacion adjudicaciones arce organismo proveedor precio unitario gasto publico",
     ),
+    "compras_proveedor": (
+        "estado",
+        "proveedor empresa rut cedula cuanto le vendio al estado adjudicaciones concentracion arce",
+    ),
     "asistencia_parlamentaria": (
         "parlamento",
         "asistencia legisladores diputados senadores faltas sesiones parlamento",

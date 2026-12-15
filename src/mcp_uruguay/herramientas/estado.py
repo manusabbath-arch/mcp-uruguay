@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import statistics
 from collections import Counter, defaultdict
 from datetime import date, timedelta
@@ -712,6 +713,31 @@ def _senal_modalidad(adjs: list[dict], org: str, txt: str) -> tuple[SenalModalid
     return senal, {cid: (n, n - con_m) for cid, (n, con_m) in por_organismo.items()}
 
 
+def _adjudicaciones_del_anio(anio: int, hoy: Optional[date]) -> tuple[list[dict], str]:
+    """Las adjudicaciones de un año cerrado, o el rechazo con motivo que corresponde.
+
+    Las dos herramientas de compras comparten estas guardas para que el año en curso se rechace con la misma
+    explicación: la ARCE publica el histórico por año cerrado y el año en curso, por la API OCDS.
+    """
+    hoy_ = hoy or cache.hoy()
+    if anio > hoy_.year:
+        raise ValueError(
+            f"año {anio}: es futuro. La ARCE publica un archivo por año desde {PRIMER_ANIO_COMPRAS}; el del año en "
+            "curso aparece recién cuando se publica, y si falta, el error lista los que hay."
+        )
+    if anio < PRIMER_ANIO_COMPRAS:
+        raise ValueError(f"año {anio}: la ARCE publica desde {PRIMER_ANIO_COMPRAS}")
+    try:
+        return _compras(anio)
+    except compras.ComprasInvalido as e:
+        if "no hay «Compras" not in str(e):
+            raise
+        raise ValueError(
+            f"año {anio}: la ARCE publica el histórico por año cerrado y el de {anio} todavía no está. "
+            "Para el año en curso está la API OCDS de la ARCE; este servidor sirve los años cerrados."
+        ) from None
+
+
 def compras_estado(
     anio: int,
     organismo: str = "",
@@ -723,22 +749,7 @@ def compras_estado(
 ) -> ComprasEstado:
     _cantidad(cantidad, 50)
     hoy_ = hoy or cache.hoy()
-    if anio > hoy_.year:
-        raise ValueError(
-            f"año {anio}: es futuro. La ARCE publica un archivo por año desde {PRIMER_ANIO_COMPRAS}; el del año en "
-            "curso aparece recién cuando se publica, y si falta, el error lista los que hay."
-        )
-    if anio < PRIMER_ANIO_COMPRAS:
-        raise ValueError(f"año {anio}: la ARCE publica desde {PRIMER_ANIO_COMPRAS}")
-    try:
-        adjs, bajado = _compras(anio)
-    except compras.ComprasInvalido as e:
-        if "no hay «Compras" not in str(e):
-            raise
-        raise ValueError(
-            f"año {anio}: la ARCE publica el histórico por año cerrado y el de {anio} todavía no está. "
-            "Para el año en curso está la API OCDS de la ARCE; este servidor sirve los años cerrados."
-        ) from None
+    adjs, bajado = _adjudicaciones_del_anio(anio, hoy_)
     todos = adjs  # el año entero, para la mediana del grupo: los filtros de abajo no la cambian
     mod = _sin_tildes(modalidad)
     if mod:
@@ -1230,6 +1241,219 @@ def compras_estado(
             f"{sin_catalogo} de los ítems de esta búsqueda no traen catálogo y quedaron afuera."
             if rubro
             else ""
+        ),
+        "fuente": FUENTE_COMPRAS,
+        "bajado": bajado,
+    }
+
+
+#: Las formas de `suppliers[].id` en el archivo de la ARCE. Medido el 2026-12-15 con el ZIP de 2025 sobre
+#: las 140.128 adjudicaciones activas: 139.120 son `R/` + doce dígitos (99,3 %), 108 `C/` + ocho (cédula),
+#: 298 `T/` + cinco y el resto identificaciones del exterior (`X/USA75-2001539`). Catorce traen un espacio
+#: después de la barra («R/ 210000000019»), así que se prueban las dos formas.
+FORMAS_DE_DOCUMENTO = (
+    "R/210000000019 (RUT, 99,3 % de las adjudicaciones), C/12345672, T/29068 y X/USA75-2001539 (del exterior)"
+)
+
+
+def _candidatos_de_documento(documento: str) -> list[str]:
+    """Las formas en que ese documento puede figurar en el archivo, sin adivinar de más.
+
+    Acepta el prefijo tal como viene («R/210000000019»), doce dígitos sueltos y ocho dígitos sueltos, que en
+    este archivo son cédula. Cualquier otra cosa se rechaza: preferible un motivo a una identificación
+    inventada que devolvería cero.
+    """
+    limpio = " ".join(documento.split()).upper()
+    if "/" in limpio:
+        prefijo, resto = limpio.split("/", 1)
+        resto = resto.replace(" ", "")
+        # Catorce registros de 2025 traen un espacio después de la barra: se prueban las dos formas.
+        return [f"{prefijo.strip()}/{resto}", f"{prefijo.strip()}/ {resto}"]
+    digitos = re.sub(r"[.\-\s]", "", limpio)
+    if digitos.isdigit():
+        if len(digitos) == 12:
+            return [f"R/{digitos}"]
+        if len(digitos) == 8:
+            return [f"C/{digitos}"]
+    return []
+
+
+class OrganismoDelProveedor(TypedDict):
+    """Dónde se le adjudicó a un proveedor, sin decir qué vendió ni a qué precio."""
+
+    nombre: str
+    importe_pesos: float
+    procesos: int
+    ocids: list[str]
+    #: Qué parte del importe del organismo es suya. Solo con `organismo`, porque hay que convertir el
+    #: organismo entero para saberlo.
+    pct_del_organismo: Optional[float]
+
+
+class ComprasDeProveedor(cache.Procedencia, TypedDict):
+    """La respuesta de `compras_proveedor()`."""
+
+    anio: int
+    #: La identificación con la que se buscó, en la forma del archivo.
+    documento: str
+    importe_pesos: float
+    procesos: int
+    adjudicaciones: int
+    organismos: list[OrganismoDelProveedor]
+    sin_convertir: dict[str, float]
+    sin_moneda: float
+    aviso: str
+    nota: str
+    fuente: str
+    bajado: str
+    copia_vencida: NotRequired[bool]
+
+
+def _pesos_de(adjudicacion: dict, item: dict, cotizar) -> Optional[float]:
+    """El importe del ítem en pesos con la misma función que `compras_estado`, o None si no hay cotización."""
+    convertido = compras.convertir({item["moneda"]: item["importe"]}, _fecha_cotizacion(adjudicacion), cotizar)
+    if convertido["sin_convertir"]:
+        return None
+    return convertido["pesos"]
+
+
+def _cotizador(hoy_: date):
+    """Un `cotizar(codigo, fecha)` que pide al BCU el mes que haga falta y lo recuerda en el disco."""
+    series: dict[int, dict] = {}
+    pedidos: set[tuple[int, date]] = set()
+
+    def cotizar(codigo: int, fecha: date) -> Optional[float]:
+        for intento in (fecha, fecha - timedelta(days=bcu.MAX_DIAS_ATRAS)):
+            mes = intento.replace(day=1)
+            if (codigo, mes) not in pedidos:
+                pedidos.add((codigo, mes))
+                fin_de_mes = (mes + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+                try:
+                    dias, _ = cache.bcu_serie(codigo, mes, fin_de_mes, hoy=hoy_)
+                except bcu.BcuInvalido:
+                    dias = {}
+                series.setdefault(codigo, {}).update(dias)
+            cotizacion = bcu.cotizacion_del_dia(series[codigo], fecha, hacia_atras=True)
+            if cotizacion is not None:
+                return cotizacion
+        return None
+
+    return cotizar
+
+
+def compras_proveedor(
+    anio: int,
+    documento: str,
+    organismo: str = "",
+    cantidad: int = 10,
+    hoy: Optional[date] = None,
+) -> ComprasDeProveedor:
+    _cantidad(cantidad, 50)
+    hoy_ = hoy or cache.hoy()
+    candidatos = _candidatos_de_documento(documento)
+    if not candidatos:
+        raise ValueError(
+            f"«{documento}» no es una identificación de proveedor que este archivo use. Las formas que hay: "
+            f"{FORMAS_DE_DOCUMENTO}. Con el RUT de doce dígitos alcanza: se busca como R/."
+        )
+    claves = {_clave_de_proveedor({"id": c}, {}) for c in candidatos}
+    adjs, bajado = _adjudicaciones_del_anio(anio, hoy_)
+    org = _sin_tildes(organismo)
+    if org:
+        _exigir_comprador(adjs, organismo, org, anio)
+    suyas = []
+    for a in adjs:
+        if a["estado"] != "active" or a.get("proveedor_clave") not in claves:
+            continue
+        comp = a["comprador"] or {"id": "", "nombre": "(sin comprador en el archivo)"}
+        if org and org not in (_sin_tildes(comp["nombre"]), _sin_tildes(comp["id"])):
+            continue
+        suyas.append((a, comp))
+    if not suyas:
+        donde = f" en «{organismo}»" if organismo else ""
+        raise ValueError(
+            f"«{documento}» no figura en las adjudicaciones activas de {anio}{donde}. Eso no prueba que no haya "
+            f"vendido: hay adjudicaciones sin proveedor en el archivo (4.151 en 2025) y otras que se publican en "
+            f"otro año. Las formas que usa el archivo: {FORMAS_DE_DOCUMENTO}."
+        )
+
+    cotizar = _cotizador(hoy_)
+    importe, sin_convertir, sin_moneda = 0.0, {}, 0.0
+    por_organismo: dict[str, dict] = {}
+    ocids: set[str] = set()
+    for a, comp in suyas:
+        o = por_organismo.setdefault(comp["id"], {"nombre": comp["nombre"], "importe": 0.0, "ocids": [], "procesos": 0})
+        if a["ocid"] not in ocids:
+            ocids.add(a["ocid"])
+            o["procesos"] += 1
+            if len(o["ocids"]) < 5:
+                o["ocids"].append(a["ocid"])
+        for i in a["items"]:
+            if not i["moneda"]:
+                sin_moneda += i["importe"]
+                continue
+            pesos = _pesos_de(a, i, cotizar)
+            if pesos is None:
+                sin_convertir[i["moneda"]] = round(sin_convertir.get(i["moneda"], 0.0) + i["importe"], 2)
+                continue
+            importe += pesos
+            o["importe"] += pesos
+
+    # La proporción dentro del organismo pide convertir el organismo entero: solo se hace si se pidió.
+    total_org: Optional[float] = None
+    if org:
+        total_org = 0.0
+        for a in adjs:
+            if a["estado"] != "active":
+                continue
+            comp = a["comprador"] or {"id": "", "nombre": ""}
+            if org not in (_sin_tildes(comp["nombre"]), _sin_tildes(comp["id"])):
+                continue
+            for i in a["items"]:
+                if i["moneda"]:
+                    pesos = _pesos_de(a, i, cotizar)
+                    if pesos is not None:
+                        total_org += pesos
+
+    organismos: list[OrganismoDelProveedor] = [
+        {
+            "nombre": o["nombre"],
+            "importe_pesos": round(o["importe"], 2),
+            "procesos": o["procesos"],
+            "ocids": o["ocids"],
+            "pct_del_organismo": (round(100 * o["importe"] / total_org, 2) if (organismo and total_org) else None),
+        }
+        for o in sorted(por_organismo.values(), key=lambda o: -o["importe"])[:cantidad]
+    ]
+    aviso = ""
+    if sin_convertir:
+        meses = ", ".join(sorted(sin_convertir))
+        aviso = (
+            f"El BCU no dio cotización para {meses}: esos ítems no están en `importe_pesos` y quedan en "
+            "`sin_convertir`."
+        )
+    figura = next(
+        (c for c in candidatos if _clave_de_proveedor({"id": c}, {}) in {a.get("proveedor_clave") for a, _ in suyas}),
+        candidatos[0],
+    )
+    return {
+        "anio": anio,
+        "documento": figura,
+        "importe_pesos": round(importe, 2),
+        "procesos": len(ocids),
+        "adjudicaciones": len(suyas),
+        "organismos": organismos,
+        "sin_convertir": sin_convertir,
+        "sin_moneda": round(sin_moneda, 2),
+        "aviso": aviso,
+        "nota": (
+            "Las adjudicaciones son las activas del archivo de publicación: no incluye prórrogas ni compras "
+            "centralizadas que la ARCE no publica acá. El importe es cantidad × precio unitario, cada moneda "
+            "llevada a pesos con la cotización del día de la adjudicación. `procesos` cuenta ocid distintos: una "
+            "misma compra puede tener varias adjudicaciones a este proveedor. El documento lo aporta quien "
+            "pregunta y la respuesta NO trae el nombre del proveedor; para el nombre está el ocid en el portal de "
+            "la ARCE. Si el documento es de una persona física, lo que le vendió al Estado es un dato personal: "
+            "no lo publiques sin decidir antes qué corresponde."
         ),
         "fuente": FUENTE_COMPRAS,
         "bajado": bajado,

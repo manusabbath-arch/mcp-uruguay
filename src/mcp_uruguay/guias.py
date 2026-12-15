@@ -178,6 +178,11 @@ TRAMPAS: dict[str, str] = {
         "de modalidad por proceso no es la cifra por adjudicación; el ranking de `por_organismo` va por "
         "importe, no por concentración"
     ),
+    "compras_proveedor": (
+        "el documento lo aporta quien pregunta y la respuesta no trae el nombre: el `ocid` es la cita; un "
+        "proveedor que no figura no es «no vendió»; si el documento es de una persona física, lo que le "
+        "vendió al Estado es un dato personal"
+    ),
     "asistencia_parlamentaria": (
         "hay más personas que bancas (suplentes) y no hay identificador de persona: los homónimos se confunden"
     ),
@@ -310,6 +315,11 @@ ELEGIR: dict[str, tuple[str, str]] = {
     "¿Qué licitaciones puedo ofertar?": (
         "llamados_abiertos",
         "Lo que todavía recibe ofertas. No `compras_estado`, que es lo ya adjudicado.",
+    ),
+    "¿Cuánto le vendió esta empresa al Estado?": (
+        "compras_proveedor",
+        "Con el RUT o la cédula. No es `debida_diligencia`, que no dice montos, ni `compras_estado` si no "
+        "sabés el organismo.",
     ),
     "¿Cómo está el río hoy en Salto?": (
         "nivel_rio",

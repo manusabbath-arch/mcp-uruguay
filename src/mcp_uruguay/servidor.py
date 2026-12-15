@@ -909,6 +909,16 @@ def compras_estado(
     return h.compras_estado(anio, organismo, buscar, cantidad, modalidad=modalidad, rubro=rubro)
 
 
+@herramienta("Compras de un proveedor (ARCE)", EN_RED)
+def compras_proveedor(anio: int, documento: str, organismo: str = "", cantidad: int = 10) -> h.ComprasDeProveedor:
+    """Cuánto se le adjudicó a un proveedor en un año, por organismo, a partir de su RUT o cédula. El documento
+    lo ponés vos: la respuesta no trae el nombre, solo importes, procesos y `ocid` para abrir el expediente.
+    Con `organismo`, agrega qué parte del importe de ese organismo es suya (convierte el organismo entero).
+    Rechaza con motivo un documento que no figure: no es «no vendió». Si es una persona física, lo que le
+    vendió al Estado es un dato personal."""
+    return h.compras_proveedor(anio, documento, organismo, cantidad)
+
+
 @herramienta("Asistencia de legisladores (Parlamento)", EN_RED)
 def asistencia_parlamentaria(
     camara: Literal["senado", "diputados"],
