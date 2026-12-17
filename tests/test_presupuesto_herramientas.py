@@ -69,21 +69,18 @@ from mcp_uruguay.servidor import servidor
 # 2026-12-13: 38.797 al unir los dos main: las 51 de main local mas `capa_geografica`: 52 herramientas.
 # 2026-12-13: 38.846 (+1.232) con `agenda_comisiones` y `comision_parlamentaria`: 53 herramientas.
 # 2026-12-13: 40.029 al unir las comisiones al arbol unificado (capa incluida): 54 herramientas.
-# 2026-12-14: 42.729 (+78) con `total_depurado` en `compras_estado` y la mediana del grupo en `mayores_items`:
-# los totales anuales de la ARCE tienen registros imposibles (un ítem del 64,5 %). Informe v0.19, prioridad 1.
-# 2026-12-14: 42.899 (+170) con la cotización del día en `cotizacion` y la esquina ambigua en
-# `geocodificar_direccion`: las dos descripciones avisan lo que ahora hacen. Informe v0.19, prioridades altas.
-# 2026-12-14: 43.092 (+193) con el clima (tendencia de tmax y tmin, no de una media) y `formato` en
-# `recursos_catalogo`. Informe v0.19, hallazgos bajos.
-# 2026-12-14: 43.292 (+200) con la descripción de `senales` y `avisos` en `compras_estado`: qué mide cada
-# bloque y que los proveedores van sin nombre. Sin eso, un modelo no sabe que existen.
-# 2026-12-14: 43.341 (+49) al nombrar el ranking de `senales.por_organismo` en la misma descripción.
-# 2026-12-15: 44.173 (+832) con `compras_proveedor`: la descripción, el argumento `documento` y su salida
-# tipada. La pregunta «cuánto le vendió esta empresa al Estado» no se podía responder sin bajar el ZIP.
-# 2026-12-15: 44.328 (+155) con `ocid` en `compras_proveedor`: la segunda entrada, que da el pivote sin
-# identidad. Sin el argumento en el esquema, un modelo no sabe que existe.
-TOPE_CARACTERES = 44_328
-TOPE_HERRAMIENTAS = 59
+# 2026-12-14: 42.987 (+336) con `organismo` y `desde` en `llamados_abiertos`: sin ellos no se podía listar
+# un comprador entero (Montevideo tenía 93 abiertos y el tope es 50), y `texto` traía llamados de otro
+# organismo (auditoría con una lista de leads de intendencias).
+# 2026-12-14: 44.340 (+1.353) con `adjudicaciones_recientes` y `adjudicacion`: 60 herramientas. `compras_estado` no
+# tiene el año en curso (no hay «Compras 2026») y en 2025 le faltan cinco intendencias; una lista de 590
+# adjudicaciones de intendencias de 2026 no se podía validar con este servidor.
+# 2026-12-14: 45.028 (+688) con `proyectos_fdi`: 61 herramientas. No había fuente del FDI en el servidor; una
+# lista de leads trataba como «aprobado, sin licitación» un pluvial de Rivera que ya certificaba obra.
+# 2026-12-14: 45.489 (+461) con `numeros` en `validar_documento` y `razon_social` en `debida_diligencia`: una
+# lista de 397 RUT eran 397 llamadas, y las sanciones decían «buscá por razón social» sin parámetro para hacerlo.
+TOPE_CARACTERES = 47_166
+TOPE_HERRAMIENTAS = 62
 
 
 async def _definiciones():
@@ -150,28 +147,12 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: procedencia. 56 herramientas.
 #: 2026-12-13: 134.632 (+1.565) con `remision_leche`: los cinco campos de cada mes. 57 herramientas.
 #: 2026-12-13: 137.065 (+2.433) con `balance_hidrico`: la salida tipada de la celda y sus décadas. 58 herramientas.
-#: 2026-12-14: 137.551 (+486) con `total_depurado` e `items_depurados` en `compras_estado` y la referencia de
-#: precio en `mayores_items`: cuatro campos, un tipo de salida más por cada mayor ítem. Informe v0.19, prioridad 1.
-#: 2026-12-14: 137.593 (+42) con `columna` en `VotosOpcion`: `opcion` pasa a ser el nombre legible y la columna
-#: original de la Corte queda a la vista. Informe v0.19, hallazgo medio 5.
-#: 2026-12-14: 137.765 (+172) con la cotización del día y la esquina ambigua: dos descripciones más largas.
-#: 2026-12-14: 137.959 (+194) con `formato` en `recursos_catalogo` y la tendencia de tmax/tmin en `clima`.
-#: 2026-12-14: 138.020 (+61) con `parcial` en el día y `hasta` en la cobertura de `nivel_rio`.
-#: 2026-12-14: 140.983 (+2.963) con `senales` y `avisos` en `compras_estado`: la salida tipada de la
-#: concentración (cinco campos por proveedor dominante), la de modalidad por proceso y por adjudicación, el
-#: aviso estructurado por código y su descripción. Es la prioridad 1 del plan de compras: un porcentaje sin
-#: su denominador y sin cobertura no se puede citar. Los docstrings de los tipos nuevos van en comentarios,
-#: no en la clase: como `description` costaban 3.800 caracteres más.
-#: 2026-12-14: 141.956 (+973) con `senales.por_organismo`: diez campos por organismo en el ranking, que es
-#: la pregunta de la auditoría («¿dónde miro primero?») sin tener que pedir organismo por organismo.
-#: 2026-12-14: 142.379 (+423) con `senales.umbrales`: los dos porcentajes y el mínimo de procesos viajan en
-#: la respuesta, así el consumidor clasifica cada fila del ranking sin leer un documento ni el código.
-#: 2026-12-15: 144.782 (+2.403) con `compras_proveedor`: 59 herramientas y la salida tipada de lo que se le
-#: adjudicó a un proveedor. Es la pregunta de la prensa y del control interno, y la que menos podía
-#: contestarse sin bajar el ZIP a mano.
-#: 2026-12-15: 145.036 (+254) con `ocid` en `compras_proveedor`: el pivote sin identidad, en el mismo campo
-#: `documento` que pasa a ser opcional y con `ocid` al lado en la salida, más `organismos_total`.
-TOPE_LISTA_COMPLETA = 145_097
+#: 2026-12-14: 146.258 (+1.002) con `numeros`/`lista` en `validar_documento` y `razon_social`/coincidencias en
+#: `debida_diligencia`. Es el tope de la 0.31.0: 61 herramientas.
+#: 2026-12-17: al fusionar la línea de compras (`senales`, `avisos`, `senales.por_organismo`, `umbrales` y
+#: `compras_proveedor`) el tope pasa a **154.290** con 62 herramientas y **47.166** de definiciones,
+#: medido el 2026-12-17 sobre la 0.31.0. El detalle de cada delta está en «Sin publicar» del CHANGELOG.
+TOPE_LISTA_COMPLETA = 154_290
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

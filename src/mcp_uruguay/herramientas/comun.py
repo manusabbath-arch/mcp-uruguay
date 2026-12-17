@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from datetime import date
 from typing import Optional, Union
@@ -73,6 +74,14 @@ class VariacionReal(cache.Procedencia, TypedDict):
     bajado: str
     copia_vencida: NotRequired[bool]
     aviso: NotRequired[str]
+
+
+def _sin_archivo(motivo: object) -> str:
+    """El motivo de un lector sin el nombre del archivo con que empieza: en la caché es un temporal
+    (`.x.html.aed45719.nuevo`), que no le dice nada a quien pregunta y no se expone."""
+    texto = str(motivo)
+    cabeza, sep, resto = texto.partition(": ")
+    return resto if sep and re.search(r"\.(html|xml|csv|json|xlsx?)(\.|$)", cabeza) else texto
 
 
 def _sin_tildes(texto: str) -> str:

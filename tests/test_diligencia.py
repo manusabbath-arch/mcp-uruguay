@@ -61,8 +61,71 @@ def test_el_inciso_va_a_la_fuente_y_la_cantidad_recorta(arce):
     assert len(r["llamados"]) == 1 and r["total"] == 2
 
 
+@pytest.fixture
+def arce_organismos(monkeypatch):
+    """Medido el 14/12/2026: `texto="Intendencia de Artigas"` traía dos llamados de Maldonado, porque el
+    objeto nombraba la «Avenida Artigas». El filtro por organismo compara el organismo, no el texto."""
+    items = [
+        _item(1, "20/12/2026 10:00", "Bacheo en Avenida Artigas", "Intendencia de Maldonado"),
+        _item(2, "21/12/2026 10:00", "Compra de cemento", "Intendencia de Paysandú"),
+        _item(3, "22/12/2026 10:00", "Compra de arena", "Intendencia de Paysandú"),
+        _item(4, "23/12/2026 10:00", "Obra en calle Paysandú", "Intendencia de Montevideo"),
+    ]
+
+    def falso(destino: Path, inciso=None) -> Path:
+        cuerpo = "".join(items) if inciso in (None, 3) else ""
+        destino.write_text(f'<rss version="2.0"><channel>{cuerpo}</channel></rss>', encoding="utf-8")
+        return destino
+
+    monkeypatch.setattr(arce_llamados, "descargar", falso)
+    monkeypatch.setattr(cache, "ahora", lambda: datetime(2026, 12, 13, 12, 0, tzinfo=cache._zona()))
+
+
+def test_el_organismo_se_compara_entero_y_sin_tildes(arce_organismos):
+    r = h.llamados_abiertos(organismo="intendencia de paysandu")
+    assert [x["id"] for x in r["llamados"]] == ["2", "3"]
+    assert r["total"] == 2
+    assert "Artigas" not in str(h.llamados_abiertos(organismo="Intendencia de Maldonado")["llamados"][0]["organismo"])
+
+
+def test_un_organismo_sin_llamados_devuelve_cero_y_lo_avisa_con_parecidos(arce_organismos):
+    r = h.llamados_abiertos(organismo="Intendencia de Artigas")
+    assert r["total"] == 0 and r["llamados"] == []
+    assert "Intendencia de Artigas" in r["aviso"] and "Intendencia de Maldonado" in r["aviso"]
+
+
+def test_cada_llamado_trae_id_y_procedimiento(arce_organismos):
+    x = h.llamados_abiertos(organismo="Intendencia de Paysandú")["llamados"][0]
+    assert x["id"] == "2"
+    assert x["procedimiento"] == "Compra Directa 2/2026"
+
+
+def test_desde_pagina_y_siguiente_dice_donde_sigue(arce_organismos):
+    primera = h.llamados_abiertos(cantidad=3)
+    assert primera["siguiente"] == 3 and primera["total"] == 4
+    resto = h.llamados_abiertos(cantidad=3, desde=primera["siguiente"])
+    assert [x["id"] for x in resto["llamados"]] == ["4"] and resto["siguiente"] is None
+
+
+def test_un_inciso_sin_llamados_lo_avisa(arce_organismos):
+    r = h.llamados_abiertos(inciso=99999)
+    assert r["total"] == 0 and "99999" in r["aviso"]
+    assert "aviso" not in h.llamados_abiertos(inciso=3)
+
+
 @pytest.mark.parametrize(
-    "argumentos", [{"cantidad": 0}, {"cantidad": 51}, {"inciso": -1}, {"cierra_antes": "2026-12-32"}]
+    "argumentos",
+    [
+        {"cantidad": 0},
+        {"cantidad": 51},
+        {"inciso": -1},
+        # «15/12/2026» era el caso de origen, que solo aceptaba AAAA-MM-DD. En esta línea `_fecha` acepta
+        # también DD/MM/AAAA («es como se escribe una fecha en Uruguay»), así que el valor inválido es un día
+        # que no existe. El caso siguiente cubre la fecha ya pasada.
+        {"cierra_antes": "32/12/2026"},
+        {"cierra_antes": "2026-12-12"},
+        {"desde": -1},
+    ],
 )
 def test_un_argumento_fuera_de_rango_se_rechaza(arce, argumentos):
     with pytest.raises(ValueError):
@@ -157,3 +220,44 @@ def test_sin_coincidencia_y_con_rut_ilegibles_no_es_un_no(fuentes, monkeypatch):
     s = h.debida_diligencia(RUT)["sanciones_consumidor"]
     assert s["consultado"] is True and s["figura"] is None and s["detalle"] == []
     assert "no concluyente" in s["motivo"] and "1 de 1" in s["motivo"]
+
+
+def test_la_razon_social_encuentra_las_resoluciones_con_rut_ilegible(fuentes, monkeypatch):
+    """La respuesta decía «buscá por razón social» y ninguna herramienta lo permitía (auditoría, 14/12/2026).
+    Una coincidencia por nombre no es prueba: `figura` sigue en null y las filas van aparte."""
+    fila = {"rut": None, "fecha": datetime(2025, 3, 1).date(), "motivo": "M", "tipo": "Multa", "monto_ur": 10}
+    filas = [{**fila, "razon_social": "CONSTRUCTORA SUR S.A."}, {**fila, "razon_social": "OTRA SRL"}]
+    monkeypatch.setattr(sanciones, "leer", lambda ruta: filas)
+    s = h.debida_diligencia(RUT, razon_social="constructora sur")["sanciones_consumidor"]
+    assert s["figura"] is None
+    assert [c["razon_social"] for c in s["coincidencias_por_razon_social"]] == ["CONSTRUCTORA SUR S.A."]
+    assert "razón social" in s["motivo"]
+
+
+def test_sin_razon_social_no_hay_coincidencias_por_nombre(fuentes):
+    assert "coincidencias_por_razon_social" not in h.debida_diligencia(RUT)["sanciones_consumidor"]
+
+
+def test_la_razon_social_con_cedula_se_rechaza(fuentes):
+    with pytest.raises(ValueError, match="RUT"):
+        h.debida_diligencia(CI, razon_social="X")
+
+
+@pytest.mark.parametrize("largo", [9, 10, 11, 13])
+def test_un_largo_que_no_es_ni_rut_ni_cedula_lo_dice(fuentes, largo):
+    """Con 11 dígitos (un RUT al que le falta uno) el error hablaba solo de cédulas."""
+    with pytest.raises(ValueError) as e:
+        h.debida_diligencia("2" * largo)
+    assert "12" in str(e.value) and "7 u 8" in str(e.value) and str(largo) in str(e.value)
+    assert fuentes == []
+
+
+def test_la_pagina_siguiente_no_pierde_un_llamado_si_otro_vence_en_el_medio(arce_organismos, monkeypatch):
+    """Revisión del PR #70: con A, B y C y cantidad=2, si A vencía antes de pedir la segunda página, las
+    posiciones se corrían y C se perdía. Las posiciones son las de la copia; lo vencido se saca de la página."""
+    primera = h.llamados_abiertos(cantidad=2)
+    assert [x["id"] for x in primera["llamados"]] == ["1", "2"] and primera["siguiente"] == 2
+    # Vence el 1 (cierra el 20/12 a las 10:00) antes de pedir la segunda página.
+    monkeypatch.setattr(cache, "ahora", lambda: datetime(2026, 12, 20, 11, 0, tzinfo=cache._zona()))
+    segunda = h.llamados_abiertos(cantidad=2, desde=primera["siguiente"])
+    assert [x["id"] for x in segunda["llamados"]] == ["3", "4"]

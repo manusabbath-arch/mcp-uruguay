@@ -57,6 +57,40 @@
 - **`tools/list` crece 2.761 caracteres** por la salida tipada de `senales` y `avisos`. Los docstrings de
   los tipos nuevos van como comentarios: en la clase viajaban al esquema y costaban 3.800.
 
+## 0.31.0 - 2026-12-14
+
+- **`llamados_abiertos` filtra por comprador y pagina.** `organismo` compara el nombre entero (sin
+  tildes): medido el 14/12/2026, `texto="Intendencia de Artigas"` traía dos llamados de Maldonado
+  porque el objeto nombraba la Avenida Artigas, y `"paysandu"` traía 13 cuando Paysandú tenía 5.
+  `desde` y `siguiente` paginan: Montevideo tenía 93 abiertos y el tope es 50. Cada llamado trae `id`
+  y `procedimiento`. Un organismo o un inciso sin llamados lleva `aviso` en vez de un cero mudo, y un
+  `cierra_antes` ya pasado se rechaza.
+- **Adjudicaciones del año en curso: `adjudicaciones_recientes` y `adjudicacion`** (60 herramientas).
+  `compras_estado` lee el archivo anual de ARCE, que no tiene 2026 (el dataset no cambia desde el
+  19/01/2026) y en 2025 no trae cinco intendencias. La primera lista las publicaciones de adjudicación de un
+  organismo en un rango, con el aviso `truncada` cuando ARCE corta en 1000 (Montevideo, 2026); la segunda
+  lee una compra por id con sus ítems, adjudicatarios, cantidad y unidad, y avisa cuando el monto es una
+  tarifa (una vigilancia de $ 361,45 es 1,00 HORA). Medido el 14/12/2026: 40 de 40 adjudicaciones de una
+  lista de leads de intendencias coinciden con la suma de los ítems de su proveedor.
+- **`proyectos_fdi`: la cartera del Fondo de Desarrollo del Interior por departamento** (61 herramientas),
+  del tablero de ejecución de la OPP: estado, financiamiento, certificado, saldo y el último mes con avance
+  de obra pagado. No había fuente del FDI: medido el 14/12/2026, una lista de leads trataba como «aprobado,
+  sin licitación» el pluvial Ventura Píriz de Rivera, que figura en EJECUCIÓN con $ 12,7 millones
+  certificados en agosto y setiembre.
+- **Validar una lista de documentos en una llamada.** `validar_documento` acepta `numeros` (hasta 1000):
+  medido el 14/12/2026, validar 397 RUT de una lista de contratistas costaba 397 llamadas. Es cálculo
+  local, sin datos de nadie; `debida_diligencia` sigue de a uno.
+- **Sanciones por razón social.** El 95 % de las resoluciones trae el RUT ilegible y la respuesta decía
+  «buscá por razón social» sin forma de hacerlo: `razon_social` (con RUT) lista aparte las que coinciden
+  por nombre, sin darlas por propias del RUT.
+- **Un documento de 9 a 11 o de 13 dígitos se rechaza diciendo qué largo tiene un RUT y una cédula**; antes
+  un RUT con un dígito de menos recibía un error que hablaba solo de cédulas.
+- **El glosario dice cómo se llama el parámetro de búsqueda en cada herramienta** (`buscar`, `texto`,
+  `consulta` o `tema`), atado al registro por un test. No se renombra: rompería a los clientes.
+
+- **Exige `uydatos` 0.22.14**, que trae `arce_adjudicaciones` y `opp_fdi`.
+- **El desempleo trimestral no depende del orden de la planilla.** El último período y los avisos de
+  cobertura salen del período mínimo y máximo de la serie, no de la primera y la última fila.
 
 ## 0.30.0 - 2026-12-14
 
@@ -64,7 +98,8 @@
   observaciones de INUMET, nivel del río, ríos del país, avisos, ventas y precios de combustible, BPS,
   comisiones, compras y elecciones declaran en `nota` la cobertura o el límite que antes se perdía.
   Las sanciones de `debida_diligencia` traen el `tipo` (#61 a #65).
-- **El geocodificador ya no devuelve otra calle** (uydatos 0.22.13).
+- **Geocodificador** (uydatos 0.22.13): deja de aceptar una calle por compartir una sola palabra
+  ("JULIO DELGADO" por "18 DE JULIO"). Otros casos, como "Calle 5", siguen sin poder verificarse.
 - **El aviso de vencidos ya no rompe la concordancia.** Dice «Avisos vencidos en la lista: N» en vez de «1 ya venció» con cualquier número.
 
 ## 0.29.0 - 2026-12-14

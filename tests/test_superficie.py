@@ -72,34 +72,17 @@ async def test_el_nucleo_pesa_mucho_menos_que_la_superficie_completa():
     se llama con `usar_herramienta`). Su propia guía la describe como herramienta de depuración, y pesaba
     2.948 de los 32.536. No se tocó ninguna de las que cubren una pregunta diaria.
 
-    14/12/2026: **30.042** el núcleo (+454): `total_depurado`, `items_depurados` y la referencia de precio
-    de `mayores_items` en `compras_estado`, que está en el núcleo. Es la prioridad 1 del informe v0.19:
-    sin ese campo, los totales anuales de la ARCE no sirven para comparar.
+    14/12/2026: **30.203** (+615) por `numeros` en `validar_documento` (núcleo) y `razon_social` en
+    `debida_diligencia`: validar 397 RUT costaba 397 llamadas, y la respuesta de sanciones mandaba a buscar
+    por razón social sin dar cómo (auditoría con una lista de leads de intendencias). Medido en 3.13; en
+    3.10, 3.11 y 3.12 son **30.235**, y el tope es ese: el CI corre en todas.
 
-    14/12/2026: **30.166** el núcleo (+124): la cotización del día en `cotizacion` y la esquina ambigua en
-    `geocodificar_direccion`, las dos en el núcleo. Mismo informe, prioridades altas.
-
-    14/12/2026: **30.195** el núcleo (+29): la descripción de `clima` dice tmax y tmin, que es lo que
-    devuelve. Mismo informe, hallazgos bajos.
-
-    14/12/2026: **30.256** el núcleo (+61): `parcial` en el día y `hasta` en la cobertura de `nivel_rio`.
-    El día en curso ya no espera las lecturas que no ocurrieron.
-
-    14/12/2026: **33.219** el núcleo (+2.963) por `senales` y `avisos` de `compras_estado`: concentración de
-    proveedores, modalidad por proceso y por adjudicación, el aviso estructurado y su descripción. Prioridad
-    1 del plan de compras; los tipos nuevos llevan el detalle en comentarios y una sola línea de docstring,
-    que es lo que viaja al esquema (en la clase costaban 3.800 caracteres más).
-
-    14/12/2026: **34.192** el núcleo (+973) por `senales.por_organismo`: el ranking de concentración y falta
-    de modalidad por organismo. Es la pregunta de la auditoría —dónde mirar primero— sin pedir organismo por
-    organismo, y va por importe, no por concentración.
-
-    14/12/2026: **34.615** el núcleo (+423) por `senales.umbrales`: los dos porcentajes de aviso y el mínimo
-    de procesos viajan en la respuesta. El consumidor clasifica cada fila del ranking con el mismo criterio
-    que el servidor, sin leer la documentación.
+    17/12/2026: al fusionar la línea de compras (`senales`, `avisos` y el ranking `por_organismo` en
+    `compras_estado`, que está en el núcleo) el tope se mide de nuevo; el detalle de cada delta está en
+    «Sin publicar» del CHANGELOG.
     """
     completa, nucleo = await _tamano(construir_servidor("completa")), await _tamano(construir_servidor("nucleo"))
-    assert nucleo <= 34_615, nucleo
+    assert nucleo <= 35_294, nucleo
     assert nucleo < completa * 0.45, (nucleo, completa)
 
 

@@ -155,6 +155,23 @@ class TestSinRed:
         ancho = h.validar_documento("\uff10" * 8, "ci")
         assert (ancho["valido"], ancho["estado"]) == (False, "vacio_o_cero")
 
+    def test_una_lista_en_una_llamada(self):
+        """Validar 397 RUT costaba 397 llamadas (auditoría, 14/12/2026). Es cálculo local, sin datos de nadie."""
+        r = h.validar_documento(numeros=["1.234.567-2", "1.234.567-3", "abc"], tipo="ci")
+        assert [x["valido"] for x in r["lista"]] == [True, False, False]
+        assert [x["numero"] for x in r["lista"]] == ["1.234.567-2", "1.234.567-3", "abc"]
+        assert (r["validos"], r["invalidos"], r["valido"]) == (1, 2, False)
+
+    def test_numero_y_lista_a_la_vez_o_una_lista_vacia_se_rechaza(self):
+        with pytest.raises(ValueError):
+            h.validar_documento("1.234.567-2", "ci", numeros=["1.234.567-2"])
+        with pytest.raises(ValueError):
+            h.validar_documento(numeros=[], tipo="ci")
+        # Sin lista, un número vacío sigue siendo un resultado de dominio y no un error.
+        assert h.validar_documento("", "ci")["valido"] is False
+        with pytest.raises(ValueError, match="1000"):
+            h.validar_documento(numeros=["1"] * 1001, tipo="ci")
+
     def test_semana(self):
         r = h.semana("2027-01-01")
         assert (r["etiqueta_con_anio"], r["desde"], r["hasta"]) == ("2026-W53", "2026-12-28", "2027-01-03")
