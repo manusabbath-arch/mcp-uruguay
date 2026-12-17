@@ -56,7 +56,7 @@ balance hídrico, hacienda, tierra y leche), el catálogo de datos abiertos, los
 la red —cédula y RUT, feriados, semana del año— y las cotizaciones e índices —dólar, promedio mensual,
 pesos constantes y ajuste de alquiler— ([detalle](docs/remoto.md)).
 
-**Con las 56 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
+**Con las 62 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 claude mcp add uruguay -- uvx mcp-uruguay
@@ -176,7 +176,7 @@ en `faltantes`. [Qué trae `procedencia`](docs/procedencia.md).
 
 ## Qué herramientas se publican
 
-Cada herramienta viaja en el `tools/list` de cada sesión: las 56 pesan unos 133.000 caracteres. Los clientes que difieren definiciones solos no necesitan nada; para los demás hay una superficie reducida, que se elige con `MCP_URUGUAY_SUPERFICIE` (`completa` o `nucleo`) y `MCP_URUGUAY_MODULOS`.
+Cada herramienta viaja en el `tools/list` de cada sesión: las 62 pesan unos 154.000 caracteres. Los clientes que difieren definiciones solos no necesitan nada; para los demás hay una superficie reducida, que se elige con `MCP_URUGUAY_SUPERFICIE` (`completa` o `nucleo`) y `MCP_URUGUAY_MODULOS`.
 
 Módulos: `agro`, `agua`, `catalogo`, `clima`, `combustibles`, `estado`, `impuestos`, `indicadores`, `moneda`, `parlamento`, `rio`, `sistema`, `territorio`, `trabajo`, `utilidades`.
 
@@ -271,7 +271,7 @@ dos conectadas y cada herramienta aparece repetida.
 - [Procedencia](docs/procedencia.md): los campos de cada respuesta para citarla y verificarla.
 - [Servidor remoto](docs/remoto.md): servirlo para varios clientes, con su proxy y su límite.
 - [Escribanías](docs/escribanias.md): qué se puede afirmar en una escritura y qué no.
-- [Flujos y referencias](docs/flujos.md): los 15 prompts y los 10 recursos.
+- [Flujos y referencias](docs/flujos.md): los 16 prompts y los 10 recursos.
 - [Caché](docs/cache.md): qué vence, qué no, y por qué la primera llamada tarda.
 - [Desarrollo](docs/desarrollo.md): tests, organización del paquete y sesiones en paralelo.
 - [Estabilidad](docs/estabilidad.md): qué cambio rompe un cliente y cuánto margen hay.

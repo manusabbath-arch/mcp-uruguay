@@ -49,7 +49,7 @@ water, water balance, cattle, land and milk), the open data catalogue, the calcu
 touch the network — ID and RUT validation, holidays, ISO week — and rates and indices — the dollar,
 monthly average, constant pesos and rent adjustment.
 
-**With all 56 tools**, on your machine (needs [uv](https://docs.astral.sh/uv/)):
+**With all 62 tools**, on your machine (needs [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 claude mcp add uruguay -- uvx mcp-uruguay
@@ -273,7 +273,7 @@ otherwise both stay connected and every tool appears twice.
 - [Provenance](docs/procedencia.md): the fields of every answer to cite and verify it.
 - [Remote server](docs/remoto.md): serving it for several clients, with its proxy and its rate limit.
 - [Notary offices](docs/escribanias.md): what can be asserted in a deed and what cannot.
-- [Flows and references](docs/flujos.md): the 15 prompts and the 10 resources.
+- [Flows and references](docs/flujos.md): the 16 prompts and the 10 resources.
 - [Cache](docs/cache.md): what expires, what does not, and why the first call is slow.
 - [Development](docs/desarrollo.md): tests, package layout and parallel sessions.
 - [Stability](docs/estabilidad.md): which change breaks a client and how much margin there is.

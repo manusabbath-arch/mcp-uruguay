@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+- **Los números de la portada, al día.** El árbol dice **62 herramientas** y ~154.000 caracteres en
+  `tools/list`; el núcleo, 13 herramientas y 35.262 (−77 %). La 0.31.0 se publicó con «56 herramientas» en su
+  README y en `docs/superficie.md`, y con «15 prompts» cuando hay 16: la tabla de herramientas sí estaba al
+  día, los conteos no.
+
 - **El rechazo de un año sin archivo apunta a la herramienta que sí lo responde.** Desde la 0.31.0 el servidor
   sirve el año en curso con `adjudicaciones_recientes` y `adjudicacion`; el mensaje seguía diciendo «este
   servidor sirve los años cerrados» y, en el caso del año futuro, prometía una lista de años que ya no daba

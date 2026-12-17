@@ -1,4 +1,4 @@
-# Flujos y referencias: los 15 prompts y los 10 recursos
+# Flujos y referencias: los 16 prompts y los 10 recursos
 
 Recetas que el usuario elige, con el orden de las herramientas y lo que hay que desconfiar de cada paso, y las páginas de referencia que el cliente lee cuando las necesita.
 
