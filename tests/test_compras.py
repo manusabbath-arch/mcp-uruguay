@@ -918,3 +918,30 @@ class TestPivotePorOcid:
         r = h.compras_proveedor(2025, ocid="ocds-yfs5dr-1", cantidad=1)
         assert len(r["organismos"]) == 1
         assert r["organismos_total"] == 2
+
+
+class TestElRechazoDelAnoApuntaALaHerramientaCorrecta:
+    """Desde la 0.31.0 el servidor sí sirve el año en curso, con `adjudicaciones_recientes`."""
+
+    def test_el_ano_en_curso_manda_a_la_api_y_no_dice_que_solo_hay_cerrados(self, compras_2025, monkeypatch):
+        from uydatos import compras
+
+        monkeypatch.setattr(
+            compras,
+            "descargar",
+            lambda anio, destino: (_ for _ in ()).throw(
+                compras.ComprasInvalido(f"{compras.DATASET}: no hay «Compras {anio}»")
+            ),
+        )
+        with pytest.raises(ValueError) as e:
+            h.compras_estado(2026)
+        texto = str(e.value)
+        assert "adjudicaciones_recientes" in texto and "adjudicacion" in texto
+        assert "año cerrado" in texto and "OCDS" in texto
+
+    def test_un_ano_futuro_tampoco_promete_una_lista_que_no_da(self, compras_2025):
+        with pytest.raises(ValueError) as e:
+            h.compras_estado(2027, hoy=date(2026, 12, 17))
+        texto = str(e.value)
+        assert "es futuro" in texto and "adjudicaciones_recientes" in texto
+        assert "lista los que hay" not in texto

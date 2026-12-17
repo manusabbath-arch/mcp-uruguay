@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+- **El rechazo de un año sin archivo apunta a la herramienta que sí lo responde.** Desde la 0.31.0 el servidor
+  sirve el año en curso con `adjudicaciones_recientes` y `adjudicacion`; el mensaje seguía diciendo «este
+  servidor sirve los años cerrados» y, en el caso del año futuro, prometía una lista de años que ya no daba
+  (se sacó en la 0.19 para no volcar los 24 del catálogo). Ahora nombra las dos herramientas y no promete nada
+  que no cumpla.
+
 - **`compras_proveedor` acepta un `ocid` en lugar del documento.** Es el pivote sin identidad: con el `ocid` de
   un proveedor dominante —que `compras_estado` ya devuelve— dice en qué otros organismos aparece ese mismo
   proveedor, cuánto y con qué expedientes, **sin nombre ni documento**. Responde «el que concentra en esta

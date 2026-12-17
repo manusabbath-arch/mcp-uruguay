@@ -722,8 +722,9 @@ def _adjudicaciones_del_anio(anio: int, hoy: Optional[date]) -> tuple[list[dict]
     hoy_ = hoy or cache.hoy()
     if anio > hoy_.year:
         raise ValueError(
-            f"año {anio}: es futuro. La ARCE publica un archivo por año desde {PRIMER_ANIO_COMPRAS}; el del año en "
-            "curso aparece recién cuando se publica, y si falta, el error lista los que hay."
+            f"año {anio}: es futuro. La ARCE publica un archivo por año desde {PRIMER_ANIO_COMPRAS}, y el del año "
+            "en curso aparece recién cuando se publica. Para lo ya publicado en el año en curso están "
+            "`adjudicaciones_recientes` (por organismo y rango) y `adjudicacion` (una compra por id)."
         )
     if anio < PRIMER_ANIO_COMPRAS:
         raise ValueError(f"año {anio}: la ARCE publica desde {PRIMER_ANIO_COMPRAS}")
@@ -733,8 +734,9 @@ def _adjudicaciones_del_anio(anio: int, hoy: Optional[date]) -> tuple[list[dict]
         if "no hay «Compras" not in str(e):
             raise
         raise ValueError(
-            f"año {anio}: la ARCE publica el histórico por año cerrado y el de {anio} todavía no está. "
-            "Para el año en curso está la API OCDS de la ARCE; este servidor sirve los años cerrados."
+            f"año {anio}: la ARCE publica el histórico por año cerrado y el de {anio} todavía no está. Para lo "
+            "publicado en el año en curso están `adjudicaciones_recientes` y `adjudicacion`, que leen la API OCDS "
+            "de la ARCE; acá se sirven los años cerrados."
         ) from None
 
 
