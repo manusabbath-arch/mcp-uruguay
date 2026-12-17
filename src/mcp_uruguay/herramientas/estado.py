@@ -48,7 +48,10 @@ NOTA_COMPRAS = (
     "señales en cada organismo, del que más importe al que menos, y corta con `cantidad` "
     "(`por_organismo_total` cuenta todos): es el ranking para "
     "priorizar una revisión. `avisos` repite cada aviso con un "
-    "código estable, su alcance, el motivo y el ocid para comprobarlo."
+    "código estable, su alcance, el motivo y el ocid para comprobarlo. El archivo no incluye a todos los "
+    "compradores del Estado: medido el 2026-12-17 con el archivo de 2025, faltan las intendencias de Durazno, "
+    "Lavalleja, Maldonado, Rocha y Soriano, que no publican sus adjudicaciones acá; que un organismo no "
+    "aparezca en el ranking no es que no haya comprado."
 )
 
 

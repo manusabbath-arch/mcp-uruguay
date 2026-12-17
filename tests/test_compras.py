@@ -959,3 +959,15 @@ class TestListasRecortadas:
         r = h.compras_estado(2025)
         assert r["organismos_total"] == len(r["organismos"]) == 2
         assert r["senales"]["por_organismo_total"] == len(r["senales"]["por_organismo"]) == 2
+
+
+class TestLaNotaDiceAQuienLeFalta:
+    """Que un organismo no esté en el archivo no es que no haya comprado: la nota lo tiene que decir."""
+
+    def test_la_nota_nombra_las_intendencias_que_no_publican(self, compras_2025):
+        nota = h.compras_estado(2025)["nota"]
+        for departamento in ("Durazno", "Lavalleja", "Maldonado", "Rocha", "Soriano"):
+            assert departamento in nota, f"la nota no nombra {departamento}"
+        assert "no es que no haya comprado" in nota
+        # La medición va con fecha: una lista sin fecha es un rumor.
+        assert "2026-12-17" in nota

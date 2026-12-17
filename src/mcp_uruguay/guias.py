@@ -636,6 +636,8 @@ GLOSARIO = (
     "- **Copia vencida**: la fuente no respondió y se sirvió una copia anterior de la caché. El dato existe, "
     "pero su fecha es la de `bajado`.\n"
     "- **Null**: sin dato. No es cero y no se interpola.\n"
+    "- **Fechas**: el formato que piden las descripciones es `AAAA-MM-DD`; además se acepta `DD/MM/AAAA`, "
+    "que es como se escribe una fecha en Uruguay. Un día que no existe se rechaza igual.\n"
     "- **Buscar por texto**: el parámetro no se llama igual en todas. `buscar` en "
     + ", ".join(f"`{n}`" for n in PARAMETRO_DE_TEXTO["buscar"])
     + "; `texto` en "

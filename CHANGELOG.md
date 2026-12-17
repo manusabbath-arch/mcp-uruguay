@@ -2,6 +2,15 @@
 
 ## Sin publicar
 
+- **La nota dice a quién le falta el archivo.** `compras_estado` avisa que la ARCE no incluye a todos los
+  compradores: medido el 2026-12-17 con el archivo de 2025, faltan las intendencias de Durazno, Lavalleja,
+  Maldonado, Rocha y Soriano. Que un organismo no aparezca en el ranking no es que no haya comprado, y
+  antes eso solo se decía al pedir uno de esos organismos, no al mirar el año entero.
+
+- **El glosario dice las dos formas de fecha.** Las descripciones piden `AAAA-MM-DD` y el servidor acepta
+  además `DD/MM/AAAA`: era una capacidad que nadie sabía que existía y que ya hizo fallar un test de otra
+  línea. El contrato queda escrito en `uru://glosario`.
+
 - **Las listas recortadas dicen cuántos hay.** `compras_estado` suma `organismos_total` y
   `senales.por_organismo_total`: las dos listas salen cortadas por `cantidad` y antes no decían cuánto
   quedaba afuera. Medido el 2026-12-17 con el ZIP de 2025: 274 organismos con importe convertible, y la
