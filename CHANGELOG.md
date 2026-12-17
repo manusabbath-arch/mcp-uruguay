@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 0.32.0 - 2026-12-17
 
 - **La nota dice a quién le falta el archivo.** `compras_estado` avisa que la ARCE no incluye a todos los
   compradores: medido el 2026-12-17 con el archivo de 2025, faltan las intendencias de Durazno, Lavalleja,
