@@ -45,7 +45,8 @@ NOTA_COMPRAS = (
     "da el importe con proveedor y la cobertura, y el porcentaje es sobre el importe de esa base— y cuenta "
     "los procesos sin modalidad contando ocid, que no es lo mismo que contar adjudicaciones; ni la "
     "concentración ni la modalidad cambian con el filtro `modalidad`. `senales.por_organismo` repite las dos "
-    "señales en cada organismo, del que más importe al que menos, y corta con `cantidad`: es el ranking para "
+    "señales en cada organismo, del que más importe al que menos, y corta con `cantidad` "
+    "(`por_organismo_total` cuenta todos): es el ranking para "
     "priorizar una revisión. `avisos` repite cada aviso con un "
     "código estable, su alcance, el motivo y el ocid para comprobarlo."
 )
@@ -417,6 +418,8 @@ class Senales(TypedDict):
     modalidad: SenalModalidad
     #: Las mismas dos señales organismo por organismo, del que más importe al que menos.
     por_organismo: list[OrganismoSenal]
+    #: Cuántos organismos entraron en el ranking: `por_organismo` viene recortado con `cantidad`.
+    por_organismo_total: int
     umbrales: UmbralesSenales
 
 
@@ -449,6 +452,8 @@ class ComprasEstado(cache.Procedencia, TypedDict):
     por_modalidad: dict[str, int]
     sin_modalidad: int
     organismos: list[OrganismoComprador]
+    #: Cuántos organismos compraron en esta base: `organismos` viene recortado con `cantidad`.
+    organismos_total: int
     mayores_items: list[ItemMayor]
     precios_unitarios: list[GrupoDePrecios]
     precios_excluidos: dict[str, int]
@@ -953,6 +958,7 @@ def compras_estado(
         "concentracion": concentracion,
         "modalidad": modalidad_senal,
         "por_organismo": por_organismo[:cantidad],
+        "por_organismo_total": len(por_organismo),
         "umbrales": {
             "concentracion_pct": UMBRAL_CONCENTRACION_PCT,
             "sin_modalidad_pct": UMBRAL_SIN_MODALIDAD_PCT,
@@ -1231,6 +1237,7 @@ def compras_estado(
         "por_modalidad": base["por_modalidad"],
         "sin_modalidad": base["sin_modalidad"],
         "organismos": organismos,
+        "organismos_total": len(por_org),
         "mayores_items": mayores,
         "precios_unitarios": precios["grupos"][:GRUPOS_DE_PRECIOS],
         "precios_excluidos": precios["excluidos"],

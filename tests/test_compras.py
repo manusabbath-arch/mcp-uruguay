@@ -945,3 +945,17 @@ class TestElRechazoDelAnoApuntaALaHerramientaCorrecta:
         texto = str(e.value)
         assert "es futuro" in texto and "adjudicaciones_recientes" in texto
         assert "lista los que hay" not in texto
+
+
+class TestListasRecortadas:
+    """Cuando una lista se corta con `cantidad`, la respuesta dice cuántos quedaron afuera."""
+
+    def test_organismos_y_el_ranking_dicen_su_total(self, compras_dos_organismos):
+        r = h.compras_estado(2025, cantidad=1)
+        assert len(r["organismos"]) == 1 and r["organismos_total"] == 2
+        assert len(r["senales"]["por_organismo"]) == 1 and r["senales"]["por_organismo_total"] == 2
+
+    def test_con_la_lista_entera_el_total_coincide(self, compras_dos_organismos):
+        r = h.compras_estado(2025)
+        assert r["organismos_total"] == len(r["organismos"]) == 2
+        assert r["senales"]["por_organismo_total"] == len(r["senales"]["por_organismo"]) == 2

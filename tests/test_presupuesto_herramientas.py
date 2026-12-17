@@ -151,8 +151,9 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: `debida_diligencia`. Es el tope de la 0.31.0: 61 herramientas.
 #: 2026-12-17: al fusionar la línea de compras (`senales`, `avisos`, `senales.por_organismo`, `umbrales` y
 #: `compras_proveedor`) el tope pasa a **154.290** con 62 herramientas y **47.166** de definiciones,
-#: medido el 2026-12-17 sobre la 0.31.0. El detalle de cada delta está en «Sin publicar» del CHANGELOG.
-TOPE_LISTA_COMPLETA = 154_290
+#: medido el 2026-12-17 sobre la 0.31.0; +128 por los dos _total. El detalle de cada delta está en
+#: «Sin publicar» del CHANGELOG.
+TOPE_LISTA_COMPLETA = 154_418
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():
