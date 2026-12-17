@@ -2,6 +2,28 @@
 
 ## Sin publicar
 
+- **Las listas recortadas dicen cuántos hay.** `compras_estado` suma `organismos_total` y
+  `senales.por_organismo_total`: las dos listas salen cortadas por `cantidad` y antes no decían cuánto
+  quedaba afuera. Medido el 2026-12-17 con el ZIP de 2025: 274 organismos con importe convertible, y la
+  lista de 50 cubre el 96,5 % del importe. Es la misma omisión que ya se había corregido en
+  `compras_proveedor`.
+
+- **Una puerta para la release: `scripts/release.py comprobar`.** Se niega a autorizar si el árbol tiene
+  cambios sin commitear, si `origin/main` tiene commits que el HEAD no tiene —lo que dejó cuatro sesiones
+  afuera en la 0.31.0—, si el CHANGELOG no tiene sección para la versión o está vacía, si hay una versión
+  más nueva sin cerrar arriba, o si la etiqueta ya existe. No publica ni empuja: informa, sale con 1 y deja
+  la decisión en manos de una persona.
+
+- **Los conteos de la portada tienen test.** `tests/test_portada.py` exige que el número de herramientas,
+  los caracteres de `tools/list`, el núcleo con su porcentaje, los prompts y los recursos coincidan con lo
+  que mide el servidor. La 0.31.0 se publicó diciendo «56 herramientas» y «15 prompts» cuando tenía 61 y
+  16; la tabla de herramientas estaba cubierta, los conteos en prosa no.
+
+- **Un test rojo para los invariantes de `senales`.** Sobre el ZIP real: el importe de la concentración es
+  el total cuando no se filtra por modalidad, el ranking no suma más que eso, y la fila de un organismo es
+  idéntica a consultarlo solo. Es el seguro contra lo que los fixtures sintéticos no ven —el
+  `organismos_total` lo encontró el humo con datos reales, no 95 tests—.
+
 - **Los números de la portada, al día.** El árbol dice **62 herramientas** y ~154.000 caracteres en
   `tools/list`; el núcleo, 13 herramientas y 35.262 (−77 %). La 0.31.0 se publicó con «56 herramientas» en su
   README y en `docs/superficie.md`, y con «15 prompts» cuando hay 16: la tabla de herramientas sí estaba al
