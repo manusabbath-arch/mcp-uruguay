@@ -73,6 +73,26 @@ def problemas_del_changelog(texto: str, version: str, etiquetas: Iterable[str]) 
     return problemas
 
 
+def problema_de_publicacion(head: str, origen: str, adelante: int, atras: int) -> list[str]:
+    """Publicar exige que el commit ya esté en el remoto: si no, la etiqueta apunta a algo que nadie tiene."""
+    if not head or not origen or head == origen:
+        return []
+    return [
+        f"el HEAD no es origin/main ({adelante} commits sin empujar, {atras} sin traer): publicá desde lo que "
+        "está en el remoto, si no la etiqueta apunta a un commit que no está publicado"
+    ]
+
+
+def problemas_de_publicacion() -> list[str]:
+    problemas = problemas_del_repo()
+    head = _git("rev-parse", "HEAD")[1]
+    origen = _git("rev-parse", "origin/main")[1]
+    adelante = int(_git("rev-list", "--count", "origin/main..HEAD")[1] or 0)
+    atras = int(_git("rev-list", "--count", "HEAD..origin/main")[1] or 0)
+    problemas.extend(problema_de_publicacion(head, origen, adelante, atras))
+    return problemas
+
+
 def _git(*argumentos: str) -> tuple[int, str]:
     proceso = subprocess.run(["git", *argumentos], cwd=RAIZ, capture_output=True, text=True)
     return proceso.returncode, (proceso.stdout or proceso.stderr).strip()
@@ -99,17 +119,29 @@ def problemas_del_repo() -> list[str]:
 
 def main(argumentos: list[str] | None = None) -> int:
     argumentos = list(sys.argv[1:] if argumentos is None else argumentos)
-    if argumentos not in (["comprobar"], []):
+    if argumentos not in (["comprobar"], [], ["publicar"]):
         print(__doc__.strip().splitlines()[-3].strip(), file=sys.stderr)
         return 2
-    problemas = problemas_del_repo()
-    if not problemas:
-        print(f"OK: la {version_del_paquete()} se puede preparar. Empujá, etiquetá y publicá a mano.")
+    publicando = argumentos == ["publicar"]
+    problemas = problemas_de_publicacion() if publicando else problemas_del_repo()
+    version = version_del_paquete()
+    if problemas:
+        print(f"No se puede publicar la {version}:", file=sys.stderr)
+        for problema in problemas:
+            print(f"  - {problema}", file=sys.stderr)
+        return 1
+    if not publicando:
+        print(f"OK: la {version} se puede preparar. Empujá, etiquetá y publicá a mano.")
         return 0
-    print(f"No se puede publicar la {version_del_paquete()}:", file=sys.stderr)
-    for problema in problemas:
-        print(f"  - {problema}", file=sys.stderr)
-    return 1
+    print(f"OK: la {version} está lista para publicar. Los pasos, a mano:")
+    for paso in (
+        "uv build",
+        "uvx twine check dist/*",
+        f"git tag -a v{version} -m '{version}' && git push origin v{version}",
+        "uv publish   # o: uvx twine upload dist/*",
+    ):
+        print(f"  {paso}")
+    return 0
 
 
 if __name__ == "__main__":

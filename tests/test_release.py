@@ -72,4 +72,12 @@ def test_el_script_corre_sobre_el_repo_y_no_se_rompe():
 
 
 def test_un_argumento_que_no_existe_se_rechaza():
-    assert release.main(["publicar"]) == 2
+    assert release.main(["empujar"]) == 2
+
+
+def test_publicar_exige_que_el_commit_este_en_el_remoto():
+    """El espejo del error de la 0.31.0: ahí se publicó sin trabajo ajeno; acá no se publica sin el propio."""
+    assert release.problema_de_publicacion("abc", "abc", 0, 0) == []
+    problemas = release.problema_de_publicacion("abc", "def", 7, 0)
+    assert problemas and "7 commits sin empujar" in problemas[0]
+    assert "no está publicado" in problemas[0]
