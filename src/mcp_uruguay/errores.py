@@ -123,3 +123,17 @@ def para_valor(
         reintentar_en=None,
     )
     return como_texto(datos)
+
+
+def parsear(texto: str) -> Optional[dict[str, Any]]:
+    """Extrae el sobre JSON que el SDK envuelve en el texto de un ToolError; None si no lo hay."""
+    if not isinstance(texto, str):
+        return None
+    inicio, fin = texto.find("{"), texto.rfind("}")
+    if inicio < 0 or fin <= inicio:
+        return None
+    try:
+        datos = json.loads(texto[inicio : fin + 1])
+    except ValueError:
+        return None
+    return datos if isinstance(datos, dict) and "codigo" in datos else None

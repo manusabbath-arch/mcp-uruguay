@@ -218,3 +218,9 @@ async def test_el_recurso_de_estado_se_publica():
         prompt = (await c.list_prompts()).prompts
     uris = {str(r.uri) for r in recursos}
     assert "uru://estado" in uris and prompt
+
+
+def test_parsear_encuentra_el_sobre_aunque_el_sdk_lo_envuelva():
+    texto = 'Tool \'semana\' failed: \'Error executing tool semana: {"codigo":"PARAMETRO_INVALIDO","mensaje":"x"}\''
+    assert errores.parsear(texto)["codigo"] == errores.PARAMETRO_INVALIDO
+    assert errores.parsear("texto sin json") is None

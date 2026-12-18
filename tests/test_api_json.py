@@ -230,5 +230,20 @@ def test_api_conserva_host_cupo_compartido_y_post_mcp(monkeypatch):
         }
 
 
+def test_un_error_de_la_api_trae_el_sobre_completo(cliente, monkeypatch):
+    def rechazar(*args, **kwargs):
+        raise ValueError("El punto no tiene cobertura")
+
+    monkeypatch.setattr(h, "estaciones_cercanas", rechazar)
+    respuesta = cliente.get("/v1/estaciones_cercanas?lat=-31.39&lon=-57.96&cantidad=3")
+    assert respuesta.status_code == 400
+    cuerpo = respuesta.json()
+    assert cuerpo["mensaje"] == "El punto no tiene cobertura"
+    assert cuerpo["codigo"] == "PARAMETRO_INVALIDO"
+    assert cuerpo["sugerencia"]
+    assert cuerpo["ultimo_intento"]
+    assert "detalle_tecnico" in cuerpo
+
+
 def test_get_no_acepta_post(cliente):
     assert cliente.post("/v1/avisos_inumet").status_code == 405
