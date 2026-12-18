@@ -1,9 +1,9 @@
-# Flujos y referencias: los 16 prompts y los 11 recursos
+# Flujos y referencias: los 17 prompts y los 15 recursos
 
 Recetas que el usuario elige, con el orden de las herramientas y lo que hay que desconfiar de cada paso, y las páginas de referencia que el cliente lee cuando las necesita.
 
 Además de las herramientas, el servidor publica quince **prompts** (recetas que el usuario elige, con el orden
-de las herramientas y lo que hay que desconfiar de cada paso) y once **recursos** (páginas de referencia que
+de las herramientas y lo que hay que desconfiar de cada paso) y quince **recursos** (páginas de referencia que
 el cliente lee cuando las necesita). Cada prompt se genera además como Agent Skill en `plugin/skills/`
 (`scripts/generar_skills.py`): la misma receta, con marcadores `<parametro>` en vez de un ejemplo fijo.
 

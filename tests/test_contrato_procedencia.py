@@ -375,6 +375,16 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"puntos": [{"periodo": "2026-01", "valor": 1.0}, {"periodo": "2026-02", "valor": 2.0}], "bajado": BAJADO},
         ["bcu/9800_2026-01.xml"],
     ),
+    "buscar_recursos": (
+        {"consulta": "turbidez", "formato": "csv"},
+        {"recursos": [], "total": 0, "pagina": 1, "fuente": "catalogodatos.gub.uy"},
+        [],
+    ),
+    "vista_previa": (
+        {"dataset": "calidad-de-agua"},
+        {"dataset": "calidad-de-agua", "campos": ["a"], "filas": [], "total": 1, "fuente": "catalogo"},
+        [],
+    ),
 }
 
 
@@ -418,7 +428,7 @@ async def test_las_muestras_cubren_las_herramientas_registradas():
     async with Client(servidor) as c:
         registradas = {t.name for t in (await c.list_tools()).tools}
     assert registradas == set(MUESTRAS) == set(contrato.ESPECIFICACIONES)
-    assert len(registradas) == 65
+    assert len(registradas) == 67
 
 
 # Medido el 2026-12-10: la carpeta de cache de estas seis herramientas no esta en `contrato._clasificar`, asi que

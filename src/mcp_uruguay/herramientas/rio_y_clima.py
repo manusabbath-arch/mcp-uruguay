@@ -177,6 +177,7 @@ class EstacionesCercanas(cache.Procedencia, TypedDict):
 
     estaciones: list[EstacionCercana]
     lugar: NotRequired[dict]
+    unidades: NotRequired[dict[str, str]]
     nota: str
     fuente: str
     bajado: str
@@ -599,7 +600,13 @@ def estaciones_cercanas(
             }
             for e, d in cerca
         ],
-        "nota": "Distancia en línea recta. El servicio no declara las unidades de las variables (P, H, Q).",
+        "nota": (
+            "Distancia en línea recta. El servicio no declara las unidades de las variables (P, H, Q): "
+            "`unidades` las infiere por convención (P pluvial en mm, H altura en m, Q caudal en m³/s) y no "
+            "son una declaración de la fuente. Tampoco declara el cero de cada escala: no comparar H de "
+            "esta red con la de una escala del INA."
+        ),
+        "unidades": {"P": "mm", "H": "m", "Q": "m³/s"},
         "fuente": FUENTE_CTM,
         "bajado": cache.sello(ruta),
     }

@@ -59,7 +59,7 @@ balance hídrico, hacienda, tierra y leche), el catálogo de datos abiertos, los
 la red —cédula y RUT, feriados, semana del año— y las cotizaciones e índices —dólar, promedio mensual,
 pesos constantes y ajuste de alquiler— ([detalle](docs/remoto.md)).
 
-**Con las 65 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
+**Con las 67 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 claude mcp add uruguay -- uvx mcp-uruguay
@@ -177,12 +177,14 @@ en `faltantes`. [Qué trae `procedencia`](docs/procedencia.md).
 | `estado_fuentes` | Última descarga, último fallo, atraso y frescura de cada fuente | sin red |
 | `catalogo` | Valores canónicos (estaciones, localidades, escalas, categorías, fuentes) | sin red |
 | `serie` | Serie mensual o diaria de una cotización del BCU o un índice de precios | BCU / INE / INDEC / IBGE |
+| `buscar_recursos` | Busca archivos (recursos) del catálogo por nombre, formato y año | Catálogo de datos abiertos |
+| `vista_previa` | Esquema y primeras filas de un dataset sin bajar el archivo | Catálogo de datos abiertos (CKAN DataStore) |
 
 **Todas son de solo lectura**, y así lo declaran al cliente.
 
 ## Qué herramientas se publican
 
-Cada herramienta viaja en el `tools/list` de cada sesión: las 65 pesan unos 172.000 caracteres. Los clientes que difieren definiciones solos no necesitan nada; para los demás hay una superficie reducida, que se elige con `MCP_URUGUAY_SUPERFICIE` (`completa` o `nucleo`) y `MCP_URUGUAY_MODULOS`.
+Cada herramienta viaja en el `tools/list` de cada sesión: las 67 pesan unos 176.000 caracteres. Los clientes que difieren definiciones solos no necesitan nada; para los demás hay una superficie reducida, que se elige con `MCP_URUGUAY_SUPERFICIE` (`completa` o `nucleo`) y `MCP_URUGUAY_MODULOS`.
 
 Módulos: `agro`, `agua`, `catalogo`, `clima`, `combustibles`, `estado`, `impuestos`, `indicadores`, `moneda`, `parlamento`, `rio`, `sistema`, `territorio`, `trabajo`, `utilidades`.
 
@@ -279,7 +281,7 @@ dos conectadas y cada herramienta aparece repetida.
 - [Procedencia](docs/procedencia.md): los campos de cada respuesta para citarla y verificarla.
 - [Servidor remoto](docs/remoto.md): servirlo para varios clientes, con su proxy y su límite.
 - [Escribanías](docs/escribanias.md): qué se puede afirmar en una escritura y qué no.
-- [Flujos y referencias](docs/flujos.md): los 16 prompts y los 11 recursos.
+- [Flujos y referencias](docs/flujos.md): los 17 prompts y los 15 recursos.
 - [Caché](docs/cache.md): qué vence, qué no, y por qué la primera llamada tarda.
 - [Desarrollo](docs/desarrollo.md): tests, organización del paquete y sesiones en paralelo.
 - [Estabilidad](docs/estabilidad.md): qué cambio rompe un cliente y cuánto margen hay.

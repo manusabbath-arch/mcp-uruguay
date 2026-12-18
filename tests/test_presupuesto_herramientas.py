@@ -79,8 +79,8 @@ from mcp_uruguay.servidor import servidor
 # lista de leads trataba como «aprobado, sin licitación» un pluvial de Rivera que ya certificaba obra.
 # 2026-12-14: 45.489 (+461) con `numeros` en `validar_documento` y `razon_social` en `debida_diligencia`: una
 # lista de 397 RUT eran 397 llamadas, y las sanciones decían «buscá por razón social» sin parámetro para hacerlo.
-TOPE_CARACTERES = 60_400
-TOPE_HERRAMIENTAS = 65
+TOPE_CARACTERES = 62_000
+TOPE_HERRAMIENTAS = 67
 
 
 async def _definiciones():
@@ -155,7 +155,7 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: «Sin publicar» del CHANGELOG.
 #: 2026-12-18: 164.077 con la 0.32.0 + Sprint 1: 63 herramientas (`estado_fuentes`), `detalle` global
 #: en las 63, manifiesto de procedencia, `cita` y campos de frescura en la salida.
-TOPE_LISTA_COMPLETA = 172_200
+TOPE_LISTA_COMPLETA = 176_000
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

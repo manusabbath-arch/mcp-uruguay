@@ -526,6 +526,39 @@ def _periodo_feriados(resultado: dict, _: dict) -> Optional[str]:
     return str(anio) if isinstance(anio, int) else None
 
 
+
+
+def _catalogo_citas(_: dict, argumentos: dict) -> list[Cita]:
+    tipo = argumentos.get("tipo") or "estaciones_ctm"
+    motivos = {
+        "estaciones_ctm": ("ctm", "es un catálogo de estaciones, no una serie con período", None),
+        "localidades_ose": ("ose", "es un catálogo de localidades, no una serie con período", None),
+        "escalas_ina": ("ina", "es un catálogo de escalas, no una serie con período", None),
+        "categorias_hacienda": ("inac_hacienda", "es un catálogo de categorías, no una serie con período", None),
+        "datasets": ("cache_local", "es la lista de fuentes declaradas, no un dato con período", None),
+    }
+    clave, motivo, url = motivos.get(tipo, motivos["estaciones_ctm"])
+    return [Cita(clave, motivo_periodo=motivo, url=url)]
+
+
+def _serie_generica(resultado: dict, argumentos: dict) -> list[Cita]:
+    indicador = argumentos.get("indicador") or "USD"
+    clave = {
+        "USD": "bcu",
+        "USD_cable": "bcu",
+        "UI": "bcu",
+        "UR": "bcu",
+        "ARS": "bcu",
+        "BRL": "bcu",
+        "IPC": "ine_ipc",
+        "IPC_AR": "indec",
+        "IPCA_BR": "ibge",
+    }.get(indicador, "bcu")
+    puntos = resultado.get("puntos") or []
+    periodos = [p.get("periodo") for p in puntos if isinstance(p, dict) and p.get("periodo")]
+    return [Cita(clave, periodo=_rango([periodos[0], periodos[-1]]) if periodos else None)]
+
+
 ESPECIFICACIONES: dict[str, Especificacion] = {
     "cotizacion": _simple(
         "bcu", lambda r, a: r.get("fecha_cotizacion") if isinstance(r.get("fecha_cotizacion"), str) else None
@@ -765,6 +798,21 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
     "buscar_datasets_catalogo": _simple(
         "catalogo", lambda r, a: None, motivo_periodo="es una búsqueda en el catálogo vigente, no una serie con período"
     ),
+    "buscar_recursos": _simple(
+        "catalogo",
+        lambda r, a: None,
+        lambda r, a: (
+            "https://catalogodatos.gub.uy/api/3/action/resource_search?q="
+            f"{urllib.parse.quote_plus(str(a.get('consulta') or ''))}"
+        ),
+        "es una búsqueda de archivos en el catálogo vigente, no una serie con período",
+    ),
+    "vista_previa": _simple(
+        "catalogo",
+        lambda r, a: None,
+        lambda r, a: _url_dataset(a.get("dataset")),
+        "es una vista previa del datastore, no una serie con período",
+    ),
     "recursos_catalogo": _simple(
         "catalogo",
         lambda r, a: None,
@@ -783,6 +831,8 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
     "estado_fuentes": _simple(
         "cache_local", lambda r, a: None, motivo_periodo="es el estado de la caché, no un dato con período"
     ),
+    "catalogo": _catalogo_citas,
+    "serie": _serie_generica,
 }
 
 # --- clasificar las copias del disco por la fuente de la que vienen ----------------------------------

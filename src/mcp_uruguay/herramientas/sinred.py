@@ -544,6 +544,140 @@ def filas_catalogo(
     }
 
 
+class RecursoBuscado(TypedDict):
+    """Un recurso (archivo) del catálogo, a nivel de distribución."""
+
+    recurso: str
+    dataset: str
+    nombre: str
+    formato: str
+    anio: Optional[str]
+    url: str
+    modificado: Optional[str]
+
+
+class BuscarRecursos(cache.Procedencia, TypedDict):
+    """La respuesta de `buscar_recursos()`."""
+
+    consulta: str
+    recursos: list[RecursoBuscado]
+    total: int
+    pagina: int
+    nota: str
+    fuente: str
+
+
+def _anio_de_recurso(dato: dict) -> Optional[str]:
+    for clave in ("last_modified", "created", "metadata_modified"):
+        valor = str(dato.get(clave) or "")
+        if len(valor) >= 4 and valor[:4].isdigit():
+            return valor[:4]
+    m = re.search(r"(?:19|20)\d{2}", str(dato.get("url") or ""))
+    return m.group(0) if m else None
+
+
+def buscar_recursos(consulta: str, formato: str = "", limite: int = 10, pagina: int = 1) -> BuscarRecursos:
+    """Busca archivos (recursos) del catálogo nacional por nombre o tema, no solo datasets."""
+    consulta = consulta.strip()
+    if not consulta or not 1 <= limite <= 20 or pagina < 1:
+        raise ValueError("Indica una consulta, limite entre 1 y 20 y pagina desde 1.")
+    bruto = catalogo.accion("resource_search", q=consulta, limit=limite, offset=(pagina - 1) * limite)
+    cuerpo = bruto if isinstance(bruto, dict) else {"count": len(bruto or []), "results": bruto or []}
+    total = int(cuerpo.get("count") or 0)
+    filas = cuerpo.get("results") or []
+    pedido = formato.strip().upper()
+    recursos: list[RecursoBuscado] = []
+    for r in filas:
+        fmt = (r.get("format") or "").upper()
+        if pedido and fmt != pedido:
+            continue
+        recursos.append(
+            {
+                "recurso": str(r.get("id") or ""),
+                "dataset": str(r.get("package_id") or ""),
+                "nombre": str(r.get("name") or ""),
+                "formato": fmt,
+                "anio": _anio_de_recurso(r),
+                "url": str(r.get("url") or ""),
+                "modificado": r.get("last_modified") or r.get("created"),
+            }
+        )
+    nota = (
+        "Búsqueda a nivel de archivo en el catálogo CKAN; `total` es la cantidad de recursos que devolvió CKAN "
+        "para la consulta (sin el filtro de formato, que se aplica sobre la página pedida). `anio` sale de la "
+        "fecha de modificación/creación del recurso o del nombre de la URL; null si no la declara. Para ver el "
+        "esquema y unas filas sin bajar el archivo: `vista_previa(dataset)`."
+    )
+    if pedido:
+        nota += f" Se filtró por formato {pedido}."
+    return {
+        "consulta": consulta,
+        "recursos": recursos,
+        "total": total,
+        "pagina": pagina,
+        "nota": nota,
+        "fuente": "catalogodatos.gub.uy, resource_search",
+    }
+
+
+class VistaPrevia(cache.Procedencia, TypedDict, total=False):
+    """La respuesta de `vista_previa()`: esquema y primeras filas del datastore de CKAN."""
+
+    dataset: str
+    recurso: dict[str, Optional[str]]
+    campos: list[str]
+    filas: list[dict[str, str]]
+    total: int
+    nota: str
+    fuente: str
+
+
+def vista_previa(dataset: str, filas: int = 5, formato: str = "") -> VistaPrevia:
+    """Esquema y primeras filas de un dataset cargado en el datastore de CKAN, sin bajar el archivo."""
+    dataset = dataset.strip()
+    if not dataset:
+        raise ValueError("Indica el id del dataset (sale de buscar_datasets_catalogo o buscar_recursos).")
+    if not 1 <= filas <= 50:
+        raise ValueError("Indica filas entre 1 y 50.")
+    crudo = catalogo.accion("package_show", id=dataset)
+    recursos = (crudo or {}).get("resources") or []
+    if not recursos:
+        raise ValueError(f"el dataset {dataset!r} no tiene recursos")
+    if formato.strip():
+        buscado = formato.strip().upper()
+        recursos = [r for r in recursos if (r.get("format") or "").upper() == buscado]
+        if not recursos:
+            hay = sorted({(r.get("format") or "").upper() for r in (crudo or {}).get("resources") or []})
+            raise ValueError(f"formato {formato!r}: ese dataset no tiene recursos en ese formato. Hay: {hay}")
+    con_datastore = [r for r in recursos if r.get("datastore_active")]
+    if not con_datastore:
+        hay = sorted({(r.get("format") or "").upper() for r in recursos})
+        raise ValueError(
+            f"el dataset {dataset!r} no tiene ningún recurso cargado en el datastore de CKAN (formatos: {hay}). "
+            "`recursos_catalogo` lista los archivos para bajar; `filas_catalogo` necesita un recurso del datastore."
+        )
+    elegido = con_datastore[0]
+    datos = catalogo.datastore_search(str(elegido.get("id") or ""), limite=filas)
+    return {
+        "dataset": dataset,
+        "recurso": {
+            "id": str(elegido.get("id") or ""),
+            "nombre": elegido.get("name") or "",
+            "formato": (elegido.get("format") or "").upper(),
+            "url": elegido.get("url") or "",
+        },
+        "campos": datos["campos"],
+        "filas": datos["filas"],
+        "total": datos["total"],
+        "nota": (
+            "Vista previa del datastore de CKAN, no del archivo original: puede no estar al día y todos los "
+            "valores vuelven como texto. `total` incluye la fila de encabezado. Si el recurso no está en el "
+            "datastore, esta herramienta no puede mostrarlo sin bajar el archivo."
+        ),
+        "fuente": f"catalogodatos.gub.uy, package_show?id={dataset} y datastore_search",
+    }
+
+
 _NOTA_OBSERVATORIO = (
     "Indicadores del Observatorio Social del MIDES, leídos de su página viva (la copia del catálogo de "
     "datos abiertos quedó en 2019). Los valores van en la `unidad` de la ficha; `None` es «sin dato», "

@@ -267,6 +267,14 @@
       "description": "Buscar datasets del catalogo de Uruguay"
     },
     {
+      "name": "buscar_recursos",
+      "description": "Buscar archivos (recursos) del catálogo de Uruguay"
+    },
+    {
+      "name": "vista_previa",
+      "description": "Vista previa de un dataset del catálogo (sin bajar el archivo)"
+    },
+    {
       "name": "recursos_catalogo",
       "description": "Recursos de un dataset del catálogo de Uruguay"
     },

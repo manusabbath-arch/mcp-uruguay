@@ -189,6 +189,22 @@ Ejemplo: `{"texto":"pobreza"}`
 | `cantidad` | `integer` | no |
 | `detalle` | `string` | no |
 
+## `buscar_recursos` — Buscar archivos (recursos) del catálogo de Uruguay
+
+Busca a nivel de archivo en el catálogo nacional CKAN: nombre del recurso, dataset, formato, año, URL.
+`formato` filtra por extensión (csv, xlsx, pdf...). Para ver el esquema y unas filas sin bajar el archivo,
+usar `vista_previa(dataset)`.
+
+Ejemplo: `{"consulta":"salud"}`
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `consulta` | `string` | si |
+| `formato` | `string` | no |
+| `limite` | `integer` | no |
+| `pagina` | `integer` | no |
+| `detalle` | `string` | no |
+
 ## `calidad_agua` — Calidad del agua potable de OSE por localidad
 
 Los análisis de laboratorio con que OSE controla el agua potable, por localidad y trimestre,
@@ -1098,4 +1114,19 @@ Ejemplo: `{}`
 | `mercado` | `string` | no |
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
+| `detalle` | `string` | no |
+
+## `vista_previa` — Vista previa de un dataset del catálogo (sin bajar el archivo)
+
+Esquema (nombres de columnas) y primeras `filas` de un dataset del catálogo que CKAN cargó en su
+datastore, sin descargar el XLSX/CSV. Si el dataset no tiene ningún recurso en el datastore, lo rechaza y
+dice qué hacer: `recursos_catalogo` lista los archivos; `filas_catalogo` consulta un recurso ya cargado.
+
+Ejemplo: `{"dataset":"ancap-precio-combustible-pe"}`
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `dataset` | `string` | si |
+| `filas` | `integer` | no |
+| `formato` | `string` | no |
 | `detalle` | `string` | no |

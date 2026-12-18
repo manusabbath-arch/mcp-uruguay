@@ -77,6 +77,8 @@ ESPERADAS = {
     "estado_fuentes",
     "catalogo",
     "serie",
+    "buscar_recursos",
+    "vista_previa",
 }
 
 

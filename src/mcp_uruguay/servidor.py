@@ -1207,6 +1207,22 @@ def buscar_datasets_catalogo(consulta: str, limite: int = 10, pagina: int = 1) -
     return h.buscar_datasets_catalogo(consulta, limite, pagina)
 
 
+@herramienta("Buscar archivos (recursos) del catálogo de Uruguay", EN_RED)
+def buscar_recursos(consulta: str, formato: str = "", limite: int = 10, pagina: int = 1) -> h.BuscarRecursos:
+    """Busca a nivel de archivo en el catálogo nacional CKAN: nombre del recurso, dataset, formato, año, URL.
+    `formato` filtra por extensión (csv, xlsx, pdf...). Para ver el esquema y unas filas sin bajar el archivo,
+    usar `vista_previa(dataset)`."""
+    return h.buscar_recursos(consulta, formato, limite, pagina)
+
+
+@herramienta("Vista previa de un dataset del catálogo (sin bajar el archivo)", EN_RED)
+def vista_previa(dataset: str, filas: int = 5, formato: str = "") -> h.VistaPrevia:
+    """Esquema (nombres de columnas) y primeras `filas` de un dataset del catálogo que CKAN cargó en su
+    datastore, sin descargar el XLSX/CSV. Si el dataset no tiene ningún recurso en el datastore, lo rechaza y
+    dice qué hacer: `recursos_catalogo` lista los archivos; `filas_catalogo` consulta un recurso ya cargado."""
+    return h.vista_previa(dataset, filas, formato)
+
+
 @herramienta("Recursos de un dataset del catálogo de Uruguay", EN_RED)
 def recursos_catalogo(dataset: str, formato: str = "") -> h.RecursosCatalogo:
     """Los archivos vigentes (nombre, URL, formato, fecha) de un dataset de catalogodatos.gub.uy, por su
@@ -1283,6 +1299,14 @@ def _registrar_guias(destino: MCPServer) -> None:
         destino.resource(
             uri,
             name=uri.removeprefix("uru://").replace("/", "-"),
+            title=titulo,
+            description=descripcion,
+            mime_type="text/markdown",
+        )(funcion)
+    for uri, (funcion, titulo, descripcion) in guias.PLANTILLAS.items():
+        destino.resource(
+            uri,
+            name=uri.removeprefix("uru://").replace("/", "-").replace("{", "").replace("}", ""),
             title=titulo,
             description=descripcion,
             mime_type="text/markdown",

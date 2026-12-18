@@ -2,6 +2,15 @@
 
 ## Sin publicar - 2026-12-18
 
+- **Sprint 3: catálogo a nivel de archivo y vista previa.** Nuevas `buscar_recursos(consulta, formato,
+  limite, pagina)` (título, dataset, formato, año, URL) y `vista_previa(dataset, filas, formato)` (esquema y
+  primeras filas del datastore de CKAN sin bajar el XLSX/CSV; si no hay datastore lo explica).
+- **Recursos y flujo nuevos.** `uru://normas` (Decreto 375/011 y UNIT 833:2008, sin veredicto),
+  `uru://recetas`, `uru://estaciones/salto-grande`, `uru://docs/en` y la plantilla
+  `uru://feriados/{anio}`. Nuevo prompt `informe_semanal_rio` y su skill generada.
+- **Unidades y escalas.** `estaciones_cercanas` declara `unidades` (P mm, H m, Q m³/s) marcadas como
+  inferidas; el glosario aclara que CTM Salto e INA Concordia/Salto Grande Arriba/Abajo no comparten cero.
+
 - **Sprint 2: vocabulario de fechas y ejemplos.** `clima` acepta un solo extremo (el otro se completa con
   el inicio o el fin de la serie) y fechas relativas (`hoy`, `ayer`, `ultimo_habil`); `nivel_rio` y
   `nivel_rio_ina` aceptan las mismas palabras; `feriados` suma `fecha` para un día suelto. Las 65
