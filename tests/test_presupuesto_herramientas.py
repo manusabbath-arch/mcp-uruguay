@@ -154,8 +154,8 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: medido el 2026-12-17 sobre la 0.31.0; +128 por los dos _total. El detalle de cada delta está en
 #: «Sin publicar» del CHANGELOG.
 #: 2026-12-18: 154.967 (+549) con `criterios` en el esquema de salida de las 9 herramientas que tienen alguno
-#: (unos 60 caracteres cada una): el SDK descarta la clave si no está declarada, y las que no tienen criterios
-#: no la publican.
+#: (unos 60 caracteres cada una): la declaran para que el cliente sepa que puede venir, y las que no tienen
+#: criterios no la publican.
 TOPE_LISTA_COMPLETA = 154_967
 
 

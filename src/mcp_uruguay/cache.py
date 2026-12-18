@@ -90,8 +90,9 @@ class Procedencia(TypedDict, total=False):
     """
 
     procedencia: list[BloqueProcedencia]
-    # Criterios de uso que aplican a esta llamada (`mcp_uruguay.criterios`). Solo los esquemas de las
-    # herramientas que tienen alguno lo publican: ver `_publicar_esquemas` en `servidor.py`.
+    # Criterios de uso que aplican a esta llamada (`mcp_uruguay.criterios`). Se declara para que la forma
+    # quede escrita en el tipo; solo los esquemas de las herramientas que tienen alguno la publican: ver
+    # `_publicar_criterios` en `servidor.py`.
     criterios: list[CriterioUso]
 
 

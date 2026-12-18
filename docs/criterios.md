@@ -30,7 +30,7 @@ No se agrega un criterio sin fuente: uno que no se puede rastrear es una opinió
 ### `crit-cotizacion-fiscal-dgi`
 
 - **Aplica a:** `cotizacion` (con condición)
-- **Fuente:** DGI, guía «Operaciones en moneda extranjera» (26/09/2023)
+- **Fuente:** DGI, guía «Operaciones en moneda extranjera» (26/09/2023); las otras versiones, relevadas en docs/2026-11-27-clientes-problemas-y-lo-que-ya-existe.md
 - **Revisado:** 2026-11-27
 
 La guía de la DGI «Operaciones en moneda extranjera» (26/09/2023) indica el tipo de cambio interbancario del día anterior a la operación, o el del último día hábil anterior: con esta herramienta es pedir la fecha del día anterior con hacia_atras=true. Hay guías privadas que indican la compra del BROU, y e-Factura no especifica el campo. Confirmarlo con el contador.
@@ -61,7 +61,7 @@ Comprobar el dígito verificador no identifica a una persona ni a una empresa, y
 
 ### `crit-habiles-no-son-plazos-procesales`
 
-- **Aplica a:** `feriados`
+- **Aplica a:** `feriados` (con condición)
 - **Fuente:** mcp-uruguay, docs/escribanias.md
 - **Revisado:** 2026-12-13
 
@@ -89,4 +89,4 @@ Hay que confirmar la `direccion_devuelta`: `puerta_exacta` describe la coinciden
 - **Fuente:** mcp-uruguay, descripción de ajuste_alquiler
 - **Revisado:** 2026-12-13
 
-El índice y los meses del ajuste los fija el contrato o la ley que lo rige: la herramienta aplica los que se le piden y no los elige.
+El índice y los meses del ajuste los fija el contrato: la herramienta aplica los que se le piden y no los elige.

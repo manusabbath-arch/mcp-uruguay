@@ -258,8 +258,8 @@ def _resumir_procedencia(esquema: dict) -> dict:
 def _publicar_criterios(nombre: str, esquema: dict) -> dict:
     """`criterios` se publica solo donde hay alguno, y como una lista de objetos.
 
-    El tipo común de salida la declara para todas (si no, el SDK la descarta de la respuesta), pero
-    cada clave del esquema viaja en cada `tools/list`: una herramienta sin criterios no la paga.
+    El tipo común de salida la declara para todas, pero cada clave del esquema viaja en cada
+    `tools/list`: una herramienta sin criterios no la paga.
     """
     propiedades = esquema.get("properties")
     if not isinstance(propiedades, dict) or "criterios" not in propiedades:

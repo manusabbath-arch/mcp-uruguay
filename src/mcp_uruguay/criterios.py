@@ -51,7 +51,10 @@ CRITERIOS: tuple[Criterio, ...] = (
             "herramienta es pedir la fecha del día anterior con hacia_atras=true. Hay guías privadas que indican "
             "la compra del BROU, y e-Factura no especifica el campo. Confirmarlo con el contador."
         ),
-        "fuente": "DGI, guía «Operaciones en moneda extranjera» (26/09/2023)",
+        "fuente": (
+            "DGI, guía «Operaciones en moneda extranjera» (26/09/2023); las otras versiones, relevadas en "
+            "docs/2026-11-27-clientes-problemas-y-lo-que-ya-existe.md"
+        ),
         "revisado": "2026-11-27",
         "aplica": lambda argumentos, _: argumentos.get("moneda") != "UI",
     },
@@ -100,7 +103,8 @@ CRITERIOS: tuple[Criterio, ...] = (
         ),
         "fuente": _ESCRIBANIAS,
         "revisado": "2026-12-13",
-        "aplica": None,
+        # Con `anio` devuelve la lista del año, no un rango de días hábiles: el criterio no aplica.
+        "aplica": lambda argumentos, _: bool(argumentos.get("desde") or argumentos.get("hasta")),
     },
     {
         "id": "crit-leyes-vacio-no-es-ausencia",
@@ -130,8 +134,8 @@ CRITERIOS: tuple[Criterio, ...] = (
         "id": "crit-el-indice-lo-fija-el-contrato",
         "herramientas": ("ajuste_alquiler",),
         "texto": (
-            "El índice y los meses del ajuste los fija el contrato o la ley que lo rige: la herramienta aplica "
-            "los que se le piden y no los elige."
+            "El índice y los meses del ajuste los fija el contrato: la herramienta aplica los que se le piden "
+            "y no los elige."
         ),
         "fuente": "mcp-uruguay, descripción de ajuste_alquiler",
         "revisado": "2026-12-13",

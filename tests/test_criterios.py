@@ -90,3 +90,11 @@ def test_solo_publican_criterios_en_el_esquema_las_herramientas_que_tienen():
     for nombre, herramienta in publicadas.items():
         propiedades = (herramienta.output_schema or {}).get("properties", {})
         assert ("criterios" in propiedades) == (nombre in con_criterios), nombre
+
+
+def test_el_criterio_de_habiles_solo_aplica_a_un_rango():
+    """Con `anio`, `feriados` devuelve la lista del año: no hay rango ni días hábiles que contar."""
+    con_rango = criterios.aplicables("feriados", {"desde": "2026-12-01", "hasta": "2026-12-31"}, {})
+    del_anio = criterios.aplicables("feriados", {"anio": 2026}, {})
+    assert [c["id"] for c in con_rango] == ["crit-habiles-no-son-plazos-procesales"]
+    assert del_anio == []

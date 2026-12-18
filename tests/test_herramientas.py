@@ -9,7 +9,7 @@ import pytest
 from conftest import BcuFalso
 from uydatos import bcu
 
-from mcp_uruguay import cache
+from mcp_uruguay import cache, criterios
 from mcp_uruguay import herramientas as h
 
 HOY = date(2026, 10, 9)  # viernes
@@ -65,17 +65,22 @@ class TestCotizacion:
 
 class TestCotizacionYUsoFiscal:
     """Circulan tres versiones de la regla fiscal (DGI: interbancario del día anterior; guías privadas:
-    compra del BROU; e-Factura: el campo no está especificado). La nota cita la guía de la DGI, dice
-    cómo pedirla y qué serie es, sin decidir por el contador."""
+    compra del BROU; e-Factura: el campo no está especificado). Desde el 2026-12-18 la regla viaja como el
+    criterio `crit-cotizacion-fiscal-dgi` (ver `tests/test_criterios.py`): cita la guía de la DGI, dice cómo
+    pedirla y que hay otras versiones, sin decidir por el contador. La nota queda para lo de ese día."""
 
-    def test_en_moneda_extranjera_cita_la_guia_de_la_dgi_y_como_pedirla(self, bcu_falso):
-        nota = h.cotizacion("USD", "2026-10-08", hoy=HOY)["nota"]
-        assert "DGI" in nota and "día anterior" in nota and "hacia_atras" in nota
-        assert "DLS. USA BILLETE" in nota
-        assert "BROU" in nota  # que existen otras versiones, para que el contador confirme
+    def test_en_moneda_extranjera_el_criterio_cita_la_guia_de_la_dgi_y_como_pedirla(self, bcu_falso):
+        respuesta = h.cotizacion("USD", "2026-10-08", hoy=HOY)
+        assert respuesta["nombre_bcu"] == "DLS. USA BILLETE"  # qué serie es
+        assert "DGI" not in respuesta["nota"]
+        [fiscal] = [c for c in criterios.aplicables("cotizacion", {"moneda": "USD"}, respuesta) if "DGI" in c["texto"]]
+        assert "día anterior" in fiscal["texto"] and "hacia_atras" in fiscal["texto"]
+        assert "BROU" in fiscal["texto"]  # que existen otras versiones, para que el contador confirme
 
     def test_la_ui_no_es_moneda_extranjera_y_no_lleva_la_regla(self, bcu_falso):
-        assert "DGI" not in h.cotizacion("UI", "2026-10-08", hoy=HOY)["nota"]
+        respuesta = h.cotizacion("UI", "2026-10-08", hoy=HOY)
+        assert "DGI" not in respuesta["nota"]
+        assert not any("DGI" in c["texto"] for c in criterios.aplicables("cotizacion", {"moneda": "UI"}, respuesta))
 
 
 class TestMensual:
