@@ -1230,9 +1230,12 @@ def _registrar_meta(destino: MCPServer, habilitadas: frozenset[str], visibles: f
             )
         return await servidor.call_tool(nombre, argumentos or {}, ctx)
 
-    destino.tool(name="buscar_herramientas", title="Buscar una herramienta por lo que se necesita", annotations=LOCAL)(
-        buscar_herramientas
-    )
+    destino.tool(
+        name="buscar_herramientas",
+        title="Buscar una herramienta por lo que se necesita",
+        annotations=LOCAL,
+        description=inspect.cleandoc(buscar_herramientas.__doc__ or ""),
+    )(buscar_herramientas)
     _publicar_esquemas(destino, "buscar_herramientas")
     # Sin esquema de salida: devuelve tal cual el resultado de la herramienta llamada, que ya trae el suyo.
     destino.tool(
@@ -1240,6 +1243,7 @@ def _registrar_meta(destino: MCPServer, habilitadas: frozenset[str], visibles: f
         title="Ejecutar una herramienta del catálogo",
         annotations=EN_RED,
         structured_output=False,
+        description=inspect.cleandoc(usar_herramienta.__doc__ or ""),
     )(usar_herramienta)
     _publicar_esquemas(destino, "usar_herramienta")
 
