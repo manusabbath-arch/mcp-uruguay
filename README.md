@@ -283,6 +283,7 @@ dos conectadas y cada herramienta aparece repetida.
 - [Escribanías](docs/escribanias.md): qué se puede afirmar en una escritura y qué no.
 - [Flujos y referencias](docs/flujos.md): los 17 prompts y los 15 recursos.
 - [Caché](docs/cache.md): qué vence, qué no, y por qué la primera llamada tarda.
+- [Snapshot](docs/snapshot.md): empaquetar e instalar sin red las fuentes pesadas con sha256.
 - [Desarrollo](docs/desarrollo.md): tests, organización del paquete y sesiones en paralelo.
 - [Estabilidad](docs/estabilidad.md): qué cambio rompe un cliente y cuánto margen hay.
 - [Despliegue](docs/despliegue-docker.md): la receta del VPS.

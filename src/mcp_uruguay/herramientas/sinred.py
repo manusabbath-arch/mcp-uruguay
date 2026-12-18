@@ -18,7 +18,7 @@ from typing_extensions import NotRequired, TypedDict
 from uydatos import catalogo, ideuy, ina, inac_hacienda, observatorio, red, rut, salto_grande, semanas, ursea
 from uydatos import feriados as _feriados
 
-from mcp_uruguay import __version__, cache, frescura
+from mcp_uruguay import SCHEMA_VERSION, __version__, cache, frescura
 from mcp_uruguay.herramientas.comun import _cantidad, _fecha, _fecha_relativa, _mes, _sin_tildes
 from mcp_uruguay.herramientas.territorio import FUENTE_IDE
 
@@ -261,6 +261,7 @@ class Diagnostico(cache.Procedencia, TypedDict):
     """La respuesta de `diagnostico()`."""
 
     version: str
+    schema_version: NotRequired[str]
     directorio: str
     copias: int
     fuentes: list[FuenteCache]
@@ -1251,6 +1252,7 @@ def diagnostico(remoto: bool = False, archivos: bool = False, consultar_version:
         )
     respuesta: Diagnostico = {
         "version": __version__,
+        "schema_version": SCHEMA_VERSION,
         "directorio": "(oculto en modo remoto: ver nota)" if remoto else str(d),
         "copias": len(en_disco),
         "fuentes": _fuentes(d, en_disco),

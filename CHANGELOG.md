@@ -2,6 +2,13 @@
 
 ## Sin publicar - 2026-12-18
 
+- **Sprint 4: snapshot, versión de esquema y banco de evaluación.** Nuevo `mcp_uruguay.snapshot`
+  (`python -m mcp_uruguay.snapshot construir|verificar|instalar`, y `--snapshot-instalar` al arrancar):
+  tar.gz determinista de las fuentes pesadas con `MANIFIESTO.json`, sha256 por archivo y del archivo;
+  instala sin pisar copias existentes y sin red. `SCHEMA_VERSION` (`1.0`) viaja en `manifest.json` y en
+  `diagnostico`. Banco de 34 preguntas reales en `evals/banco_plan.json` con herramienta, argumentos,
+  techo de respuesta y prueba de cero rechazos de validación (Sprint 4.7).
+
 - **Sprint 3: catálogo a nivel de archivo y vista previa.** Nuevas `buscar_recursos(consulta, formato,
   limite, pagina)` (título, dataset, formato, año, URL) y `vista_previa(dataset, filas, formato)` (esquema y
   primeras filas del datastore de CKAN sin bajar el XLSX/CSV; si no hay datastore lo explica).

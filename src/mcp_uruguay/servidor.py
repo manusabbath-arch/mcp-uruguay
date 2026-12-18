@@ -1459,6 +1459,22 @@ def main() -> None:
     import truststore
 
     truststore.inject_into_ssl()
+    if "--snapshot-instalar" in sys.argv[1:]:
+        from mcp_uruguay import snapshot
+
+        argumentos = sys.argv[1:]
+        indice = argumentos.index("--snapshot-instalar")
+        if indice + 1 >= len(argumentos):
+            raise SystemExit("--snapshot-instalar necesita la ruta del archivo .tar.gz")
+        resultado = snapshot.instalar(argumentos[indice + 1])
+        print(
+            json.dumps(
+                {k: resultado[k] for k in ("archivo", "sha256", "instalados", "saltados", "destino", "verificado")},
+                ensure_ascii=False,
+            ),
+            file=sys.stderr,
+        )
+        del sys.argv[1 + indice : 1 + indice + 2]
     if "--precalentar-piloto" in sys.argv[1:]:
         from mcp_uruguay.precalentar import precalentar, tareas_piloto
 
