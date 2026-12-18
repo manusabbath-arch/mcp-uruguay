@@ -29,6 +29,20 @@ que pide un dato lo recibe de la copia que bajó el primero.
 | `MCP_URUGUAY_HTTP_PORT` | `8420` | Puerto. |
 | `MCP_URUGUAY_RATE_LIMIT_POR_MIN` | `30` | Pedidos HTTP por minuto y por IP. |
 | `MCP_URUGUAY_RATE_LIMIT_RAFAGA` | `5` | Pedidos seguidos permitidos antes de empezar a limitar. |
+| `MCP_URUGUAY_TELEMETRIA` | `1` | `0` apaga el conteo de uso. |
+| `MCP_URUGUAY_TELEMETRIA_DIR` | carpeta `mcp-uruguay-telemetria` al lado de la caché | Dónde se guarda el conteo de uso: nunca dentro de la caché, que `diagnostico` lista en público. |
+
+**Conteo de uso.** Cada llamada a una herramienta suma en un archivo por día (`AAAA-MM-DD.json`, día de
+Montevideo): la herramienta, cómo terminó (`ok`, `rechazo`, `fuente` si la fuente no respondió, `interno`) y
+la familia del cliente según el `User-Agent` (`claude`, `chatgpt`, `mistral`, `otro`, `sin_dato`). Sin IP,
+argumentos ni identificadores: ver la [política de privacidad](privacidad-servidor-remoto.md). Las familias
+salen de marcas en el `User-Agent` que no se midieron todavía contra cada cliente real: si casi todo cae en
+`otro`, el registro de acceso del proxy (que sí guarda el encabezado, 14 días) dice qué marca agregar. El
+resumen de una semana ISO, en JSON:
+
+    uv run python -m mcp_uruguay.telemetria 2026-W51
+
+Un fallo al escribir el conteo queda en el log como aviso y la herramienta responde igual.
 
 Pasado el límite responde **HTTP 429** con `Retry-After` en segundos. El límite cuenta pedidos HTTP, no
 llamadas a herramientas: abrir la sesión MCP y listar herramientas también consume. Vive en la memoria de

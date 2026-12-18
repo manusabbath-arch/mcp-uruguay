@@ -15,7 +15,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, Icon, TextContent, ToolAnnotations
 from pydantic import Field
 
-from mcp_uruguay import __version__, cache, contrato, guias
+from mcp_uruguay import __version__, cache, contrato, guias, telemetria
 from mcp_uruguay import herramientas as h
 from mcp_uruguay import superficie as sup
 
@@ -318,6 +318,16 @@ def _publicar_esquemas(servidor: MCPServer, nombre: str) -> None:
 _ENTRADAS: dict[str, tuple[Callable, dict[str, Any]]] = {}
 
 
+def _agente_de(ctx: Context) -> Optional[str]:
+    """El User-Agent del pedido HTTP, si lo hay. Solo se usa para reducirlo a una familia de cliente."""
+    try:
+        pedido = ctx.request_context.request
+    except ValueError:  # fuera de un pedido
+        return None
+    encabezados = getattr(pedido, "headers", None)
+    return encabezados.get("user-agent") if encabezados is not None else None
+
+
 def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
     """Registra la función y convierte en `ToolError` (con el motivo visible) los errores esperables.
 
@@ -381,23 +391,34 @@ def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
 
             @functools.wraps(funcion)
             async def en_piloto(*args: Any, ctx: Context, **kwargs: Any) -> Any:
-                async with _turnos_piloto[funcion.__name__], _cupos_piloto:
-                    try:
-                        return await envuelta(*args, ctx=ctx, **kwargs)
-                    except ToolError as e:
-                        causa = e.__cause__
-                        if isinstance(causa, ValueError):
-                            # Un argumento o pedido inválido (hallazgo 2): el mismo motivo que por stdio.
-                            # Los `ValueError` de los lectores están escritos para quien llama y no
-                            # llevan rutas locales; quien lo recibe no reintenta: cambia el pedido.
-                            raise ToolError(str(causa)) from None
-                        if isinstance(causa, (OSError, http.client.HTTPException)):
-                            # La fuente no respondió: la clase y el consejo («reintentar más tarde»
-                            # para un 5xx, «no se arregla reintentando» para un 4xx) sobreviven, pero no
-                            # el texto del error, que por HTTP puede traer una ruta local del disco.
-                            raise ToolError(motivo_de_red(funcion.__name__, causa, con_detalle=False)) from None
-                        # Un `ToolError` sin causa reconocida: ni el detalle ni la clase se publican.
-                        raise ToolError("La consulta no pudo completarse. Revisa los argumentos o la fuente.") from None
+                # Cómo terminó el pedido, para la telemetría: cualquier salida no prevista es "interno".
+                resultado = "interno"
+                try:
+                    async with _turnos_piloto[funcion.__name__], _cupos_piloto:
+                        try:
+                            respuesta = await envuelta(*args, ctx=ctx, **kwargs)
+                        except ToolError as e:
+                            causa = e.__cause__
+                            if isinstance(causa, ValueError):
+                                # Un argumento o pedido inválido (hallazgo 2): el mismo motivo que por stdio.
+                                # Los `ValueError` de los lectores están escritos para quien llama y no
+                                # llevan rutas locales; quien lo recibe no reintenta: cambia el pedido.
+                                resultado = "rechazo"
+                                raise ToolError(str(causa)) from None
+                            if isinstance(causa, (OSError, http.client.HTTPException)):
+                                # La fuente no respondió: la clase y el consejo («reintentar más tarde»
+                                # para un 5xx, «no se arregla reintentando» para un 4xx) sobreviven, pero no
+                                # el texto del error, que por HTTP puede traer una ruta local del disco.
+                                resultado = "fuente"
+                                raise ToolError(motivo_de_red(funcion.__name__, causa, con_detalle=False)) from None
+                            # Un `ToolError` sin causa reconocida: ni el detalle ni la clase se publican.
+                            raise ToolError(
+                                "La consulta no pudo completarse. Revisa los argumentos o la fuente."
+                            ) from None
+                    resultado = "ok"
+                    return respuesta
+                finally:
+                    telemetria.registrar(funcion.__name__, resultado, _agente_de(ctx))
 
             en_piloto.__signature__ = envuelta.__signature__  # type: ignore[attr-defined]
             en_piloto.__annotations__ = envuelta.__annotations__

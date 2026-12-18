@@ -23,8 +23,12 @@ services:
       MCP_URUGUAY_HTTP_HOSTS_EXTRA: ${DOMINIO:?falta DOMINIO en deploy/.env}
       MCP_URUGUAY_RATE_LIMIT_POR_MIN: ${RATE_LIMIT_POR_MIN:-30}
       MCP_URUGUAY_RATE_LIMIT_RAFAGA: ${RATE_LIMIT_RAFAGA:-5}
+      # Conteo de uso diario, sin IP ni argumentos (ver docs/privacidad-servidor-remoto.md).
+      # Fuera de /cache: `diagnostico` lista en público todo lo que hay ahí.
+      MCP_URUGUAY_TELEMETRIA_DIR: /telemetria
     volumes:
       - cache:/cache
+      - telemetria:/telemetria
 
   caddy:
     image: caddy:2
@@ -43,5 +47,6 @@ services:
 
 volumes:
   cache:
+  telemetria:
   caddy_data:
   caddy_config:

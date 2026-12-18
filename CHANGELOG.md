@@ -1,5 +1,14 @@
 # Cambios
 
+## Sin publicar
+
+- **El servidor público cuenta su uso, sin saber quién lo usa.** Cada llamada suma en un archivo por día:
+  la herramienta, si respondió, rechazó el pedido, la fuente no respondió o falló el servidor, y la familia
+  del cliente (Claude, ChatGPT, Mistral). No guarda IP, argumentos, respuestas, el `User-Agent` completo ni
+  ningún identificador, y vive fuera de la caché que `diagnostico` muestra. `python -m
+  mcp_uruguay.telemetria 2026-W51` da el resumen de una semana. La política de privacidad lo dice, y
+  `MCP_URUGUAY_TELEMETRIA=0` lo apaga. Por stdio no se cuenta nada.
+
 ## 0.32.0 - 2026-12-18
 
 - **Qué es y qué no es, por escrito.** `AVISO-LEGAL.md` dice que el proyecto es independiente, que no es
