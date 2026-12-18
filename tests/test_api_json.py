@@ -109,7 +109,7 @@ def test_get_devuelve_el_mismo_json_y_procedencia_que_mcp(cliente, monkeypatch):
     monkeypatch.setattr(
         h,
         "avisos_inumet",
-        lambda: {
+        lambda **kwargs: {
             "avisos": [],
             "hoy": "2026-12-13",
             "vigentes": 0,
@@ -202,7 +202,7 @@ def test_numeros_llegan_tipados_y_se_conserva_el_motivo(cliente, monkeypatch):
 
 @pytest.mark.parametrize("error,estado", [(OSError, 400), (RuntimeError, 500)])
 def test_errores_no_exponen_rutas(cliente, monkeypatch, tmp_path, error, estado):
-    def falla():
+    def falla(**kwargs):
         raise error(str(tmp_path))
 
     monkeypatch.setattr(h, "avisos_inumet", falla)

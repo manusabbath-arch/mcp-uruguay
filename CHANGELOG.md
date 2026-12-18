@@ -1,5 +1,27 @@
 # Cambios
 
+## Sin publicar - 2026-12-18
+
+- **Sobre de error común.** Todas las herramientas devuelven los errores en un JSON con `codigo`
+  (`VALIDACION`, `SIN_DATOS`, `FUENTE_CAIDA`, `SIN_CACHE`, `PARAMETRO_INVALIDO`), `mensaje`,
+  `sugerencia`, `fuente`, `url_fallida`, `ultimo_intento`, `reintentar_en` y `detalle_tecnico` aparte
+  (que el piloto HTTP omite). El rechazo del BCU para un mes que no publica ya no filtra el XML crudo:
+  explica que el BCU no publica ese período.
+- **Frescura uniforme.** Las respuestas con copias traen `edad_horas`, `desactualizado`,
+  `vigente_hasta`, `datos_hasta` y, si corresponde, `copia_vencida` + `aviso`. `clima` y `calidad_agua`
+  ahora avisan cuando el refresco falló y se sirvió la copia anterior.
+- **`estado_fuentes` y `uru://estado`.** Nueva herramienta y recurso MCP con última descarga, último
+  intento fallido, atraso de la copia, tamaño y umbral de frescura por fuente. No sale a la red.
+- **Procedencia como manifiesto.** Varias copias de la misma fuente se agrupan en un bloque con
+  `archivos`; `detalle="minimo"` lista nombres (o el patrón primero/último si son muchos), sin sha256
+  ni motivos largos. `clima` pasa de 56 bloques repetidos a uno. Los metadatos internos
+  (`ina/meta_*.json`) van en `cache`, no en `procedencia`.
+- **`cita` reproducible.** Una línea por respuesta con fuente, período, fecha de descarga y los
+  primeros 8 caracteres del sha256.
+- **Ajustes de salida.** `balance_hidrico` redondea a 1 decimal y etiqueta cada década
+  (`{decada, valor}`); `avisos_inumet` trae solo vigentes salvo `incluir_vencidos=true`;
+  `calidad_agua` devuelve por defecto los últimos 4 trimestres y expone `ultimo_trimestre`.
+
 ## 0.32.0 - 2026-12-18
 
 - **Qué es y qué no es, por escrito.** `AVISO-LEGAL.md` dice que el proyecto es independiente, que no es

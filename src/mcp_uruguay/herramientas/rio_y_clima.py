@@ -191,6 +191,8 @@ def _clima() -> tuple[list[dict], str]:
         except Exception:
             if not archivos:
                 raise
+            # Se sirve la copia anterior porque el refresco falló: tiene que decirlo, no callarse.
+            cache._servida_vencida(max(archivos, key=lambda p: p.stat().st_mtime))
         archivos = sorted(carpeta.glob("ppt_tmax_tmin_sg_[0-9][0-9][0-9][0-9].csv"))
     estados = [(ruta, ruta.stat()) for ruta in archivos]
     clave = tuple((ruta, estado.st_mtime_ns, estado.st_size) for ruta, estado in estados)

@@ -52,7 +52,7 @@ water, water balance, cattle, land and milk), the open data catalogue, the calcu
 touch the network — ID and RUT validation, holidays, ISO week — and rates and indices — the dollar,
 monthly average, constant pesos and rent adjustment.
 
-**With all 62 tools**, on your machine (needs [uv](https://docs.astral.sh/uv/)):
+**With all 63 tools**, on your machine (needs [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 claude mcp add uruguay -- uvx mcp-uruguay
@@ -167,6 +167,7 @@ reason in `faltantes`. [What `procedencia` carries](docs/procedencia.md) (in Spa
 | `recursos_catalogo` | Current files of a catalogodatos.gub.uy dataset | Open Data Catalogue |
 | `filas_catalogo` | Rows of a catalogue table already loaded in its datastore, with columns and total | Open Data Catalogue (CKAN DataStore) |
 | `diagnostico` | How old each cached copy is and whether it is expired | offline |
+| `estado_fuentes` | Last download, last failure, lag and freshness per source | offline |
 
 **All of them are read-only**, and they declare it to the client.
 
@@ -278,7 +279,7 @@ otherwise both stay connected and every tool appears twice.
 - [Provenance](docs/procedencia.md): the fields of every answer to cite and verify it.
 - [Remote server](docs/remoto.md): serving it for several clients, with its proxy and its rate limit.
 - [Notary offices](docs/escribanias.md): what can be asserted in a deed and what cannot.
-- [Flows and references](docs/flujos.md): the 16 prompts and the 10 resources.
+- [Flows and references](docs/flujos.md): the 16 prompts and the 11 resources.
 - [Cache](docs/cache.md): what expires, what does not, and why the first call is slow.
 - [Development](docs/desarrollo.md): tests, package layout and parallel sessions.
 - [Stability](docs/estabilidad.md): which change breaks a client and how much margin there is.

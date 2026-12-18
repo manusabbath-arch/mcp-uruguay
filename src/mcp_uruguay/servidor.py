@@ -15,7 +15,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, Icon, TextContent, ToolAnnotations
 from pydantic import Field
 
-from mcp_uruguay import __version__, cache, contrato, guias
+from mcp_uruguay import __version__, cache, contrato, errores, frescura, guias
 from mcp_uruguay import herramientas as h
 from mcp_uruguay import superficie as sup
 
@@ -168,19 +168,62 @@ def _con_aviso_de_copia(resultado: Any, vencidas: list[str]) -> Any:
     return {**resultado, "copia_vencida": True, "aviso": aviso}
 
 
+def _cita_de(bloques: list[dict[str, Any]]) -> str:
+    """Una línea reproducible para citar la respuesta: fuente, período, fecha de descarga y sha256.
+
+    Se arma solo con lo que ya está en `procedencia`; si un bloque no tiene sha256 (un cálculo
+    local, una consulta en vivo) simplemente no se nombra. Varias fuentes se unen con ` · `.
+    """
+    partes: list[str] = []
+    for bloque in bloques:
+        campos = [str(bloque["fuente"])]
+        if bloque.get("periodo"):
+            campos.append(str(bloque["periodo"]))
+        if bloque.get("publicado"):
+            campos.append(f"publicado {bloque['publicado']}")
+        if bloque.get("descargado"):
+            campos.append(f"descargado {bloque['descargado']}")
+        archivos = bloque.get("archivos")
+        sha = None
+        if isinstance(archivos, list) and archivos and isinstance(archivos[0], dict):
+            sha = archivos[0].get("sha256")
+        elif bloque.get("sha256"):
+            sha = bloque["sha256"]
+        if sha:
+            campos.append(f"sha256 {str(sha)[:8]}…")
+        partes.append(", ".join(campos))
+    return " · ".join(partes)
+
+
 def _con_procedencia(
-    herramienta: str, argumentos: dict[str, Any], resultado: Any, leidas: list[cache.CopiaUsada]
+    herramienta: str,
+    argumentos: dict[str, Any],
+    resultado: Any,
+    leidas: list[cache.CopiaUsada],
+    detalle: str = "completo",
 ) -> Any:
-    """Agrega `procedencia`: de dónde sale cada dato de esta respuesta, con la forma de `contrato`.
+    """Agrega `procedencia` y `cita`: de dónde sale cada dato, con la forma de `contrato`.
 
     Va acá y no en cada herramienta: una sola forma para todas, y el campo viaja en la salida (el
     trinquete de las definiciones no se mueve). Toda respuesta con un diccionario lleva al menos un bloque:
     una fuente sin copias en el disco (una consulta en vivo, un cálculo) se cita igual, y lo que no se
-    sabe de ella se declara en `faltantes`.
+    sabe de ella se declara en `faltantes`. Los metadatos internos de la caché (p. ej.
+    `ina/meta_79.json`) no se presentan como fuente: van en `cache`.
     """
     if not isinstance(resultado, dict):
         return resultado
-    return {**resultado, "procedencia": contrato.completar(herramienta, resultado, argumentos, leidas)}
+    bloques = contrato.completar(herramienta, resultado, argumentos, leidas, detalle=detalle)
+    agregado: dict[str, Any] = {**resultado, "procedencia": bloques}
+    if bloques:
+        agregado["cita"] = _cita_de(bloques)
+    internas = [
+        {"archivo": c["archivo"], "sha256": c.get("sha256"), "bytes": c.get("bytes"), "bajado": c.get("bajado")}
+        for c in leidas
+        if contrato.es_artefacto_interno(c["archivo"])
+    ]
+    if internas:
+        agregado["cache"] = internas
+    return agregado
 
 
 def _compacta(resultado: Any) -> Any:
@@ -329,17 +372,40 @@ def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
     def decorar(funcion: Callable) -> Callable:
         def llamar(args: tuple, kwargs: dict) -> Any:
             """El cuerpo, síncrono: corre en un hilo para que el aviso de progreso salga a tiempo."""
+            argumentos_recibidos = dict(kwargs)
+            detalle = argumentos_recibidos.pop("detalle", "completo")
             try:
                 with cache.vigilar_copias() as vencidas, cache.vigilar_procedencia() as leidas:
-                    resultado = funcion(*args, **kwargs)
-                argumentos = inspect.signature(funcion).bind_partial(*args, **kwargs).arguments
-                return _con_procedencia(funcion.__name__, argumentos, _con_aviso_de_copia(resultado, vencidas), leidas)
+                    resultado = funcion(*args, **argumentos_recibidos)
+                argumentos = inspect.signature(funcion).bind_partial(*args, **argumentos_recibidos).arguments
+                resultado = _con_aviso_de_copia(resultado, vencidas)
+                resultado = frescura.enriquecer(funcion.__name__, resultado, leidas)
+                return _con_procedencia(funcion.__name__, argumentos, resultado, leidas, detalle=detalle)
+            except cache.SinDatos as e:
+                raise ToolError(errores.para_valor(funcion.__name__, e, codigo=errores.SIN_DATOS)) from e
             except ValueError as e:
-                raise ToolError(str(e)) from e
+                raise ToolError(errores.para_valor(funcion.__name__, e)) from e
             except (OSError, http.client.HTTPException) as e:
                 # `IncompleteRead` (una descarga cortada) no es un `OSError`: sin esto salía como un
                 # error genérico sin motivo. Pasó con `compras_estado` el 16/11/2026, a los 200 s.
-                raise ToolError(motivo_de_red(funcion.__name__, e)) from e
+                codigo = _codigo_http(e)
+                reintentar = not (codigo is not None and 400 <= codigo < 500)
+                cache.registrar_fallo(
+                    funcion.__name__,
+                    str(e),
+                    url=errores.url_del_error(str(e)),
+                    codigo_http=codigo,
+                )
+                raise ToolError(
+                    errores.para_red(
+                        funcion.__name__,
+                        motivo_de_red(funcion.__name__, e, con_detalle=False),
+                        e,
+                        reintentar=reintentar,
+                        con_detalle=True,
+                        codigo_http=codigo,
+                    )
+                ) from e
 
         @functools.wraps(funcion)
         async def envuelta(*args: Any, ctx: Context, **kwargs: Any) -> Any:
@@ -363,12 +429,19 @@ def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
         envuelta.__signature__ = firma.replace(  # type: ignore[attr-defined]
             parameters=[
                 *firma.parameters.values(),
+                inspect.Parameter(
+                    "detalle",
+                    inspect.Parameter.KEYWORD_ONLY,
+                    default="completo",
+                    annotation=Literal["completo", "minimo"],
+                ),
                 inspect.Parameter("ctx", inspect.Parameter.KEYWORD_ONLY, annotation=Context),
             ]
         )
         envuelta.__annotations__ = {
             **{nombre: parametro.annotation for nombre, parametro in firma.parameters.items()},
             "return": firma.return_annotation,
+            "detalle": Literal["completo", "minimo"],
             "ctx": Context,
         }
 
@@ -390,12 +463,28 @@ def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
                             # Un argumento o pedido inválido (hallazgo 2): el mismo motivo que por stdio.
                             # Los `ValueError` de los lectores están escritos para quien llama y no
                             # llevan rutas locales; quien lo recibe no reintenta: cambia el pedido.
-                            raise ToolError(str(causa)) from None
+                            codigo_error = (
+                                errores.SIN_DATOS if isinstance(causa, cache.SinDatos) else errores.PARAMETRO_INVALIDO
+                            )
+                            raise ToolError(
+                                errores.para_valor(funcion.__name__, causa, codigo=codigo_error, con_detalle=False)
+                            ) from None
                         if isinstance(causa, (OSError, http.client.HTTPException)):
-                            # La fuente no respondió: la clase y el consejo («reintentar más tarde»
+                            # La fuente no respondió: el código y el consejo («reintentar más tarde»
                             # para un 5xx, «no se arregla reintentando» para un 4xx) sobreviven, pero no
                             # el texto del error, que por HTTP puede traer una ruta local del disco.
-                            raise ToolError(motivo_de_red(funcion.__name__, causa, con_detalle=False)) from None
+                            codigo_http = _codigo_http(causa)
+                            reintentar = not (codigo_http is not None and 400 <= codigo_http < 500)
+                            raise ToolError(
+                                errores.para_red(
+                                    funcion.__name__,
+                                    motivo_de_red(funcion.__name__, causa, con_detalle=False),
+                                    causa,
+                                    reintentar=reintentar,
+                                    con_detalle=False,
+                                    codigo_http=codigo_http,
+                                )
+                            ) from None
                         # Un `ToolError` sin causa reconocida: ni el detalle ni la clase se publican.
                         raise ToolError("La consulta no pudo completarse. Revisa los argumentos o la fuente.") from None
 
@@ -642,11 +731,13 @@ def nivel_rio_ina(
 
 
 @herramienta("Avisos meteorológicos vigentes de INUMET", EN_RED)
-def avisos_inumet() -> h.AvisosInumet:
+def avisos_inumet(incluir_vencidos: bool = False) -> h.AvisosInumet:
     """Los avisos meteorológicos que INUMET publica ahora (tormentas, viento, calor, frío), con fecha de
-    emisión, vencimiento, si siguen vigentes y el texto. Sin histórico. Una lista vacía es lo que publica el
-    sitio, no una garantía de buen tiempo; no reemplaza el aviso oficial."""
-    return h.avisos_inumet()
+    emisión, vencimiento, si siguen vigentes y el texto. Por defecto trae solo los vigentes; con
+    `incluir_vencidos=true` suma los vencidos (con `vigente: false`) para consultar el histórico reciente.
+    Sin histórico largo. Una lista vacía es lo que publica el sitio, no una garantía de buen tiempo; no
+    reemplaza el aviso oficial."""
+    return h.avisos_inumet(incluir_vencidos=incluir_vencidos)
 
 
 @herramienta("Nivel, caudal y embalses de los ríos de todo el país (DINAGUA)", EN_RED)
@@ -1126,6 +1217,16 @@ def diagnostico(archivos: bool = False, consultar_version: bool = False) -> h.Di
     Con `consultar_version=true`, le pregunta a PyPI la ultima version publicada (esa consulta sale a la
     red) y deja `version_publicada` y `actualizada`: es la unica forma de saber si esta viejo."""
     return h.diagnostico(remoto=EN_REMOTO, archivos=archivos, consultar_version=consultar_version)
+
+
+@herramienta("Estado de las fuentes y su frescura", LOCAL)
+def estado_fuentes() -> h.EstadoFuentes:
+    """Estado de cada fuente sin salir a la red: última descarga, último intento fallido, días de
+    atraso de la copia, si hay copia en disco, tamaño, umbral de frescura y si está desactualizada.
+    Sirve para saber por qué una respuesta trae `copia_vencida` o para distinguir una fuente caída
+    de una que todavía no se pidió en esta máquina. No consulta las fuentes: el último intento
+    fallido sale de los errores anotados en la caché."""
+    return h.estado_fuentes()
 
 
 def _registrar_guias(destino: MCPServer) -> None:

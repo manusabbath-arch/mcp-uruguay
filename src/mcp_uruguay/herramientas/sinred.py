@@ -18,7 +18,7 @@ from typing_extensions import NotRequired, TypedDict
 from uydatos import catalogo, ideuy, observatorio, red, rut, semanas, ursea
 from uydatos import feriados as _feriados
 
-from mcp_uruguay import __version__, cache
+from mcp_uruguay import __version__, cache, frescura
 from mcp_uruguay.herramientas.comun import _cantidad, _fecha, _mes, _sin_tildes
 from mcp_uruguay.herramientas.territorio import FUENTE_IDE
 
@@ -228,6 +228,32 @@ class FuenteCache(TypedDict):
     dias_desde_la_copia: int
     bytes: int
     ultimo_dato: Optional[str]
+    nota: str
+
+
+class EstadoFuente(TypedDict):
+    """El estado de una fuente: última descarga, último fallo, frescura y tamaño."""
+
+    fuente: str
+    ultima_descarga: Optional[str]
+    dias_de_atraso: Optional[int]
+    ultimo_intento_fallido: Optional[str]
+    error_del_intento: Optional[str]
+    url_fallida: Optional[str]
+    cache_disponible: bool
+    archivos: int
+    bytes: int
+    umbral_frescura_horas: float
+    desactualizado: Optional[bool]
+    ultimo_dato: Optional[str]
+
+
+class EstadoFuentes(cache.Procedencia, TypedDict):
+    """La respuesta de `estado_fuentes()`."""
+
+    generado: str
+    fuentes: list[EstadoFuente]
+    ultimos_fallos: list[dict[str, Union[str, int, None]]]
     nota: str
 
 
@@ -1075,7 +1101,7 @@ def diagnostico(remoto: bool = False, archivos: bool = False, consultar_version:
     en_disco: list[ArchivoCache] = []
     for ruta in sorted(d.rglob("*")):
         relativa = ruta.relative_to(d)
-        if not ruta.is_file() or cache.es_temporal(relativa):
+        if not ruta.is_file() or cache.es_temporal(relativa) or relativa.name == "_fallos.json":
             continue
         en_disco.append(
             {
@@ -1118,3 +1144,98 @@ def diagnostico(remoto: bool = False, archivos: bool = False, consultar_version:
         else:
             respuesta["nota"] += f" No se pudo consultar PyPI: {motivo}."
     return respuesta
+
+
+#: Qué fuente respalda cada herramienta, para asociar el último fallo de red con su fuente.
+HERRAMIENTA_FUENTE = {
+    "buscar_datasets_catalogo": "catalogo",
+    "recursos_catalogo": "catalogo",
+    "filas_catalogo": "catalogo",
+    "cotizacion": "bcu",
+    "cotizacion_mensual": "bcu",
+    "pesos_constantes": "bcu",
+    "ajuste_alquiler": "impo_valores",
+    "nivel_rio": "salto_grande",
+    "nivel_rio_comparado": "salto_grande",
+    "estaciones_cercanas": "salto_grande",
+    "nivel_rio_ina": "ina",
+    "calidad_agua": "ose",
+    "clima": "inia",
+    "observaciones_inumet": "inumet",
+    "avisos_inumet": "inumet_avisos",
+    "rios_del_pais": "dinagua",
+    "balance_hidrico": "inia_grilla",
+    "precio_tierra": "diea",
+    "precio_hacienda": "inac",
+    "remision_leche": "inale",
+    "combustible_ancap": "ancap",
+    "paridad_combustibles": "ursea",
+    "ventas_combustible": "ancap_ventas",
+    "ipc_argentina": "indec",
+    "ipca_brasil": "ibge",
+    "ipc_uruguay": "ine",
+}
+
+
+def estado_fuentes() -> EstadoFuentes:
+    """Estado de cada fuente: última descarga, último intento fallido, atraso, caché y frescura.
+
+    **No sale a la red.** `ultima_descarga` es la copia más reciente en disco y `dias_de_atraso`
+    cuántos días tiene (no cuántos días le falta al dato: eso lo dice `ultimo_dato` cuando el
+    archivo lo declara). `ultimo_intento_fallido` sale de los errores de red anotados al responder
+    (`_fallos.json` en la caché) y se asocia a la fuente por la herramienta que falló.
+    `umbral_frescura_horas` es el mismo umbral que usa la respuesta para marcar `desactualizado`.
+    """
+    d = cache.directorio()
+    archivos: list[ArchivoCache] = []
+    for ruta in sorted(d.rglob("*")):
+        relativa = ruta.relative_to(d)
+        if not ruta.is_file() or cache.es_temporal(relativa) or relativa.name == "_fallos.json":
+            continue
+        archivos.append(
+            {
+                "archivo": str(relativa).replace("\\", "/"),
+                "bajado": cache.sello(ruta),
+                "bytes": ruta.stat().st_size,
+            }
+        )
+    fallos = cache.leer_fallos()
+    ultimo_por_fuente: dict[str, dict] = {}
+    for fallo in fallos:
+        fuente = HERRAMIENTA_FUENTE.get(str(fallo.get("herramienta") or ""))
+        if fuente:
+            ultimo_por_fuente[fuente] = fallo
+    fuentes: list[EstadoFuente] = []
+    for fila in _fuentes(d, archivos):
+        fuente = fila["fuente"]
+        umbral = frescura.umbral_de_fuente(fuente)
+        dias = int(fila["dias_desde_la_copia"])
+        fallo = ultimo_por_fuente.get(fuente) or {}
+        fuentes.append(
+            {
+                "fuente": fuente,
+                "ultima_descarga": fila["ultima_copia"],
+                "dias_de_atraso": dias,
+                "ultimo_intento_fallido": fallo.get("momento"),
+                "error_del_intento": fallo.get("mensaje"),
+                "url_fallida": fallo.get("url"),
+                "cache_disponible": True,
+                "archivos": fila["archivos"],
+                "bytes": fila["bytes"],
+                "umbral_frescura_horas": umbral,
+                "desactualizado": (dias * 24 > umbral) if fila["archivos"] else None,
+                "ultimo_dato": fila["ultimo_dato"],
+            }
+        )
+    return {
+        "generado": cache.ahora().isoformat(timespec="seconds"),
+        "fuentes": fuentes,
+        "ultimos_fallos": fallos[-10:],
+        "nota": (
+            "Estado local de la caché: no consulta las fuentes. `dias_de_atraso` es la edad de la "
+            "copia más reciente, no el atraso del dato; `umbral_frescura_horas` es el umbral que la "
+            "respuesta usa para `desactualizado`; `cache_disponible` es true si hay copia en disco. "
+            "Un fallo de red se anota al responder con error y se asocia por la herramienta. Si una "
+            "fuente no aparece, todavía no se pidió en esta máquina."
+        ),
+    }

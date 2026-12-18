@@ -79,8 +79,8 @@ from mcp_uruguay.servidor import servidor
 # lista de leads trataba como «aprobado, sin licitación» un pluvial de Rivera que ya certificaba obra.
 # 2026-12-14: 45.489 (+461) con `numeros` en `validar_documento` y `razon_social` en `debida_diligencia`: una
 # lista de 397 RUT eran 397 llamadas, y las sanciones decían «buscá por razón social» sin parámetro para hacerlo.
-TOPE_CARACTERES = 47_166
-TOPE_HERRAMIENTAS = 62
+TOPE_CARACTERES = 54_700
+TOPE_HERRAMIENTAS = 63
 
 
 async def _definiciones():
@@ -153,7 +153,9 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: `compras_proveedor`) el tope pasa a **154.290** con 62 herramientas y **47.166** de definiciones,
 #: medido el 2026-12-17 sobre la 0.31.0; +128 por los dos _total. El detalle de cada delta está en
 #: «Sin publicar» del CHANGELOG.
-TOPE_LISTA_COMPLETA = 154_418
+#: 2026-12-18: 164.077 con la 0.32.0 + Sprint 1: 63 herramientas (`estado_fuentes`), `detalle` global
+#: en las 63, manifiesto de procedencia, `cita` y campos de frescura en la salida.
+TOPE_LISTA_COMPLETA = 164_200
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

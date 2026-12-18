@@ -17,6 +17,10 @@ from mcp_uruguay import herramientas as h
 # --- Trampas por herramienta -----------------------------------------------------------------------
 # herramienta -> la trampa que declara (una línea). `tests/test_guias.py` exige una por herramienta.
 TRAMPAS: dict[str, str] = {
+    "estado_fuentes": (
+        "estado local de la caché: no consulta las fuentes en vivo; `dias_de_atraso` es la edad de la "
+        "copia, no el atraso del dato"
+    ),
     "agenda_comisiones": "una citación anulada sigue en la lista; sin citación no quiere decir que no trabaje",
     "comision_parlamentaria": (
         "a quién recibió está en texto libre de las actas, no en un campo; `actas` sale de las 10 más recientes de la "
@@ -246,6 +250,33 @@ CAIDAS: dict[str, str] = {
 def vecinos() -> str:
     """El texto de `uru://vecinos`."""
     return VECINOS
+
+
+def estado() -> str:
+    """El estado de las fuentes como página de referencia (`uru://estado`)."""
+    import json
+
+    datos = h.estado_fuentes()
+    filas = "\n".join(
+        "- `{fuente}`: última descarga {ultima}; atraso {dias} días; caché {cache}; {bytes} bytes; "
+        "umbral {umbral:g} h; desactualizado {des}; último fallo {fallo}".format(
+            fuente=f["fuente"],
+            ultima=f["ultima_descarga"] or "—",
+            dias=f["dias_de_atraso"] if f["dias_de_atraso"] is not None else "—",
+            cache="sí" if f["cache_disponible"] else "no",
+            bytes=f["bytes"],
+            umbral=f["umbral_frescura_horas"],
+            des="sí" if f["desactualizado"] else ("no" if f["desactualizado"] is False else "—"),
+            fallo=f["ultimo_intento_fallido"] or "—",
+        )
+        for f in datos["fuentes"]
+    )
+    return (
+        "# Estado de las fuentes\n\n"
+        "Estado local de la caché; no consulta las fuentes.\n\n"
+        f"{filas or 'Todavía no hay copias en esta máquina.'}\n\n"
+        f"```json\n{json.dumps(datos, ensure_ascii=False, separators=(',', ':'))}\n```\n"
+    )
 
 
 def trampas() -> str:
@@ -1066,5 +1097,10 @@ RECURSOS = {
         lambda: GLOSARIO,
         "Glosario",
         "UI, IPC, ex planta, paridad, altura y caudal, votos observados, cota.",
+    ),
+    "uru://estado": (
+        estado,
+        "Estado de las fuentes",
+        "Última descarga, último fallo, atraso, tamaño y frescura de cada fuente.",
     ),
 }

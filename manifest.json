@@ -277,6 +277,10 @@
     {
       "name": "diagnostico",
       "description": "Que copia de cada fuente se esta usando"
+    },
+    {
+      "name": "estado_fuentes",
+      "description": "Estado de las fuentes y su frescura"
     }
   ],
   "prompts_generated": true,

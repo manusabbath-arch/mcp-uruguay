@@ -51,8 +51,10 @@ def test_los_avisos_traen_fechas_texto_y_vigencia(apis):
 
 def test_un_aviso_vencido_se_lista_pero_no_cuenta_como_vigente(apis):
     r = h.avisos_inumet(hoy=date(2026, 12, 11))
-    assert r["vigentes"] == 0
-    assert [a["vigente"] for a in r["avisos"]] == [False]
+    assert r["vigentes"] == 0 and r["vencidos"] == 1
+    assert r["avisos"] == []  # por defecto solo vigentes: no una trampa con vencidos adentro
+    historico = h.avisos_inumet(hoy=date(2026, 12, 11), incluir_vencidos=True)
+    assert [a["vigente"] for a in historico["avisos"]] == [False]
 
 
 def test_los_avisos_se_sirven_de_la_copia_dentro_del_ttl(apis):

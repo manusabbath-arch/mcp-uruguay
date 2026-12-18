@@ -74,6 +74,7 @@ ESPERADAS = {
     "buscar_indicador_social",
     "indicador_social",
     "diagnostico",
+    "estado_fuentes",
 }
 
 

@@ -147,6 +147,29 @@ class IpcUruguay(cache.Procedencia, TypedDict):
 MAX_MESES = 240
 
 
+
+def _bcu_serie(*args, **kwargs):
+    """Traduce el rechazo crudo del BCU a un motivo legible; el XML queda en `detalle_tecnico`.
+
+    El web service devuelve `status 0, codigoerror 100` para meses que no publica (por ejemplo
+    1990) y el lector lo rechaza con el nombre del archivo. Quien llama necesita saber que el BCU no
+    publica esa fecha y qué probar, no un nombre de XML interno.
+    """
+    try:
+        return cache.bcu_serie(*args, **kwargs)
+    except bcu.BcuInvalido as e:
+        texto = str(e)
+        if "codigoerror" in texto or "sin datos" in texto:
+            error = ValueError(
+                "El BCU no publica cotización para el período pedido: su servicio rechazó el mes "
+                "(status 0 o codigoerror). Probá un año posterior, pedí `cotizacion_mensual` o "
+                "consultá `hoy` para ver la serie vigente."
+            )
+            error.detalle_tecnico = texto  # type: ignore[attr-defined]
+            raise error from e
+        raise
+
+
 def _fin_de_mes(d: date) -> date:
     return (d.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
 
@@ -200,13 +223,13 @@ def cotizacion(
     if dia > hoy_:
         raise ValueError(f"fecha {dia} es posterior a hoy ({hoy_}): el BCU no publica el futuro")
     desde = dia - timedelta(days=bcu.MAX_DIAS_ATRAS) if hacia_atras else dia
-    serie, bajado = cache.bcu_serie(codigo, desde, dia, hoy=hoy)
+    serie, bajado = _bcu_serie(codigo, desde, dia, hoy=hoy)
     valor = bcu.cotizacion_del_dia(serie, dia, hacia_atras=hacia_atras)
     if valor is None and dia == hoy_:
         # La cotización del día se publica durante la mañana: si todavía no está, se reintenta una vez
         # antes de responder. Un fallo de red en el reintento no tapa lo que ya se sabe.
         try:
-            serie, bajado = cache.bcu_serie(codigo, desde, dia, hoy=hoy, forzar=True)
+            serie, bajado = _bcu_serie(codigo, desde, dia, hoy=hoy, forzar=True)
         except (OSError, bcu.BcuInvalido):
             pass
         else:
@@ -254,7 +277,7 @@ def cotizacion_mensual(
     if (fin.year - ini.year) * 12 + fin.month - ini.month >= MAX_MESES:
         raise ValueError(f"rango demasiado largo: hasta {MAX_MESES} meses por consulta")
     codigo = _codigo(moneda, serie_dolar)
-    serie, bajado = cache.bcu_serie(codigo, ini, fin, hoy=hoy)
+    serie, bajado = _bcu_serie(codigo, ini, fin, hoy=hoy)
     hoy = hoy or cache.hoy()
     meses = bcu.promedio_mensual(serie)
     for m in meses:
@@ -290,7 +313,7 @@ def _ui_promedio(meses: list[date], hoy: Optional[date]) -> tuple[dict[str, floa
     ui: dict[str, float] = {}
     sello_de_mes: dict[str, str] = {}
     for mes in sorted(set(meses)):
-        serie, bajado = cache.bcu_serie(MONEDAS["UI"], mes, _fin_de_mes(mes), hoy=hoy)
+        serie, bajado = _bcu_serie(MONEDAS["UI"], mes, _fin_de_mes(mes), hoy=hoy)
         promedios = {f["mes"]: f["promedio"] for f in bcu.promedio_mensual(serie)}
         ui.update(promedios)
         if bajado:
@@ -351,7 +374,7 @@ def _ultimo_mes(indice: str, hoy: Optional[date]) -> str:
     """
     if indice == "UI":
         hoy_ = hoy or cache.hoy()
-        serie, _ = cache.bcu_serie(MONEDAS["UI"], hoy_ - timedelta(days=62), hoy_, hoy=hoy_)
+        serie, _ = _bcu_serie(MONEDAS["UI"], hoy_ - timedelta(days=62), hoy_, hoy=hoy_)
         meses = [f["mes"] for f in bcu.promedio_mensual(serie)]
         if not meses:
             raise ValueError(

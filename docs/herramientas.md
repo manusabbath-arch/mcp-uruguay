@@ -13,6 +13,7 @@ Avisa cuando el monto es una tarifa (por HORA, por MES) y no el total del contra
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `id` | `string` | si |
+| `detalle` | `string` | no |
 
 ## `adjudicaciones_recientes` — Compras adjudicadas recientes de un organismo (ARCE)
 
@@ -29,6 +30,7 @@ Trae el `id` de cada una: el monto y el proveedor salen de `adjudicacion`. ARCE 
 | `publicado_hasta` | `string` | no |
 | `cantidad` | `integer` | no |
 | `desde` | `integer` | no |
+| `detalle` | `string` | no |
 
 ## `agenda_comisiones` — Agenda de las comisiones del Parlamento
 
@@ -41,6 +43,7 @@ catorce días (hasta 92). `texto` busca en el nombre de la comisión; fechas AAA
 | `texto` | `string` | no |
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `ajuste_alquiler` — Ajuste de un alquiler entre dos meses (CRA, IPC, UR o URA)
 
@@ -57,6 +60,7 @@ que se piden. Un mes sin publicar o con un typo de la fuente se rechaza diciendo
 | `desde` | `string` | si |
 | `hasta` | `string` | si |
 | `indice` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `asistencia_parlamentaria` — Asistencia de legisladores (Parlamento)
 
@@ -71,14 +75,20 @@ y las filas que contienen `nombre`. Avisa de nombres repetidos, que pueden ser h
 | `nombre` | `string` | no |
 | `minimo_citaciones` | `integer` | no |
 | `cantidad` | `integer` | no |
+| `detalle` | `string` | no |
 
 ## `avisos_inumet` — Avisos meteorológicos vigentes de INUMET
 
 Los avisos meteorológicos que INUMET publica ahora (tormentas, viento, calor, frío), con fecha de
-emisión, vencimiento, si siguen vigentes y el texto. Sin histórico. Una lista vacía es lo que publica el
-sitio, no una garantía de buen tiempo; no reemplaza el aviso oficial.
+emisión, vencimiento, si siguen vigentes y el texto. Por defecto trae solo los vigentes; con
+`incluir_vencidos=true` suma los vencidos (con `vigente: false`) para consultar el histórico reciente.
+Sin histórico largo. Una lista vacía es lo que publica el sitio, no una garantía de buen tiempo; no
+reemplaza el aviso oficial.
 
-_Sin parametros._
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `incluir_vencidos` | `boolean` | no |
+| `detalle` | `string` | no |
 
 ## `balance_hidrico` — Balance hídrico por celda de 30 km (INIA-GRAS)
 
@@ -95,6 +105,7 @@ puede rechazarse mientras el mes está a medio publicar. Para lluvia y temperatu
 | `lon` | `number` | si |
 | `variable` | `string` | no |
 | `anio` | `integer` | no |
+| `detalle` | `string` | no |
 
 ## `bps_indicador` — Indicador del Observatorio del BPS por bloque
 
@@ -108,6 +119,7 @@ tabla del tablero.
 |---|---|---|
 | `bloque` | `integer` | si |
 | `pagina` | `integer` | no |
+| `detalle` | `string` | no |
 
 ## `bps_menu` — Menú del Observatorio del BPS
 
@@ -115,14 +127,18 @@ El menú del tablero «BPS en Cifras»: 91 nodos con id, padre, orden y nombre (
 Trae días conmemorativos y nodos de prueba, que no se filtran. Los nombres son del sitio, no un
 índice de indicadores: los indicadores se consultan por bloque con `bps_indicador`.
 
-_Sin parametros._
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `detalle` | `string` | no |
 
 ## `bps_paneles` — Paneles del Observatorio del BPS
 
 Los paneles del tablero «BPS en Cifras» con sus bloques (ids enteros). La mayoría de esos bloques
 no publica datos: `bps_indicador` lo dice con encontrado=false y no inventa filas.
 
-_Sin parametros._
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `detalle` | `string` | no |
 
 ## `buscar_datasets_catalogo` — Buscar datasets del catalogo de Uruguay
 
@@ -134,6 +150,7 @@ Usa recursos_catalogo para listar archivos y una herramienta de dominio para cal
 | `consulta` | `string` | si |
 | `limite` | `integer` | no |
 | `pagina` | `integer` | no |
+| `detalle` | `string` | no |
 
 ## `buscar_indicador_social` — Buscar indicadores sociales del MIDES
 
@@ -146,6 +163,7 @@ incluir la palabra 'departamento' (por ejemplo 'pobreza departamento').
 |---|---|---|
 | `texto` | `string` | si |
 | `cantidad` | `integer` | no |
+| `detalle` | `string` | no |
 
 ## `calidad_agua` — Calidad del agua potable de OSE por localidad
 
@@ -165,6 +183,7 @@ norma: informa lo que OSE publicó. La primera consulta baja unos 122 MB y tarda
 | `parametro` | `string` | no |
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `capa_geografica` — Playas, cuencas, áreas protegidas y otras capas geográficas
 
@@ -181,6 +200,7 @@ asentamientos). Con `lat` y `lon`, ordena del más cercano al más lejano y dice
 | `lat` | `number | null` | no |
 | `lon` | `number | null` | no |
 | `cantidad` | `integer` | no |
+| `detalle` | `string` | no |
 
 ## `cercania` — Lo más cercano a un punto de Montevideo
 
@@ -196,6 +216,7 @@ de una dirección a un punto, usar geocodificar_direccion.
 | `capa` | `string` | no |
 | `tipo` | `string | null` | no |
 | `cantidad` | `integer` | no |
+| `detalle` | `string` | no |
 
 ## `clima` — Clima en Salto Grande (INIA)
 
@@ -213,6 +234,7 @@ si al periodo le falta un dia. Se pasan las dos fechas o ninguna.
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
 | `agregacion` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `combustible_ancap` — Precios de combustibles de ANCAP
 
@@ -225,6 +247,7 @@ Con `producto`, la serie mensual; con `anio` y `mes`, ese mes.
 | `producto` | `string | null` | no |
 | `anio` | `integer | null` | no |
 | `mes` | `integer | null` | no |
+| `detalle` | `string` | no |
 
 ## `comision_parlamentaria` — Una comisión del Parlamento: cómo participar, qué estudia y qué trató
 
@@ -238,6 +261,7 @@ y actas. A quién recibió está en texto libre: que no aparezca no prueba que n
 | `camara` | `string` | si |
 | `texto` | `string` | no |
 | `actas` | `integer` | no |
+| `detalle` | `string` | no |
 
 ## `compras_estado` — Compras del Estado (ARCE)
 
@@ -261,6 +285,7 @@ La primera consulta de un año baja ~30 MB y tarda.
 | `cantidad` | `integer` | no |
 | `modalidad` | `string` | no |
 | `rubro` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `compras_proveedor` — Compras de un proveedor (ARCE)
 
@@ -278,6 +303,7 @@ vendió al Estado es un dato personal.
 | `organismo` | `string` | no |
 | `cantidad` | `integer` | no |
 | `ocid` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `costo_construccion` — Costo de la construcción (ICCV) del INE: índice mensual
 
@@ -291,6 +317,7 @@ la inflación. Para actualizar un alquiler: `ajuste_alquiler`.
 | `serie` | `string` | no |
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `cotizacion` — Cotización del BCU de un día
 
@@ -308,6 +335,7 @@ mañana: si todavía no está, la respuesta lo dice en vez de darla por faltante
 | `fecha` | `string` | si |
 | `hacia_atras` | `boolean` | no |
 | `serie_dolar` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `cotizacion_mensual` — Promedio mensual de una cotización del BCU
 
@@ -321,6 +349,7 @@ en cotizacion.
 | `desde` | `string` | si |
 | `hasta` | `string` | si |
 | `serie_dolar` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `debida_diligencia` — Debida diligencia por cédula o RUT: PEP, proveedor del Estado y sanciones
 
@@ -334,6 +363,7 @@ coinciden por nombre, que no prueban que sean de ese RUT.
 |---|---|---|
 | `documento` | `string` | si |
 | `razon_social` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `desempleo_ine` — Tasa de desempleo del INE por área
 
@@ -347,6 +377,7 @@ No mezcla el mes con el trimestre ni con el total anual.
 | `periodicidad` | `string` | no |
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `diagnostico` — Que copia de cada fuente se esta usando
 
@@ -362,6 +393,7 @@ red) y deja `version_publicada` y `actualizada`: es la unica forma de saber si e
 |---|---|---|
 | `archivos` | `boolean` | no |
 | `consultar_version` | `boolean` | no |
+| `detalle` | `string` | no |
 
 ## `estaciones_cercanas` — Estaciones hidrometeorológicas cercanas (Salto Grande)
 
@@ -373,6 +405,19 @@ orillas) más cercanas a un punto, con las variables que publica cada una y su �
 | `lat` | `number` | si |
 | `lon` | `number` | si |
 | `cantidad` | `integer` | no |
+| `detalle` | `string` | no |
+
+## `estado_fuentes` — Estado de las fuentes y su frescura
+
+Estado de cada fuente sin salir a la red: última descarga, último intento fallido, días de
+atraso de la copia, si hay copia en disco, tamaño, umbral de frescura y si está desactualizada.
+Sirve para saber por qué una respuesta trae `copia_vencida` o para distinguir una fuente caída
+de una que todavía no se pidió en esta máquina. No consulta las fuentes: el último intento
+fallido sale de los errores anotados en la caché.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `detalle` | `string` | no |
 
 ## `feriados` — Feriados de Uruguay y días hábiles
 
@@ -385,6 +430,7 @@ definiciones de hábil. Una de las dos formas, no ninguna.
 | `anio` | `integer | null` | no |
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `filas_catalogo` — Filas de una tabla del catálogo ya cargada en su datastore
 
@@ -399,6 +445,7 @@ texto exacto. No todos los recursos están en el datastore: si el recurso no est
 | `limite` | `integer` | no |
 | `desde` | `integer` | no |
 | `filtros` | `object | null` | no |
+| `detalle` | `string` | no |
 
 ## `geocodificar_direccion` — Geocodificar una dirección de Uruguay (IDE.uy)
 
@@ -413,6 +460,7 @@ coordenada. Pasar localidad y departamento mejora mucho el resultado. Esquinas: 
 | `direccion` | `string` | si |
 | `localidad` | `string` | no |
 | `departamento` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `indicador_social` — Un indicador social del MIDES, con su ficha
 
@@ -427,6 +475,7 @@ coincide con la tabla.
 |---|---|---|
 | `indicador` | `string` | si |
 | `filtro` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `indice_salarios` — Índice Medio de Salarios (IMS) del INE: mensual, nominal
 
@@ -438,6 +487,7 @@ Salarios nominales de Uruguay (INE), base julio 2008 = 100, entre dos meses AAAA
 |---|---|---|
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `ipc_argentina` — IPC de Argentina (INDEC)
 
@@ -448,6 +498,7 @@ Devuelve el índice, no la inflación.
 |---|---|---|
 | `desde` | `string` | si |
 | `hasta` | `string` | si |
+| `detalle` | `string` | no |
 
 ## `ipc_uruguay` — IPC del Uruguay (INE): índice mensual
 
@@ -458,6 +509,7 @@ AAAA-MM. Sin fechas, el último mes publicado. Devuelve el índice, no la inflac
 |---|---|---|
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `ipca_brasil` — IPCA de Brasil (IBGE)
 
@@ -468,6 +520,7 @@ Devuelve el índice, no la inflación.
 |---|---|---|
 | `desde` | `string` | si |
 | `hasta` | `string` | si |
+| `detalle` | `string` | no |
 
 ## `leyes` — Leyes promulgadas (Parlamento)
 
@@ -481,6 +534,7 @@ por número. Devuelve el enlace al texto actualizado en IMPO.
 | `hasta` | `string` | no |
 | `numero` | `integer | null` | no |
 | `cantidad` | `integer` | no |
+| `detalle` | `string` | no |
 
 ## `llamados_abiertos` — Llamados de compras del Estado que todavía reciben ofertas (ARCE)
 
@@ -498,6 +552,7 @@ adjudicado, `compras_estado`.
 | `cantidad` | `integer` | no |
 | `organismo` | `string` | no |
 | `desde` | `integer` | no |
+| `detalle` | `string` | no |
 
 ## `localidad` — Población y viviendas de una localidad (INE)
 
@@ -512,6 +567,7 @@ departamentos y las localidades más pobladas.
 | `nombre` | `string` | no |
 | `departamento` | `string` | no |
 | `cantidad` | `integer` | no |
+| `detalle` | `string` | no |
 
 ## `nivel_rio` — Nivel del río en una estación de Salto Grande
 
@@ -525,6 +581,7 @@ por defecto los últimos 14. Para encontrar una estación cerca de un lugar, usa
 | `estacion` | `string` | no |
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `nivel_rio_comparado` — Nivel del río comparado con años anteriores
 
@@ -537,6 +594,7 @@ Los años con pocas lecturas se excluyen y se listan. La primera consulta puede 
 | `estacion` | `string` | no |
 | `dias` | `integer` | no |
 | `hasta` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `nivel_rio_ina` — Nivel y caudal del río Uruguay en las escalas de Prefectura (INA)
 
@@ -561,6 +619,7 @@ Salto de la CTM (nivel_rio, nivel_rio_comparado).
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
 | `agregacion` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `norma_impo` — Texto oficial de una norma de IMPO por número
 
@@ -575,6 +634,7 @@ resuelve vigencia ni reformas: la concordancia puede actualizarse y `leyenda` lo
 | `anio` | `integer` | si |
 | `numero` | `string` | si |
 | `tipo` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `observaciones_inumet` — Observaciones horarias de INUMET, por día local
 
@@ -593,6 +653,7 @@ nunca un total parcial. La agregación es obligatoria: temperatura se pide con m
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
 | `agregacion` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `paridad_combustibles` — Combustibles: ANCAP contra el precio de paridad de importación
 
@@ -608,6 +669,7 @@ impuestos. Leer `metodo`: la comparación es una construcción de este servidor,
 | `producto` | `string` | no |
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `pedidos_de_informes` — Pedidos de informes de Diputados y si se contestaron
 
@@ -624,6 +686,7 @@ parecen menos contestados. Leer `nota` antes de comparar.
 | `presentados_hasta` | `string` | no |
 | `tema` | `string` | no |
 | `cantidad` | `integer` | no |
+| `detalle` | `string` | no |
 
 ## `pesos_constantes` — Pesos constantes: Unidad Indexada o IPC
 
@@ -636,6 +699,7 @@ Indexada promedio del BCU, por defecto) o IPC (total del país, INE). `montos` e
 | `montos` | `object` | si |
 | `base` | `string` | si |
 | `indice` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `precio_hacienda` — Precio de la hacienda gorda por mes (INAC)
 
@@ -648,6 +712,7 @@ No hay precio semanal ni de hacienda de reposición.
 | `categoria` | `string` | no |
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `precio_tierra` — Precio de la tierra: arrendamientos y compraventas por departamento (DIEA)
 
@@ -663,6 +728,7 @@ sin dato no es cero. El precio es el monto total sobre la superficie total, como
 | `departamento` | `string` | no |
 | `desde` | `integer` | no |
 | `hasta` | `integer` | no |
+| `detalle` | `string` | no |
 
 ## `proyectos_fdi` — Proyectos del Fondo de Desarrollo del Interior (OPP)
 
@@ -676,6 +742,7 @@ categoría, estado, financiamiento, certificado, saldo y el último mes con avan
 | `anio` | `integer` | no |
 | `estado` | `string` | no |
 | `buscar` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `proyectos_parlamento` — Proyectos entrados al Parlamento
 
@@ -689,6 +756,7 @@ vez. La primera búsqueda sin legislatura baja nueve archivos.
 | `legislatura` | `integer | null` | no |
 | `tipo` | `string` | no |
 | `cantidad` | `integer` | no |
+| `detalle` | `string` | no |
 
 ## `recursos_catalogo` — Recursos de un dataset del catálogo de Uruguay
 
@@ -700,6 +768,7 @@ deja solo esos: la misma serie suele estar publicada en varios.
 |---|---|---|
 | `dataset` | `string` | si |
 | `formato` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `remision_leche` — Remisión de leche a plantas y composición (INALE)
 
@@ -711,6 +780,7 @@ producción total de leche ni el precio. Para el ganado: `precio_hacienda`.
 |---|---|---|
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `resultados_electorales` — Resultados electorales (Corte Electoral)
 
@@ -726,6 +796,7 @@ país por departamento, y la suma de los 19 cierra con el total del país.
 | `eleccion` | `string` | si |
 | `departamento` | `string` | no |
 | `por_departamento` | `boolean` | no |
+| `detalle` | `string` | no |
 
 ## `rios_del_pais` — Nivel, caudal y embalses de los ríos de todo el país (DINAGUA)
 
@@ -747,6 +818,7 @@ la serie acumulada por la captura diaria propia, con `huecos`.
 | `proveedor` | `string` | no |
 | `cantidad` | `integer` | no |
 | `dias` | `integer` | no |
+| `detalle` | `string` | no |
 
 ## `semana` — Semana ISO de una fecha
 
@@ -755,6 +827,7 @@ Semana ISO 8601 (W1, W2...) de una fecha AAAA-MM-DD, con su lunes y su domingo.
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `fecha` | `string` | si |
+| `detalle` | `string` | no |
 
 ## `tasas_dgi` — Tasas de interés mensuales de la DGI (mora, facilidades, reducida)
 
@@ -769,6 +842,7 @@ adelantado y `desde`/`hasta` (AAAA-MM) recortan el rango. La historia anterior a
 | `serie` | `string` | no |
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `ubicar_punto` — En qué departamento y localidad cae un punto
 
@@ -782,6 +856,7 @@ Combinar con geocodificar_direccion para pasar de una dirección a su departamen
 |---|---|---|
 | `lat` | `number` | si |
 | `lon` | `number` | si |
+| `detalle` | `string` | no |
 
 ## `validar_documento` — Validar RUT o cédula uruguaya
 
@@ -794,6 +869,7 @@ en vez de `numero`: una fila por número en `lista`.
 | `tipo` | `string` | si |
 | `numero` | `string` | no |
 | `numeros` | `array | null` | no |
+| `detalle` | `string` | no |
 
 ## `valor_bps` — Salario mínimo, BPC, BFC o UR vigentes en un mes (BPS)
 
@@ -808,6 +884,7 @@ y no se decide cuál vale.
 | `indicador` | `string` | no |
 | `mes` | `string` | no |
 | `desde` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `variacion_real` — Variación real descontando la inflación
 
@@ -823,6 +900,7 @@ variación real y cuánto valdría el monto inicial en moneda del mes final.
 | `monto_final` | `number` | si |
 | `mes_final` | `string` | si |
 | `indice` | `string` | no |
+| `detalle` | `string` | no |
 
 ## `vencimientos_dgi` — Vencimientos de la DGI: fecha de un mes para CEDE, NO CEDE o entes
 
@@ -838,6 +916,7 @@ impuesto. Rangos y cuotas salen como texto. No reemplaza la consulta a la DGI.
 | `mes` | `string` | no |
 | `grupo` | `string` | no |
 | `ordinal` | `integer` | no |
+| `detalle` | `string` | no |
 
 ## `ventas_combustible` — Ventas de combustibles de ANCAP
 
@@ -854,3 +933,4 @@ de meses. `mercado`: INTERNO, Bunker, UTE, ZONA FRANCA o Exportaciones (vacío =
 | `mercado` | `string` | no |
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
+| `detalle` | `string` | no |
