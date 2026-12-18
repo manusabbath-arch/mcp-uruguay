@@ -396,16 +396,8 @@ def clima(desde: str = "", hasta: str = "", agregacion: Literal["dia", "mes", "a
     serie, _ = _clima()
     if not serie:
         raise ValueError("la serie de INIA llegó vacía: no hay fechas de inicio ni de fin para completar el rango")
-    ini = (
-        _fecha_relativa(desde, "desde", hoy=hoy_, ultimo=serie[-1]["fecha"])
-        if hay_desde
-        else serie[0]["fecha"]
-    )
-    fin = (
-        _fecha_relativa(hasta, "hasta", hoy=hoy_, ultimo=serie[-1]["fecha"])
-        if hay_hasta
-        else serie[-1]["fecha"]
-    )
+    ini = _fecha_relativa(desde, "desde", hoy=hoy_, ultimo=serie[-1]["fecha"]) if hay_desde else serie[0]["fecha"]
+    fin = _fecha_relativa(hasta, "hasta", hoy=hoy_, ultimo=serie[-1]["fecha"]) if hay_hasta else serie[-1]["fecha"]
     _orden(ini, fin)
     return clima_salto(ini.isoformat(), fin.isoformat())
 

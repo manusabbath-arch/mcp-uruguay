@@ -147,7 +147,6 @@ class IpcUruguay(cache.Procedencia, TypedDict):
 MAX_MESES = 240
 
 
-
 def _bcu_serie(*args, **kwargs):
     """Traduce el rechazo crudo del BCU a un motivo legible; el XML queda en `detalle_tecnico`.
 
@@ -397,9 +396,7 @@ def _montos_validos(montos) -> dict[str, float]:
             elif isinstance(item, (list, tuple)) and len(item) == 2:
                 mes, monto = item
             else:
-                raise ValueError(
-                    f"montos[{i}]: se espera {{'mes': 'AAAA-MM', 'monto': número}} o {{'AAAA-MM': monto}}"
-                )
+                raise ValueError(f"montos[{i}]: se espera {{'mes': 'AAAA-MM', 'monto': número}} o {{'AAAA-MM': monto}}")
             mes = str(mes)
             if mes in salida:
                 raise ValueError(f"montos: el mes {mes} aparece dos veces; unir los montos en uno solo")
@@ -624,7 +621,6 @@ def variacion_real(
         "fuente": fuente,
         "bajado": bajado,
     }
-
 
 
 # --- serie genérica -----------------------------------------------------------------------------------
