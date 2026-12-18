@@ -37,3 +37,13 @@ mcp-uruguay --snapshot-instalar snapshot-pesados.tar.gz
 El manifiesto trae `schema_version` (versión del contrato de herramientas), `snapshot_version`,
 `schema_version` del snapshot y la lista `archivos: [{archivo, sha256, bytes}]`. El snapshot no cambia
 ninguna lógica de datos: es la misma copia que el servidor habría bajado, con su sha256 verificable.
+
+## Publicación automática
+
+`.github/workflows/snapshot.yml` corre al publicar una Release (o a mano desde Actions con la etiqueta):
+precalienta la caché en un runner limpio, construye `snapshot-pesados.tar.gz` y lo adjunta a la Release
+junto con su `.sha256`. Quien instala verifica con el sha256 publicado:
+
+```bash
+python -m mcp_uruguay.snapshot instalar snapshot-pesados.tar.gz --sha256 <sha de la Release>
+```

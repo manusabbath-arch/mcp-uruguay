@@ -7,7 +7,8 @@
   tar.gz determinista de las fuentes pesadas con `MANIFIESTO.json`, sha256 por archivo y del archivo;
   instala sin pisar copias existentes y sin red. `SCHEMA_VERSION` (`1.0`) viaja en `manifest.json` y en
   `diagnostico`. Banco de 34 preguntas reales en `evals/banco_plan.json` con herramienta, argumentos,
-  techo de respuesta y prueba de cero rechazos de validación (Sprint 4.7).
+  techo de respuesta y prueba de cero rechazos de validación (Sprint 4.7). El workflow
+  `.github/workflows/snapshot.yml` adjunta el snapshot y su sha256 a cada Release publicada.
 
 - **Sprint 3: catálogo a nivel de archivo y vista previa.** Nuevas `buscar_recursos(consulta, formato,
   limite, pagina)` (título, dataset, formato, año, URL) y `vista_previa(dataset, filas, formato)` (esquema y
