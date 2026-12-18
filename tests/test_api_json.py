@@ -221,7 +221,13 @@ def test_api_conserva_host_cupo_compartido_y_post_mcp(monkeypatch):
         limitada = c.get("/v1/openapi.json")
         assert limitada.status_code == 429
         assert int(limitada.headers["Retry-After"]) >= 1
-        assert c.get("/health").json() == {"estado": "ok"}
+        from mcp_uruguay import SCHEMA_VERSION, __version__
+
+        assert c.get("/health").json() == {
+            "estado": "ok",
+            "version": __version__,
+            "schema_version": SCHEMA_VERSION,
+        }
 
 
 def test_get_no_acepta_post(cliente):

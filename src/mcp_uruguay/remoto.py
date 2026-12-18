@@ -20,6 +20,8 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
+from mcp_uruguay import SCHEMA_VERSION, __version__
+
 if TYPE_CHECKING:
     from mcp.server.mcpserver import MCPServer
     from starlette.applications import Starlette
@@ -259,7 +261,7 @@ def _seguridad_para_transport(permitidos: set[str]) -> TransportSecuritySettings
 
 async def salud(request: Request) -> JSONResponse:
     """Liveness para monitoreo: sin datos, sin red, sin límite (el limitador la salta)."""
-    return JSONResponse({"estado": "ok"})
+    return JSONResponse({"estado": "ok", "version": __version__, "schema_version": SCHEMA_VERSION})
 
 
 def construir_app(servidor: "MCPServer") -> "Starlette":
