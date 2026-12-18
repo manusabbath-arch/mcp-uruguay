@@ -115,6 +115,8 @@ def para_valor(
         sugerencia=(
             "Corregir el argumento indicado en el mensaje. No reintentar igual."
             if codigo == PARAMETRO_INVALIDO
+            else "Revisar la combinación de argumentos: se pide uno u otro, no los dos. No reintentar igual."
+            if codigo == VALIDACION
             else "El dato no existe en esa fuente o período: no es una falla de red."
         ),
         fuente=herramienta,
@@ -137,3 +139,21 @@ def parsear(texto: str) -> Optional[dict[str, Any]]:
     except ValueError:
         return None
     return datos if isinstance(datos, dict) and "codigo" in datos else None
+
+
+_PATRONES_VALIDACION = (
+    "se piden los dos",
+    "se piden los dos extremos",
+    "no los dos ni ninguno",
+    "va sola",
+    "van juntos",
+    "va también",
+    "y al revés",
+    "o `anio`, o",
+    "o van las dos fechas",
+)
+
+
+def codigo_de_valor(mensaje: str) -> str:
+    """Distingue una combinación de argumentos inválida (`VALIDACION`) de un valor inválido."""
+    return VALIDACION if any(p in mensaje for p in _PATRONES_VALIDACION) else PARAMETRO_INVALIDO

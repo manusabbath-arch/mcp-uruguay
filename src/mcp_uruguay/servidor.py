@@ -385,7 +385,7 @@ def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
             except cache.SinDatos as e:
                 raise ToolError(errores.para_valor(funcion.__name__, e, codigo=errores.SIN_DATOS)) from e
             except ValueError as e:
-                raise ToolError(errores.para_valor(funcion.__name__, e)) from e
+                raise ToolError(errores.para_valor(funcion.__name__, e, codigo=errores.codigo_de_valor(str(e)))) from e
             except (OSError, http.client.HTTPException) as e:
                 # `IncompleteRead` (una descarga cortada) no es un `OSError`: sin esto salía como un
                 # error genérico sin motivo. Pasó con `compras_estado` el 16/11/2026, a los 200 s.
@@ -465,7 +465,9 @@ def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
                             # Los `ValueError` de los lectores están escritos para quien llama y no
                             # llevan rutas locales; quien lo recibe no reintenta: cambia el pedido.
                             codigo_error = (
-                                errores.SIN_DATOS if isinstance(causa, cache.SinDatos) else errores.PARAMETRO_INVALIDO
+                                errores.SIN_DATOS
+                                if isinstance(causa, cache.SinDatos)
+                                else errores.codigo_de_valor(str(causa))
                             )
                             raise ToolError(
                                 errores.para_valor(funcion.__name__, causa, codigo=codigo_error, con_detalle=False)

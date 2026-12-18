@@ -224,3 +224,12 @@ def test_parsear_encuentra_el_sobre_aunque_el_sdk_lo_envuelva():
     texto = 'Tool \'semana\' failed: \'Error executing tool semana: {"codigo":"PARAMETRO_INVALIDO","mensaje":"x"}\''
     assert errores.parsear(texto)["codigo"] == errores.PARAMETRO_INVALIDO
     assert errores.parsear("texto sin json") is None
+
+
+async def test_un_error_de_combinacion_de_argumentos_es_validacion():
+    async with Client(servidor) as c:
+        r = await c.call_tool("feriados", {"anio": 2026, "desde": "2026-01-01"})
+    assert r.is_error
+    texto = r.content[0].text
+    sobre = json.loads(texto[texto.index("{") : texto.rindex("}") + 1])
+    assert sobre["codigo"] == errores.VALIDACION
