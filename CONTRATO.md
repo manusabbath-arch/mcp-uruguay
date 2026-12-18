@@ -61,13 +61,21 @@ no se lista.
 ### Rutas
 
 - `a.b` entra en un objeto.
-- `a[]` recorre una lista.
-- `a{}` toma los valores de un diccionario y `a{clave}` sus claves, en el mismo orden.
-- `a{}[]` recorre las listas que son valores de un diccionario.
+- `a[]` recorre una lista y `a[2]` toma su elemento 2, contando desde 0.
+- `a{}` toma los valores de un diccionario y `a{clave}` sus claves, en el mismo orden. `a{2}` toma su valor
+  2, en el orden de la respuesta.
+- Los sufijos se encadenan: `a{0}[]` recorre la lista que es el primer valor de `a`.
 
 `meses[].promedio` son los promedios de cada mes; `indice_usado{}` y `indice_usado{clave}` son los valores
 del índice y sus meses. Un valor `null` en la respuesta es «sin dato», no cero. La ruta lo conserva en su
-posición, así que el valor `i` de `valores_en` corresponde al período `i` de `periodos_en`.
+posición, así que el valor `i` de `valores_en` corresponde al período `i` de `periodos_en`. Esa
+correspondencia no vale para `unidad_en`, que se lee aparte: cuando cambia de fila en fila, la unidad es la
+de la fila que contiene el valor.
+
+Cuando una respuesta trae varias magnitudes en la misma lista, hay una serie por magnitud y la ruta la
+elige por posición. Por ejemplo, el viento de INUMET trae dirección e intensidad: `series[0].dias[].valor` y
+`series[1].dias[].valor`, cada una con su `columna` en el nombre de la serie. Las reservas de DINAGUA usan
+`reservas[0].parametros{1}[].valor`, porque los nombres de sus parámetros llevan punto (`H.obs`).
 
 ### Lo que la versión 1.0 no describe
 

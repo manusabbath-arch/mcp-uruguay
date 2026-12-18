@@ -232,6 +232,11 @@ def test_la_ruta_lee_listas_y_diccionarios():
     assert cd.leer(r, "d{}") == [3.0, 4.0]
     assert cd.leer(r, "d{clave}") == ["2026-01", "2026-02"]
     assert cd.leer(r, "falta[].x") == []
+    assert cd.leer(r, "a[1].b") == [2] and cd.leer(r, "a[5].b") == []
+    assert cd.leer(r, "d{1}") == [4.0] and cd.leer(r, "d{9}") == []
+    assert cd.leer({"p": {"x.y": [{"v": 1}, {"v": None}]}}, "p{0}[].v") == [1, None]
+    with pytest.raises(ValueError, match="tramo"):
+        cd.leer(r, "a[x]")
 
 
 def test_el_remoto_lo_devuelve_y_el_esquema_lo_declara(monkeypatch):
@@ -284,23 +289,26 @@ def test_una_serie_toda_null_no_se_describe():
     assert bloque["series"] == [] and bloque["sin_valores"].strip()
 
 
-def test_las_reservas_tienen_su_serie():
+def test_cada_parametro_de_cada_reserva_es_su_serie():
+    """Los parámetros de DINAGUA llevan punto (`H.obs`): la ruta los toma por posición."""
     r = {
         "variable": "reservas",
         "estaciones": [],
         "reservas": [
             {
                 "nombre": "Rincón del Bonete",
-                "ultima": {"cota": {"fecha": "2026-12-01", "valor": 70.1}},
+                "ultima": {"H.obs": {"fecha": "2026-12-01", "valor": 70.1}},
                 "parametros": {
-                    "cota": [{"fecha": "2026-11-30", "valor": None}, {"fecha": "2026-12-01", "valor": 70.1}]
+                    "H.obs": [{"fecha": "2026-11-30", "valor": None}, {"fecha": "2026-12-01", "valor": 70.1}],
+                    "V.val": [{"fecha": "2026-12-01", "valor": 5000.0}],
                 },
             }
         ],
     }
-    (serie,) = cd.describir("rios_del_pais", r, {"variable": "reservas"}, [])["series"]
-    assert cd.leer(r, serie["valores_en"]) == [None, 70.1]
-    assert len(cd.leer(r, serie["periodos_en"])) == 2
+    cota, volumen = cd.describir("rios_del_pais", r, {"variable": "reservas"}, [])["series"]
+    assert cd.leer(r, cota["valores_en"]) == [None, 70.1] and len(cd.leer(r, cota["periodos_en"])) == 2
+    assert cd.leer(r, volumen["valores_en"]) == [5000.0]
+    assert "H.obs" in cota["serie"] and "V.val" in volumen["serie"]
 
 
 def test_inumet_dice_que_hay_una_serie_por_columna_y_usa_la_estacion_resuelta():
@@ -312,8 +320,12 @@ def test_inumet_dice_que_hay_una_serie_por_columna_y_usa_la_estacion_resuelta():
             {"columna": "int_viento", "agregacion": "media", "dias": [{"fecha": "2026-12-01", "valor": 5.2}]},
         ],
     }
-    (serie,) = cd.describir("observaciones_inumet", r, {"variable": "viento", "estacion": "salto"}, [])["series"]
-    assert "Salto G3" in serie["serie"] and "series[].columna" in serie["serie"]
+    direccion, intensidad = cd.describir("observaciones_inumet", r, {"variable": "viento", "estacion": "salto"}, [])[
+        "series"
+    ]
+    assert cd.leer(r, direccion["valores_en"]) == [180.0] and cd.leer(r, intensidad["valores_en"]) == [5.2]
+    assert "dir_viento" in direccion["serie"] and "int_viento" in intensidad["serie"]
+    assert all("Salto G3" in s["serie"] for s in (direccion, intensidad))
 
 
 def test_precio_tierra_marca_sus_sumas_como_calculo():

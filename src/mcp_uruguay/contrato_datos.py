@@ -26,6 +26,7 @@ La regla es la de `contrato`: declarar, no arreglar. Una unidad que la respuesta
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any, Callable, Optional, Union
 
@@ -60,34 +61,52 @@ class ContratoDatos(TypedDict):
     sin_valores: NotRequired[str]
 
 
+_TRAMO = re.compile(r"^([^.\[\]{}]+)((?:\[\]|\[\d+\]|\{\}|\{\d+\}|\{clave\})*)$")
+_SUFIJO = re.compile(r"\[\]|\[\d+\]|\{\}|\{\d+\}|\{clave\}")
+
+
+def _aplicar(sufijo: str, valor: Any) -> list[Any]:
+    """Lo que da un sufijo sobre un valor: `[]` y `{}` lo recorren, `[N]` y `{N}` toman uno, `{clave}` las claves."""
+    if sufijo == "[]":
+        return list(valor) if isinstance(valor, list) else []
+    if sufijo == "{}":
+        return list(valor.values()) if isinstance(valor, dict) else []
+    if sufijo == "{clave}":
+        return list(valor.keys()) if isinstance(valor, dict) else []
+    n = int(sufijo[1:-1])
+    elementos = valor if sufijo[0] == "[" and isinstance(valor, list) else None
+    if sufijo[0] == "{" and isinstance(valor, dict):
+        elementos = list(valor.values())
+    return [elementos[n]] if elementos is not None and n < len(elementos) else []
+
+
 def leer(resultado: Any, ruta: str) -> list[Any]:
-    """Los valores de `ruta` en la respuesta. `a.b` entra en un objeto, `a[]` recorre una lista,
-    `a{}` toma los valores de un diccionario y `a{clave}` sus claves; `a{}[]` recorre las listas que son
-    valores de un diccionario. Un `null` al final de la ruta
-    conserva su lugar, para que valores y períodos sigan alineados; un tramo que falta no aporta nada."""
+    """Los valores de `ruta` en la respuesta. `a.b` entra en un objeto, `a[]` recorre una lista y `a[2]`
+    toma su elemento 2 (desde 0); `a{}` toma los valores de un diccionario, `a{2}` su valor 2 (en el orden
+    de la respuesta) y `a{clave}` sus claves. Los sufijos se encadenan: `a{0}[]` recorre la lista que es el
+    primer valor de `a`. Un `null` al final de la ruta conserva su lugar, para que valores y períodos sigan
+    alineados; un tramo del medio que falta no aporta nada."""
     actuales = [resultado]
     partes = ruta.split(".")
     for i, parte in enumerate(partes):
+        tramo = _TRAMO.match(parte)
+        if tramo is None:
+            raise ValueError(
+                f"ruta {ruta!r}: el tramo {parte!r} no es un nombre seguido de [], [N], {{}}, {{N}} o {{clave}}"
+            )
+        nombre, sufijos = tramo.group(1), _SUFIJO.findall(tramo.group(2))
+        ultima_simple = i == len(partes) - 1 and not sufijos
         siguientes: list[Any] = []
-        nombre = parte.split("[")[0].split("{")[0]
-        ultima_simple = i == len(partes) - 1 and nombre == parte
         for actual in actuales:
             valor = actual.get(nombre) if isinstance(actual, dict) else None
             if valor is None:
                 if ultima_simple and isinstance(actual, dict):
                     siguientes.append(None)
                 continue
-            if parte.endswith("{}[]"):
-                for lista in valor.values() if isinstance(valor, dict) else []:
-                    siguientes.extend(lista if isinstance(lista, list) else [])
-            elif parte.endswith("[]"):
-                siguientes.extend(valor if isinstance(valor, list) else [])
-            elif parte.endswith("{}"):
-                siguientes.extend(valor.values() if isinstance(valor, dict) else [])
-            elif parte.endswith("{clave}"):
-                siguientes.extend(valor.keys() if isinstance(valor, dict) else [])
-            else:
-                siguientes.append(valor)
+            valores = [valor]
+            for sufijo in sufijos:
+                valores = [x for v in valores for x in _aplicar(sufijo, v)]
+            siguientes.extend(valores)
         actuales = siguientes
     return actuales
 
@@ -163,6 +182,8 @@ def _describir_serie(s: Serie, r: dict, a: dict, procedencia: list[dict]) -> Ser
 class Especificacion:
     series: tuple[Serie, ...] = ()
     sin_valores: str = "la respuesta no trae valores numéricos de una fuente"
+    # Series que dependen de la respuesta: una por columna o por parámetro, para no mezclar magnitudes.
+    por_respuesta: Optional[Callable[[dict, dict], tuple[Serie, ...]]] = None
 
 
 def _rango(r: dict, _: dict) -> Optional[str]:
@@ -189,8 +210,41 @@ def _serie_alquiler(extremo: str) -> Serie:
         periodos_en=f"valor_{extremo}.mes",
         fuente=_indice_alquiler,
         unidad=lambda r, a: _UNIDAD_ALQUILER.get(r.get("indice", "")),
-        unidad_en=lambda r, a: f"valor_{extremo}.moneda" if r.get(f"valor_{extremo}", {}).get("moneda") else None,
+        unidad_en=lambda r, a: f"valor_{extremo}.moneda" if (r.get(f"valor_{extremo}") or {}).get("moneda") else None,
         motivo_unidad="la fuente no dio la moneda de este valor",
+    )
+
+
+def _series_de_reservas(r: dict) -> tuple[Serie, ...]:
+    """Una serie por parámetro de cada reserva: cota y volumen no se mezclan. Los nombres de la fuente
+    llevan punto (`H.obs`), así que la ruta toma el parámetro por su posición en `parametros`."""
+    return tuple(
+        Serie(
+            serie=f"parámetro {parametro}, {reserva.get('nombre')}",
+            valores_en=f"reservas[{i}].parametros{{{j}}}[].valor",
+            periodos_en=f"reservas[{i}].parametros{{{j}}}[].fecha",
+            fuente="dinagua",
+            motivo_unidad="la fuente no publica la unidad de los parámetros de las reservas",
+        )
+        for i, reserva in enumerate(r.get("reservas") or [])
+        if isinstance(reserva, dict) and isinstance(reserva.get("parametros"), dict)
+        for j, parametro in enumerate(reserva["parametros"])
+    )
+
+
+def _series_de_inumet(r: dict, a: dict) -> tuple[Serie, ...]:
+    """Una serie por columna: la dirección y la intensidad del viento no se mezclan."""
+    lugar = r.get("estacion") or a.get("estacion")
+    return tuple(
+        Serie(
+            serie=f"{r.get('variable') or a.get('variable')}, columna {s.get('columna')}, {lugar}",
+            valores_en=f"series[{i}].dias[].valor",
+            periodos_en=f"series[{i}].dias[].fecha",
+            fuente="inumet",
+            calculo=f"{s.get('agregacion')} del día local (UTC-3); null si el día está incompleto",
+        )
+        for i, s in enumerate(r.get("series") or [])
+        if isinstance(s, dict)
     )
 
 
@@ -426,32 +480,13 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
                 )
                 for campo, nombre in (("media", "media"), ("minimo", "mínimo"), ("maximo", "máximo"))
             ),
-            Serie(
-                serie="cada parámetro de cada reserva (nombre en las claves de `reservas[].parametros`)",
-                valores_en="reservas[].parametros{}[].valor",
-                periodos_en="reservas[].parametros{}[].fecha",
-                fuente="dinagua",
-                motivo_unidad="la fuente no publica la unidad de los parámetros de las reservas",
-            ),
         ),
         sin_valores="no hay estaciones ni reservas con lecturas en la respuesta",
+        por_respuesta=lambda r, a: _series_de_reservas(r),
     ),
     "observaciones_inumet": Especificacion(
-        (
-            Serie(
-                serie=lambda r, a: (
-                    f"{r.get('variable') or a.get('variable')}, {r.get('estacion') or a.get('estacion')}: "
-                    "una serie por elemento de `series`, con su magnitud en `series[].columna`"
-                ),
-                valores_en="series[].dias[].valor",
-                periodos_en="series[].dias[].fecha",
-                fuente="inumet",
-                calculo=(
-                    "agregación del día local (UTC-3) indicada en `series[].agregacion`; null si el día está incompleto"
-                ),
-            ),
-        ),
         sin_valores="solo con `variable` devuelve la cobertura de cada estación, sin valores",
+        por_respuesta=lambda r, a: _series_de_inumet(r, a),
     ),
     "balance_hidrico": Especificacion(
         (
@@ -542,9 +577,10 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
 def describir(herramienta: str, resultado: dict, argumentos: dict, procedencia: list[dict]) -> ContratoDatos:
     """El bloque `contrato_datos` de una respuesta: las series cuyos valores están en ella."""
     especificacion = ESPECIFICACIONES[herramienta]
+    dinamicas = especificacion.por_respuesta(resultado, argumentos) if especificacion.por_respuesta else ()
     series = [
         _describir_serie(s, resultado, argumentos, procedencia)
-        for s in especificacion.series
+        for s in (*especificacion.series, *dinamicas)
         if any(v is not None for v in leer(resultado, s.valores_en))
     ]
     if series:
