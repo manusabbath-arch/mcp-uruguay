@@ -32,26 +32,28 @@ organización; si no tenés ese rol, pedíselo.
 
 **Pasos (planes Free, Pro, Max y Ultra):**
 
-1. Entrá a [claude.ai](https://claude.ai) y abrí **Personalizar > Conectores** (la dirección directa es
-   `claude.ai/customize/connectors`).
-   <!-- captura: la página de Conectores de claude.ai, con el botón Agregar visible -->
-2. Tocá **Agregar** y después **Agregar conector personalizado** (en inglés, *Add custom connector*).
-3. Pegá la dirección `https://mcp.cuantocuestauruguay.com/mcp`. Si te pide un nombre, poné `Uruguay`. Tocá
-   **Continuar**.
-   <!-- captura: el diálogo de conector personalizado con la URL pegada -->
-4. En el método de ingreso, dejá lo que Claude marque como **Detectado**. Si tenés que elegir, es
-   **Sin inicio de sesión** (*No sign-in*): el servidor no pide cuenta.
-5. Tocá **Agregar**.
-   <!-- captura: el conector Uruguay ya agregado en la lista -->
-6. Abrí una conversación nueva, tocá el botón **+** abajo a la izquierda, entrá a **Conectores** y verificá que
-   el conector esté encendido.
-   <!-- captura: el menú + de una conversación con el conector Uruguay encendido -->
+1. Entrá a [claude.ai](https://claude.ai) y abrí **Plugins** en la barra de la izquierda (la dirección directa
+   es `claude.ai/plugins`).
+2. Tocá **Añadir** y elegí **Añadir conector personalizado**.
+3. Pegá la dirección `https://mcp.cuantocuestauruguay.com/mcp` en **URL del servidor** y tocá **Continuar**.
+   El nombre lo pone el servidor: aparece como **MCP Uruguay**.
+
+   ![El diálogo «Añadir conector personalizado» de claude.ai con la URL pegada](img/conectar/01-claude-agregar.png)
+
+4. Si Claude pregunta cómo iniciar sesión, elegí **Sin inicio de sesión**: el servidor no pide cuenta.
+5. Se abre la página del conector, marcada como **Añadido**. En **Permisos** están las herramientas, todas de
+   solo lectura.
+
+   ![La página del conector MCP Uruguay en claude.ai, pestaña Permisos](img/conectar/02-claude-conector-agregado.png)
+
+6. Tocá **Probar en chat**, o abrí una conversación nueva, tocá el botón **+** abajo a la izquierda y verificá
+   que el conector esté encendido.
 
 **Fricciones conocidas:**
 
 - En el plan gratuito, si ya tenés otro conector personalizado, no podés sumar este sin quitar aquel.
-- La primera vez que Claude usa una herramienta puede pedirte permiso. Es una consulta de lectura: podés
-  aprobarla. **Permitir siempre** conviene solo si confiás en el servidor.
+- Claude puede pedirte permiso antes de usar una herramienta. En **Permisos** se elige por herramienta:
+  **Permitir siempre** o pedir aprobación. Son consultas de lectura.
 - El conector se enciende o apaga por conversación. Si Claude contesta sin usar los datos, revisá el menú **+**.
 
 **Preguntas de prueba:**
@@ -68,13 +70,13 @@ computadora.
 **Pasos:**
 
 1. Si ya lo agregaste en la web con la misma cuenta, no hay nada más que hacer: aparece en Desktop.
-2. Si no, agregalo siguiendo los pasos de [Claude en la web](#claude-en-la-web), desde el navegador o desde la
-   sección de conectores de la configuración de Desktop.
-   <!-- captura: la sección de conectores dentro de Claude Desktop, con el conector Uruguay -->
-3. En una conversación nueva, tocá **+**, entrá a **Conectores** y verificá que esté encendido.
+2. Si no, agregalo desde **Plugins > Tus plugins**, pestaña **Conectores**, con el botón **Añadir**. Los pasos
+   son los de [Claude en la web](#claude-en-la-web).
+3. En una conversación nueva, tocá **+** y verificá que esté encendido.
 
-No verificamos en una fuente oficial el nombre exacto del menú de conectores dentro de Desktop: la ayuda de
-Anthropic describe el alta desde la página de conectores de la cuenta.
+En esa misma lista puede aparecer **Uruguay: datos públicos** como *Extensión de escritorio*. Es la
+[instalación local](../README.md#instalación), otra cosa: corre en tu computadora y tiene más herramientas. Su
+versión se ve al abrirla; si es vieja, actualizala o quitala para no tener dos conectores con los mismos datos.
 
 **Fricciones conocidas:**
 
@@ -91,38 +93,32 @@ Anthropic describe el alta desde la página de conectores de la cuenta.
 
 ## ChatGPT
 
-**Plan:** las fuentes de OpenAI no coinciden y no lo pudimos confirmar.
+**Plan:** funciona en el plan **Plus** (lo probamos el 2026-12-18). La ayuda de OpenAI nombra también
+Business, Enterprise y Edu. No está en el plan gratuito ni en el celular. En Business solo lo crea un
+administrador u owner.
 
-- La ayuda de OpenAI dice que conectar un servidor MCP propio está disponible para los planes **Business,
-  Enterprise y Edu**, en la web.
-- La guía para desarrolladores de OpenAI describe los mismos pasos sin decir qué planes los tienen. Versiones
-  anteriores de esa guía nombraban también Plus y Pro.
-- Ninguna de las dos lo ofrece en el plan gratuito ni en el celular.
+**Pasos:**
 
-Si tu plan es Plus o Pro, probá los pasos: si no aparece la opción de agregar un servidor MCP, tu plan no la
-tiene.
+1. Entrá a [chatgpt.com/plugins](https://chatgpt.com/plugins) desde la web. En la barra de la izquierda se
+   llama **Complementos**.
+2. Tocá **Añadir** y elegí **Añadir servidor MCP personalizado**.
+3. Completá:
+   - **Nombre:** `MCP Uruguay` (o el que quieras). La descripción y el ícono son opcionales.
+   - **Conexión:** dejá **URL del servidor** y pegá `https://mcp.cuantocuestauruguay.com/mcp`.
+   - **Autenticación:** viene en **OAuth**; cambiala a **Sin autenticación**.
+4. Leé el aviso de riesgo y marcá **Lo entiendo y quiero continuar**. Tocá **Crear como complemento**.
 
-**Modo desarrollador:** antes había que activar el **modo desarrollador** en la configuración. La ayuda actual
-de OpenAI dice que con la sección **Plugins** ya no hace falta activarlo primero. Si tu cuenta todavía muestra la
-pantalla vieja, la ayuda indica **Configuración > Apps > Crear** (en Business, solo administradores y owners).
+   ![El formulario de ChatGPT completo, con la URL, Sin autenticación y el aviso de riesgo marcado](img/conectar/03-chatgpt-formulario.png)
 
-**Pasos (pantalla de Plugins):**
+5. Tocá **Conectar MCP Uruguay**.
 
-1. Entrá a [chatgpt.com/plugins](https://chatgpt.com/plugins) desde la web.
-   <!-- captura: la página de Plugins de ChatGPT con el botón + -->
-2. Tocá **+** y elegí **Agregar servidor MCP personalizado** (en inglés, *Add custom MCP server*).
-3. Poné un nombre, por ejemplo `Uruguay`. La descripción es opcional.
-4. En **Conexión**, pegá la dirección `https://mcp.cuantocuestauruguay.com/mcp` como URL del servidor.
-   <!-- captura: el formulario con la URL pegada y la autenticación elegida -->
-5. En autenticación, elegí **Sin autenticación** (*No authentication*).
-6. Leé el aviso de riesgo y confirmá que querés continuar.
-7. Creá el plugin y revisá la lista de herramientas que encontró.
-   <!-- captura: la lista de herramientas del plugin Uruguay -->
-8. En una conversación, escribí `@` y elegí el plugin.
+   ![El diálogo de ChatGPT con el botón Conectar MCP Uruguay](img/conectar/04-chatgpt-conectar.png)
+
+6. En una conversación, escribí `@` y elegí el complemento.
 
 **Fricciones conocidas:**
 
-- Plan pago, y en Business solo un administrador u owner puede crearlo.
+- Plan pago: Plus o uno de empresa.
 - ChatGPT trata como escritura toda herramienta que no esté marcada como de solo lectura y pide confirmación.
   Las de este servidor solo leen datos públicos.
 - Conviene nombrar el plugin en la pregunta (con `@`). Si no, ChatGPT puede contestar de memoria.
@@ -136,31 +132,41 @@ pantalla vieja, la ayuda indica **Configuración > Apps > Crear** (en Business, 
 
 ## Mistral (Le Chat)
 
-**Plan:** Mistral anunció que los conectores están disponibles para todos los usuarios de Le Chat, incluido el
-plan gratuito. Agregar un conector es una función de administrador; en los planes Free, Pro y Student, la persona
-dueña de la cuenta es administradora. En planes de equipo, pedíselo a quien administre.
+**Plan:** funciona en el plan gratuito (lo probamos el 2026-12-18). Agregar un conector es una función de
+administrador; en los planes Free, Pro y Student, la persona dueña de la cuenta es administradora. En planes de
+equipo, pedíselo a quien administre.
 
 **Pasos:**
 
-1. Entrá a [chat.mistral.ai](https://chat.mistral.ai) y abrí la página de **Conectores**.
-   <!-- captura: la página de Conectores de Le Chat con el botón Agregar conector -->
-2. Tocá **+ Agregar conector** (*+ Add Connector*) y pasá a la pestaña **Conector MCP personalizado**
-   (*Custom MCP Connector*).
-3. Completá:
-   - **Nombre del conector:** `uruguay` (sin espacios ni caracteres especiales).
-   - **URL del servidor:** `https://mcp.cuantocuestauruguay.com/mcp`.
-   - **Descripción:** opcional, por ejemplo «Datos públicos de Uruguay».
-   <!-- captura: el formulario de conector MCP personalizado completo -->
-4. Tocá **Conectar**. Le Chat detecta solo que el servidor no pide autenticación.
-5. En una conversación, activá el conector desde la sección de conectores del chat.
-   <!-- captura: el conector uruguay activado en una conversación -->
+1. Entrá a [chat.mistral.ai](https://chat.mistral.ai) y abrí **Contexto > Conectores** en la barra de la
+   izquierda (la dirección directa es `chat.mistral.ai/connections`).
+2. Tocá **Nuevo conector** y elegí el conector personalizado.
+
+   ![La página Conectores de Le Chat con el botón Nuevo conector](img/conectar/05-mistral-conectores.png)
+
+3. En **Añadir conector personalizado**, completá:
+   - **Servidor:** `https://mcp.cuantocuestauruguay.com/mcp`.
+   - **Título:** `Uruguay` (o el que quieras).
+   - **Descripción:** opcional.
+   - **Método de autenticación:** **Sin autenticación**.
+
+   ![El formulario Añadir conector personalizado de Le Chat completo](img/conectar/06-mistral-formulario.png)
+
+4. Tocá **Añadir conector**. Se abre la página del conector, con la conexión **default** («No se requiere
+   autenticación») y la lista de herramientas de solo lectura.
+
+   ![La página del conector en Le Chat, con la conexión y las herramientas](img/conectar/07-mistral-conector.png)
+
+5. Tocá **Probar ahora** para abrir una conversación con el conector.
 
 **Fricciones conocidas:**
 
 - Mistral avisa que los conectores personalizados todavía no soportan todo MCP: no leen recursos ni plantillas
   de prompts. Las herramientas sí funcionan.
-- Le Chat pide aprobar cada función la primera vez. En **Conectores > Mis conectores**, pestaña **Funciones**,
-  se puede marcar **Permitir siempre** para las de este servidor, que solo leen.
+- En la página del conector, cada herramienta se puede dejar en **Permitir** para que no pida aprobación cada
+  vez. Son de solo lectura.
+- Le Chat avisa que desde el 6 de enero de 2027 los conectores quedan vinculados al espacio de trabajo en que
+  se crearon. Si usás varios espacios, agregalo en el que vayas a usar.
 
 **Preguntas de prueba:**
 
@@ -187,6 +193,9 @@ de una profesión: [escribanía](perfil-escribano.md) y [estudio contable](perfi
 
 ## Fuentes de estos pasos (consultadas el 2026-12-18)
 
+Los pasos de Claude en la web, ChatGPT (plan Plus) y Le Chat (plan gratuito) se siguieron en pantalla el
+2026-12-18; las capturas son de ese día. Las páginas de ayuda de abajo cubren lo demás.
+
 - Anthropic, «Add a connector that isn't in the directory»:
   <https://claude.com/docs/connectors/custom/add-unlisted>. Planes, límite de uno en Free, pasos, opción
   **No sign-in**, menú **+** de la conversación, conexión desde la nube de Anthropic.
@@ -203,8 +212,7 @@ de una profesión: [escribanía](perfil-escribano.md) y [estudio contable](perfi
 - Mistral, anuncio del 2 de septiembre de 2025: <https://mistral.ai/news/le-chat-mcp-connectors-memories>.
   Conectores disponibles para todos los usuarios de Le Chat, incluido el plan gratuito.
 
-Lo que no pudimos verificar: el nombre del menú de conectores dentro de Claude Desktop; si los planes Plus y
-Pro de ChatGPT pueden agregar un servidor MCP propio hoy; dónde se activa el conector por conversación en
-Le Chat (la documentación de Mistral no lo describe).
+Lo que no pudimos verificar: si ChatGPT Pro tiene la opción (Plus sí); cómo se enciende o apaga el conector
+dentro de una conversación ya abierta en Le Chat.
 
 [← Volver al README](../README.md)
