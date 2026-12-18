@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import time
 import zipfile
 from datetime import date
 
@@ -971,3 +973,26 @@ class TestLaNotaDiceAQuienLeFalta:
         assert "no es que no haya comprado" in nota
         # La medición va con fecha: una lista sin fecha es un rumor.
         assert "2026-12-17" in nota
+
+
+def test_dos_cache_con_el_mismo_mtime_no_se_mezclan(tmp_path, monkeypatch):
+    """El memo de compras no puede confundir dos ZIP de distinta carpeta con el mismo mtime."""
+    monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+
+    def preparar(carpeta, monto):
+        (carpeta / "compras").mkdir(parents=True)
+        with zipfile.ZipFile(carpeta / "compras" / "2025.zip", "w") as z:
+            z.writestr("2025/a-03-2025.json", json.dumps({"releases": [_adj(1, IM, [_item("X", 1, monto)])]}))
+        return carpeta / "compras" / "2025.zip"
+
+    a = preparar(tmp_path / "a", 100)
+    b = preparar(tmp_path / "b", 200)
+    ahora = time.time()
+    os.utime(a, (ahora, ahora))
+    os.utime(b, (ahora, ahora))
+
+    monkeypatch.setenv("MCP_URUGUAY_CACHE", str(tmp_path / "a"))
+    assert h.compras_estado(2025)["total_pesos"] == 100.0
+
+    monkeypatch.setenv("MCP_URUGUAY_CACHE", str(tmp_path / "b"))
+    assert h.compras_estado(2025)["total_pesos"] == 200.0
