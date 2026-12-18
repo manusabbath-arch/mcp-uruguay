@@ -19,7 +19,7 @@ Test runner: `uv run --with pytest --with-editable . pytest` (network tests excl
 | ID | Specs | Route | Status | Commit |
 |---|---|---|---|---|
 | T1 | S2 | inline | done (tests/test_perfiles.py RED by ImportError, then 13 green) | 8d243f1 |
-| T2 | S5, S6 | inline | blocked: contract shape decision (L4) | |
+| T2 | S5, S6 | inline | done (tests/test_contrato_datos.py RED by ImportError, then 30 green; real-source probe of 22 tools) | 3aa5d66 |
 | T3 | S1, S3 | delegated (parallel unit, disjoint docs surface) | done; screenshots pending (T4) | 7dd6b0d |
 | T4 | S4, S1 screenshots | owner | pending | |
 
@@ -30,3 +30,5 @@ Test runner: `uv run --with pytest --with-editable . pytest` (network tests excl
 - L3: Design for S5: a new response key `observaciones`, a list of `{periodo, valor, unidad, estado, fecha_publicacion, url_fuente, faltantes}`, attached in `servidor._con_procedencia` from a per-tool spec in `src/mcp_uruguay/observaciones.py` (same pattern as `contrato.ESPECIFICACIONES`). `valor` only carries numbers the source publishes; values the server computes (pesos constantes, adjusted rent) are not observations. Tools without published numbers (validar_documento, feriados, semana, catalog search) return an empty list with the reason in a top-level note of the spec. Published in the output schema only for remote tools.
 - L4: Mapping the 22 remote shapes showed most values are server aggregates (daily means, monthly averages, counts), not numbers "tal como lo publica la fuente", and some responses carry hundreds of values (clima up to 400 days x 3 variables). Copying each value with its 6 fields would multiply response size. Proposed alternative: series-level descriptors (SDMX-style attributes) that point to where values live (`valores_en: "meses[].promedio"`, `periodos_en: "meses[].mes"`) plus unidad, estado, fecha_publicacion, url_fuente, `calculo` (how a derived value was obtained) and faltantes. Asked the owner to choose (architecture of a versioned public contract).
 - L5: Full suite after T1: 6 failures, all count/manifest drift from the new tool; fixed and the 8 affected files re-run green (304 passed). Docs worker: tests/test_docs.py failed only for the same drift; four questions used future dates (2027) and were moved to past dates by the parent.
+- L6 (2026-12-18, user): "Por serie"
+- L7: T2 implemented as `contrato_datos` {version 1.0, series[], sin_valores?} in src/mcp_uruguay/contrato_datos.py, wired in servidor._con_procedencia, declared in cache.Procedencia, published only for the 23 remote tools. Real-source probe: every series path resolved to values on live data (recursos_catalogo not called; it has no series). Payload: clima 10 days 3.119/42.173 chars (7%), cotizacion 23%, remision_leche 43% (four series repeat the same faltantes). tools/list +874, nucleo +234. Lint fix for a long line committed in 8d243f1 went in 465d0c3.
