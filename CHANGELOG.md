@@ -2,6 +2,13 @@
 
 ## Sin publicar
 
+- **Contrato de datos v1.0** (`CONTRATO.md`). Las 23 herramientas del remoto devuelven `contrato_datos`:
+  por cada serie de números de la respuesta, dónde están sus valores y sus períodos, la unidad, si es
+  provisorio o definitivo, la fecha de publicación y la URL de la fuente, y si el valor lo calculó el
+  servidor y cómo (`calculo`). Lo que no se sabe va a `faltantes` con su motivo. Es por serie y no valor por
+  valor: en una respuesta de `clima` de diez días son 3.119 de 42.173 caracteres. Solo esas 23 lo publican en
+  el esquema: el `tools/list` sube 874 caracteres y el núcleo 234.
+
 - **`que_puedo_consultar(perfil)`: por dónde empezar.** Para escribano, contador, periodista o investigador
   devuelve las herramientas que le sirven, para qué, y tres preguntas modelo para copiar. Cada una dice si se
   usa en la URL pública (`en_remoto`) o solo con la instalación local. Es la herramienta 63 y la 23 del remoto:

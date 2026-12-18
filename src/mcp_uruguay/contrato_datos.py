@@ -1,0 +1,512 @@
+"""Contrato de datos v1.0: cada valor numérico del remoto tiene su serie descrita, con la misma forma.
+
+`procedencia` dice de dónde salió la respuesta. `contrato_datos` dice qué es cada número: en qué unidad,
+de qué período, si la fuente lo publica así o lo calculó el servidor, y si es provisorio o definitivo. La
+lista para leer está en `CONTRATO.md`.
+
+La forma es por serie, no valor por valor (decisión del 2026-12-18): una serie apunta a sus valores dentro
+de la respuesta y declara una vez lo que comparten. Copiar cada valor con sus campos multiplicaba la
+respuesta (`clima` puede traer 400 días con cinco variables), y la mayoría de los números del remoto son
+agregados del servidor, que así quedan marcados en `calculo` en vez de pasar por publicados.
+
+    serie              qué se mide
+    valores_en         dónde están los valores (ruta, ver `leer`)
+    periodos_en        dónde está el período de cada valor, o `None`
+    periodo            el período de todos los valores, si es uno solo, o `None`
+    unidad             la unidad, o `None`
+    unidad_en          dónde está la unidad, cuando cambia de fila en fila, o `None`
+    estado             provisorio, definitivo o revisado, si la fuente lo dice, o `None`
+    fecha_publicacion  cuándo lo publicó la fuente (de `procedencia`), o `None`
+    url_fuente         la URL que repite la consulta (de `procedencia`), o `None`
+    calculo            cómo lo obtuvo el servidor; `None` es que la fuente lo publica así
+    faltantes          {campo: motivo} de cada campo que quedó sin saber
+
+La regla es la de `contrato`: declarar, no arreglar. Una unidad que la respuesta no trae no se supone.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Callable, Optional, Union
+
+from typing_extensions import NotRequired, TypedDict
+
+VERSION = "1.0"
+ESTADOS = ("provisorio", "definitivo", "revisado")
+
+_SIN_ESTADO = "la fuente no publica si el valor es provisorio, definitivo o revisado"
+_SIN_UNIDAD = "la respuesta no trae la unidad y el servidor no la supone"
+
+Texto = Union[str, Callable[[dict, dict], Optional[str]], None]
+
+
+class SerieDatos(TypedDict):
+    serie: str
+    valores_en: str
+    periodos_en: Optional[str]
+    periodo: Optional[str]
+    unidad: Optional[str]
+    unidad_en: Optional[str]
+    estado: Optional[str]
+    fecha_publicacion: Optional[str]
+    url_fuente: Optional[str]
+    calculo: Optional[str]
+    faltantes: dict[str, str]
+
+
+class ContratoDatos(TypedDict):
+    version: str
+    series: list[SerieDatos]
+    sin_valores: NotRequired[str]
+
+
+def leer(resultado: Any, ruta: str) -> list[Any]:
+    """Los valores de `ruta` en la respuesta. `a.b` entra en un objeto, `a[]` recorre una lista,
+    `a{}` toma los valores de un diccionario y `a{clave}` sus claves. Lo que no existe no aporta nada."""
+    actuales = [resultado]
+    for parte in ruta.split("."):
+        siguientes: list[Any] = []
+        nombre, _, resto = parte.partition("[") if "[" in parte else parte.partition("{")
+        for actual in actuales:
+            valor = actual.get(nombre) if isinstance(actual, dict) else None
+            if valor is None:
+                continue
+            if parte.endswith("[]"):
+                siguientes.extend(valor if isinstance(valor, list) else [])
+            elif parte.endswith("{}"):
+                siguientes.extend(valor.values() if isinstance(valor, dict) else [])
+            elif parte.endswith("{clave}"):
+                siguientes.extend(valor.keys() if isinstance(valor, dict) else [])
+            else:
+                siguientes.append(valor)
+        actuales = siguientes
+    return [v for v in actuales if v is not None] if ruta.endswith(("[]", "{}")) else actuales
+
+
+@dataclass(frozen=True)
+class Serie:
+    """Lo que se sabe de una serie de una herramienta. Los textos pueden depender de la respuesta."""
+
+    serie: Texto
+    valores_en: str
+    fuente: Union[str, Callable[[dict, dict], str]]  # una clave de `contrato.FUENTES`
+    periodos_en: Optional[str] = None
+    periodo: Texto = None
+    unidad: Texto = None
+    unidad_en: Optional[str] = None
+    calculo: Texto = None
+    estado: Optional[str] = None
+    motivo_unidad: str = _SIN_UNIDAD
+    motivo_periodo: str = "la respuesta no trae el período de estos valores"
+
+
+def _texto(valor: Texto, r: dict, a: dict) -> Optional[str]:
+    return valor(r, a) if callable(valor) else valor
+
+
+def _fuente(clave: str) -> Any:
+    """La fuente fija de `contrato`. Se importa al usarla: `cache` importa este módulo por sus tipos."""
+    from mcp_uruguay import contrato
+
+    return contrato.FUENTES[clave]
+
+
+def _bloque_de(procedencia: list[dict], clave: str) -> Optional[dict]:
+    nombre = _fuente(clave).fuente
+    return next((b for b in procedencia if isinstance(b, dict) and b.get("fuente") == nombre), None)
+
+
+def _describir_serie(s: Serie, r: dict, a: dict, procedencia: list[dict]) -> SerieDatos:
+    faltantes: dict[str, str] = {}
+    periodo = _texto(s.periodo, r, a)
+    if s.periodos_en is None and periodo is None:
+        faltantes["periodo"] = s.motivo_periodo
+    unidad = _texto(s.unidad, r, a)
+    if unidad is None and s.unidad_en is None:
+        faltantes["unidad"] = s.motivo_unidad
+    if s.estado is None:
+        faltantes["estado"] = _SIN_ESTADO
+    clave = s.fuente(r, a) if callable(s.fuente) else s.fuente
+    bloque = _bloque_de(procedencia, clave) or {}
+    motivos = bloque.get("faltantes") or {}
+    publicado, url = bloque.get("publicado"), bloque.get("url")
+    if publicado is None:
+        faltantes["fecha_publicacion"] = motivos.get("publicado") or _fuente(clave).motivo_publicado
+    if url is None:
+        faltantes["url_fuente"] = motivos.get("url") or _fuente(clave).motivo_url
+    return {
+        "serie": _texto(s.serie, r, a) or s.valores_en,
+        "valores_en": s.valores_en,
+        "periodos_en": s.periodos_en,
+        "periodo": periodo,
+        "unidad": unidad,
+        "unidad_en": s.unidad_en,
+        "estado": s.estado,
+        "fecha_publicacion": publicado,
+        "url_fuente": url,
+        "calculo": _texto(s.calculo, r, a),
+        "faltantes": faltantes,
+    }
+
+
+@dataclass(frozen=True)
+class Especificacion:
+    series: tuple[Serie, ...] = ()
+    sin_valores: str = "la respuesta no trae valores numéricos de una fuente"
+
+
+def _rango(r: dict, _: dict) -> Optional[str]:
+    return f"{r['desde']}/{r['hasta']}" if r.get("desde") and r.get("hasta") else None
+
+
+# --- Monedas e índices ----------------------------------------------------------------------------------
+
+_UNIDAD_INDICE = {
+    "UI": "UYU por UI (promedio del mes)",
+    "IPC": "índice, base octubre 2022 = 100",
+}
+_UNIDAD_ALQUILER = {"ipc": "índice, base octubre 2022 = 100", "cra": "coeficiente, sin unidad"}
+
+
+def _indice_alquiler(r: dict, _: dict) -> str:
+    return "ine_ipc" if r.get("indice") == "ipc" else "impo_valores"
+
+
+def _serie_alquiler(extremo: str) -> Serie:
+    return Serie(
+        serie=lambda r, a: f"{str(r.get('indice', '')).upper()}, valor {extremo}",
+        valores_en=f"valor_{extremo}.valor",
+        periodos_en=f"valor_{extremo}.mes",
+        fuente=_indice_alquiler,
+        unidad=lambda r, a: _UNIDAD_ALQUILER.get(r.get("indice", "")),
+        unidad_en=None,
+        motivo_unidad="UR y URA vienen en pesos según `moneda` del mismo valor; si falta, la fuente no la dio",
+    )
+
+
+ESPECIFICACIONES: dict[str, Especificacion] = {
+    "cotizacion": Especificacion(
+        (
+            Serie(
+                serie=lambda r, a: r.get("nombre_bcu"),
+                valores_en="valor_en_pesos",
+                periodos_en="fecha_cotizacion",
+                unidad=lambda r, a: f"UYU por {r['moneda']}" if r.get("moneda") else None,
+                fuente="bcu",
+            ),
+        )
+    ),
+    "cotizacion_mensual": Especificacion(
+        (
+            Serie(
+                serie=lambda r, a: r.get("nombre_bcu"),
+                valores_en="meses[].promedio",
+                periodos_en="meses[].mes",
+                unidad=lambda r, a: f"UYU por {r['moneda']}" if r.get("moneda") else None,
+                fuente="bcu",
+                calculo=(
+                    "promedio de las cotizaciones diarias que el BCU publicó en el mes (`dias`); "
+                    "`completo` false es un mes sin cerrar"
+                ),
+            ),
+        )
+    ),
+    "pesos_constantes": Especificacion(
+        (
+            Serie(
+                serie=lambda r, a: f"{r.get('indice', 'UI')} usado",
+                valores_en="indice_usado{}",
+                periodos_en="indice_usado{clave}",
+                unidad=lambda r, a: _UNIDAD_INDICE.get(r.get("indice", "UI")),
+                fuente=lambda r, a: "ine_ipc" if r.get("indice") == "IPC" else "bcu",
+                calculo=lambda r, a: (
+                    "promedio mensual de la UI diaria del BCU" if r.get("indice", "UI") == "UI" else None
+                ),
+            ),
+            Serie(
+                serie=lambda r, a: f"montos en pesos de {r.get('base')}",
+                valores_en="montos_en_pesos_de_la_base{}",
+                periodos_en="montos_en_pesos_de_la_base{clave}",
+                unidad=lambda r, a: f"UYU de {r['base']}" if r.get("base") else None,
+                fuente=lambda r, a: "ine_ipc" if r.get("indice") == "IPC" else "bcu",
+                calculo=lambda r, a: f"lo calcula el servidor: {r.get('metodo') or 'ver `metodo`'}",
+            ),
+        )
+    ),
+    "ajuste_alquiler": Especificacion(
+        (
+            _serie_alquiler("inicial"),
+            _serie_alquiler("final"),
+            Serie(
+                serie="monto ajustado",
+                valores_en="monto_ajustado",
+                periodo=lambda r, a: r.get("hasta"),
+                unidad="UYU",
+                fuente=_indice_alquiler,
+                calculo=lambda r, a: f"lo calcula el servidor: monto × {r.get('formula') or 'factor'}",
+            ),
+        )
+    ),
+    "feriados": Especificacion(
+        tuple(
+            Serie(
+                serie=f"días {nombre} en el rango",
+                valores_en=f"dias_habiles.{campo}",
+                periodo=_rango,
+                unidad="días",
+                fuente="feriados",
+                calculo="lo cuenta el servidor, con los dos extremos incluidos",
+            )
+            for campo, nombre in (
+                ("lunes_a_viernes", "de lunes a viernes"),
+                ("sin_ningun_feriado", "hábiles sin ningún feriado"),
+                ("sin_feriados_pagos", "hábiles sin feriados pagos"),
+            )
+        ),
+        sin_valores="con `anio` devuelve la lista de feriados, sin valores numéricos",
+    ),
+    # --- Agua y agro ------------------------------------------------------------------------------------
+    "calidad_agua": Especificacion(
+        tuple(
+            Serie(
+                serie=f"{extremo} de las mediciones exactas de cada parámetro (nombre en `parametro`)",
+                valores_en=f"trimestres[].numericos[].{campo}",
+                periodos_en=None,
+                unidad_en="trimestres[].numericos[].unidad",
+                fuente="ose",
+                calculo=f"{extremo} de los análisis del trimestre que no son un límite de detección",
+                motivo_periodo="el trimestre es el de la fila de `trimestres` que contiene el valor",
+            )
+            for extremo, campo in (("mínimo", "min_exacto"), ("máximo", "max_exacto"))
+        ),
+        sin_valores="sin `localidad` devuelve la lista de localidades, sin valores",
+    ),
+    "clima": Especificacion(
+        (
+            *(
+                Serie(
+                    serie=f"{nombre}, estación INIA Salto Grande",
+                    valores_en=f"dias[].{campo}",
+                    periodos_en="dias[].fecha",
+                    unidad=unidad,
+                    fuente="inia",
+                    calculo=calculo,
+                )
+                for campo, nombre, unidad, calculo in (
+                    ("tmax", "temperatura máxima", "°C", None),
+                    ("tmin", "temperatura mínima", "°C", None),
+                    ("lluvia_mm", "lluvia", "mm", None),
+                    ("anomalia_tmax", "anomalía de la máxima", "°C", "diferencia con la normal 1971-2025"),
+                    ("anomalia_tmin", "anomalía de la mínima", "°C", "diferencia con la normal 1971-2025"),
+                )
+            ),
+            *(
+                Serie(
+                    serie=f"{nombre}, estación INIA Salto Grande",
+                    valores_en=f"periodos[].{campo}",
+                    periodos_en="periodos[].periodo",
+                    unidad=unidad,
+                    fuente="inia",
+                    calculo=calculo,
+                )
+                for campo, nombre, unidad, calculo in (
+                    ("lluvia_mm", "lluvia del período", "mm", "suma de la lluvia diaria; null si falta un día"),
+                    ("tmax_media", "media de las máximas", "°C", "promedio de las máximas diarias"),
+                    ("tmin_media", "media de las mínimas", "°C", "promedio de las mínimas diarias"),
+                )
+            ),
+            Serie(
+                serie="tendencia de la temperatura, estación INIA Salto Grande",
+                valores_en="tendencia_c_por_decada{}.por_decada",
+                periodo=lambda r, a: r.get("periodo"),
+                unidad="°C por década",
+                fuente="inia",
+                calculo="pendiente de las medias anuales, con su error estándar",
+            ),
+        )
+    ),
+    "nivel_rio": Especificacion(
+        (
+            *(
+                Serie(
+                    serie=f"altura H, {nombre} del día",
+                    valores_en=f"dias[].{campo}",
+                    periodos_en="dias[].dia",
+                    fuente="ctm",
+                    calculo=f"{nombre} de las lecturas del día (cada 15 minutos); `parcial` si faltan",
+                )
+                for campo, nombre in (("min", "mínimo"), ("media", "media"), ("max", "máximo"))
+            ),
+            Serie(
+                serie="altura H, última lectura",
+                valores_en="ultima_lectura.H",
+                periodos_en="ultima_lectura.fecha",
+                fuente="ctm",
+            ),
+        )
+    ),
+    "nivel_rio_comparado": Especificacion(
+        (
+            Serie(
+                serie="altura H media de la ventana actual",
+                valores_en="actual.media",
+                periodo=lambda r, a: _rango(r.get("actual") or {}, a),
+                fuente="ctm",
+                calculo="media de las lecturas de la ventana",
+            ),
+            Serie(
+                serie="altura H media de la misma ventana en años anteriores",
+                valores_en="anios_anteriores[].media",
+                periodos_en="anios_anteriores[].anio",
+                fuente="ctm",
+                calculo="media de las lecturas de los mismos días de cada año",
+            ),
+        )
+    ),
+    "nivel_rio_ina": Especificacion(
+        tuple(
+            Serie(
+                serie=lambda r, a, n=nombre: f"{r.get('variable', '')} {n} del período, {r.get('escala', '')}".strip(),
+                valores_en=f"puntos[].{campo}",
+                periodos_en="puntos[].periodo",
+                unidad=lambda r, a: r.get("unidad"),
+                fuente="ina",
+                calculo=calculo,
+            )
+            for campo, nombre, calculo in (
+                ("min", "mínimo", "mínimo de las lecturas del período"),
+                ("media", "media", "media de las medias diarias del período"),
+                ("max", "máximo", "máximo de las lecturas del período"),
+            )
+        )
+    ),
+    "rios_del_pais": Especificacion(
+        (
+            Serie(
+                serie="última lectura de cada estación",
+                valores_en="estaciones[].ultima.valor",
+                periodos_en="estaciones[].ultima.fecha",
+                unidad_en="estaciones[].unidad",
+                fuente="dinagua",
+            ),
+            *(
+                Serie(
+                    serie=f"{nombre} diario de cada estación",
+                    valores_en=f"estaciones[].por_dia[].{campo}",
+                    periodos_en="estaciones[].por_dia[].fecha",
+                    unidad_en="estaciones[].unidad",
+                    fuente="dinagua",
+                    calculo=f"{nombre} de las lecturas del día",
+                )
+                for campo, nombre in (("media", "media"), ("minimo", "mínimo"), ("maximo", "máximo"))
+            ),
+        ),
+        sin_valores="no hay estaciones con lecturas en la respuesta",
+    ),
+    "observaciones_inumet": Especificacion(
+        (
+            Serie(
+                serie=lambda r, a: (
+                    f"{r.get('variable') or a.get('variable')}, {a.get('estacion') or r.get('estacion')}"
+                ),
+                valores_en="series[].dias[].valor",
+                periodos_en="series[].dias[].fecha",
+                fuente="inumet",
+                calculo=(
+                    "agregación del día local (UTC-3) indicada en `series[].agregacion`; null si el día está incompleto"
+                ),
+            ),
+        ),
+        sin_valores="solo con `variable` devuelve la cobertura de cada estación, sin valores",
+    ),
+    "balance_hidrico": Especificacion(
+        (
+            Serie(
+                serie=lambda r, a: f"{r.get('variable') or a.get('variable') or 'balance hídrico'}, celda INIA-GRAS",
+                valores_en="meses[].promedio",
+                periodos_en="meses[].mes",
+                unidad=lambda r, a: r.get("unidad"),
+                fuente="inia_grilla",
+                calculo="valor de un modelo de INIA-GRAS, no una medición",
+            ),
+        )
+    ),
+    "precio_hacienda": Especificacion(
+        (
+            Serie(
+                serie=lambda r, a: f"precio de la hacienda, {r.get('categoria') or 'por categoría'}",
+                valores_en="meses[].precios{}",
+                periodos_en=None,
+                unidad=lambda r, a: r.get("unidad"),
+                fuente="inac_hacienda",
+                motivo_periodo="el mes es el de la fila de `meses` que contiene el valor",
+            ),
+        )
+    ),
+    "precio_tierra": Especificacion(
+        (
+            Serie(
+                serie=lambda r, a: f"precio por hectárea, {r.get('tipo') or ''}".strip(", "),
+                valores_en="anios[].precio_usd_ha",
+                periodos_en="anios[].anio",
+                unidad=lambda r, a: r.get("unidad_del_precio"),
+                fuente="diea_tierra",
+                calculo="monto total sobre superficie total, como lo publica el MGAP",
+            ),
+            *(
+                Serie(
+                    serie=nombre,
+                    valores_en=f"anios[].{campo}",
+                    periodos_en="anios[].anio",
+                    unidad=unidad,
+                    fuente="diea_tierra",
+                )
+                for campo, nombre, unidad in (
+                    ("contratos", "contratos", "contratos"),
+                    ("hectareas", "superficie", "hectáreas"),
+                    ("monto_usd", "monto", "USD corrientes"),
+                )
+            ),
+        )
+    ),
+    "remision_leche": Especificacion(
+        tuple(
+            Serie(
+                serie=nombre,
+                valores_en=f"meses[].{campo}",
+                periodos_en="meses[].mes",
+                unidad=unidad,
+                fuente="inale_leche",
+            )
+            for campo, nombre, unidad in (
+                ("litros", "leche remitida a planta", "litros"),
+                ("solidos_kg", "sólidos remitidos", "kg"),
+                ("grasa", "grasa", "fracción, no porcentaje"),
+                ("proteina", "proteína", "fracción, no porcentaje"),
+            )
+        )
+    ),
+    # --- Sin valores numéricos de una fuente --------------------------------------------------------------
+    "validar_documento": Especificacion(sin_valores="es una comprobación del dígito verificador, sin valores"),
+    "semana": Especificacion(sin_valores="es un cálculo de calendario, sin valores"),
+    "que_puedo_consultar": Especificacion(sin_valores="es una guía de uso, sin valores"),
+    "buscar_datasets_catalogo": Especificacion(sin_valores="son metadatos del catálogo, sin valores"),
+    "recursos_catalogo": Especificacion(sin_valores="son archivos de un dataset, sin valores"),
+    "avisos_inumet": Especificacion(sin_valores="son textos de avisos, sin valores"),
+    "estaciones_cercanas": Especificacion(
+        sin_valores="es un catálogo de estaciones; `distancia_km` la calcula el servidor y `ultimo_dato` es una fecha"
+    ),
+}
+
+
+def describir(herramienta: str, resultado: dict, argumentos: dict, procedencia: list[dict]) -> ContratoDatos:
+    """El bloque `contrato_datos` de una respuesta: las series cuyos valores están en ella."""
+    especificacion = ESPECIFICACIONES[herramienta]
+    series = [
+        _describir_serie(s, resultado, argumentos, procedencia)
+        for s in especificacion.series
+        if leer(resultado, s.valores_en)
+    ]
+    if series:
+        return {"version": VERSION, "series": series}
+    return {"version": VERSION, "series": [], "sin_valores": especificacion.sin_valores}

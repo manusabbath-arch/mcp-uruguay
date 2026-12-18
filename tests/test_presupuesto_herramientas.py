@@ -160,7 +160,9 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: criterios no la publican.
 #: 2026-12-18: 156.519 (+1.552) con `que_puedo_consultar`: la salida tipada de herramientas y preguntas
 #: modelo, cada una con `en_remoto`.
-TOPE_LISTA_COMPLETA = 156_519
+#: 2026-12-18: 157.393 (+874) con `contrato_datos` en el esquema de salida de las 23 del remoto (unos 38
+#: caracteres cada una): el contrato de datos v1.0. Las demás no lo publican.
+TOPE_LISTA_COMPLETA = 157_393
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

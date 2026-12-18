@@ -212,7 +212,8 @@ audit the results of an MCP server". This server is built so that you can:
 figure does not match the one the agency publishes, the agency's is right, and there is a bug to
 [report](https://github.com/manusabbath-arch/mcp-uruguay/issues/new). It is not notarial, accounting
 or tax advice: scope and limits are in the [legal notice](AVISO-LEGAL.md) (in Spanish), and each
-source's license and update frequency in [FUENTES.md](FUENTES.md).
+source's license and update frequency in [FUENTES.md](FUENTES.md). What each number is (unit, period,
+whether the server computed it) is in `contrato_datos`, described in [CONTRATO.md](CONTRATO.md) (in Spanish).
 
 ## Install
 

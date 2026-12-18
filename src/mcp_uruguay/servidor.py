@@ -15,7 +15,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, Icon, TextContent, ToolAnnotations
 from pydantic import Field
 
-from mcp_uruguay import __version__, cache, contrato, criterios, guias, perfiles, telemetria
+from mcp_uruguay import __version__, cache, contrato, contrato_datos, criterios, guias, perfiles, telemetria
 from mcp_uruguay import herramientas as h
 from mcp_uruguay import superficie as sup
 from mcp_uruguay.perfiles import QuePuedoConsultar
@@ -183,7 +183,10 @@ def _con_procedencia(
     """
     if not isinstance(resultado, dict):
         return resultado
-    completo = {**resultado, "procedencia": contrato.completar(herramienta, resultado, argumentos, leidas)}
+    procedencia = contrato.completar(herramienta, resultado, argumentos, leidas)
+    completo = {**resultado, "procedencia": procedencia}
+    if herramienta in contrato_datos.ESPECIFICACIONES:
+        completo["contrato_datos"] = contrato_datos.describir(herramienta, resultado, argumentos, procedencia)
     aplicables = criterios.aplicables(herramienta, argumentos, resultado)
     return {**completo, "criterios": aplicables} if aplicables else completo
 
@@ -273,6 +276,17 @@ def _publicar_criterios(nombre: str, esquema: dict) -> dict:
     return {**esquema, "properties": restantes}
 
 
+def _publicar_contrato_datos(nombre: str, esquema: dict) -> dict:
+    """`contrato_datos` se publica, como un objeto, solo en las herramientas que el contrato v1.0 cubre."""
+    propiedades = esquema.get("properties")
+    if not isinstance(propiedades, dict) or "contrato_datos" not in propiedades:
+        return esquema
+    restantes = {clave: valor for clave, valor in propiedades.items() if clave != "contrato_datos"}
+    if nombre in contrato_datos.ESPECIFICACIONES:
+        restantes["contrato_datos"] = {"type": "object"}
+    return {**esquema, "properties": restantes}
+
+
 def _podar_defs(esquema: dict) -> dict:
     """Deja en `$defs` solo las definiciones que algún `$ref` usa, y las que esas usan."""
     defs = esquema.get("$defs")
@@ -331,7 +345,7 @@ def _publicar_esquemas(servidor: MCPServer, nombre: str) -> None:
     salida = registro.fn_metadata.output_schema
     if isinstance(salida, dict):
         registro.fn_metadata.output_schema = _podar_defs(
-            _publicar_criterios(nombre, _resumir_procedencia(_sin_titulos(salida)))
+            _publicar_contrato_datos(nombre, _publicar_criterios(nombre, _resumir_procedencia(_sin_titulos(salida))))
         )
 
 
