@@ -83,7 +83,7 @@ async def test_el_nucleo_pesa_mucho_menos_que_la_superficie_completa():
     «Sin publicar» del CHANGELOG.
     """
     completa, nucleo = await _tamano(construir_servidor("completa")), await _tamano(construir_servidor("nucleo"))
-    assert nucleo <= 36_556, nucleo
+    assert nucleo <= 37_705, nucleo
     assert nucleo < completa * 0.45, (nucleo, completa)
 
 

@@ -59,7 +59,7 @@ balance hídrico, hacienda, tierra y leche), el catálogo de datos abiertos, los
 la red —cédula y RUT, feriados, semana del año— y las cotizaciones e índices —dólar, promedio mensual,
 pesos constantes y ajuste de alquiler— ([detalle](docs/remoto.md)).
 
-**Con las 63 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
+**Con las 65 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 claude mcp add uruguay -- uvx mcp-uruguay
@@ -175,12 +175,14 @@ en `faltantes`. [Qué trae `procedencia`](docs/procedencia.md).
 | `filas_catalogo` | Filas de una tabla del catálogo ya cargada en su datastore, con columnas y total | Catálogo de datos abiertos (CKAN DataStore) |
 | `diagnostico` | De cuándo es cada copia en caché y si está vencida | sin red |
 | `estado_fuentes` | Última descarga, último fallo, atraso y frescura de cada fuente | sin red |
+| `catalogo` | Valores canónicos (estaciones, localidades, escalas, categorías, fuentes) | sin red |
+| `serie` | Serie mensual o diaria de una cotización del BCU o un índice de precios | BCU / INE / INDEC / IBGE |
 
 **Todas son de solo lectura**, y así lo declaran al cliente.
 
 ## Qué herramientas se publican
 
-Cada herramienta viaja en el `tools/list` de cada sesión: las 63 pesan unos 164.000 caracteres. Los clientes que difieren definiciones solos no necesitan nada; para los demás hay una superficie reducida, que se elige con `MCP_URUGUAY_SUPERFICIE` (`completa` o `nucleo`) y `MCP_URUGUAY_MODULOS`.
+Cada herramienta viaja en el `tools/list` de cada sesión: las 65 pesan unos 172.000 caracteres. Los clientes que difieren definiciones solos no necesitan nada; para los demás hay una superficie reducida, que se elige con `MCP_URUGUAY_SUPERFICIE` (`completa` o `nucleo`) y `MCP_URUGUAY_MODULOS`.
 
 Módulos: `agro`, `agua`, `catalogo`, `clima`, `combustibles`, `estado`, `impuestos`, `indicadores`, `moneda`, `parlamento`, `rio`, `sistema`, `territorio`, `trabajo`, `utilidades`.
 

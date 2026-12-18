@@ -2,6 +2,17 @@
 
 ## Sin publicar - 2026-12-18
 
+- **Sprint 2: vocabulario de fechas y ejemplos.** `clima` acepta un solo extremo (el otro se completa con
+  el inicio o el fin de la serie) y fechas relativas (`hoy`, `ayer`, `ultimo_habil`); `nivel_rio` y
+  `nivel_rio_ina` aceptan las mismas palabras; `feriados` suma `fecha` para un día suelto. Las 65
+  herramientas publican un ejemplo de llamada en `inputSchema.examples` y en `docs/herramientas.md`.
+- **Catálogos y candidatos.** Nueva `catalogo(tipo)` con estaciones CTM, localidades OSE, escalas INA,
+  categorías de hacienda y fuentes declaradas. `estaciones_cercanas` acepta `localidad`/`departamento`.
+  Una estación desconocida sugiere 3 nombres y apunta a `catalogo`, no a una herramienta que pide otro dato.
+- **Serie genérica y montos.** Nueva `serie(indicador, desde, hasta, agregacion)` sobre BCU e índices
+  IPC/IPC_AR/IPCA_BR, mensual o diaria. `pesos_constantes` acepta una lista
+  `[{"mes":"AAAA-MM","monto":1000}]` además del objeto etiqueta→monto.
+
 - **Sobre de error común.** Todas las herramientas devuelven los errores en un JSON con `codigo`
   (`VALIDACION`, `SIN_DATOS`, `FUENTE_CAIDA`, `SIN_CACHE`, `PARAMETRO_INVALIDO`), `mensaje`,
   `sugerencia`, `fuente`, `url_fallida`, `ultimo_intento`, `reintentar_en` y `detalle_tecnico` aparte

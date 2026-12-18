@@ -52,7 +52,7 @@ water, water balance, cattle, land and milk), the open data catalogue, the calcu
 touch the network — ID and RUT validation, holidays, ISO week — and rates and indices — the dollar,
 monthly average, constant pesos and rent adjustment.
 
-**With all 63 tools**, on your machine (needs [uv](https://docs.astral.sh/uv/)):
+**With all 65 tools**, on your machine (needs [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 claude mcp add uruguay -- uvx mcp-uruguay
@@ -168,6 +168,8 @@ reason in `faltantes`. [What `procedencia` carries](docs/procedencia.md) (in Spa
 | `filas_catalogo` | Rows of a catalogue table already loaded in its datastore, with columns and total | Open Data Catalogue (CKAN DataStore) |
 | `diagnostico` | How old each cached copy is and whether it is expired | offline |
 | `estado_fuentes` | Last download, last failure, lag and freshness per source | offline |
+| `catalogo` | Canonical values (stations, localities, scales, categories, sources) | offline |
+| `serie` | Monthly or daily series of a BCU rate or a price index | BCU / INE / INDEC / IBGE |
 
 **All of them are read-only**, and they declare it to the client.
 

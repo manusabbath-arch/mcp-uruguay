@@ -14,7 +14,7 @@ from uydatos import feriados as _feriados
 
 from mcp_uruguay import cache
 from mcp_uruguay.herramientas.alquileres import FUENTE_IPC
-from mcp_uruguay.herramientas.comun import VariacionReal, _fecha, _mes, _orden, _pide_ultimo
+from mcp_uruguay.herramientas.comun import VariacionReal, _fecha, _fecha_relativa, _mes, _orden, _pide_ultimo
 
 Moneda = Literal["USD", "UI", "ARS", "BRL"]
 
@@ -387,11 +387,35 @@ def _ultimo_mes(indice: str, hoy: Optional[date]) -> str:
     return max(valores)
 
 
+def _montos_validos(montos) -> dict[str, float]:
+    """Acepta `{mes: monto}` o una lista `[{"mes": ..., "monto": ...}]` (o pares [mes, monto])."""
+    if isinstance(montos, list):
+        salida: dict[str, float] = {}
+        for i, item in enumerate(montos):
+            if isinstance(item, dict) and "mes" in item and "monto" in item:
+                mes, monto = item["mes"], item["monto"]
+            elif isinstance(item, (list, tuple)) and len(item) == 2:
+                mes, monto = item
+            else:
+                raise ValueError(
+                    f"montos[{i}]: se espera {{'mes': 'AAAA-MM', 'monto': número}} o {{'AAAA-MM': monto}}"
+                )
+            mes = str(mes)
+            if mes in salida:
+                raise ValueError(f"montos: el mes {mes} aparece dos veces; unir los montos en uno solo")
+            salida[mes] = monto
+        return salida
+    if not isinstance(montos, dict):
+        raise ValueError("montos: se espera {'AAAA-MM': pesos corrientes} o una lista de {'mes', 'monto'}")
+    return montos
+
+
 def pesos_constantes(
-    montos: dict[str, float], base: str, hoy: Optional[date] = None, indice: Deflactor = "UI"
+    montos: dict[str, float] | list[dict], base: str, hoy: Optional[date] = None, indice: Deflactor = "UI"
 ) -> PesosConstantes:
     if indice not in ("UI", "IPC"):
         raise ValueError(f"indice {indice!r}: se espera UI (Unidad Indexada del BCU) o IPC (INE)")
+    montos = _montos_validos(montos)
     if not montos:
         raise ValueError("montos vacío: se espera {'AAAA-MM': pesos corrientes}")
     pedido_ultimo = _pide_ultimo(base)
@@ -598,5 +622,166 @@ def variacion_real(
             )
         ),
         "fuente": fuente,
+        "bajado": bajado,
+    }
+
+
+
+# --- serie genérica -----------------------------------------------------------------------------------
+
+_CODIGOS_SERIE: dict[str, int] = {
+    "USD": 2225,
+    "USD_cable": 2224,
+    "UI": 9800,
+    "UR": 9900,
+    "ARS": 501,
+    "BRL": 1001,
+}
+_INDICADORES_IPC = ("IPC", "IPC_AR", "IPCA_BR")
+INDICADORES_SERIE = tuple(_CODIGOS_SERIE) + _INDICADORES_IPC
+MAX_MESES_SERIE = 240
+MAX_DIAS_SERIE = 400
+
+
+class PuntoSerie(TypedDict):
+    periodo: str
+    valor: float
+
+
+class Serie(cache.Procedencia, TypedDict):
+    """La respuesta de `serie()`: una serie mensual o diaria con su unidad y fuente."""
+
+    indicador: str
+    nombre: str
+    unidad: str
+    agregacion: str
+    puntos: list[PuntoSerie]
+    nota: str
+    fuente: str
+    bajado: str
+    copia_vencida: NotRequired[bool]
+    aviso: NotRequired[str]
+
+
+def _mes_menos(mes: date, n: int) -> date:
+    total = mes.year * 12 + (mes.month - 1) - n
+    return date(total // 12, total % 12 + 1, 1)
+
+
+def serie(
+    indicador: str = "USD",
+    desde: str = "",
+    hasta: str = "",
+    agregacion: str = "mensual",
+    hoy: Optional[date] = None,
+) -> Serie:
+    """Serie genérica de una cotización del BCU o de un índice de precios, mensual o diaria.
+
+    `indicador`: USD, USD_cable, UI, UR, ARS, BRL (BCU) o IPC, IPC_AR, IPCA_BR (índices). Mensual por
+    defecto; `desde`/`hasta` en AAAA-MM, o AAAA-MM-DD con `agregacion="diaria"` (solo BCU). Sin fechas,
+    los últimos 24 meses; con un solo extremo, el otro se completa con el inicio o el fin de la serie.
+    Es el sustrato para calcular tendencias y deflactar; `cotizacion_mensual`, `pesos_constantes` y
+    `ajuste_alquiler` siguen siendo los atajos para sus casos.
+    """
+    if indicador not in INDICADORES_SERIE:
+        raise ValueError(f"indicador {indicador!r}: los disponibles son {', '.join(INDICADORES_SERIE)}")
+    if agregacion not in ("mensual", "diaria"):
+        raise ValueError(f"agregacion {agregacion!r}: se espera mensual o diaria")
+    hoy_ = hoy or cache.hoy()
+    if indicador in _INDICADORES_IPC:
+        if agregacion == "diaria":
+            raise ValueError(f"{indicador} es mensual: no hay serie diaria de ese índice")
+        valores, bajado, fuente = _indice_mensual(indicador, [], hoy)
+        meses = sorted(valores)
+        if not meses:
+            raise ValueError(f"{indicador}: la serie llegó vacía")
+        pedido_ultimo = _pide_ultimo(hasta)
+        if not desde.strip() and not hasta.strip():
+            ini_s, fin_s = meses[-min(24, len(meses))], meses[-1]
+        else:
+            ini_s = meses[0] if not desde.strip() else _mes(desde, "desde").strftime("%Y-%m")
+            fin_s = meses[-1] if (not hasta.strip() or pedido_ultimo) else _mes(hasta, "hasta").strftime("%Y-%m")
+            if ini_s > fin_s:
+                raise ValueError(f"desde {ini_s} es posterior a hasta {fin_s}")
+            if ini_s < meses[0] or fin_s > meses[-1]:
+                raise ValueError(
+                    f"la serie {indicador} va de {meses[0]} a {meses[-1]}: fuera de ese rango la fuente no "
+                    "publica y no se estima"
+                )
+        if (int(fin_s[:4]) - int(ini_s[:4])) * 12 + int(fin_s[5:7]) - int(ini_s[5:7]) + 1 > MAX_MESES_SERIE:
+            raise ValueError(f"rango demasiado largo: hasta {MAX_MESES_SERIE} meses por consulta")
+        puntos = [{"periodo": m, "valor": valores[m]} for m in meses if ini_s <= m <= fin_s]
+        if not puntos:
+            raise ValueError(f"sin valores de {indicador} entre {ini_s} y {fin_s}")
+        nombre = INDICES[indicador][1]
+        return {
+            "indicador": indicador,
+            "nombre": nombre,
+            "unidad": "índice",
+            "agregacion": "mensual",
+            "puntos": puntos,
+            "nota": "Índice de la fuente, no variación porcentual: la inflación se calcula entre dos puntos. "
+            "`IPC` es el total del país del INE (base octubre 2022 = 100); IPC_AR e IPCA_BR son índices nacionales.",
+            "fuente": fuente,
+            "bajado": bajado,
+        }
+    codigo = _CODIGOS_SERIE[indicador]
+    if agregacion == "diaria":
+        fin = _fecha_relativa(hasta, "hasta", hoy=hoy_) if hasta.strip() else hoy_
+        ini = _fecha_relativa(desde, "desde", hoy=hoy_, ultimo=fin) if desde.strip() else fin - timedelta(days=30)
+        _orden(ini, fin)
+        if (fin - ini).days >= MAX_DIAS_SERIE:
+            raise ValueError(
+                f"rango demasiado largo en diaria: hasta {MAX_DIAS_SERIE} días por consulta; usar agregacion='mensual'"
+            )
+        datos, bajado = _bcu_serie(codigo, ini, fin, hoy=hoy_)
+        puntos = [{"periodo": d.isoformat(), "valor": v} for d, v in sorted(datos.items())]
+        if not puntos:
+            raise ValueError(f"sin cotizaciones de {indicador} entre {ini} y {fin}")
+        return {
+            "indicador": indicador,
+            "nombre": bcu.MONEDAS[codigo],
+            "unidad": "pesos uruguayos por unidad",
+            "agregacion": "diaria",
+            "puntos": puntos,
+            "nota": "Cotización diaria tal como la publica el BCU; fines de semana y feriados no tienen fila. "
+            "Un día sin publicación no es cero.",
+            "fuente": FUENTE_BCU,
+            "bajado": bajado,
+        }
+    if hasta.strip() and not _pide_ultimo(hasta):
+        fin_m = _mes(hasta, "hasta")
+    elif hasta.strip() and _pide_ultimo(hasta):
+        fin_m = date(hoy_.year, hoy_.month, 1)
+    elif not hasta.strip() and desde.strip():
+        fin_m = date(hoy_.year, hoy_.month, 1)
+    else:
+        fin_m = date(hoy_.year, hoy_.month, 1)
+    if desde.strip():
+        if _pide_ultimo(desde):
+            raise ValueError("desde='ultimo' no tiene sentido: omitir `desde` para usar los últimos 24 meses")
+        ini_m = _mes(desde, "desde")
+    else:
+        ini_m = _mes_menos(fin_m, 23)
+    _orden(ini_m, fin_m)
+    cuantos = (fin_m.year - ini_m.year) * 12 + fin_m.month - ini_m.month + 1
+    if cuantos > MAX_MESES_SERIE:
+        raise ValueError(f"{cuantos} meses: hasta {MAX_MESES_SERIE} por consulta; acortar el rango")
+    datos, bajado = _bcu_serie(codigo, ini_m, _fin_de_mes(fin_m), hoy=hoy_)
+    meses = bcu.promedio_mensual(datos)
+    puntos = [{"periodo": m["mes"], "valor": m["promedio"]} for m in meses]
+    if not puntos:
+        raise ValueError(
+            f"sin cotizaciones de {indicador} entre {ini_m:%Y-%m} y {fin_m:%Y-%m}: el BCU no publicó esos meses"
+        )
+    return {
+        "indicador": indicador,
+        "nombre": bcu.MONEDAS[codigo],
+        "unidad": "pesos uruguayos por unidad (promedio mensual simple)",
+        "agregacion": "mensual",
+        "puntos": puntos,
+        "nota": "Promedio simple de los días publicados de cada mes; el mes en curso puede ser parcial. "
+        "Para la serie diaria usar agregacion='diaria'.",
+        "fuente": FUENTE_BCU,
         "bajado": bajado,
     }

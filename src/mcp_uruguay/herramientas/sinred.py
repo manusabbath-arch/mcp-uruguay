@@ -15,11 +15,11 @@ from typing import Literal, Optional, Union
 # En Python < 3.12, pydantic no arma el esquema de un `typing.TypedDict`: el SDK se queda sin
 # esquema de salida y la respuesta sin `structuredContent`. Medido en el CI de 3.10 y 3.11.
 from typing_extensions import NotRequired, TypedDict
-from uydatos import catalogo, ideuy, observatorio, red, rut, semanas, ursea
+from uydatos import catalogo, ideuy, ina, inac_hacienda, observatorio, red, rut, salto_grande, semanas, ursea
 from uydatos import feriados as _feriados
 
 from mcp_uruguay import __version__, cache, frescura
-from mcp_uruguay.herramientas.comun import _cantidad, _fecha, _mes, _sin_tildes
+from mcp_uruguay.herramientas.comun import _cantidad, _fecha, _fecha_relativa, _mes, _sin_tildes
 from mcp_uruguay.herramientas.territorio import FUENTE_IDE
 
 FUENTE_OBSERVATORIO = "MIDES, Observatorio Social: página de cada indicador en www.gub.uy/ministerio-desarrollo-social"
@@ -390,11 +390,16 @@ def _feriado(f: _feriados.Feriado) -> FeriadoTyped:
     }
 
 
-def feriados(anio: Optional[int] = None, desde: str = "", hasta: str = "") -> Feriados:
+def feriados(anio: Optional[int] = None, desde: str = "", hasta: str = "", fecha: str = "") -> Feriados:
     """Con `anio`, los feriados nacionales del año. Con `desde` y `hasta`, los días hábiles del rango
-    (ambos incluidos) y todos los feriados del rango, también los de fin de semana. No sale a la red."""
+    (ambos incluidos) y todos los feriados del rango, también los de fin de semana. `fecha` es atajo
+    para un solo día (`desde`=`hasta`=fecha). No sale a la red."""
+    if fecha.strip():
+        if anio is not None or desde.strip() or hasta.strip():
+            raise ValueError("feriados: `fecha` va sola (no con `anio`, `desde` ni `hasta`)")
+        desde = hasta = _fecha_relativa(fecha, "fecha").isoformat()
     if (anio is None) == (not desde and not hasta):
-        raise ValueError("feriados: o `anio`, o `desde` y `hasta` (AAAA-MM-DD); no los dos ni ninguno")
+        raise ValueError("feriados: o `anio`, o `desde` y `hasta`, o `fecha`; no los dos ni ninguno")
     base = {
         "nota": (
             "tipo: pago (los cinco de la Ley 12.590: 1/1, 1/5, 18/7, 25/8 y 25/12), laborable (la actividad "
@@ -411,7 +416,7 @@ def feriados(anio: Optional[int] = None, desde: str = "", hasta: str = "") -> Fe
         return {"anio": anio, "desde": None, "hasta": None, "feriados": lista, "dias_habiles": None, **base}
     if not (desde and hasta):
         raise ValueError("feriados: con `desde` va también `hasta`, y al revés")
-    ini, fin = _fecha(desde, "desde"), _fecha(hasta, "hasta")
+    ini, fin = _fecha_relativa(desde, "desde"), _fecha_relativa(hasta, "hasta")
     try:
         r = _feriados.dias_habiles(ini, fin)
     except OverflowError as e:
@@ -1238,4 +1243,136 @@ def estado_fuentes() -> EstadoFuentes:
             "Un fallo de red se anota al responder con error y se asocia por la herramienta. Si una "
             "fuente no aparece, todavía no se pidió en esta máquina."
         ),
+    }
+
+
+
+# --- catálogos ----------------------------------------------------------------------------------------
+
+TIPOS_CATALOGO = ("estaciones_ctm", "localidades_ose", "escalas_ina", "categorias_hacienda", "datasets")
+
+
+class ItemCatalogo(TypedDict, total=False):
+    id: Optional[str]
+    nombre: str
+    datos: dict[str, Union[str, int, float, bool, None]]
+
+
+class Catalogo(cache.Procedencia, TypedDict):
+    """La respuesta de `catalogo()`: valores canónicos de un tipo para pasar a otras herramientas."""
+
+    tipo: str
+    valores: list[ItemCatalogo]
+    total: int
+    nota: str
+    fuente: str
+    bajado: Optional[str]
+    copia_vencida: NotRequired[bool]
+    aviso: NotRequired[str]
+
+
+def catalogo_uy(tipo: str = "estaciones_ctm") -> Catalogo:
+    """Valores canónicos de un catálogo: estaciones_ctm, localidades_ose, escalas_ina, categorias_hacienda, datasets."""
+    if tipo not in TIPOS_CATALOGO:
+        raise ValueError(f"tipo {tipo!r}: los catálogos son {', '.join(TIPOS_CATALOGO)}")
+    if tipo == "estaciones_ctm":
+        ruta = cache.directorio() / "salto_grande.xml"
+        estaciones, ruta = cache.archivo(
+            ruta, salto_grande.descargar_lista, salto_grande.leer_estaciones, cache.DIA
+        )
+        valores: list[ItemCatalogo] = [
+            {
+                "id": e["id"],
+                "nombre": e["nombre"],
+                "datos": {
+                    "variables": ",".join(e["variables"]),
+                    "lat": e["lat"],
+                    "lon": e["lon"],
+                    "ultimo_dato": e["fecha"],
+                },
+            }
+            for e in sorted(estaciones, key=lambda x: x["nombre"])
+        ]
+        return {
+            "tipo": tipo,
+            "valores": valores,
+            "total": len(valores),
+            "nota": "Estaciones de la Comisión Técnica Mixta de Salto Grande; `id` o `nombre` se pasan a "
+            "`nivel_rio` y `nivel_rio_comparado`.",
+            "fuente": "Comisión Técnica Mixta de Salto Grande, web service www.saltogrande.org/ws.php",
+            "bajado": cache.sello(ruta),
+        }
+    if tipo == "localidades_ose":
+        from uydatos import ose
+
+        from mcp_uruguay.herramientas import agua as agua_h
+
+        rutas = [agua_h._archivo_ose(area) for area in ose.ARCHIVOS]  # noqa: SLF001
+        localidades = agua_h._localidades_ose(rutas)  # noqa: SLF001
+        valores = [
+            {"id": n, "nombre": n, "datos": {"departamento": d}}
+            for n, d in sorted(localidades.items(), key=lambda x: (_sin_tildes(x[1]), _sin_tildes(x[0])))
+        ]
+        return {
+            "tipo": tipo,
+            "valores": valores,
+            "total": len(valores),
+            "nota": "Localidades con análisis de OSE. `nombre` se pasa tal cual a `calidad_agua`; la primera "
+            "consulta baja el dataset anual de OSE (decenas de MB).",
+            "fuente": "OSE, dataset calidad-de-agua de su propio CKAN (datos.ose.com.uy)",
+            "bajado": max((cache.sello(r) for r in rutas), default=None),
+        }
+    if tipo == "escalas_ina":
+        valores = [
+            {
+                "id": str(sid),
+                "nombre": s["nombre"],
+                "datos": {"variable": s["var"], "estacion": s["estacion"]},
+            }
+            for sid, s in sorted(ina.SERIES.items())
+        ]
+        return {
+            "tipo": tipo,
+            "valores": valores,
+            "total": len(valores),
+            "nota": "Escalas del río Uruguay en el INA. `nombre` va a `nivel_rio_ina`; la variable (H o Q) "
+            "se elige aparte con `variable`.",
+            "fuente": "INA (Argentina), API de observaciones puntuales del río Uruguay",
+            "bajado": None,
+        }
+    if tipo == "categorias_hacienda":
+        grupos: dict[str, list[str]] = {}
+        for clave_base, _, _ in inac_hacienda.COLUMNAS.values():
+            categoria, _, resto = clave_base.partition("_")
+            if categoria == "cordero" or categoria == "oveja":
+                categoria = "ovinos"
+                resto = clave_base
+            grupos.setdefault(categoria, []).append(resto or clave_base)
+        valores = [
+            {"id": cat, "nombre": cat, "datos": {"columnas": ",".join(sorted(cols))}}
+            for cat, cols in sorted(grupos.items())
+        ]
+        return {
+            "tipo": tipo,
+            "valores": valores,
+            "total": len(valores),
+            "nota": "Categorías de `precio_hacienda`; cada una trae las bases que publica INAC (en pie, 4ta "
+            "balanza, en gancho), que no son comparables entre sí.",
+            "fuente": "INAC, serie mensual de precios de hacienda, inac.uy",
+            "bajado": None,
+        }
+    from mcp_uruguay import contrato
+
+    valores = [
+        {"id": clave, "nombre": fuente.fuente, "datos": {"licencia": fuente.licencia}}
+        for clave, fuente in sorted(contrato.FUENTES.items())
+    ]
+    return {
+        "tipo": tipo,
+        "valores": valores,
+        "total": len(valores),
+        "nota": "Fuentes declaradas por el contrato de procedencia de este servidor. Para buscar datasets del "
+        "catálogo nacional usar `buscar_datasets_catalogo` (sale a la red).",
+        "fuente": "Contrato de procedencia de este servidor",
+        "bajado": None,
     }

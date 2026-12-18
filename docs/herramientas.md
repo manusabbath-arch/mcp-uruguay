@@ -10,6 +10,8 @@ Una compra de ARCE por su id (1371708 o i492735, el de la URL de la publicación
 resolución, monto total, proveedores participantes e ítems con adjudicatario, cantidad, unidad y precio.
 Avisa cuando el monto es una tarifa (por HORA, por MES) y no el total del contrato.
 
+Ejemplo: `{"id":"id"}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `id` | `string` | si |
@@ -21,6 +23,8 @@ Compras adjudicadas que ARCE publicó entre dos fechas (AAAA-MM-DD; por defecto,
 de un `organismo` («Intendencia de Maldonado») o `inciso`. Es el año en curso, que `compras_estado` no tiene.
 Trae el `id` de cada una: el monto y el proveedor salen de `adjudicacion`. ARCE corta en 1000 y lo avisa
 `truncada`. Más de `cantidad`: `desde` = `siguiente`.
+
+Ejemplo: `{}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -36,6 +40,8 @@ Trae el `id` de cada una: el monto y el proveedor salen de `adjudicacion`. ARCE 
 
 Citaciones de comisiones de senado, diputados o ambas, con las anuladas marcadas; por defecto, de hoy a
 catorce días (hasta 92). `texto` busca en el nombre de la comisión; fechas AAAA-MM-DD.
+
+Ejemplo: `{}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -54,6 +60,8 @@ usa el último mes publicado de ese índice, que vuelve en `hasta`. Devuelve fac
 los valores usados con su decreto y la fórmula. No elige el índice ni los meses del contrato: aplica los
 que se piden. Un mes sin publicar o con un typo de la fuente se rechaza diciendo cuál; no se estima.
 
+Ejemplo: `{"monto":20000,"desde":"2025-11","hasta":"ultimo","indice":"ipc"}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `monto` | `number` | si |
@@ -67,6 +75,8 @@ que se piden. Un mes sin publicar o con un typo de la fuente se rechaza diciendo
 Asistencia a sesiones del Senado o de Diputados en una legislatura (46 a 50, la actual): menor y mayor
 asistencia entre quienes tuvieron al menos `minimo_citaciones` (para no comparar suplentes con dos citaciones),
 y las filas que contienen `nombre`. Avisa de nombres repetidos, que pueden ser homónimos.
+
+Ejemplo: `{"camara":"senado"}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -85,6 +95,8 @@ emisión, vencimiento, si siguen vigentes y el texto. Por defecto trae solo los 
 Sin histórico largo. Una lista vacía es lo que publica el sitio, no una garantía de buen tiempo; no
 reemplaza el aviso oficial.
 
+Ejemplo: `{"incluir_vencidos":false}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `incluir_vencidos` | `boolean` | no |
@@ -98,6 +110,8 @@ excesos, mm) o pad (agua disponible en el suelo, 0 a 100). Es un modelo, no una 
 declara umbrales de sequía. `anio` por defecto es el último cerrado; el año en curso se pide explícito y
 puede rechazarse mientras el mes está a medio publicar. Para lluvia y temperatura de una estación:
 `clima`.
+
+Ejemplo: `{"lat":-31.39,"lon":-57.96,"variable":"ibh","anio":2025}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -115,6 +129,8 @@ filtros que ofrece. Una lista vacía no es un error: es un bloque sin datos (med
 bloques de los paneles responden). `pagina` no siempre pagina. No calcula ni agrega: devuelve la
 tabla del tablero.
 
+Ejemplo: `{"bloque":1}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `bloque` | `integer` | si |
@@ -127,6 +143,8 @@ El menú del tablero «BPS en Cifras»: 91 nodos con id, padre, orden y nombre (
 Trae días conmemorativos y nodos de prueba, que no se filtran. Los nombres son del sitio, no un
 índice de indicadores: los indicadores se consultan por bloque con `bps_indicador`.
 
+Ejemplo: `{}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `detalle` | `string` | no |
@@ -136,6 +154,8 @@ Trae días conmemorativos y nodos de prueba, que no se filtran. Los nombres son 
 Los paneles del tablero «BPS en Cifras» con sus bloques (ids enteros). La mayoría de esos bloques
 no publica datos: `bps_indicador` lo dice con encontrado=false y no inventa filas.
 
+Ejemplo: `{}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `detalle` | `string` | no |
@@ -144,6 +164,8 @@ no publica datos: `bps_indicador` lo dice con encontrado=false y no inventa fila
 
 Encuentra fuentes por tema en el catalogo nacional CKAN. Devuelve fichas y licencias, no cifras.
 Usa recursos_catalogo para listar archivos y una herramienta de dominio para calcular datos ya cubiertos.
+
+Ejemplo: `{"consulta":"salud","limite":5}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -158,6 +180,8 @@ Busca entre los ~1.260 indicadores sociales del Observatorio Social del MIDES (p
 desempleo, educación, vivienda, salud, ingresos, cuidados, juventud, personas mayores, censos...) por
 palabras, sin tildes. Devuelve los nombres para pasar a indicador_social. Para un departamento,
 incluir la palabra 'departamento' (por ejemplo 'pobreza departamento').
+
+Ejemplo: `{"texto":"pobreza"}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -177,6 +201,8 @@ detección (`<5`), con el mínimo y el máximo de las mediciones. `parametro` fi
 `turbidez`); `desde`/`hasta` son AAAA o AAAA-Tn (por ejemplo 2024-T3). No dice si el agua cumple la
 norma: informa lo que OSE publicó. La primera consulta baja unos 122 MB y tarda.
 
+Ejemplo: `{"localidad":"Salto","parametro":"turbidez","desde":"2025-T1","hasta":"2025-T4"}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `localidad` | `string` | no |
@@ -192,6 +218,8 @@ hidrográficas (nivel 1, la más grande, a 5), cursos de agua navegables, laguna
 irregulares (foto de 2014). Filtra por parte del `nombre` o por `departamento` (playas, balnearios y
 asentamientos). Con `lat` y `lon`, ordena del más cercano al más lejano y dice si el punto está adentro.
 
+Ejemplo: `{"capa":"playas"}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `capa` | `string` | si |
@@ -202,12 +230,28 @@ asentamientos). Con `lat` y `lon`, ordena del más cercano al más lejano y dice
 | `cantidad` | `integer` | no |
 | `detalle` | `string` | no |
 
+## `catalogo` — Catálogo de valores canónicos
+
+Valores canónicos para pasar a otras herramientas: estaciones_ctm (nivel_rio), localidades_ose
+(calidad_agua), escalas_ina (nivel_rio_ina), categorias_hacienda (precio_hacienda) o datasets (las
+fuentes que declara este servidor). Lee la copia local; localidades_ose y estaciones_ctm pueden
+bajar datos la primera vez.
+
+Ejemplo: `{"tipo":"estaciones_ctm"}`
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `tipo` | `string` | no |
+| `detalle` | `string` | no |
+
 ## `cercania` — Lo más cercano a un punto de Montevideo
 
 Los espacios culturales de Montevideo (bibliotecas, museos, teatros, parques) más cercanos a un punto,
 con distancia en línea recta y dirección. `tipo` filtra (Biblioteca, Museo, Teatro, Parque...): sin él,
 casi todo lo cercano son espacios descentralizados. Solo ubicación: no hay agenda ni horarios. Para pasar
 de una dirección a un punto, usar geocodificar_direccion.
+
+Ejemplo: `{"lat":-31.39,"lon":-57.96}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -229,6 +273,8 @@ temperaturas maxima y minima de cada dia, con la anomalia respecto de la normal 
 temperatura promediada —la lluvia no se promedia ni la temperatura se suma—, y la lluvia en null
 si al periodo le falta un dia. Se pasan las dos fechas o ninguna.
 
+Ejemplo: `{"desde":"2026-11-01","hasta":"2026-11-30","agregacion":"dia"}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `desde` | `string` | no |
@@ -242,6 +288,8 @@ Precio máximo al público, con IVA, de los combustibles de ANCAP fijado por el 
 Sin `producto`, lista los productos. Acepta nafta, súper, gasoil o supergás si coinciden con uno solo.
 Con `producto`, la serie mensual; con `anio` y `mes`, ese mes.
 
+Ejemplo: `{"producto":"GASOIL 50-S","anio":2026,"mes":11}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `producto` | `string | null` | no |
@@ -254,6 +302,8 @@ Con `producto`, la serie mensual; con `anio` y `mes`, ese mes.
 De una comisión vigente (código o nombre; `camara` senado o diputados): correo para pedir audiencia, días de
 reunión, próximas citaciones con orden del día, asuntos a estudio y las últimas `actas`. `texto` filtra asuntos
 y actas. A quién recibió está en texto libre: que no aparezca no prueba que no lo haya recibido.
+
+Ejemplo: `{"comision":"salud","camara":"diputados"}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -277,6 +327,8 @@ documentos) y cuántos procesos no traen modalidad, organismo por organismo (el 
 `avisos` trae cada aviso con su código y su `ocid`.
 La primera consulta de un año baja ~30 MB y tarda.
 
+Ejemplo: `{"anio":2025}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `anio` | `integer` | si |
@@ -296,6 +348,8 @@ devuelve el nombre. Con `ocid` sirve para ver si el mismo proveedor aparece en o
 Rechaza con motivo un documento que no figure: no es «no vendió». Si es una persona física, lo que le
 vendió al Estado es un dato personal.
 
+Ejemplo: `{"anio":2026}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `anio` | `integer` | si |
@@ -311,6 +365,8 @@ vendió al Estado es un dato personal.
 sin fechas, los últimos 13. `general` y `privada` empiezan en junio de 2023; `publica` llega a 1976 y es
 la única serie larga. Con los dos extremos, `factor` y `variacion_pct` entre ellos. Devuelve el índice, no
 la inflación. Para actualizar un alquiler: `ajuste_alquiler`.
+
+Ejemplo: `{}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -329,6 +385,8 @@ Fines de semana y feriados no tienen publicación: con hacia_atras=true se usa e
 previo (hasta 7 días) y la respuesta dice qué día se usó. La cotización del día se publica durante la
 mañana: si todavía no está, la respuesta lo dice en vez de darla por faltante.
 
+Ejemplo: `{"moneda":"USD","fecha":"2026-12-17"}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `moneda` | `string` | si |
@@ -342,6 +400,8 @@ mañana: si todavía no está, la respuesta lo dice en vez de darla por faltante
 Promedio mensual de una cotización del BCU entre dos meses AAAA-MM (hasta 240 meses), con la
 cantidad de días publicados de cada mes. El mes en curso viene marcado como incompleto. `serie_dolar` como
 en cotizacion.
+
+Ejemplo: `{"moneda":"USD","desde":"2026-01","hasta":"2026-12"}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -359,6 +419,8 @@ personales: consultá solo a las partes de la operación. `figura: null` es «no
 Casi todas las sanciones traen el RUT ilegible: con `razon_social` (solo con RUT) se listan aparte las que
 coinciden por nombre, que no prueban que sean de ese RUT.
 
+Ejemplo: `{"documento":"1.234.567-2"}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `documento` | `string` | si |
@@ -370,6 +432,8 @@ coinciden por nombre, que no prueban que sean de ese RUT.
 Tasa de desempleo de la ECH (INE) por área y frecuencia. Sin fechas, el último período publicado;
 con `desde` y `hasta`, el rango inclusivo con la forma de la frecuencia: AAAA-MM, AAAA-T# o AAAA.
 No mezcla el mes con el trimestre ni con el total anual.
+
+Ejemplo: `{}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -389,6 +453,8 @@ Con `archivos=true`, la lista de cada archivo; `fuentes` ya dice cuantos tiene c
 Con `consultar_version=true`, le pregunta a PyPI la ultima version publicada (esa consulta sale a la
 red) y deja `version_publicada` y `actualizada`: es la unica forma de saber si esta viejo.
 
+Ejemplo: `{}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `archivos` | `boolean` | no |
@@ -398,13 +464,19 @@ red) y deja `version_publicada` y `actualizada`: es la unica forma de saber si e
 ## `estaciones_cercanas` — Estaciones hidrometeorológicas cercanas (Salto Grande)
 
 Estaciones de la red de la Comisión Técnica Mixta de Salto Grande (cuenca del río Uruguay, las dos
-orillas) más cercanas a un punto, con las variables que publica cada una y su último dato.
+orillas) más cercanas a un punto, con las variables que publica cada una y su último dato. Acepta
+`lat`/`lon` o un nombre: `localidad` (o `departamento`, que usa su capital) se resuelve con la capa
+del INE y la respuesta dice en `lugar` qué punto se usó.
+
+Ejemplo: `{"localidad":"Salto","cantidad":5}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
-| `lat` | `number` | si |
-| `lon` | `number` | si |
+| `lat` | `number | null` | no |
+| `lon` | `number | null` | no |
 | `cantidad` | `integer` | no |
+| `localidad` | `string` | no |
+| `departamento` | `string` | no |
 | `detalle` | `string` | no |
 
 ## `estado_fuentes` — Estado de las fuentes y su frescura
@@ -415,6 +487,8 @@ Sirve para saber por qué una respuesta trae `copia_vencida` o para distinguir u
 de una que todavía no se pidió en esta máquina. No consulta las fuentes: el último intento
 fallido sale de los errores anotados en la caché.
 
+Ejemplo: `{}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `detalle` | `string` | no |
@@ -423,13 +497,17 @@ fallido sale de los errores anotados en la caché.
 
 Feriados nacionales de Uruguay, sin red: con `anio`, los del año y su tipo (pago o laborable)
 con el día al que se trasladan; con `desde` y `hasta`, los días hábiles del rango con las dos
-definiciones de hábil. Una de las dos formas, no ninguna.
+definiciones de hábil; `fecha` es atajo para un solo día. También acepta fechas relativas
+(`hoy`, `ayer`) y `ultimo_habil`. Una de las formas, no ninguna.
+
+Ejemplo: `{"anio":2026}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `anio` | `integer | null` | no |
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
+| `fecha` | `string` | no |
 | `detalle` | `string` | no |
 
 ## `filas_catalogo` — Filas de una tabla del catálogo ya cargada en su datastore
@@ -438,6 +516,8 @@ Consulta las filas de un recurso del catálogo que CKAN cargó en su datastore (
 recursos_catalogo). Es la copia que el catálogo cargó de un archivo, no el archivo original: puede no
 estar al día. Los valores vuelven como texto, `total` cuenta la fila de encabezado y `filtros` compara
 texto exacto. No todos los recursos están en el datastore: si el recurso no está, el catálogo lo rechaza.
+
+Ejemplo: `{"recurso":"0"}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -455,6 +535,8 @@ otra calle, el centro de la localidad o una esquina que aparece en varias locali
 coordenada. Pasar localidad y departamento mejora mucho el resultado. Esquinas: '18 de Julio y Ejido' o
 'Artigas esq. Solari'.
 
+Ejemplo: `{"direccion":"18 de Julio 1234","localidad":"Salto"}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `direccion` | `string` | si |
@@ -471,6 +553,8 @@ esos valores de dimensión, separados por coma (por ejemplo 'Salto' o 'Mujeres,P
 `avisos`: filas de total mezcladas, mapas que muestran un solo año (`parcial`), y una ficha que no
 coincide con la tabla.
 
+Ejemplo: `{"indicador":"tasa-empleo-segun-departamento-total-pais"}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `indicador` | `string` | si |
@@ -483,6 +567,8 @@ Salarios nominales de Uruguay (INE), base julio 2008 = 100, entre dos meses AAAA
 últimos 13. Con los dos extremos, `factor` y `variacion_pct` entre ellos. No descuenta la inflación: el
 índice real es otra planilla. Para el salario mínimo o la BPC: `valor_bps`.
 
+Ejemplo: `{}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `desde` | `string` | no |
@@ -493,6 +579,8 @@ Salarios nominales de Uruguay (INE), base julio 2008 = 100, entre dos meses AAAA
 
 Índice de precios al consumidor nacional de Argentina, base dic-2016 = 100, entre dos meses AAAA-MM.
 Devuelve el índice, no la inflación.
+
+Ejemplo: `{"desde":"2025-01","hasta":"2026-11"}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -505,6 +593,8 @@ Devuelve el índice, no la inflación.
 Índice de precios al consumo del total del país (INE), base octubre 2022 = 100, entre dos meses
 AAAA-MM. Sin fechas, el último mes publicado. Devuelve el índice, no la inflación.
 
+Ejemplo: `{"desde":"2025-01","hasta":"2026-11"}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `desde` | `string` | no |
@@ -516,6 +606,8 @@ AAAA-MM. Sin fechas, el último mes publicado. Devuelve el índice, no la inflac
 IPCA de Brasil como número-índice (base dic-1993 = 100), entre dos meses AAAA-MM.
 Devuelve el índice, no la inflación.
 
+Ejemplo: `{"desde":"2025-01","hasta":"2026-11"}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `desde` | `string` | si |
@@ -526,6 +618,8 @@ Devuelve el índice, no la inflación.
 
 Leyes promulgadas desde 1985: por texto del título (sin importar tildes), por rango de fechas AAAA-MM-DD o
 por número. Devuelve el enlace al texto actualizado en IMPO.
+
+Ejemplo: `{"desde":"2025-01-01","hasta":"2025-12-31"}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -543,6 +637,8 @@ comprador entero («Intendencia de Paysandú», sin tildes da igual); `texto` bu
 «Artigas» trae también la Avenida Artigas de otro departamento. `inciso` es el número del organismo (0,
 todos); `cierra_antes` es AAAA-MM-DD. Más de `cantidad`: seguir con `desde` = `siguiente`. Para lo ya
 adjudicado, `compras_estado`.
+
+Ejemplo: `{}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -562,6 +658,8 @@ devuelve todas y `departamento` desambigua. Solo con `departamento`, lista sus l
 a menor población (hasta `cantidad`). Sin argumentos, el país: `poblacion_oficial_total`, los 19
 departamentos y las localidades más pobladas.
 
+Ejemplo: `{"nombre":"Salto"}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `nombre` | `string` | no |
@@ -576,6 +674,8 @@ Altura del río (H) en una estación de la Comisión Técnica Mixta de Salto Gra
 minutos. `estacion` es el nombre o el id (por defecto Salto); `desde`/`hasta` AAAA-MM-DD, hasta 92 días,
 por defecto los últimos 14. Para encontrar una estación cerca de un lugar, usar estaciones_cercanas.
 
+Ejemplo: `{"estacion":"Salto","desde":"2026-12-01","hasta":"2026-12-10"}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `estacion` | `string` | no |
@@ -588,6 +688,8 @@ por defecto los últimos 14. Para encontrar una estación cerca de un lugar, usa
 ¿El río está alto o bajo para la época? Media de la altura en los últimos `dias` (1 a 31) hasta
 `hasta` (por defecto hoy), comparada con los mismos días de cada año desde 2017, y en qué lugar queda.
 Los años con pocas lecturas se excluyen y se listan. La primera consulta puede tardar.
+
+Ejemplo: `{"estacion":"Salto","dias":7}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -612,6 +714,8 @@ marca lecturas (rango, plano) sin descartarlas; no prueba saltos, que bajo la re
 caudal de Concordia viene con meses de atraso. Las alturas no son comparables con las de la estación
 Salto de la CTM (nivel_rio, nivel_rio_comparado).
 
+Ejemplo: `{"escala":"Concordia","variable":"H","desde":"2026-11-01","hasta":"2026-12-01","agregacion":"diaria"}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `escala` | `string` | no |
@@ -629,6 +733,8 @@ promulgación y publicación, firmantes, la ficha del Diario Oficial y cada art�
 fuente oficial del texto; `leyes` sigue siendo la búsqueda por título, fecha o número y enlaza acá. No
 resuelve vigencia ni reformas: la concordancia puede actualizarse y `leyenda` lo dice.
 
+Ejemplo: `{"anio":2026,"numero":"146","tipo":"decretos"}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `anio` | `integer` | si |
@@ -645,6 +751,8 @@ Solo con `variable`: la cobertura de cada estación (filas, días completos, nul
 `estacion`, `desde`, `hasta` (AAAA-MM-DD, hasta 400 días) y `agregacion`: el valor de cada día local.
 La fuente publica en UTC y acá el día es el de Uruguay (UTC-3). Un día incompleto devuelve null,
 nunca un total parcial. La agregación es obligatoria: temperatura se pide con max o min, lluvia con suma.
+
+Ejemplo: `{"variable":"temperatura","estacion":"Salto","desde":"2026-12-01","hasta":"2026-12-07","agregacion":"max"}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -664,6 +772,8 @@ Gasolina Super 95, Gasolina Premium 97, Gasoil 50-S y Gasoil 10-S. Con `producto
 `hasta` en AAAA-MM) y el desglose del último PPI desde el precio internacional (FOB) hasta los
 impuestos. Leer `metodo`: la comparación es una construcción de este servidor, no una cifra oficial.
 
+Ejemplo: `{"producto":"GASOIL 50-S","desde":"2025-01","hasta":"2026-06"}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `producto` | `string` | no |
@@ -680,6 +790,8 @@ cumplieron el plazo legal de 45 días, y cuántos pidió cada partido. `organism
 (AAAA-MM-DD) compara una misma cohorte: las respuestas llegan tarde, así que los pedidos nuevos siempre
 parecen menos contestados. Leer `nota` antes de comparar.
 
+Ejemplo: `{}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `organismo` | `string` | no |
@@ -691,12 +803,15 @@ parecen menos contestados. Leer `nota` antes de comparar.
 ## `pesos_constantes` — Pesos constantes: Unidad Indexada o IPC
 
 Lleva montos en pesos corrientes de distintos meses a pesos de un mes base. `indice`: UI (Unidad
-Indexada promedio del BCU, por defecto) o IPC (total del país, INE). `montos` es {"AAAA-MM": monto};
-`base` es "AAAA-MM". Sirve para comparar en términos reales: decir cuál se usó.
+Indexada promedio del BCU, por defecto) o IPC (total del país, INE). `montos` es {"AAAA-MM": monto}
+o una lista [{"mes":"AAAA-MM","monto":1000}, ...]; `base` es "AAAA-MM" o "ultimo". Sirve para
+comparar en términos reales: decir cuál se usó.
+
+Ejemplo: `{"montos":[{"mes":"2025-01","monto":1000}],"base":"ultimo","indice":"UI"}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
-| `montos` | `object` | si |
+| `montos` | `object | array` | si |
 | `base` | `string` | si |
 | `indice` | `string` | no |
 | `detalle` | `string` | no |
@@ -706,6 +821,8 @@ Indexada promedio del BCU, por defecto) o IPC (total del país, INE). `montos` e
 Precio de la hacienda para faena en Uruguay (INAC), promedio de cada mes en USD corrientes por kilo, en
 pie y en 4ta balanza (ovinos, en gancho). Sin fechas, los últimos 12 meses; `desde` y `hasta` son AAAA-MM.
 No hay precio semanal ni de hacienda de reposición.
+
+Ejemplo: `{"categoria":"novillo"}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -722,6 +839,8 @@ hectárea (al año en arrendamientos; en compraventas, el de la operación). `de
 defecto, los últimos diez). Montevideo no tiene arrendamientos. Dólares corrientes, no constantes; un año
 sin dato no es cero. El precio es el monto total sobre la superficie total, como lo publica el MGAP.
 
+Ejemplo: `{}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `tipo` | `string` | no |
@@ -735,6 +854,8 @@ sin dato no es cero. El precio es el monto total sobre la superficie total, como
 Cartera de proyectos del FDI de un departamento en un año (0, el actual; desde 2015): código, nombre,
 categoría, estado, financiamiento, certificado, saldo y el último mes con avance de obra pagado. Filtros:
 `estado` (EJECUCIÓN, SUSPENDIDO, CIERRE, APROBADO) y `buscar` en el nombre. Montevideo no recibe FDI.
+
+Ejemplo: `{"departamento":"Salto"}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -750,6 +871,8 @@ Proyectos entrados al Parlamento desde 1985 (legislaturas 42 a 50), por texto de
 tipo («ley», «resolución», «minuta», «declaración»). Un proyecto que aparece en dos legislaturas cuenta una
 vez. La primera búsqueda sin legislatura baja nueve archivos.
 
+Ejemplo: `{}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `buscar` | `string` | no |
@@ -764,6 +887,8 @@ Los archivos vigentes (nombre, URL, formato, fecha) de un dataset de catalogodat
 identificador (por ejemplo `inia-precipitacion-temps-extremas-sg`). Con `formato` (csv, xlsx, xml...)
 deja solo esos: la misma serie suele estar publicada en varios.
 
+Ejemplo: `{"dataset":"ancap-precio-combustible-pe"}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `dataset` | `string` | si |
@@ -775,6 +900,8 @@ deja solo esos: la misma serie suele estar publicada en varios.
 Litros de leche cruda remitidos a plantas industriales y su composición (sólidos, grasa y proteína) por
 mes, según INALE; sin fechas, los últimos 13. Grasa y proteína son fracciones, no porcentajes. No es la
 producción total de leche ni el precio. Para el ganado: `precio_hacienda`.
+
+Ejemplo: `{}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -790,6 +917,8 @@ plebiscitos). Sale de los datos por mesa de la Corte Electoral e incluye los vot
 escrutan en mesas especiales sin localidad. Los porcentajes son sobre los votos emitidos.
 Con `por_departamento` (solo sin `departamento`), los 19 totales en la misma llamada: es la tabla del
 país por departamento, y la suma de los 19 cierra con el total del país.
+
+Ejemplo: `{"eleccion":"nacionales-2024"}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -809,6 +938,8 @@ entre estaciones. Con `variable` reservas solo se filtra por `buscar`. Para el r
 nivel_rio; para historia larga, nivel_rio_ina. Con `dias` (hasta 400) y `buscar` de una sola estación,
 la serie acumulada por la captura diaria propia, con `huecos`.
 
+Ejemplo: `{"variable":"nivel","buscar":"Salto"}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `variable` | `string` | no |
@@ -824,9 +955,29 @@ la serie acumulada por la captura diaria propia, con `huecos`.
 
 Semana ISO 8601 (W1, W2...) de una fecha AAAA-MM-DD, con su lunes y su domingo.
 
+Ejemplo: `{"fecha":"2026-12-09"}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `fecha` | `string` | si |
+| `detalle` | `string` | no |
+
+## `serie` — Serie de una cotización o índice (BCU/INE)
+
+Serie mensual o diaria de una cotización del BCU (USD, USD_cable, UI, UR, ARS, BRL) o de un índice
+de precios (IPC del INE, IPC_AR del INDEC, IPCA_BR del IBGE). `desde`/`hasta` en AAAA-MM (o
+AAAA-MM-DD con agregacion='diaria', solo BCU); sin fechas, últimos 24 meses; con un solo extremo se
+completa con el inicio o el fin de la serie. Devuelve el índice o la cotización, no la variación:
+`pesos_constantes`, `variacion_real`, `cotizacion_mensual` y `ajuste_alquiler` son los atajos.
+
+Ejemplo: `{"indicador":"UI","desde":"2026-01","hasta":"2026-06","agregacion":"mensual"}`
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `indicador` | `string` | no |
+| `desde` | `string` | no |
+| `hasta` | `string` | no |
+| `agregacion` | `string` | no |
 | `detalle` | `string` | no |
 
 ## `tasas_dgi` — Tasas de interés mensuales de la DGI (mora, facilidades, reducida)
@@ -836,6 +987,8 @@ facilidades de pago (Art. 33) y la reducida. El valor es un porcentaje mensual t
 tabla (0,80 es 0,80 %); la reducida es capitalizable cuatrimestralmente. El año entero va publicado por
 adelantado y `desde`/`hasta` (AAAA-MM) recortan el rango. La historia anterior a este año está en los
 .ods de la DGI y no se sirve. No decide qué tasa corresponde a una deuda: eso lo fija la norma.
+
+Ejemplo: `{}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -852,6 +1005,8 @@ según los polígonos oficiales del INE, con la población 2023 de la localidad 
 distancia. Suma la cuenca hidrográfica (DINAGUA) y la dirección más cercana de IDE.uy con su distancia.
 Combinar con geocodificar_direccion para pasar de una dirección a su departamento.
 
+Ejemplo: `{"lat":-31.39,"lon":-57.96}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `lat` | `number` | si |
@@ -863,6 +1018,8 @@ Combinar con geocodificar_direccion para pasar de una dirección a su departamen
 Valida el DV de RUT o CI. Admite puntos, guiones y comas internos; rechaza signo negativo inicial.
 `normalizado`: texto o `null` si no hay dígitos. No consulta DGI. Para muchos, `numeros` (hasta 1000)
 en vez de `numero`: una fila por número en `lista`.
+
+Ejemplo: `{"numero":"1.234.567-2","tipo":"ci"}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -879,6 +1036,8 @@ rige; con `desde` (AAAA-MM) trae además cada cambio entre `desde` y `mes`. Ante
 N$ (nuevos pesos) y no se convierten. Un mes futuro se rechaza. La UR del BPS y la de IMPO difieren en 8 meses
 y no se decide cuál vale.
 
+Ejemplo: `{"tipo":"salario_minimo","mes":"2026-11"}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `indicador` | `string` | no |
@@ -892,6 +1051,8 @@ Cuánto cambió un monto entre dos meses (AAAA-MM) en términos nominales y real
 sueldos o alquileres. `indice`: UI (Unidad Indexada del BCU, por defecto), IPC (INE, la inflación
 oficial), IPC_AR (INDEC) o IPCA_BR (IBGE). Devuelve la variación nominal, la inflación del período, la
 variación real y cuánto valdría el monto inicial en moneda del mes final.
+
+Ejemplo: `{"monto_inicial":1000,"mes_inicial":"2020-01","monto_final":1500,"mes_final":"2026-10"}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
@@ -911,6 +1072,8 @@ mínimo, IRPF, IMESI, enseñanza primaria, etc., con sus tablas y notas. El mes 
 el del período, y la página no dice a qué períodos corresponde cada columna: eso lo fija la norma del
 impuesto. Rangos y cuotas salen como texto. No reemplaza la consulta a la DGI.
 
+Ejemplo: `{"anio":2026}`
+
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `mes` | `string` | no |
@@ -926,6 +1089,8 @@ familia, su unidad y los mercados, y los meses que la fuente no publicó. Con `l
 mensual y el total de cada año con cuántos meses lo forman: no comparar años con distinta cantidad
 de meses. `mercado`: INTERNO, Bunker, UTE, ZONA FRANCA o Exportaciones (vacío = todos). `desde` y
 `hasta` en AAAA-MM. Unidades: miles de m3, salvo el petcoke en toneladas.
+
+Ejemplo: `{}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|

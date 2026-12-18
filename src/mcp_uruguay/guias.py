@@ -17,6 +17,13 @@ from mcp_uruguay import herramientas as h
 # --- Trampas por herramienta -----------------------------------------------------------------------
 # herramienta -> la trampa que declara (una línea). `tests/test_guias.py` exige una por herramienta.
 TRAMPAS: dict[str, str] = {
+    "serie": (
+        "devuelve el índice o la cotización, no la variación; el promedio mensual es simple y el mes en curso "
+        "puede ser parcial"
+    ),
+    "catalogo": (
+        "lee copias locales; localidades_ose puede bajar el dataset anual de OSE (decenas de MB) la primera vez"
+    ),
     "estado_fuentes": (
         "estado local de la caché: no consulta las fuentes en vivo; `dias_de_atraso` es la edad de la "
         "copia, no el atraso del dato"

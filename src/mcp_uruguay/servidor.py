@@ -7,7 +7,7 @@ import http.client
 import inspect
 import json
 import time
-from typing import Annotated, Any, Callable, Literal, Optional
+from typing import Annotated, Any, Callable, Literal, Optional, Union
 
 import anyio
 from mcp.server.mcpserver import Context, MCPServer
@@ -15,7 +15,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, Icon, TextContent, ToolAnnotations
 from pydantic import Field
 
-from mcp_uruguay import __version__, cache, contrato, errores, frescura, guias
+from mcp_uruguay import __version__, cache, contrato, ejemplos, errores, frescura, guias
 from mcp_uruguay import herramientas as h
 from mcp_uruguay import superficie as sup
 
@@ -351,6 +351,7 @@ def _publicar_esquemas(servidor: MCPServer, nombre: str) -> None:
     entrada.model_config["extra"] = "forbid"
     entrada.model_rebuild(force=True)
     registro.parameters = entrada.model_json_schema(by_alias=True)
+    registro.parameters["examples"] = [ejemplos.ejemplo_para(nombre, registro.parameters)]
     salida = registro.fn_metadata.output_schema
     if isinstance(salida, dict):
         registro.fn_metadata.output_schema = _podar_defs(_resumir_procedencia(_sin_titulos(salida)))
@@ -536,10 +537,15 @@ def cotizacion_mensual(
 
 
 @herramienta("Pesos constantes: Unidad Indexada o IPC", EN_RED)
-def pesos_constantes(montos: dict[str, float], base: str, indice: Literal["UI", "IPC"] = "UI") -> h.PesosConstantes:
+def pesos_constantes(
+    montos: Union[dict[str, float], list[dict[str, Union[str, float]]]],
+    base: str,
+    indice: Literal["UI", "IPC"] = "UI",
+) -> h.PesosConstantes:
     """Lleva montos en pesos corrientes de distintos meses a pesos de un mes base. `indice`: UI (Unidad
-    Indexada promedio del BCU, por defecto) o IPC (total del país, INE). `montos` es {"AAAA-MM": monto};
-    `base` es "AAAA-MM". Sirve para comparar en términos reales: decir cuál se usó."""
+    Indexada promedio del BCU, por defecto) o IPC (total del país, INE). `montos` es {"AAAA-MM": monto}
+    o una lista [{"mes":"AAAA-MM","monto":1000}, ...]; `base` es "AAAA-MM" o "ultimo". Sirve para
+    comparar en términos reales: decir cuál se usó."""
     return h.pesos_constantes(montos, base, indice=indice)
 
 
@@ -683,9 +689,21 @@ def observaciones_inumet(
 
 
 @herramienta("Estaciones hidrometeorológicas cercanas (Salto Grande)", EN_RED)
-def estaciones_cercanas(lat: float, lon: float, cantidad: int = 5) -> h.EstacionesCercanas:
+def estaciones_cercanas(
+    lat: Optional[float] = None,
+    lon: Optional[float] = None,
+    cantidad: int = 5,
+    localidad: str = "",
+    departamento: str = "",
+) -> h.EstacionesCercanas:
     """Estaciones de la red de la Comisión Técnica Mixta de Salto Grande (cuenca del río Uruguay, las dos
-    orillas) más cercanas a un punto, con las variables que publica cada una y su último dato."""
+    orillas) más cercanas a un punto, con las variables que publica cada una y su último dato. Acepta
+    `lat`/`lon` o un nombre: `localidad` (o `departamento`, que usa su capital) se resuelve con la capa
+    del INE y la respuesta dice en `lugar` qué punto se usó."""
+    if (lat is None) != (lon is None) or (lat is None and not (localidad.strip() or departamento.strip())):
+        raise ValueError("estaciones_cercanas: van `lat` y `lon` juntos, o `localidad`/`departamento`")
+    if localidad.strip() or departamento.strip():
+        return h.estaciones_cercanas(lat, lon, cantidad, localidad, departamento)
     return h.estaciones_cercanas(lat, lon, cantidad)
 
 
@@ -1144,11 +1162,12 @@ def semana(fecha: str) -> h.SemanaTyped:
 
 
 @herramienta("Feriados de Uruguay y días hábiles", LOCAL)
-def feriados(anio: Optional[int] = None, desde: str = "", hasta: str = "") -> h.Feriados:
+def feriados(anio: Optional[int] = None, desde: str = "", hasta: str = "", fecha: str = "") -> h.Feriados:
     """Feriados nacionales de Uruguay, sin red: con `anio`, los del año y su tipo (pago o laborable)
     con el día al que se trasladan; con `desde` y `hasta`, los días hábiles del rango con las dos
-    definiciones de hábil. Una de las dos formas, no ninguna."""
-    return h.feriados(anio, desde, hasta)
+    definiciones de hábil; `fecha` es atajo para un solo día. También acepta fechas relativas
+    (`hoy`, `ayer`) y `ultimo_habil`. Una de las formas, no ninguna."""
+    return h.feriados(anio, desde, hasta, fecha)
 
 
 @herramienta("Geocodificar una dirección de Uruguay (IDE.uy)", EN_RED)
@@ -1217,6 +1236,33 @@ def diagnostico(archivos: bool = False, consultar_version: bool = False) -> h.Di
     Con `consultar_version=true`, le pregunta a PyPI la ultima version publicada (esa consulta sale a la
     red) y deja `version_publicada` y `actualizada`: es la unica forma de saber si esta viejo."""
     return h.diagnostico(remoto=EN_REMOTO, archivos=archivos, consultar_version=consultar_version)
+
+
+@herramienta("Serie de una cotización o índice (BCU/INE)", EN_RED)
+def serie(
+    indicador: Literal["USD", "USD_cable", "UI", "UR", "ARS", "BRL", "IPC", "IPC_AR", "IPCA_BR"] = "USD",
+    desde: str = "",
+    hasta: str = "",
+    agregacion: Literal["mensual", "diaria"] = "mensual",
+) -> h.Serie:
+    """Serie mensual o diaria de una cotización del BCU (USD, USD_cable, UI, UR, ARS, BRL) o de un índice
+    de precios (IPC del INE, IPC_AR del INDEC, IPCA_BR del IBGE). `desde`/`hasta` en AAAA-MM (o
+    AAAA-MM-DD con agregacion='diaria', solo BCU); sin fechas, últimos 24 meses; con un solo extremo se
+    completa con el inicio o el fin de la serie. Devuelve el índice o la cotización, no la variación:
+    `pesos_constantes`, `variacion_real`, `cotizacion_mensual` y `ajuste_alquiler` son los atajos."""
+    return h.serie(indicador, desde, hasta, agregacion)
+
+
+TipoCatalogo = Literal["estaciones_ctm", "localidades_ose", "escalas_ina", "categorias_hacienda", "datasets"]
+
+
+@herramienta("Catálogo de valores canónicos", LOCAL)
+def catalogo(tipo: TipoCatalogo = "estaciones_ctm") -> h.Catalogo:
+    """Valores canónicos para pasar a otras herramientas: estaciones_ctm (nivel_rio), localidades_ose
+    (calidad_agua), escalas_ina (nivel_rio_ina), categorias_hacienda (precio_hacienda) o datasets (las
+    fuentes que declara este servidor). Lee la copia local; localidades_ose y estaciones_ctm pueden
+    bajar datos la primera vez."""
+    return h.catalogo_uy(tipo)
 
 
 @herramienta("Estado de las fuentes y su frescura", LOCAL)

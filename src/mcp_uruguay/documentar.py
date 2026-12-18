@@ -12,6 +12,7 @@ con que se generara (paso en la 0.8.0: generado en 3.14, el CI en 3.10 a 3.12 fa
 from __future__ import annotations
 
 import inspect
+import json
 import sys
 from pathlib import Path
 
@@ -48,7 +49,13 @@ async def markdown() -> str:
     partes = [CABECERA]
     for t in sorted(herramientas, key=lambda x: x.name):
         descripcion = inspect.cleandoc(t.description or "")
-        partes.append(f"\n## `{t.name}` — {t.title or ''}\n\n{descripcion}\n\n{_tabla(t.input_schema)}")
+        ejemplos = (t.input_schema or {}).get("examples") or []
+        ejemplo = ""
+        if ejemplos:
+            ejemplo = "\n\nEjemplo: `" + json.dumps(ejemplos[0], ensure_ascii=False, separators=(",", ":")) + "`"
+        partes.append(
+            f"\n## `{t.name}` — {t.title or ''}\n\n{descripcion}{ejemplo}\n\n{_tabla(t.input_schema)}"
+        )
     return "\n".join(partes).rstrip() + "\n"
 
 

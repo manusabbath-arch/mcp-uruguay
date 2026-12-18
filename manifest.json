@@ -279,6 +279,14 @@
       "description": "Que copia de cada fuente se esta usando"
     },
     {
+      "name": "serie",
+      "description": "Serie de una cotización o índice (BCU/INE)"
+    },
+    {
+      "name": "catalogo",
+      "description": "Catálogo de valores canónicos"
+    },
+    {
       "name": "estado_fuentes",
       "description": "Estado de las fuentes y su frescura"
     }
