@@ -318,13 +318,26 @@ def _publicar_esquemas(servidor: MCPServer, nombre: str) -> None:
 _ENTRADAS: dict[str, tuple[Callable, dict[str, Any]]] = {}
 
 
+_CLIENT_INFO = "io.modelcontextprotocol/clientInfo"
+
+
 def _agente_de(ctx: Context) -> Optional[str]:
-    """El User-Agent del pedido HTTP, si lo hay. Solo se usa para reducirlo a una familia de cliente."""
+    """Cómo se identifica el cliente, solo para reducirlo a una familia en la telemetría.
+
+    Primero el `clientInfo.name` que la spec 2026-07-28 manda en el `_meta` de cada pedido: es el
+    cliente MCP. Si no viene (la era anterior lo mandaba solo en `initialize`), el User-Agent HTTP.
+    """
     try:
-        pedido = ctx.request_context.request
+        contexto = ctx.request_context
     except ValueError:  # fuera de un pedido
         return None
-    encabezados = getattr(pedido, "headers", None)
+    meta = contexto.meta
+    extra = meta if isinstance(meta, dict) else (getattr(meta, "model_extra", None) or {})
+    info = extra.get(_CLIENT_INFO)
+    nombre = info.get("name") if isinstance(info, dict) else getattr(info, "name", None)
+    if isinstance(nombre, str) and nombre.strip():
+        return nombre
+    encabezados = getattr(contexto.request, "headers", None)
     return encabezados.get("user-agent") if encabezados is not None else None
 
 

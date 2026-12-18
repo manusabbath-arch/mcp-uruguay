@@ -198,3 +198,38 @@ def test_la_linea_de_comandos_imprime_el_resumen(monkeypatch, tmp_path, capsys):
     assert t.main(["2026-W51"]) == 0
     salida = json.loads(capsys.readouterr().out)
     assert salida["pedidos"] == 1 and salida["semana"] == "2026-W51"
+
+
+def test_un_cliente_2026_se_identifica_por_client_info_y_no_por_user_agent(monkeypatch, tmp_path):
+    """Desde la spec 2026-07-28 cada pedido trae `_meta["io.modelcontextprotocol/clientInfo"]`.
+
+    Es la identidad que declara el cliente MCP; el User-Agent es de la biblioteca HTTP que usa y queda
+    como respaldo para los clientes de la era anterior.
+    """
+    destino = tmp_path / "tel"
+    monkeypatch.setenv("MCP_URUGUAY_TELEMETRIA_DIR", str(destino))
+    meta = {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientCapabilities": {},
+        "io.modelcontextprotocol/clientInfo": {"name": "claude-ai", "version": "1.0"},
+    }
+    with TestClient(construir_app(servidor_piloto), base_url="http://127.0.0.1:8420") as cliente:
+        r = cliente.post(
+            "/mcp",
+            json={
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": "semana", "arguments": {"fecha": "2026-12-18"}, "_meta": meta},
+            },
+            headers={
+                "Accept": "application/json, text/event-stream",
+                "MCP-Protocol-Version": "2026-07-28",
+                "Mcp-Method": "tools/call",
+                "Mcp-Name": "semana",
+                "User-Agent": "python-httpx/0.28.1",
+            },
+        )
+    assert r.status_code == 200 and not r.json()["result"]["isError"]
+    [archivo] = _archivos(destino)
+    assert json.loads(archivo.read_text(encoding="utf-8"))["clientes"] == {"claude": 1}

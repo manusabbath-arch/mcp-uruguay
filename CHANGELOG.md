@@ -7,7 +7,14 @@
   del cliente (Claude, ChatGPT, Mistral). No guarda IP, argumentos, respuestas, el `User-Agent` completo ni
   ningún identificador, y vive fuera de la caché que `diagnostico` muestra. `python -m
   mcp_uruguay.telemetria 2026-W51` da el resumen de una semana. La política de privacidad lo dice, y
-  `MCP_URUGUAY_TELEMETRIA=0` lo apaga. Por stdio no se cuenta nada.
+  `MCP_URUGUAY_TELEMETRIA=0` lo apaga. Por stdio no se cuenta nada. La familia sale del `clientInfo` que la
+  spec 2026-07-28 manda en cada pedido, y si no viene, del `User-Agent`.
+
+- **El remoto, verificado contra la spec MCP 2026-07-28.** `server/discover`, pedidos sin handshake ni
+  sesión, los 400 por encabezados que no coinciden o versión no soportada, y la compatibilidad con clientes
+  anteriores quedan fijados en `tests/test_spec_2026.py`. Lo que falta está en
+  `docs/2026-12-18-remoto-spec-2026-07-28.md`: desplegar (el remoto público sigue en la 0.29.0) y probar con
+  los clientes reales.
 
 ## 0.32.0 - 2026-12-18
 
