@@ -1314,6 +1314,7 @@ def _registrar_guias(destino: MCPServer) -> None:
 
 
 _registrar_guias(servidor)
+_registrar_guias(servidor_piloto)
 
 INSTRUCCIONES_NUCLEO = INSTRUCCIONES + (
     "\n\nSuperficie `nucleo`: acá se publican solo las herramientas más usadas. Para cualquier otra, "
