@@ -15,9 +15,10 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, Icon, TextContent, ToolAnnotations
 from pydantic import Field
 
-from mcp_uruguay import __version__, cache, contrato, criterios, guias, telemetria
+from mcp_uruguay import __version__, cache, contrato, criterios, guias, perfiles, telemetria
 from mcp_uruguay import herramientas as h
 from mcp_uruguay import superficie as sup
+from mcp_uruguay.perfiles import QuePuedoConsultar
 
 INSTRUCCIONES = """\
 Datos públicos de Uruguay y la región, leídos de la fuente primaria.
@@ -104,6 +105,8 @@ _HERRAMIENTAS_PILOTO = {
     "cotizacion_mensual",
     "pesos_constantes",
     "ajuste_alquiler",
+    # La puerta de entrada de quien no sabe qué preguntar: sin red, una tabla fija.
+    "que_puedo_consultar",
 }
 _cupos_piloto = anyio.CapacityLimiter(2)
 _turnos_piloto = {nombre: anyio.Lock() for nombre in _HERRAMIENTAS_PILOTO}
@@ -1103,6 +1106,13 @@ def validar_documento(
 def semana(fecha: str) -> h.SemanaTyped:
     """Semana ISO 8601 (W1, W2...) de una fecha AAAA-MM-DD, con su lunes y su domingo."""
     return h.semana(fecha)
+
+
+@herramienta("Qué puedo consultar según mi trabajo", LOCAL)
+def que_puedo_consultar(perfil: Literal["escribano", "contador", "periodista", "investigador"]) -> QuePuedoConsultar:
+    """Para empezar: las herramientas que le sirven a un perfil y 3 preguntas modelo para copiar.
+    `en_remoto` dice si se usa en la URL pública o solo con la instalación local."""
+    return perfiles.consultar(perfil, _HERRAMIENTAS_PILOTO)
 
 
 @herramienta("Feriados de Uruguay y días hábiles", LOCAL)

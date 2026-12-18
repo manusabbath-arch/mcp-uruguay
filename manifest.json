@@ -247,6 +247,10 @@
       "description": "Semana ISO de una fecha"
     },
     {
+      "name": "que_puedo_consultar",
+      "description": "Qué puedo consultar según mi trabajo"
+    },
+    {
       "name": "feriados",
       "description": "Feriados de Uruguay y días hábiles"
     },

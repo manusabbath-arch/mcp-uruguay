@@ -79,8 +79,10 @@ from mcp_uruguay.servidor import servidor
 # lista de leads trataba como «aprobado, sin licitación» un pluvial de Rivera que ya certificaba obra.
 # 2026-12-14: 45.489 (+461) con `numeros` en `validar_documento` y `razon_social` en `debida_diligencia`: una
 # lista de 397 RUT eran 397 llamadas, y las sanciones decían «buscá por razón social» sin parámetro para hacerlo.
-TOPE_CARACTERES = 47_166
-TOPE_HERRAMIENTAS = 62
+# 2026-12-18: 47.578 (+412) con `que_puedo_consultar`: la puerta de entrada por perfil que pide la Fase 1 del
+# plan de primeros usuarios. Un enum de cuatro perfiles y dos oraciones. 63 herramientas.
+TOPE_CARACTERES = 47_578
+TOPE_HERRAMIENTAS = 63
 
 
 async def _definiciones():
@@ -156,7 +158,9 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-18: 154.967 (+549) con `criterios` en el esquema de salida de las 9 herramientas que tienen alguno
 #: (unos 60 caracteres cada una): la declaran para que el cliente sepa que puede venir, y las que no tienen
 #: criterios no la publican.
-TOPE_LISTA_COMPLETA = 154_967
+#: 2026-12-18: 156.519 (+1.552) con `que_puedo_consultar`: la salida tipada de herramientas y preguntas
+#: modelo, cada una con `en_remoto`.
+TOPE_LISTA_COMPLETA = 156_519
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

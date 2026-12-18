@@ -208,6 +208,7 @@ TRAMPAS: dict[str, str] = {
     "validar_documento": (
         "Excel convierte el RUT en número y se come el cero inicial; la validez es aritmética, no inscripción"
     ),
+    "que_puedo_consultar": "en_remoto=false es solo la instalación local; la pública puede ir en otra versión",
     "semana": "el año de la semana ISO puede no ser el del día",
     "feriados": (
         "el 19/4, el 18/5 y el 12/10 se observan el lunes más cercano; hábil tiene dos definiciones; "

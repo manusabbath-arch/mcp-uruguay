@@ -690,6 +690,15 @@ vez. La primera búsqueda sin legislatura baja nueve archivos.
 | `tipo` | `string` | no |
 | `cantidad` | `integer` | no |
 
+## `que_puedo_consultar` — Qué puedo consultar según mi trabajo
+
+Para empezar: las herramientas que le sirven a un perfil y 3 preguntas modelo para copiar.
+`en_remoto` dice si se usa en la URL pública o solo con la instalación local.
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `perfil` | `string` | si |
+
 ## `recursos_catalogo` — Recursos de un dataset del catálogo de Uruguay
 
 Los archivos vigentes (nombre, URL, formato, fecha) de un dataset de catalogodatos.gub.uy, por su

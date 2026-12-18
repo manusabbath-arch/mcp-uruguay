@@ -47,12 +47,13 @@ in Claude, or in Claude Code:
 claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp
 ```
 
-That public instance serves 22 tools: the water and agriculture package (rivers, weather, drinking
+That public instance serves 23 tools: the water and agriculture package (rivers, weather, drinking
 water, water balance, cattle, land and milk), the open data catalogue, the calculations that never
 touch the network — ID and RUT validation, holidays, ISO week — and rates and indices — the dollar,
-monthly average, constant pesos and rent adjustment.
+monthly average, constant pesos and rent adjustment — plus `que_puedo_consultar`, which suggests
+what to ask for a given profession.
 
-**With all 62 tools**, on your machine (needs [uv](https://docs.astral.sh/uv/)):
+**With all 63 tools**, on your machine (needs [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 claude mcp add uruguay -- uvx mcp-uruguay
@@ -160,6 +161,7 @@ reason in `faltantes`. [What `procedencia` carries](docs/procedencia.md) (in Spa
 | `proyectos_parlamento` | Bills introduced since 1985 by text, legislature or type | Parliament |
 | `validar_documento` | Check digit of a RUT or an ID | offline |
 | `semana` | ISO week (`W41`) of a date, with its Monday and Sunday | offline |
+| `que_puedo_consultar` | Getting started: the tools for a profile (notary, accountant, journalist or researcher) and 3 sample questions | offline |
 | `feriados` | National holidays of a year (paid, working and moved to Monday) or business days in a range, with both definitions of a business day | offline (laws in IMPO) |
 | `buscar_indicador_social` | Searches among the ~1,260 MIDES social indicators by words | MIDES (Social Observatory) |
 | `indicador_social` | A social indicator (poverty, employment, education, housing...) with its unit, calculation and source, by dimension and year, up to 2024 | MIDES (Social Observatory) |

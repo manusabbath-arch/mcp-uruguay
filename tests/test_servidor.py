@@ -67,6 +67,7 @@ ESPERADAS = {
     "pedidos_de_informes",
     "proyectos_parlamento",
     "semana",
+    "que_puedo_consultar",
     "feriados",
     "buscar_datasets_catalogo",
     "recursos_catalogo",

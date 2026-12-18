@@ -2,6 +2,16 @@
 
 ## Sin publicar
 
+- **`que_puedo_consultar(perfil)`: por dónde empezar.** Para escribano, contador, periodista o investigador
+  devuelve las herramientas que le sirven, para qué, y tres preguntas modelo para copiar. Cada una dice si se
+  usa en la URL pública (`en_remoto`) o solo con la instalación local. Es la herramienta 63 y la 23 del remoto:
+  el `tools/list` sube 1.552 caracteres.
+
+- **Guía para conectarse sin saber de MCP** (`docs/conectar.md`): Claude web y Desktop, ChatGPT y Mistral, con
+  plan necesario, pasos, fricciones conocidas, preguntas de prueba y la fuente oficial de cada paso. Las
+  capturas están marcadas y faltan. Dos páginas con cinco tareas resueltas paso a paso y lo que el servidor no
+  hace: `docs/perfil-escribano.md` y `docs/perfil-contador.md`.
+
 - **El servidor público cuenta su uso, sin saber quién lo usa.** Cada llamada suma en un archivo por día:
   la herramienta, si respondió, rechazó el pedido, la fuente no respondió o falló el servidor, y la familia
   del cliente (Claude, ChatGPT, Mistral). No guarda IP, argumentos, respuestas, el `User-Agent` completo ni

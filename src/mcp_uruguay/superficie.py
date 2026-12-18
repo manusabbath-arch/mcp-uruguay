@@ -202,6 +202,10 @@ CATALOGO: dict[str, tuple[str, str]] = {
     ),
     "proyectos_parlamento": ("parlamento", "proyectos de ley parlamento entrados legislatura minuta declaracion"),
     "validar_documento": ("utilidades", "validar cedula ci rut digito verificador documento dgi"),
+    "que_puedo_consultar": (
+        "utilidades",
+        "que puedo consultar empezar ayuda perfil escribano contador periodista investigador preguntas ejemplo",
+    ),
     "semana": ("utilidades", "semana iso numero de semana fecha lunes domingo"),
     "feriados": ("utilidades", "feriados dias habiles plazo laborables carnaval turismo calendario dias corridos"),
     "buscar_indicador_social": (
