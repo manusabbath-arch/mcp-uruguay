@@ -15,7 +15,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, Icon, TextContent, ToolAnnotations
 from pydantic import Field
 
-from mcp_uruguay import __version__, cache, contrato, guias, telemetria
+from mcp_uruguay import __version__, cache, contrato, criterios, guias, telemetria
 from mcp_uruguay import herramientas as h
 from mcp_uruguay import superficie as sup
 
@@ -180,7 +180,9 @@ def _con_procedencia(
     """
     if not isinstance(resultado, dict):
         return resultado
-    return {**resultado, "procedencia": contrato.completar(herramienta, resultado, argumentos, leidas)}
+    completo = {**resultado, "procedencia": contrato.completar(herramienta, resultado, argumentos, leidas)}
+    aplicables = criterios.aplicables(herramienta, argumentos, resultado)
+    return {**completo, "criterios": aplicables} if aplicables else completo
 
 
 def _compacta(resultado: Any) -> Any:
@@ -253,6 +255,21 @@ def _resumir_procedencia(esquema: dict) -> dict:
     }
 
 
+def _publicar_criterios(nombre: str, esquema: dict) -> dict:
+    """`criterios` se publica solo donde hay alguno, y como una lista de objetos.
+
+    El tipo común de salida la declara para todas (si no, el SDK la descarta de la respuesta), pero
+    cada clave del esquema viaja en cada `tools/list`: una herramienta sin criterios no la paga.
+    """
+    propiedades = esquema.get("properties")
+    if not isinstance(propiedades, dict) or "criterios" not in propiedades:
+        return esquema
+    restantes = {clave: valor for clave, valor in propiedades.items() if clave != "criterios"}
+    if nombre in criterios.POR_HERRAMIENTA:
+        restantes["criterios"] = {"type": "array", "items": {"type": "object"}}
+    return {**esquema, "properties": restantes}
+
+
 def _podar_defs(esquema: dict) -> dict:
     """Deja en `$defs` solo las definiciones que algún `$ref` usa, y las que esas usan."""
     defs = esquema.get("$defs")
@@ -310,7 +327,9 @@ def _publicar_esquemas(servidor: MCPServer, nombre: str) -> None:
     registro.parameters = entrada.model_json_schema(by_alias=True)
     salida = registro.fn_metadata.output_schema
     if isinstance(salida, dict):
-        registro.fn_metadata.output_schema = _podar_defs(_resumir_procedencia(_sin_titulos(salida)))
+        registro.fn_metadata.output_schema = _podar_defs(
+            _publicar_criterios(nombre, _resumir_procedencia(_sin_titulos(salida)))
+        )
 
 
 #: nombre -> (función ya envuelta, opciones de registro): lo que `construir_servidor` necesita para publicar

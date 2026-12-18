@@ -194,6 +194,10 @@ audit the results of an MCP server". This server is built so that you can:
 - **Every answer says where and when from** (`fuente` and `bajado`), `diagnostico` shows which copy
   of each source is in use, and `procedencia` gives the sha256 of every copy read: the number is
   verified against the bytes, not against the server's word.
+- **Each figure comes with its usage criteria.** What a professional needs to know before using it (which
+  exchange rate the tax agency asks for, what a check digit does not prove, which deadlines `feriados` does not
+  count) travels in the same answer, under `criterios`, with its source and review date. The list is in
+  [usage criteria](docs/criterios.md) (in Spanish).
 - **Accuracy is measured**: `evals/` has questions with an official answer and traps where the right
   thing to do is warn, and it runs them with and without the server (see
   [evals/README.md](evals/README.md)).

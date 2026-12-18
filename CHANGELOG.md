@@ -10,6 +10,15 @@
   `MCP_URUGUAY_TELEMETRIA=0` lo apaga. Por stdio no se cuenta nada. La familia sale del `clientInfo` que la
   spec 2026-07-28 manda en cada pedido, y si no viene, del `User-Agent`.
 
+- **Criterios de uso junto al número.** Lo que hay que saber antes de usar un dato en un trabajo viaja en la
+  misma respuesta, en `criterios`: `id`, texto, fuente y fecha de revisión. Son ocho al empezar, sacados de lo
+  que ya estaba escrito y revisado (la guía de la DGI para la cotización y `docs/escribanias.md`), en
+  `cotizacion`, `cotizacion_mensual`, `pesos_constantes`, `variacion_real`, `validar_documento`, `feriados`,
+  `leyes`, `geocodificar_direccion` y `ajuste_alquiler`. La regla fiscal de la DGI deja la `nota` de
+  `cotizacion` y pasa a ser el criterio `crit-cotizacion-fiscal-dgi`. Solo publican la clave las herramientas
+  que tienen criterios: el `tools/list` sube 549 caracteres (núcleo +305). Lista y cómo se suma uno:
+  `docs/criterios.md`.
+
 - **El remoto, verificado contra la spec MCP 2026-07-28.** `server/discover`, pedidos sin handshake ni
   sesión, los 400 por encabezados que no coinciden o versión no soportada, y la compatibilidad con clientes
   anteriores quedan fijados en `tests/test_spec_2026.py`. Lo que falta está en

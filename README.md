@@ -179,7 +179,7 @@ en `faltantes`. [Qué trae `procedencia`](docs/procedencia.md).
 
 ## Qué herramientas se publican
 
-Cada herramienta viaja en el `tools/list` de cada sesión: las 62 pesan unos 154.000 caracteres. Los clientes que difieren definiciones solos no necesitan nada; para los demás hay una superficie reducida, que se elige con `MCP_URUGUAY_SUPERFICIE` (`completa` o `nucleo`) y `MCP_URUGUAY_MODULOS`.
+Cada herramienta viaja en el `tools/list` de cada sesión: las 62 pesan unos 155.000 caracteres. Los clientes que difieren definiciones solos no necesitan nada; para los demás hay una superficie reducida, que se elige con `MCP_URUGUAY_SUPERFICIE` (`completa` o `nucleo`) y `MCP_URUGUAY_MODULOS`.
 
 Módulos: `agro`, `agua`, `catalogo`, `clima`, `combustibles`, `estado`, `impuestos`, `indicadores`, `moneda`, `parlamento`, `rio`, `sistema`, `territorio`, `trabajo`, `utilidades`.
 
@@ -196,6 +196,10 @@ difícil auditar los resultados de un servidor MCP». Este servidor está hecho 
 - **Cada respuesta dice de dónde y de cuándo** (`fuente` y `bajado`), `diagnostico` muestra qué copia de
   cada fuente se usa, y `procedencia` da el sha256 de cada copia leída: el número se verifica contra los
   bytes, no contra la palabra del servidor.
+- **El número viene con su criterio de uso.** Lo que un profesional tiene que saber antes de usarlo (qué
+  cotización pide la DGI, qué no prueba un dígito verificador, qué plazos no cuenta `feriados`) viaja en la
+  misma respuesta, en `criterios`, con su fuente y su fecha de revisión. La lista está en
+  [criterios de uso](docs/criterios.md).
 - **La exactitud se mide**: `evals/` tiene preguntas con respuesta oficial y trampas donde lo correcto es
   avisar, y las corre con y sin el servidor (ver [evals/README.md](evals/README.md)).
 - **Las fuentes se miden cada semana** contra una línea de base versionada en `uydatos`: si una cambia de

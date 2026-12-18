@@ -41,6 +41,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from typing_extensions import NotRequired, TypedDict
 from uydatos import bcu, procedencia, salto_grande
 
+from mcp_uruguay.criterios import CriterioUso
+
 T = TypeVar("T")
 
 
@@ -88,6 +90,9 @@ class Procedencia(TypedDict, total=False):
     """
 
     procedencia: list[BloqueProcedencia]
+    # Criterios de uso que aplican a esta llamada (`mcp_uruguay.criterios`). Solo los esquemas de las
+    # herramientas que tienen alguno lo publican: ver `_publicar_esquemas` en `servidor.py`.
+    criterios: list[CriterioUso]
 
 
 class SinDatos(ValueError):

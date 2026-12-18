@@ -81,9 +81,12 @@ async def test_el_nucleo_pesa_mucho_menos_que_la_superficie_completa():
     `compras_estado`, que está en el núcleo) el tope pasa a **35.390** por `organismos_total` y
     `por_organismo_total`; en 3.10 a 3.12 son 35.422, y el tope es ese. El detalle de cada delta está en
     «Sin publicar» del CHANGELOG.
+
+    18/12/2026: **35.727** (+305, en 3.10; 35.695 en 3.13) con `criterios` en el esquema de salida de las
+    herramientas del núcleo que tienen alguno (`cotizacion`, `validar_documento`, `feriados`...).
     """
     completa, nucleo = await _tamano(construir_servidor("completa")), await _tamano(construir_servidor("nucleo"))
-    assert nucleo <= 35_422, nucleo
+    assert nucleo <= 35_727, nucleo
     assert nucleo < completa * 0.45, (nucleo, completa)
 
 

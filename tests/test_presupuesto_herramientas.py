@@ -153,7 +153,10 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: `compras_proveedor`) el tope pasa a **154.290** con 62 herramientas y **47.166** de definiciones,
 #: medido el 2026-12-17 sobre la 0.31.0; +128 por los dos _total. El detalle de cada delta está en
 #: «Sin publicar» del CHANGELOG.
-TOPE_LISTA_COMPLETA = 154_418
+#: 2026-12-18: 154.967 (+549) con `criterios` en el esquema de salida de las 9 herramientas que tienen alguno
+#: (unos 60 caracteres cada una): el SDK descarta la clave si no está declarada, y las que no tienen criterios
+#: no la publican.
+TOPE_LISTA_COMPLETA = 154_967
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():
