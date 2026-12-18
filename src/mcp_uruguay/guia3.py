@@ -14,13 +14,13 @@ más. Estas son las referencias públicas para que quien pregunta compare con la
 - **Decreto 375/011** (03/11/2011), Ministerio de Salud Pública: modifica el Reglamento Bromatológico
   Nacional (Decreto 315/994), Capítulo 25, Sección 1 — Aguas. Texto oficial:
   https://www.impo.com.uy/bases/decretos/375-2011
-- El decreto adopta la **Norma UNIT 833:2008** (reimpresión corregida julio 2010), numerales 3.2 a 6, como
-  anexo: https://www.ose.com.uy/sites/default/files/2026-08/decreto_375_11_.pdf
-- Valores que cita la norma:
+  Copia del Diario Oficial (03/11/2011):
+  https://www.ose.com.uy/sites/default/files/2026-08/decreto_375_11_.pdf
+- Valores verificados en el texto oficial del decreto:
   - Turbidez: **3,0 NTU** para el agua potable distribuida por redes (Decreto 375/011, art. 25.1.5).
-    La tabla de UNIT 833:2008 fija **1,0 NTU** a la salida del tratamiento (verificar en el anexo).
-  - pH: **6,5 a 8,5** (UNIT 833:2008).
-  - Cloro libre: **2,5 mg/l**; cloraminas totales: **3 mg/l** (UNIT 833:2008).
+- El decreto remite a la **Norma UNIT 833:2008** (reimpresión corregida julio 2010) para el resto de los
+  parámetros. La tabla de UNIT no se cita acá: no se pudo verificar contra el anexo oficial y este
+  servidor no publica valores sin respaldo documental comprobado.
 - El servidor **no evalúa cumplimiento** ni compara automáticamente: `calidad_agua` separa mediciones de
   límites de detección y no emite juicios. Quien cita, cita el valor de OSE y la norma por separado.
 

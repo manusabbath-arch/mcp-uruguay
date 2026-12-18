@@ -96,6 +96,8 @@ async def test_el_recurso_de_normas_cita_el_decreto_sin_veredicto():
     texto = r.contents[0].text
     assert "Decreto 375/011" in texto and "3,0 NTU" in texto and "no dictamina" in texto
     assert "impo.com.uy/bases/decretos/375-2011" in texto
+    assert "verificar en el anexo" not in texto
+    assert "6,5 a 8,5" not in texto and "2,5 mg/l" not in texto
 
 
 async def test_recetas_y_docs_en_se_publican():
