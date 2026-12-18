@@ -1,4 +1,4 @@
-"""Contrato de datos v1.0: cada valor numérico del remoto tiene su serie descrita, con la misma forma.
+"""Contrato de datos v1.0: las series de valores del remoto descritas, con la misma forma.
 
 `procedencia` dice de dónde salió la respuesta. `contrato_datos` dice qué es cada número: en qué unidad,
 de qué período, si la fuente lo publica así o lo calculó el servidor, y si es provisorio o definitivo. La
@@ -14,7 +14,7 @@ agregados del servidor, que así quedan marcados en `calculo` en vez de pasar po
     periodos_en        dónde está el período de cada valor, o `None`
     periodo            el período de todos los valores, si es uno solo, o `None`
     unidad             la unidad, o `None`
-    unidad_en          dónde está la unidad, cuando cambia de fila en fila, o `None`
+    unidad_en          dónde está la unidad, cuando la trae la respuesta, o `None`
     estado             provisorio, definitivo o revisado, si la fuente lo dice, o `None`
     fecha_publicacion  cuándo lo publicó la fuente (de `procedencia`), o `None`
     url_fuente         la URL que repite la consulta (de `procedencia`), o `None`
@@ -62,16 +62,25 @@ class ContratoDatos(TypedDict):
 
 def leer(resultado: Any, ruta: str) -> list[Any]:
     """Los valores de `ruta` en la respuesta. `a.b` entra en un objeto, `a[]` recorre una lista,
-    `a{}` toma los valores de un diccionario y `a{clave}` sus claves. Lo que no existe no aporta nada."""
+    `a{}` toma los valores de un diccionario y `a{clave}` sus claves; `a{}[]` recorre las listas que son
+    valores de un diccionario. Un `null` al final de la ruta
+    conserva su lugar, para que valores y períodos sigan alineados; un tramo que falta no aporta nada."""
     actuales = [resultado]
-    for parte in ruta.split("."):
+    partes = ruta.split(".")
+    for i, parte in enumerate(partes):
         siguientes: list[Any] = []
-        nombre, _, resto = parte.partition("[") if "[" in parte else parte.partition("{")
+        nombre = parte.split("[")[0].split("{")[0]
+        ultima_simple = i == len(partes) - 1 and nombre == parte
         for actual in actuales:
             valor = actual.get(nombre) if isinstance(actual, dict) else None
             if valor is None:
+                if ultima_simple and isinstance(actual, dict):
+                    siguientes.append(None)
                 continue
-            if parte.endswith("[]"):
+            if parte.endswith("{}[]"):
+                for lista in valor.values() if isinstance(valor, dict) else []:
+                    siguientes.extend(lista if isinstance(lista, list) else [])
+            elif parte.endswith("[]"):
                 siguientes.extend(valor if isinstance(valor, list) else [])
             elif parte.endswith("{}"):
                 siguientes.extend(valor.values() if isinstance(valor, dict) else [])
@@ -80,7 +89,7 @@ def leer(resultado: Any, ruta: str) -> list[Any]:
             else:
                 siguientes.append(valor)
         actuales = siguientes
-    return [v for v in actuales if v is not None] if ruta.endswith(("[]", "{}")) else actuales
+    return actuales
 
 
 @dataclass(frozen=True)
@@ -93,7 +102,7 @@ class Serie:
     periodos_en: Optional[str] = None
     periodo: Texto = None
     unidad: Texto = None
-    unidad_en: Optional[str] = None
+    unidad_en: Texto = None
     calculo: Texto = None
     estado: Optional[str] = None
     motivo_unidad: str = _SIN_UNIDAD
@@ -122,7 +131,8 @@ def _describir_serie(s: Serie, r: dict, a: dict, procedencia: list[dict]) -> Ser
     if s.periodos_en is None and periodo is None:
         faltantes["periodo"] = s.motivo_periodo
     unidad = _texto(s.unidad, r, a)
-    if unidad is None and s.unidad_en is None:
+    unidad_en = _texto(s.unidad_en, r, a)
+    if unidad is None and unidad_en is None:
         faltantes["unidad"] = s.motivo_unidad
     if s.estado is None:
         faltantes["estado"] = _SIN_ESTADO
@@ -140,7 +150,7 @@ def _describir_serie(s: Serie, r: dict, a: dict, procedencia: list[dict]) -> Ser
         "periodos_en": s.periodos_en,
         "periodo": periodo,
         "unidad": unidad,
-        "unidad_en": s.unidad_en,
+        "unidad_en": unidad_en,
         "estado": s.estado,
         "fecha_publicacion": publicado,
         "url_fuente": url,
@@ -179,8 +189,8 @@ def _serie_alquiler(extremo: str) -> Serie:
         periodos_en=f"valor_{extremo}.mes",
         fuente=_indice_alquiler,
         unidad=lambda r, a: _UNIDAD_ALQUILER.get(r.get("indice", "")),
-        unidad_en=None,
-        motivo_unidad="UR y URA vienen en pesos según `moneda` del mismo valor; si falta, la fuente no la dio",
+        unidad_en=lambda r, a: f"valor_{extremo}.moneda" if r.get(f"valor_{extremo}", {}).get("moneda") else None,
+        motivo_unidad="la fuente no dio la moneda de este valor",
     )
 
 
@@ -237,6 +247,22 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
         (
             _serie_alquiler("inicial"),
             _serie_alquiler("final"),
+            Serie(
+                serie="factor de ajuste",
+                valores_en="factor",
+                periodo=_rango,
+                unidad="coeficiente, sin unidad",
+                fuente=_indice_alquiler,
+                calculo=lambda r, a: f"lo calcula el servidor: {r.get('formula') or 'valor final / valor inicial'}",
+            ),
+            Serie(
+                serie="variación del período",
+                valores_en="variacion_pct",
+                periodo=_rango,
+                unidad="%",
+                fuente=_indice_alquiler,
+                calculo="lo calcula el servidor: (factor − 1) × 100",
+            ),
             Serie(
                 serie="monto ajustado",
                 valores_en="monto_ajustado",
@@ -400,14 +426,22 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
                 )
                 for campo, nombre in (("media", "media"), ("minimo", "mínimo"), ("maximo", "máximo"))
             ),
+            Serie(
+                serie="cada parámetro de cada reserva (nombre en las claves de `reservas[].parametros`)",
+                valores_en="reservas[].parametros{}[].valor",
+                periodos_en="reservas[].parametros{}[].fecha",
+                fuente="dinagua",
+                motivo_unidad="la fuente no publica la unidad de los parámetros de las reservas",
+            ),
         ),
-        sin_valores="no hay estaciones con lecturas en la respuesta",
+        sin_valores="no hay estaciones ni reservas con lecturas en la respuesta",
     ),
     "observaciones_inumet": Especificacion(
         (
             Serie(
                 serie=lambda r, a: (
-                    f"{r.get('variable') or a.get('variable')}, {a.get('estacion') or r.get('estacion')}"
+                    f"{r.get('variable') or a.get('variable')}, {r.get('estacion') or a.get('estacion')}: "
+                    "una serie por elemento de `series`, con su magnitud en `series[].columna`"
                 ),
                 valores_en="series[].dias[].valor",
                 periodos_en="series[].dias[].fecha",
@@ -422,12 +456,14 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
     "balance_hidrico": Especificacion(
         (
             Serie(
-                serie=lambda r, a: f"{r.get('variable') or a.get('variable') or 'balance hídrico'}, celda INIA-GRAS",
+                serie=lambda r, a: (
+                    f"{r.get('variable') or a.get('variable') or 'balance hídrico'}, celda INIA-GRAS "
+                    "(salida de un modelo, no una medición)"
+                ),
                 valores_en="meses[].promedio",
                 periodos_en="meses[].mes",
                 unidad=lambda r, a: r.get("unidad"),
                 fuente="inia_grilla",
-                calculo="valor de un modelo de INIA-GRAS, no una medición",
             ),
         )
     ),
@@ -451,7 +487,7 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
                 periodos_en="anios[].anio",
                 unidad=lambda r, a: r.get("unidad_del_precio"),
                 fuente="diea_tierra",
-                calculo="monto total sobre superficie total, como lo publica el MGAP",
+                calculo="lo calcula el servidor: `monto_usd` sobre `hectareas` del año",
             ),
             *(
                 Serie(
@@ -460,6 +496,10 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
                     periodos_en="anios[].anio",
                     unidad=unidad,
                     fuente="diea_tierra",
+                    calculo=(
+                        "lo suma el servidor: los semestres y los contratos sin semestre del año y, sin "
+                        "`departamento`, todos los departamentos"
+                    ),
                 )
                 for campo, nombre, unidad in (
                     ("contratos", "contratos", "contratos"),
@@ -505,7 +545,7 @@ def describir(herramienta: str, resultado: dict, argumentos: dict, procedencia: 
     series = [
         _describir_serie(s, resultado, argumentos, procedencia)
         for s in especificacion.series
-        if leer(resultado, s.valores_en)
+        if any(v is not None for v in leer(resultado, s.valores_en))
     ]
     if series:
         return {"version": VERSION, "series": series}

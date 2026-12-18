@@ -260,7 +260,7 @@ FUENTES: dict[str, Fuente] = {
         local=True,
     ),
     "guia_perfiles": Fuente(
-        "mcp-uruguay, tabla de perfiles (src/mcp_uruguay/perfiles.py)",
+        "mcp-uruguay, tabla de perfiles",
         motivo_url="es una tabla fija de este servidor, no una consulta a una fuente",
         motivo_licencia="no hay datos de una fuente: es una guía de este servidor",
         local=True,

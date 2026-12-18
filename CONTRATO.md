@@ -1,9 +1,9 @@
 # Contrato de datos · v1.0
 
-Qué es cada número que devuelve el servidor remoto, con la misma forma sea cual sea la fuente.
+Qué son las series de valores que devuelve el servidor remoto, con la misma forma sea cual sea la fuente.
 
 `procedencia` dice de dónde salió la respuesta: la institución, el archivo, su sha256 y cuándo se bajó.
-`contrato_datos` dice qué es cada valor: en qué unidad está, a qué período corresponde, si la fuente lo
+`contrato_datos` dice qué es cada serie de valores: en qué unidad está, a qué período corresponde, si la fuente lo
 publica así o lo calculó el servidor, y si es provisorio o definitivo. Lo que no se sabe no se completa:
 queda en `faltantes`, con su motivo.
 
@@ -44,10 +44,10 @@ serie declara. Las series no copian los valores: dicen dónde están.
 | --- | --- |
 | `serie` | Qué se mide, en palabras. |
 | `valores_en` | Dónde están los valores dentro de la respuesta (ruta, abajo). |
-| `periodos_en` | Dónde está el período de cada valor, en el mismo orden; `null` si no hay uno por valor. |
+| `periodos_en` | Dónde está el período de cada valor, en la misma posición; `null` si no hay uno por valor. |
 | `periodo` | El período de todos los valores, cuando es uno solo (`desde/hasta`); si no, `null`. |
 | `unidad` | La unidad de medida. |
-| `unidad_en` | Dónde está la unidad, cuando cambia de fila en fila (por ejemplo, un parámetro de OSE por fila). |
+| `unidad_en` | Dónde está la unidad, cuando la trae la respuesta (por ejemplo, un parámetro de OSE por fila). |
 | `estado` | `provisorio`, `definitivo` o `revisado`, si la fuente lo dice. |
 | `fecha_publicacion` | Cuándo publicó la fuente el dato. Sale de `procedencia[].publicado`. |
 | `url_fuente` | La URL que repite la consulta. Sale de `procedencia[].url`. |
@@ -55,17 +55,35 @@ serie declara. Las series no copian los valores: dicen dónde están.
 | `faltantes` | `{campo: motivo}` de cada campo de los de arriba que quedó sin saber. |
 
 Una respuesta sin valores numéricos (validar un documento, la semana del año, el catálogo, los avisos) trae
-`series: []` y `sin_valores` con el motivo. Una serie cuya ruta no encuentra valores en la respuesta no se
-lista.
+`series: []` y `sin_valores` con el motivo. Una serie cuya ruta no encuentra ningún valor que no sea `null`
+no se lista.
 
 ### Rutas
 
 - `a.b` entra en un objeto.
 - `a[]` recorre una lista.
 - `a{}` toma los valores de un diccionario y `a{clave}` sus claves, en el mismo orden.
+- `a{}[]` recorre las listas que son valores de un diccionario.
 
 `meses[].promedio` son los promedios de cada mes; `indice_usado{}` y `indice_usado{clave}` son los valores
-del índice y sus meses. Un valor `null` en la respuesta es «sin dato», no cero, y la ruta lo saltea.
+del índice y sus meses. Un valor `null` en la respuesta es «sin dato», no cero. La ruta lo conserva en su
+posición, así que el valor `i` de `valores_en` corresponde al período `i` de `periodos_en`.
+
+### Lo que la versión 1.0 no describe
+
+El contrato describe las series de valores de cada herramienta, no todos los números de la respuesta. Quedan
+sin serie, por ahora, estadísticos y auxiliares que el servidor calcula al lado de los valores:
+
+- `nivel_rio`: `variacion_en_el_periodo` y `caudal_Q_media`.
+- `nivel_rio_comparado`: `posicion` y `actual.cobertura`.
+- `rios_del_pais`: `minimo`, `maximo` y `variacion_24h` de cada estación.
+- `nivel_rio_ina`: los umbrales de `niveles`.
+- `clima` en modo tendencia: `error_estandar`.
+- `balance_hidrico`: `decadas`.
+- Conteos como `lecturas`, `con_valor` o `encontradas`.
+
+Todos son cálculos del servidor. Si hace falta citarlos, la descripción de la herramienta dice cómo se
+obtienen.
 
 ## Cómo se cita un número
 

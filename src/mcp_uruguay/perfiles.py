@@ -85,7 +85,7 @@ PERFILES: dict[str, _Perfil] = {
         "descripcion": "Notas con datos: ríos, clima, compras del Estado, Parlamento y datos abiertos.",
         "herramientas": (
             ("nivel_rio", "el nivel de un río en una estación, día a día"),
-            ("nivel_rio_comparado", "el nivel de hoy contra el mismo día de otros años"),
+            ("nivel_rio_comparado", "el nivel de los últimos días contra los mismos días de otros años"),
             ("clima", "lluvia y temperatura diarias de INIA Salto Grande desde 1970"),
             ("avisos_inumet", "los avisos vigentes de INUMET"),
             ("buscar_datasets_catalogo", "buscar datasets en el catálogo de datos abiertos"),
@@ -99,7 +99,7 @@ PERFILES: dict[str, _Perfil] = {
         ),
         "preguntas": (
             (
-                "¿Cómo está hoy el río Uruguay en Salto comparado con el mismo día de otros años?",
+                "¿Cómo está hoy el río Uruguay en Salto comparado con los mismos días de otros años?",
                 ("nivel_rio_comparado",),
             ),
             (
@@ -119,7 +119,7 @@ PERFILES: dict[str, _Perfil] = {
             ("filas_catalogo", "las filas de una tabla del catálogo cargada en su datastore"),
             ("calidad_agua", "los análisis de OSE del agua potable, por localidad"),
             ("balance_hidrico", "el balance hídrico que modela INIA-GRAS en una celda de 30 km"),
-            ("observaciones_inumet", "observaciones horarias de siete estaciones de INUMET"),
+            ("observaciones_inumet", "observaciones de siete estaciones de INUMET, agregadas por día"),
             ("precio_hacienda", "el precio mensual de la hacienda gorda (INAC)"),
             ("remision_leche", "litros de leche remitidos a planta y su composición (INALE)"),
             ("ipc_uruguay", "el IPC mensual del INE"),

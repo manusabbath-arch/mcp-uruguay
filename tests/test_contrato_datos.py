@@ -57,6 +57,8 @@ MUESTRAS: dict[str, tuple[dict, dict]] = {
             "indice": "ipc",
             "desde": "2025-11",
             "hasta": "2026-11",
+            "factor": 1.05,
+            "variacion_pct": 5.0,
             "monto_ajustado": 1050.0,
             "valor_inicial": {"mes": "2025-11", "valor": 110.0},
             "valor_final": {"mes": "2026-11", "valor": 115.5},
@@ -184,7 +186,8 @@ def test_cada_serie_tiene_la_forma_y_sus_rutas_llevan_a_valores(nombre):
     for serie in bloque["series"]:
         assert set(serie) == CAMPOS, serie
         valores = cd.leer(resultado, serie["valores_en"])
-        assert valores and all(isinstance(v, (int, float)) for v in valores), serie["valores_en"]
+        assert any(v is not None for v in valores), serie["valores_en"]
+        assert all(v is None or isinstance(v, (int, float)) for v in valores), serie["valores_en"]
         if serie["periodos_en"] is not None:
             assert len(cd.leer(resultado, serie["periodos_en"])) == len(valores), serie["periodos_en"]
         elif serie["periodo"] is None:
@@ -264,3 +267,80 @@ def test_fuera_del_remoto_no_se_publica_todavia():
     for nombre, herramienta in anyio.run(listar).items():
         propiedades = (herramienta.output_schema or {}).get("properties", {})
         assert ("contrato_datos" in propiedades) == (nombre in _HERRAMIENTAS_PILOTO), nombre
+
+
+def test_un_null_conserva_su_lugar_y_no_desfasa_los_periodos():
+    """Un día sin dato no corre los valores siguientes al período anterior."""
+    r = {"dias": [{"fecha": "2026-01-01", "tmax": None}, {"fecha": "2026-01-02", "tmax": 31.0}]}
+    assert cd.leer(r, "dias[].tmax") == [None, 31.0]
+    assert cd.leer(r, "dias[].fecha") == ["2026-01-01", "2026-01-02"]
+    series = cd.describir("clima", r, {}, [])["series"]
+    assert [s["valores_en"] for s in series] == ["dias[].tmax"]
+
+
+def test_una_serie_toda_null_no_se_describe():
+    r = {"dias": [{"fecha": "2026-01-01", "tmax": None}]}
+    bloque = cd.describir("clima", r, {}, [])
+    assert bloque["series"] == [] and bloque["sin_valores"].strip()
+
+
+def test_las_reservas_tienen_su_serie():
+    r = {
+        "variable": "reservas",
+        "estaciones": [],
+        "reservas": [
+            {
+                "nombre": "Rincón del Bonete",
+                "ultima": {"cota": {"fecha": "2026-12-01", "valor": 70.1}},
+                "parametros": {
+                    "cota": [{"fecha": "2026-11-30", "valor": None}, {"fecha": "2026-12-01", "valor": 70.1}]
+                },
+            }
+        ],
+    }
+    (serie,) = cd.describir("rios_del_pais", r, {"variable": "reservas"}, [])["series"]
+    assert cd.leer(r, serie["valores_en"]) == [None, 70.1]
+    assert len(cd.leer(r, serie["periodos_en"])) == 2
+
+
+def test_inumet_dice_que_hay_una_serie_por_columna_y_usa_la_estacion_resuelta():
+    r = {
+        "variable": "viento",
+        "estacion": "Salto G3",
+        "series": [
+            {"columna": "dir_viento", "agregacion": "media", "dias": [{"fecha": "2026-12-01", "valor": 180.0}]},
+            {"columna": "int_viento", "agregacion": "media", "dias": [{"fecha": "2026-12-01", "valor": 5.2}]},
+        ],
+    }
+    (serie,) = cd.describir("observaciones_inumet", r, {"variable": "viento", "estacion": "salto"}, [])["series"]
+    assert "Salto G3" in serie["serie"] and "series[].columna" in serie["serie"]
+
+
+def test_precio_tierra_marca_sus_sumas_como_calculo():
+    argumentos, resultado = MUESTRAS["precio_tierra"]
+    series = cd.describir("precio_tierra", resultado, argumentos, [])["series"]
+    assert len(series) == 4
+    for serie in series:
+        assert serie["calculo"] and "servidor" in serie["calculo"], serie["valores_en"]
+        assert "como lo publica" not in serie["calculo"]
+
+
+def test_balance_hidrico_lo_publica_inia_gras():
+    argumentos, resultado = MUESTRAS["balance_hidrico"]
+    (serie,) = cd.describir("balance_hidrico", resultado, argumentos, [])["series"]
+    assert serie["calculo"] is None and "modelo" in serie["serie"]
+
+
+def test_ajuste_alquiler_describe_el_factor_y_la_moneda_de_ur():
+    argumentos, resultado = MUESTRAS["ajuste_alquiler"]
+    rutas = {s["valores_en"] for s in cd.describir("ajuste_alquiler", resultado, argumentos, [])["series"]}
+    assert {"factor", "variacion_pct"} <= rutas
+    ur = {
+        **resultado,
+        "indice": "ur",
+        "valor_inicial": {"mes": "2025-11", "valor": 1800.0, "moneda": "$"},
+        "valor_final": {"mes": "2026-11", "valor": 1890.0, "moneda": "$"},
+    }
+    series = cd.describir("ajuste_alquiler", ur, {**argumentos, "indice": "ur"}, [])["series"]
+    inicial = next(s for s in series if s["valores_en"] == "valor_inicial.valor")
+    assert inicial["unidad_en"] == "valor_inicial.moneda" and "unidad" not in inicial["faltantes"]
