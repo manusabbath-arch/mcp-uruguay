@@ -225,8 +225,9 @@ def cotizacion(
         "fecha_pedida": dia.isoformat(),
         "fecha_cotizacion": usada.isoformat() if usada else None,
         "valor_en_pesos": valor,
-        # El uso fiscal viaja como criterio (`crit-cotizacion-fiscal-dgi`), no en la nota del día.
-        "nota": nota,
+        # Qué serie se usó es de esta llamada y va en la nota; el uso fiscal viaja como criterio
+        # (`crit-cotizacion-fiscal-dgi`).
+        "nota": nota + (f" Esta serie es la «{bcu.MONEDAS[codigo]}» del BCU." if moneda != "UI" else ""),
         "fuente": FUENTE_BCU,
         "bajado": bajado,
     }
