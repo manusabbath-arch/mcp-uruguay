@@ -7,7 +7,7 @@
   provisorio o definitivo, la fecha de publicación y la URL de la fuente, y si el valor lo calculó el
   servidor y cómo (`calculo`). Lo que no se sabe va a `faltantes` con su motivo. Es por serie y no valor por
   valor: en una respuesta de `clima` de diez días son 3.119 de 42.173 caracteres. Solo esas 23 lo publican en
-  el esquema: el `tools/list` sube 874 caracteres y el núcleo 234.
+  el esquema: el `tools/list` sube 874 caracteres y el núcleo 266 (en 3.10).
 
 - **`que_puedo_consultar(perfil)`: por dónde empezar.** Para escribano, contador, periodista o investigador
   devuelve las herramientas que le sirven, para qué, y tres preguntas modelo para copiar. Cada una dice si se

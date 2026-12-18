@@ -84,9 +84,12 @@ async def test_el_nucleo_pesa_mucho_menos_que_la_superficie_completa():
 
     18/12/2026: **35.727** (+305, en 3.10; 35.695 en 3.13) con `criterios` en el esquema de salida de las
     herramientas del núcleo que tienen alguno (`cotizacion`, `validar_documento`, `feriados`...).
+
+    18/12/2026: **35.993** (+266, en 3.10; 35.961 en 3.13) con `contrato_datos` en el esquema de salida de
+    las herramientas del núcleo que están en el remoto (contrato de datos v1.0, `CONTRATO.md`).
     """
     completa, nucleo = await _tamano(construir_servidor("completa")), await _tamano(construir_servidor("nucleo"))
-    assert nucleo <= 35_727, nucleo
+    assert nucleo <= 35_993, nucleo
     assert nucleo < completa * 0.45, (nucleo, completa)
 
 
