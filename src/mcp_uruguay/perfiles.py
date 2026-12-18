@@ -76,8 +76,7 @@ PERFILES: dict[str, _Perfil] = {
                 ("pesos_constantes",),
             ),
             (
-                "Un alquiler de $25.000 pactado en marzo de 2025 se ajusta por IPC en marzo de 2026: "
-                "¿cuánto queda?",
+                "Un alquiler de $25.000 pactado en marzo de 2025 se ajusta por IPC en marzo de 2026: ¿cuánto queda?",
                 ("ajuste_alquiler",),
             ),
         ),
@@ -131,7 +130,10 @@ PERFILES: dict[str, _Perfil] = {
                 "¿Qué indicadores sociales hay sobre pobreza y qué valores tiene el primero por departamento?",
                 ("buscar_indicador_social", "indicador_social"),
             ),
-            ("¿Cómo estuvo el agua disponible en el suelo mes a mes en Tacuarembó (lat -31.71, lon -55.98)?", ("balance_hidrico",)),
+            (
+                "¿Cómo estuvo el agua disponible en el suelo mes a mes en Tacuarembó (lat -31.71, lon -55.98)?",
+                ("balance_hidrico",),
+            ),
             (
                 "Buscá en el catálogo de datos abiertos datasets del INE sobre población y listá sus archivos.",
                 ("buscar_datasets_catalogo", "recursos_catalogo"),
