@@ -26,6 +26,9 @@
 > tax deadlines and RUT/ID validation. Read-only, and every answer carries its source and
 > retrieval time. Try it without installing anything: `https://mcp.cuantocuestauruguay.com/mcp`.
 
+**Datos públicos de Uruguay con procedencia verificable:** cada número trae su fuente y la hora en que
+se bajó, y el que sale de un archivo trae además el sha256 de los bytes leídos.
+
 Servidor [MCP](https://modelcontextprotocol.io) con **datos públicos de Uruguay y la región**,
 leídos de la fuente primaria. Le da a cualquier agente de IA (Claude, o cualquier cliente MCP)
 cotizaciones e índices del BCU, IPC, salarios y construcción del INE, combustibles de ANCAP, clima
@@ -202,7 +205,9 @@ difícil auditar los resultados de un servidor MCP». Este servidor está hecho 
 
 `mcp-uruguay` es un proyecto independiente: **no es de Agesic ni de ningún organismo**. Si una cifra no
 coincide con la que publica el organismo, vale la del organismo, y acá hay un error para
-[reportar](https://github.com/manusabbath-arch/mcp-uruguay/issues/new).
+[reportar](https://github.com/manusabbath-arch/mcp-uruguay/issues/new). No es asesoramiento
+notarial, contable ni fiscal: el alcance y los límites están en el [aviso legal](AVISO-LEGAL.md), y
+la licencia y frecuencia de cada fuente en [FUENTES.md](FUENTES.md).
 
 ## Instalación
 

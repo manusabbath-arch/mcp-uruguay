@@ -19,6 +19,9 @@
 
 </div>
 
+**Uruguayan public data with verifiable provenance:** every figure carries its source and retrieval
+time, and one read from a file also carries the sha256 of the bytes it came from.
+
 An [MCP](https://modelcontextprotocol.io) server with **public data from Uruguay and the region**,
 read straight from the primary source. It gives any AI agent (Claude, or any MCP client) Central
 Bank of Uruguay rates and index units, INE consumer prices, wages and construction, ANCAP fuel
@@ -201,7 +204,9 @@ audit the results of an MCP server". This server is built so that you can:
 
 `mcp-uruguay` is an independent project: **it is not from Agesic or any government agency**. If a
 figure does not match the one the agency publishes, the agency's is right, and there is a bug to
-[report](https://github.com/manusabbath-arch/mcp-uruguay/issues/new).
+[report](https://github.com/manusabbath-arch/mcp-uruguay/issues/new). It is not notarial, accounting
+or tax advice: scope and limits are in the [legal notice](AVISO-LEGAL.md) (in Spanish), and each
+source's license and update frequency in [FUENTES.md](FUENTES.md).
 
 ## Install
 
