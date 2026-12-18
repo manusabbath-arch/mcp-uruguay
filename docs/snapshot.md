@@ -47,3 +47,14 @@ junto con su `.sha256`. Quien instala verifica con el sha256 publicado:
 ```bash
 python -m mcp_uruguay.snapshot instalar snapshot-pesados.tar.gz --sha256 <sha de la Release>
 ```
+
+## Instalación al arrancar desde una URL
+
+```bash
+MCP_URUGUAY_SNAPSHOT_URL=https://.../snapshot-pesados.tar.gz \
+MCP_URUGUAY_SNAPSHOT_SHA256=<sha de la Release> \
+mcp-uruguay --remoto
+```
+
+Si la URL está definida y la descarga o el sha256 fallan, el arranque se detiene para no servir con una
+caché que se cree completa.

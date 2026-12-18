@@ -25,6 +25,7 @@ import json
 import os
 import sys
 import tarfile
+import tempfile
 from pathlib import Path
 from typing import Any, Optional, Sequence
 
@@ -223,6 +224,44 @@ def instalar(
         "archivos_saltados": saltados,
         "bytes_escritos": bytes_escritos,
     }
+
+
+def descargar(
+    url: str,
+    destino: str | os.PathLike[str],
+    *,
+    sha_esperado: Optional[str] = None,
+    timeout: int = 60,
+) -> dict[str, Any]:
+    """Baja un snapshot por HTTP, verifica su sha256 si se conoce y lo deja en `destino`."""
+    from uydatos import red
+
+    datos = red.pedir(url, timeout=timeout)
+    huella = hashlib.sha256(datos).hexdigest()
+    if sha_esperado and huella != sha_esperado:
+        raise ValueError(f"snapshot: sha256 {huella} no coincide con el esperado {sha_esperado}")
+    destino = Path(destino)
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    temporal = destino.with_name(f".{destino.name}.nuevo")
+    temporal.write_bytes(datos)
+    os.replace(temporal, destino)
+    destino.with_name(destino.name + ".sha256").write_text(f"{huella}  {destino.name}\n", encoding="utf-8")
+    return {"archivo": str(destino), "sha256": huella, "bytes": len(datos)}
+
+
+def instalar_desde_url(
+    url: str,
+    *,
+    cache_destino: Optional[str | os.PathLike[str]] = None,
+    sha_esperado: Optional[str] = None,
+    timeout: int = 60,
+    forzar: bool = False,
+) -> dict[str, Any]:
+    """Descarga, verifica e instala en la caché; el archivo temporal no queda en la caché."""
+    with tempfile.TemporaryDirectory() as tmp:
+        archivo = Path(tmp) / "snapshot.tar.gz"
+        descargar(url, archivo, sha_esperado=sha_esperado, timeout=timeout)
+        return instalar(archivo, destino=cache_destino, forzar=forzar)
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:

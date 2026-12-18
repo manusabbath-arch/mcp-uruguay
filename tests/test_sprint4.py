@@ -87,6 +87,22 @@ def test_snapshot_cli_construir_y_verificar(tmp_path, capsys):
     assert salida["verificado"] is True
 
 
+def test_snapshot_descarga_verifica_e_instala_desde_url(tmp_path, monkeypatch):
+    origen = _cache_de_prueba(tmp_path)
+    archivo = tmp_path / "remoto.tar.gz"
+    snapshot.construir(archivo, origen=origen, fecha="2026-12-18T10:00-03:00")
+    bytes_zip = archivo.read_bytes()
+    sha = snapshot.verificar(archivo)["sha256"]
+
+    from uydatos import red
+
+    monkeypatch.setattr(red, "pedir", lambda url, timeout=30: bytes_zip)
+    destino = tmp_path / "cache_nueva"
+    r = snapshot.instalar_desde_url("https://example.invalid/s.tar.gz", cache_destino=destino, sha_esperado=sha)
+    assert r["instalados"] == 2 and r["verificado"] is True
+    assert (destino / "inia" / "ppt_tmax_tmin_sg_2025.csv").exists()
+
+
 # --- 7.2 versión del esquema ---------------------------------------------------------------------------
 
 

@@ -23,6 +23,9 @@ services:
       MCP_URUGUAY_HTTP_HOSTS_EXTRA: ${DOMINIO:?falta DOMINIO en deploy/.env}
       MCP_URUGUAY_RATE_LIMIT_POR_MIN: ${RATE_LIMIT_POR_MIN:-30}
       MCP_URUGUAY_RATE_LIMIT_RAFAGA: ${RATE_LIMIT_RAFAGA:-5}
+      # Opcional: snapshot publicado en la Release. Si se define, se verifica e instala al arrancar.
+      MCP_URUGUAY_SNAPSHOT_URL: ${SNAPSHOT_URL:-}
+      MCP_URUGUAY_SNAPSHOT_SHA256: ${SNAPSHOT_SHA256:-}
     volumes:
       - cache:/cache
 

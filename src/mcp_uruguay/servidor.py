@@ -6,6 +6,7 @@ import functools
 import http.client
 import inspect
 import json
+import os
 import time
 from typing import Annotated, Any, Callable, Literal, Optional, Union
 
@@ -1478,6 +1479,23 @@ def main() -> None:
             file=sys.stderr,
         )
         del sys.argv[1 + indice : 1 + indice + 2]
+    if os.environ.get("MCP_URUGUAY_SNAPSHOT_URL"):
+        from mcp_uruguay import snapshot
+
+        try:
+            resultado = snapshot.instalar_desde_url(
+                os.environ["MCP_URUGUAY_SNAPSHOT_URL"],
+                sha_esperado=os.environ.get("MCP_URUGUAY_SNAPSHOT_SHA256") or None,
+            )
+        except Exception as e:
+            raise SystemExit(f"No se pudo instalar el snapshot de MCP_URUGUAY_SNAPSHOT_URL: {e}") from e
+        print(
+            json.dumps(
+                {k: resultado[k] for k in ("archivo", "sha256", "instalados", "saltados", "destino", "verificado")},
+                ensure_ascii=False,
+            ),
+            file=sys.stderr,
+        )
     if "--precalentar-piloto" in sys.argv[1:]:
         from mcp_uruguay.precalentar import precalentar, tareas_piloto
 
