@@ -1,14 +1,12 @@
 # Cambios
 
-## Sin publicar
+## 0.32.0 - 2026-12-18
 
 - **Qué es y qué no es, por escrito.** `AVISO-LEGAL.md` dice que el proyecto es independiente, que no es
   asesoramiento notarial, contable ni fiscal y que un valor se verifica en la fuente antes de usarlo en un
   documento. `FUENTES.md` lista cada fuente con su URL, su licencia (o «No declara licencia») y su
   frecuencia, con la evidencia de cada licencia. El README abre con lo que lo distingue: la procedencia
   verificable de cada número.
-
-## 0.32.0 - 2026-12-17
 
 - **La nota dice a quién le falta el archivo.** `compras_estado` avisa que la ARCE no incluye a todos los
   compradores: medido el 2026-12-17 con el archivo de 2025, faltan las intendencias de Durazno, Lavalleja,

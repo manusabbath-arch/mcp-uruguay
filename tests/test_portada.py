@@ -75,8 +75,13 @@ def test_superficie_dice_lo_mismo_que_mide_el_servidor(conteos):
     assert f"las {n} pesan unos {miles} caracteres" in doc
     assert f"Las {n} herramientas" in doc
     nucleo, caracteres = conteos["nucleo"], conteos["nucleo_caracteres"]
+    # El esquema pesa distinto según la versión de Python: 32 caracteres entre 3.10 y 3.13. La prosa cita
+    # el peor caso y el test tolera esa diferencia, si no falla solo en el CI (pasó en la 0.32.0).
+    declarado = re.search(rf"{nucleo} herramientas y ([\d.]+) caracteres", doc)
+    assert declarado, f"superficie.md no dice cuántos caracteres pesa el núcleo de {nucleo}"
+    escrito = int(declarado.group(1).replace(".", ""))
+    assert abs(escrito - caracteres) <= 40, f"superficie.md dice {escrito} y el servidor mide {caracteres}"
     pct = 100 - round(100 * caracteres / conteos["caracteres"])
-    assert f"{nucleo} herramientas y {caracteres:,}".replace(",", ".") in doc
     assert f"(−{pct} %)" in doc, f"superficie.md: el porcentaje no es −{pct} %"
 
 
