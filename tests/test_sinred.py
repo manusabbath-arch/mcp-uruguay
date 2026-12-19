@@ -401,10 +401,53 @@ class TestParidadCombustibles:
             "URSEA publica la vigencia de este cierre como 2026-09; por la regla del resto de las filas rige en 2026-10"
         ) in r["avisos"]
 
-    def test_un_producto_sin_componentes_va_con_desglose_vacio(self, ursea):
+    def test_el_desglose_de_los_cuatro_comparables(self, ursea, cache_temporal):
+        ruta = cache_temporal / "ursea" / "componentes-del-ppi-de-gasolinas-gasoils-y-glp.csv"
+        filas = (
+            "Gasolina Super 95,2026-09-25,2026-10-01,520.00,45.00,565.00,580.00,585.00,"
+            "16.80,4.20,11.50,617.50,43.50,26.86\n"
+            "Gasolina Premium 97,2026-09-25,2026-10-01,530.00,45.00,575.00,590.00,595.00,"
+            "16.80,4.20,11.50,627.50,43.50,27.30\n"
+        )
+        ruta.write_text(ruta.read_text(encoding="utf-8") + filas, encoding="utf-8")
+        esperados = {
+            "Gasolina Super 95": 520.0,
+            "Gasolina Premium 97": 530.0,
+            "Gasoil 50-S": 520.0,
+            "Gasoil 10-S": 530.0,
+        }
+        for producto, fob in esperados.items():
+            r = h.paridad_combustibles(producto)
+            desglose = r["desglose_ultimo"]
+            assert desglose["fecha_cierre"] == "2026-09-25"
+            assert desglose["vigencia"] == "2026-10"
+            assert desglose["precio_fob_ajustado"] == fob
+            assert {
+                "fecha_cierre",
+                "vigencia",
+                "precio_fob_ajustado",
+                "fletes_internacionales",
+                "subtotal_1_precio_cif",
+                "subtotal_2_precio_ex_planta_distribucion",
+                "subtotal_3_precio_ex_planta_con_biocombustible",
+                "imesi",
+                "impuesto_co2",
+                "iva",
+                "total_precio_ex_planta_1",
+                "tipo_cambio_promedio",
+                "total_precio_ex_planta_2",
+                "unidad",
+            } <= desglose.keys()
+        assert (
+            h.paridad_combustibles("Gasolina Súper 95")["desglose_ultimo"]
+            == h.paridad_combustibles("Gasolina Super 95")["desglose_ultimo"]
+        )
+
+    def test_un_producto_sin_componentes_avisa(self, ursea):
         r = h.paridad_combustibles("Gasolina Super 95")
         assert r["desglose_ultimo"] == {}
         assert len(r["serie"]) == 3
+        assert any("Gasolina Super 95" in a and "desglose_ultimo" in a for a in r["avisos"])
 
     def test_el_glp_no_se_compara(self, ursea):
         with pytest.raises(
