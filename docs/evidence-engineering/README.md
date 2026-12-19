@@ -1,6 +1,6 @@
 # Evidence Engineering — benchmark de precisión y reproducibilidad
 
-Cinco preguntas complejas sobre Uruguay, ejecutadas de punta a punta contra el endpoint público
+Diez preguntas complejas sobre Uruguay, ejecutadas de punta a punta contra el endpoint público
 `https://mcp.cuantocuestauruguay.com/mcp` el 2026-12-19. Para cada una: la respuesta correcta, el
 **error que cometería una implementación ingenua** y **qué lo atrapa**.
 
@@ -29,6 +29,11 @@ calidad del análisis:
 | [3](03-rio-uruguay-alto-o-bajo.md) | ¿El río Uruguay está alto o bajo para la época? | 2 | 2 | 2 | 2 | 2 | citar «9,81 m» crudo sin referencia estacional |
 | [4](04-ajuste-alquiler-cra-vs-ipc.md) | ¿Cuánto se ajusta un alquiler por CRA? | 2 | 2 | 2 | 2 | 2 | usar IPC(mes)/IPC(mes−12) sin el rezago de un mes del CRA, o pedir un período no anual |
 | [5](05-clima-leche-correlacion.md) | ¿El déficit hídrico se refleja en la remisión de leche? | 2 | 2 | 2 | 2 | 1 | correlación cruda litros~ibh sin desestacionalizar |
+| [6](06-feriados-pago-vs-laborable.md) | ¿Cuántos feriados son no laborables y pagos? | 2 | 2 | 2 | 2 | 2 | contar los 20 feriados como no laborables (solo 5 son de pago) |
+| [7](07-leche-fracciones-no-porcentajes.md) | ¿Cuál es el tenor graso y proteico de la leche? | 2 | 2 | 2 | 2 | 2 | leer la fracción 0,0395 como 0,0395 % o como kilos |
+| [8](08-cotizacion-bcu-fecha-del-dato.md) | ¿A cuánto está el dólar «hoy» (un sábado)? | 2 | 2 | 2 | 2 | 2 | citar la cotización del viernes como si fuera de hoy |
+| [9](09-clima-inia-suma-y-promedia.md) | ¿Cuánto llovió y qué temperatura hizo? | 2 | 2 | 2 | 2 | 2 | promediar la lluvia o tratar un día sin dato como 0 mm |
+| [10](10-validar-documento-dv.md) | ¿Es válida esta cédula? | 2 | 2 | 2 | 2 | 2 | asumir que «DV válido» significa «persona real» |
 
 **Lectura de la tabla:** la capa de datos de mcp-uruguay puntúa alto en los cuatro pilares de
 integridad (procedencia, validación, trazabilidad, detección). La columna que baja es
@@ -53,10 +58,20 @@ una herramienta. Ese es exactamente el hueco que la capa de «conocimiento aplic
 - **El balance hídrico 2026 fue rechazado** con motivo (la fila de diciembre viene incompleta), en
   vez de devolver un año a medias. Y la correlación ingenua litros~ibh da r≈0,09 (engañoso): las
   dos series son estacionales y están desfasadas.
+- **Solo 5 feriados son de pago** (Ley 12.590); los otros 15 son laborables, y «hábil» tiene dos
+  definiciones que no coinciden.
+- **La grasa y la proteína de la leche vienen como fracciones** (0,0395 = 3,95 %), y los kilos de
+  sólidos son una cuenta de la planilla, no una medición.
+- **El BCU no publica los sábados**: pedir el dólar del sábado devuelve `null` y un aviso; con
+  `hacia_atras` devuelve el viernes ($ 41,524) y declara qué día usó.
+- **La lluvia se suma y la temperatura se promedia**; un día sin dato deja la lluvia en `null` (nunca
+  0), y el bloque `calidad` marca lecturas sospechosas sin descartarlas.
+- **Un dígito verificador válido es solo aritmética**: no prueba que la persona exista ni que esté
+  inscrita en DGI.
 
 ## Verificación viva
 
-`scripts/benchmark_evidence.py` re-corre las cinco preguntas contra el endpoint público y verifica
+`scripts/benchmark_evidence.py` re-corre las diez preguntas contra el endpoint público y verifica
 los **invariantes estructurales** (no los números, que cambian con cada publicación nueva):
 
     uv run python scripts/benchmark_evidence.py

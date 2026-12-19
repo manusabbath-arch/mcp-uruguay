@@ -1,4 +1,4 @@
-"""Re-corre las cinco preguntas del benchmark Evidence Engineering contra el endpoint público.
+"""Re-corre las diez preguntas del benchmark Evidence Engineering contra el endpoint público.
 
     uv run python scripts/benchmark_evidence.py [--url https://mcp.cuantocuestauruguay.com/mcp]
 
@@ -14,6 +14,7 @@ desde una tarea programada. Sale 0 si pasan todos los invariantes, 1 si alguno f
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import sys
 import time
 
@@ -144,12 +145,117 @@ async def _cheques_agro(cliente):
         yield all(v > 0 for v in litros), f"remisión {len(litros)} meses, todos > 0"
 
 
+def _ultimo_sabado() -> str:
+    """La fecha del sábado más reciente, para probar que el BCU no publica ese día."""
+    hoy = dt.date.today()
+    return (hoy - dt.timedelta(days=(hoy.weekday() - 5) % 7)).isoformat()
+
+
+async def _cheques_feriados(cliente):
+    """Solo cinco feriados son de pago; el resto es laborable."""
+    r = await _llamar(cliente, "feriados", {"anio": 2026})
+    if r.is_error:
+        yield False, f"feriados error: {_texto(r)}"
+        return
+    datos = r.structured_content
+    pagos = [f for f in datos["feriados"] if f["tipo"] == "pago"]
+    laborables = [f for f in datos["feriados"] if f["tipo"] == "laborable"]
+    yield len(pagos) == 5, f"{len(pagos)} feriados 'pago' (la Ley 12.590 fija 5)"
+    yield len(laborables) >= 10, f"{len(laborables)} feriados 'laborable'"
+    yield (
+        all("trasladado" in f and "fecha_original" in f for f in datos["feriados"]),
+        ("cada feriado declara `trasladado` y `fecha_original`"),
+    )
+
+
+async def _cheques_leche(cliente):
+    """La grasa y la proteína son fracciones (0..1), no porcentajes."""
+    r = await _llamar(cliente, "remision_leche", {})
+    if r.is_error:
+        yield False, f"remision_leche error: {_texto(r)}"
+        return
+    datos = r.structured_content
+    mes = datos["meses"][-1]
+    yield (
+        0 < mes["grasa"] < 1 and 0 < mes["proteina"] < 1,
+        (f"grasa {mes['grasa']:.4f} y proteína {mes['proteina']:.4f} son fracciones (0..1)"),
+    )
+    yield "fracciones" in datos["nota"], "la nota aclara que son fracciones, no porcentajes"
+    yield "no una medición aparte" in datos["nota"], "sólidos declarados como cuenta, no medición"
+
+
+async def _cheques_cotizacion(cliente):
+    """El sábado no hay publicación: valor null, y con hacia_atras declara qué día usó."""
+    sabado = _ultimo_sabado()
+    r = await _llamar(cliente, "cotizacion", {"moneda": "USD", "fecha": sabado})
+    if r.is_error:
+        yield False, f"cotizacion error: {_texto(r)}"
+        return
+    datos = r.structured_content
+    yield (
+        datos["valor_en_pesos"] is None and datos["fecha_cotizacion"] is None,
+        (f"{sabado} (sábado): valor y fecha_cotizacion null, no inventa"),
+    )
+    r2 = await _llamar(cliente, "cotizacion", {"moneda": "USD", "fecha": sabado, "hacia_atras": True})
+    if r2.is_error:
+        yield False, f"cotizacion hacia_atras error: {_texto(r2)}"
+        return
+    d2 = r2.structured_content
+    yield (
+        d2["valor_en_pesos"] > 0 and d2["fecha_cotizacion"] < sabado,
+        (f"hacia_atras usa {d2['fecha_cotizacion']} = {d2['valor_en_pesos']}"),
+    )
+
+
+async def _cheques_clima(cliente):
+    """La lluvia se suma y la temperatura se promedia; un día faltante deja la lluvia en null."""
+    r = await _llamar(cliente, "clima", {"agregacion": "mes", "desde": "2026-07", "hasta": "2026-07"})
+    if r.is_error:
+        yield False, f"clima error: {_texto(r)}"
+        return
+    datos = r.structured_content
+    periodo = datos["periodos"][0]
+    yield (
+        periodo["lluvia_mm"] is not None and periodo["lluvia_mm"] > 0,
+        (f"lluvia de julio suma {periodo['lluvia_mm']} mm"),
+    )
+    yield (
+        "suma" in datos["nota"] and "promedia" in datos["nota"],
+        ("la nota dice que la lluvia suma y la temperatura promedia"),
+    )
+
+
+async def _cheques_documento(cliente):
+    """Un DV válido es solo aritmética: no prueba existencia ni inscripción."""
+    r = await _llamar(cliente, "validar_documento", {"numero": "1.111.111-1", "tipo": "ci"})
+    if r.is_error:
+        yield False, f"validar_documento error: {_texto(r)}"
+        return
+    d = r.structured_content
+    yield (
+        d["valido"] is True and d["normalizado"] == "11111111",
+        (f"CI 1.111.111-1 válida (normalizada {d['normalizado']})"),
+    )
+    r2 = await _llamar(cliente, "validar_documento", {"numero": "1.111.111-2", "tipo": "ci"})
+    if r2.is_error:
+        yield False, f"validar_documento error: {_texto(r2)}"
+        return
+    d2 = r2.structured_content
+    yield d2["valido"] is False and d2["estado"] == "dv_no_valida", (f"CI 1.111.111-2 rechazada ({d2['estado']})")
+    yield "no inscripción ante DGI" in d["nota"], "la nota aclara que no verifica DGI"
+
+
 PREGUNTAS = [
     ("01", "OSE: separador decimal por localidad", _cheques_ose),
     ("02", "Hacienda: USD corriente, no pesos reales", _cheques_hacienda),
     ("03", "Río: comparación estacional, no altura cruda", _cheques_rio),
     ("04", "Alquiler: CRA anual, rechaza lo que no es anual", _cheques_alquiler),
     ("05", "Agro: IBH de celda, año incompleto se rechaza", _cheques_agro),
+    ("06", "Feriados: pago vs laborable", _cheques_feriados),
+    ("07", "Leche: fracciones, no porcentajes", _cheques_leche),
+    ("08", "BCU: el sábado no hay cotización", _cheques_cotizacion),
+    ("09", "Clima: la lluvia suma, la temperatura promedia", _cheques_clima),
+    ("10", "Documento: DV válido ≠ persona real", _cheques_documento),
 ]
 
 
