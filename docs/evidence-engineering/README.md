@@ -54,6 +54,18 @@ una herramienta. Ese es exactamente el hueco que la capa de «conocimiento aplic
   vez de devolver un año a medias. Y la correlación ingenua litros~ibh da r≈0,09 (engañoso): las
   dos series son estacionales y están desfasadas.
 
+## Verificación viva
+
+`scripts/benchmark_evidence.py` re-corre las cinco preguntas contra el endpoint público y verifica
+los **invariantes estructurales** (no los números, que cambian con cada publicación nueva):
+
+    uv run python scripts/benchmark_evidence.py
+
+Sale 0 si pasan todos, 1 si alguno falla. Es el complemento vivo de este documento: los números de
+cada receta quedan fechados con su sha256, y el harness vigila que los comportamientos sigan en pie
+(el lector acepta los dos separadores, el CRA rechaza un período no anual, el IBH no devuelve un año
+a medias en silencio…).
+
 ## Cómo reproducir
 
 Cada receta trae las consultas exactas y, donde hay un paso local, el script para repetirlo. Las
