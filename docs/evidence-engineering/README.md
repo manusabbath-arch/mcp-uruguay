@@ -1,0 +1,59 @@
+# Evidence Engineering — benchmark de precisión y reproducibilidad
+
+Cinco preguntas complejas sobre Uruguay, ejecutadas de punta a punta contra el endpoint público
+`https://mcp.cuantocuestauruguay.com/mcp` el 2026-12-19. Para cada una: la respuesta correcta, el
+**error que cometería una implementación ingenua** y **qué lo atrapa**.
+
+No es un informe de marketing: cada número sale de una consulta real y cada bloque de `procedencia`
+lleva la fuente, la fecha de descarga y —cuando hubo un archivo— el sha256 de los bytes leídos.
+
+## Los cinco pilares
+
+Cada pregunta se puntúa 0–2 contra cinco pilares. La puntuación mide **la capa de datos**, no la
+calidad del análisis:
+
+| Pilar | Qué significa | 2 | 1 | 0 |
+|---|---|---|---|---|
+| **Procedencia** | se puede citar fuente, URL, fecha y huella | declarado en la respuesta | declarado parcialmente | ausente |
+| **Validación** | checks de esquema, unidades, decimales, rangos, dedup | rechaza el dato inválido con motivo | documenta pero no rechaza | ausente |
+| **Trazabilidad** | el resultado se rastrea al dato crudo | vía sha256 | vía URL | solo palabra |
+| **Detección de defectos** | neutraliza anomalías conocidas | medido y neutralizado | medido, no neutralizado | no medido |
+| **Reproducibilidad** | misma consulta → mismo número | determinista y versionado | manual | no reproducible |
+
+## El benchmark
+
+| # | Pregunta | P | V | T | D | R | Error ingenuo que atrapa |
+|---|---|---|---|---|---|---|---|
+| [1](01-ose-ph-decimales.md) | ¿Qué % de las lecturas de pH de OSE queda fuera de rango? | 2 | 2 | 2 | 2 | 2 | asumir un solo separador decimal: pierde el 26,3 % de las lecturas de pH sin dar error |
+| [2](02-precio-hacienda-pesos-constantes.md) | ¿Cuánto subió el precio real de la hacienda en 12 meses? | 2 | 2 | 2 | 1 | 2 | citar el +18 % nominal en USD como ganancia real; no deflactar |
+| [3](03-rio-uruguay-alto-o-bajo.md) | ¿El río Uruguay está alto o bajo para la época? | 2 | 2 | 2 | 2 | 2 | citar «9,81 m» crudo sin referencia estacional |
+| [4](04-ajuste-alquiler-cra-vs-ipc.md) | ¿Cuánto se ajusta un alquiler por CRA? | 2 | 2 | 2 | 2 | 2 | usar el IPC como si fuera el CRA, o pedir un período no anual |
+| [5](05-clima-leche-correlacion.md) | ¿El déficit hídrico se refleja en la remisión de leche? | 2 | 2 | 2 | 2 | 1 | correlación cruda litros~ibh sin desestacionalizar |
+
+**Lectura de la tabla:** la capa de datos de mcp-uruguay puntúa alto en los cuatro pilares de
+integridad (procedencia, validación, trazabilidad, detección). La columna que baja es
+**reproducibilidad del análisis** (pregunta 5), no de los datos: la correlación es una *receta*, no
+una herramienta. Ese es exactamente el hueco que la capa de «conocimiento aplicado» debe llenar.
+
+## Lo que encontró la corrida
+
+- **OSE** publica pH con coma y con punto según la localidad (Montevideo casi siempre con punto). Un
+  lector de un solo separador descarta el **26,3 %** de las lecturas nacionales *sin dar error*. Hay
+  además un valor imposible (pH 251,0 en una escala 0–14) que, si se aplicara un rango ingenuo,
+  haría rechazar 531.679 filas por una.
+- **INAC publica el precio en USD corrientes.** El +18 % nominal se convierte en +22 % en pesos y en
+  **+16 % deflactado por IPC**. Tres números, una sola verdad: el nominal no es el real.
+- **La altura del río no significa nada sin referencia estacional.** 7,98 m de media semanal es el
+  **2.º valor más alto de los últimos 10 años** para esa misma semana (solo 2023, el año de la
+  crecida, fue mayor).
+- **El CRA no es el IPC.** Para 2025-11→2026-11 el CRA publicado da +4,87 % y el cociente del IPC
+  +5,04 %. La herramienta devuelve el CRA «tal cual» y rechaza pedirle un período no anual.
+- **El balance hídrico 2026 fue rechazado** con motivo (la fila de diciembre viene incompleta), en
+  vez de devolver un año a medias. Y la correlación ingenua litros~ibh da r≈0,09 (engañoso): las
+  dos series son estacionales y están desfasadas.
+
+## Cómo reproducir
+
+Cada receta trae las consultas exactas y, donde hay un paso local, el script para repetirlo. Las
+consultas se hicieron contra el endpoint público; las fechas y los sha256 quedan fijados en cada
+bloque `procedencia`, así que una corrida futura se puede contrastar contra esta.
