@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datos UY — Evidence Engineering</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #3fb9a8;
+    --bad: #f85149;
+    --good: #3fb950;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 48px 24px 80px; }
+  header h1 { font-size: 30px; margin: 0 0 8px; letter-spacing: -0.5px; }
+  header .sub { color: var(--muted); font-size: 17px; margin: 0 0 24px; }
+  .statbar { display: flex; gap: 24px; flex-wrap: wrap; margin: 8px 0 36px; }
+  .stat { border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; background: var(--panel); }
+  .stat b { display: block; font-size: 22px; color: var(--accent); }
+  .stat span { color: var(--muted); font-size: 13px; }
+  h2 { font-size: 20px; margin: 40px 0 14px; letter-spacing: -0.3px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--panel); color: var(--muted); font-weight: 600; }
+  td a { color: var(--accent); text-decoration: none; }
+  td a:hover { text-decoration: underline; }
+  .pill { display: inline-block; min-width: 20px; text-align: center; border-radius: 4px; font-weight: 600; }
+  .pill.p2 { background: #1b4332; color: #7ee787; }
+  .pill.p1 { background: #3a2d00; color: #e3b341; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; margin-top: 8px; }
+  .card { border: 1px solid var(--border); border-radius: 10px; background: var(--panel); padding: 18px; }
+  .card .q { font-size: 15px; font-weight: 650; margin: 0 0 12px; }
+  .ans { font-size: 22px; font-weight: 700; color: var(--accent); margin: 0 0 12px; line-height: 1.25; }
+  .ans small { color: var(--muted); font-weight: 400; font-size: 14px; }
+  .line { font-size: 14px; margin: 8px 0 0; }
+  .line.bad { color: var(--bad); }
+  .line.good { color: var(--good); }
+  .line b { color: var(--muted); font-weight: 600; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--border); padding-top: 20px; }
+  code { background: #21262d; padding: 1px 6px; border-radius: 4px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Datos UY — Evidence Engineering</h1>
+    <p class="sub">Datos públicos uruguayos verificables para agentes de IA. Cada pregunta trae la respuesta correcta, el error que cometería una implementación ingenua y qué lo atrapa.</p>
+    <div class="statbar">
+      <div class="stat"><b>10</b><span>preguntas complejas</span></div>
+      <div class="stat"><b>29/29</b><span>invariantes pasan contra producción</span></div>
+      <div class="stat"><b>5</b><span>pilares de integridad</span></div>
+      <div class="stat"><b>2026-12-19</b><span>corrida fechada con sha256</span></div>
+    </div>
+  </header>
+
+  <h2>El benchmark</h2>
+  <p style="color:var(--muted); font-size:14px; margin:0 0 8px;">Puntúa la <b>capa de datos</b> (0–2) contra cinco pilares: <b>P</b>rocedencia · <b>V</b>alidación · <b>T</b>razabilidad · <b>D</b>etección de defectos · <b>R</b>eproducibilidad.</p>
+  <table>
+    <thead>
+      <tr><th>#</th><th>Pregunta</th><th>P</th><th>V</th><th>T</th><th>D</th><th>R</th><th>Error ingenuo que atrapa</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><a href="#q1">1</a></td><td>¿Qué % de las lecturas de pH de OSE queda fuera de rango?</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td>asumir un solo separador decimal</td></tr>
+      <tr><td><a href="#q2">2</a></td><td>¿Cuánto subió el precio real de la hacienda?</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p1">1</td><td class="pill p2">2</td><td>citar el nominal en USD como real</td></tr>
+      <tr><td><a href="#q3">3</a></td><td>¿El río Uruguay está alto o bajo para la época?</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td>citar la altura cruda sin referencia</td></tr>
+      <tr><td><a href="#q4">4</a></td><td>¿Cuánto se ajusta un alquiler por CRA?</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td>usar el IPC sin el rezago de un mes</td></tr>
+      <tr><td><a href="#q5">5</a></td><td>¿El déficit hídrico se refleja en la leche?</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p1">1</td><td>correlación cruda sin desestacionalizar</td></tr>
+      <tr><td><a href="#q6">6</a></td><td>¿Cuántos feriados son no laborables y pagos?</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td>contar 20 feriados como no laborables</td></tr>
+      <tr><td><a href="#q7">7</a></td><td>¿Cuál es el tenor graso de la leche?</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td>leer la fracción como porcentaje</td></tr>
+      <tr><td><a href="#q8">8</a></td><td>¿A cuánto está el dólar «hoy»?</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td>citar el viernes como si fuera hoy</td></tr>
+      <tr><td><a href="#q9">9</a></td><td>¿Cuánto llovió y qué temperatura hizo?</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td>promediar la lluvia / null→0</td></tr>
+      <tr><td><a href="#q10">10</a></td><td>¿Es válida esta cédula?</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td class="pill p2">2</td><td>asumir que DV válido = persona real</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Las diez recetas</h2>
+  <div class="grid">
+
+    <div class="card" id="q1">
+      <p class="q">1 · OSE — ¿qué % de las lecturas de pH queda fuera de rango?</p>
+      <p class="ans">26,3 % <small>de las lecturas de pH se pierden si asumís un solo separador decimal</small></p>
+      <p class="line bad"><b>✗ Ingenuo:</b> <code>float(valor)</code> con un solo separador: Uruguay usa coma y punto según la localidad.</p>
+      <p class="line good"><b>✓ Lo atrapa:</b> el lector acepta ambos y cuenta cuántos vio de cada uno; el pH 251,0 (imposible) se deja visible, sin rango.</p>
+    </div>
+
+    <div class="card" id="q2">
+      <p class="q">2 · INAC — ¿cuánto subió el precio real de la hacienda?</p>
+      <p class="ans">+16,3 % <small>real (IPC). No +18 % (USD nominal) ni +22 % (pesos corrientes).</small></p>
+      <p class="line bad"><b>✗ Ingenuo:</b> citar «subió 18 %»: es nominal en dólares y no descuenta inflación.</p>
+      <p class="line good"><b>✓ Lo atrapa:</b> la nota declara «no descuentan inflación»; <code>pesos_constantes</code> hace la deflación.</p>
+    </div>
+
+    <div class="card" id="q3">
+      <p class="q">3 · CTM — ¿el río Uruguay está alto o bajo para la época?</p>
+      <p class="ans">Alto <small>— 2.º valor más alto en 10 años para esa misma semana (solo 2023 fue mayor)</small></p>
+      <p class="line bad"><b>✗ Ingenuo:</b> citar «9,81 m» crudo, en plena crecida y sin referencia estacional.</p>
+      <p class="line good"><b>✓ Lo atrapa:</b> <code>nivel_rio_comparado</code> compara contra los mismos días de cada año y devuelve la posición.</p>
+    </div>
+
+    <div class="card" id="q4">
+      <p class="q">4 · IMPO — ¿cuánto se ajusta un alquiler por CRA?</p>
+      <p class="ans">+4,87 % <small>($ 31.461). El CRA es el IPC rezagado un mes, no el cociente sin rezago.</small></p>
+      <p class="line bad"><b>✗ Ingenuo:</b> usar IPC(mes)/IPC(mes−12): da +5,04 %, metiendo la inflación que el CRA aún no recoge.</p>
+      <p class="line good"><b>✓ Lo atrapa:</b> rechaza el período no anual con motivo; devuelve el decreto y la fórmula.</p>
+    </div>
+
+    <div class="card" id="q5">
+      <p class="q">5 · INIA-GRAS / INALE — ¿el déficit hídrico se refleja en la leche?</p>
+      <p class="ans">No se puede afirmar <small>— correlación cruda r≈0,09 (engañoso); desestacionalizada r≈0,63 sobre 12 puntos</small></p>
+      <p class="line bad"><b>✗ Ingenuo:</b> <code>corr(litros, ibh)</code> sobre meses crudos: las series son estacionales y están desfasadas.</p>
+      <p class="line good"><b>✓ Lo atrapa:</b> es una receta, no una herramienta; el IBH 2026 incompleto se rechaza con motivo.</p>
+    </div>
+
+    <div class="card" id="q6">
+      <p class="q">6 · Feriados — ¿cuántos son no laborables y pagos?</p>
+      <p class="ans">5 pagos <small>y 15 laborables (Ley 12.590). «Hábil» tiene dos definiciones.</small></p>
+      <p class="line bad"><b>✗ Ingenuo:</b> contar los 20 feriados como no laborables (o pagos).</p>
+      <p class="line good"><b>✓ Lo atrapa:</b> cada feriado trae <code>tipo</code> (pago/laborable/no_laborable) y <code>trasladado</code>.</p>
+    </div>
+
+    <div class="card" id="q7">
+      <p class="q">7 · INALE — ¿cuál es el tenor graso de la leche?</p>
+      <p class="ans">3,95 % <small>grasa y 3,62 % proteína (fracciones 0,0395 / 0,0362)</small></p>
+      <p class="line bad"><b>✗ Ingenuo:</b> leer <code>0.0395</code> como 0,0395 % (100× menos) o como kilos.</p>
+      <p class="line good"><b>✓ Lo atrapa:</b> la nota: «son fracciones, no porcentajes»; los sólidos son una cuenta, no una medición.</p>
+    </div>
+
+    <div class="card" id="q8">
+      <p class="q">8 · BCU — ¿a cuánto está el dólar «hoy» (sábado)?</p>
+      <p class="ans">No hay cotización <small>— el sábado el BCU no publica; con <code>hacia_atras</code> usa el viernes ($ 41,524)</small></p>
+      <p class="line bad"><b>✗ Ingenuo:</b> devolver la cotización del viernes como si fuera de hoy, sin decir qué día se usó.</p>
+      <p class="line good"><b>✓ Lo atrapa:</b> <code>valor</code> y <code>fecha_cotizacion</code> quedan en <code>null</code>; no inventa.</p>
+    </div>
+
+    <div class="card" id="q9">
+      <p class="q">9 · INIA — ¿cuánto llovió y qué temperatura hizo?</p>
+      <p class="ans">138,6 mm <small>sumados · tmax 19,8 / tmin 8,9 °C promediados (julio 2026, Salto Grande)</small></p>
+      <p class="line bad"><b>✗ Ingenuo:</b> promediar la lluvia diaria, o tratar un día sin dato como 0 mm.</p>
+      <p class="line good"><b>✓ Lo atrapa:</b> la lluvia se suma y la temperatura se promedia; un día faltante deja la lluvia en <code>null</code>.</p>
+    </div>
+
+    <div class="card" id="q10">
+      <p class="q">10 · Documento — ¿es válida esta cédula?</p>
+      <p class="ans">Aritméticamente válida <small>— y nada más: no prueba que la persona exista</small></p>
+      <p class="line bad"><b>✗ Ingenuo:</b> tratar «DV válido» como «documento real», o no validar el DV y confiar en lo tipeado.</p>
+      <p class="line good"><b>✓ Lo atrapa:</b> <code>estado</code> explícito (valido / dv_no_valida) y la nota «no inscripción ante DGI».</p>
+    </div>
+
+  </div>
+
+  <footer>
+    <p>Cada número salió de una consulta real al endpoint público <code>https://mcp.cuantocuestauruguay.com/mcp</code> el 2026-12-19, con su bloque <code>procedencia</code> (fuente, fecha de descarga y sha256 de los bytes leídos). Para re-verificar los comportamientos en vivo: <code>uv run python scripts/benchmark_evidence.py</code> — sale 0 si los 29 invariantes pasan.</p>
+  </footer>
+
+</div>
+</body>
+</html>
