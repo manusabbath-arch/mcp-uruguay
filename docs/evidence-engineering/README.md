@@ -27,7 +27,7 @@ calidad del análisis:
 | [1](01-ose-ph-decimales.md) | ¿Qué % de las lecturas de pH de OSE queda fuera de rango? | 2 | 2 | 2 | 2 | 2 | asumir un solo separador decimal: pierde el 26,3 % de las lecturas de pH sin dar error |
 | [2](02-precio-hacienda-pesos-constantes.md) | ¿Cuánto subió el precio real de la hacienda en 12 meses? | 2 | 2 | 2 | 1 | 2 | citar el +18 % nominal en USD como ganancia real; no deflactar |
 | [3](03-rio-uruguay-alto-o-bajo.md) | ¿El río Uruguay está alto o bajo para la época? | 2 | 2 | 2 | 2 | 2 | citar «9,81 m» crudo sin referencia estacional |
-| [4](04-ajuste-alquiler-cra-vs-ipc.md) | ¿Cuánto se ajusta un alquiler por CRA? | 2 | 2 | 2 | 2 | 2 | usar el IPC como si fuera el CRA, o pedir un período no anual |
+| [4](04-ajuste-alquiler-cra-vs-ipc.md) | ¿Cuánto se ajusta un alquiler por CRA? | 2 | 2 | 2 | 2 | 2 | usar IPC(mes)/IPC(mes−12) sin el rezago de un mes del CRA, o pedir un período no anual |
 | [5](05-clima-leche-correlacion.md) | ¿El déficit hídrico se refleja en la remisión de leche? | 2 | 2 | 2 | 2 | 1 | correlación cruda litros~ibh sin desestacionalizar |
 
 **Lectura de la tabla:** la capa de datos de mcp-uruguay puntúa alto en los cuatro pilares de
@@ -46,8 +46,10 @@ una herramienta. Ese es exactamente el hueco que la capa de «conocimiento aplic
 - **La altura del río no significa nada sin referencia estacional.** 7,98 m de media semanal es el
   **2.º valor más alto de los últimos 10 años** para esa misma semana (solo 2023, el año de la
   crecida, fue mayor).
-- **El CRA no es el IPC.** Para 2025-11→2026-11 el CRA publicado da +4,87 % y el cociente del IPC
-  +5,04 %. La herramienta devuelve el CRA «tal cual» y rechaza pedirle un período no anual.
+- **El CRA es el IPC, pero con un mes de rezago.** El CRA publicado para 2026-11 (+4,87 %) coincide
+  con IPC(2026-10)/IPC(2025-10); usar IPC(2026-11)/IPC(2025-11) da +5,04 % (incluye la inflación de
+  noviembre que el CRA aún no recoge). La herramienta devuelve el CRA «tal cual» y rechaza pedirle un
+  período no anual.
 - **El balance hídrico 2026 fue rechazado** con motivo (la fila de diciembre viene incompleta), en
   vez de devolver un año a medias. Y la correlación ingenua litros~ibh da r≈0,09 (engañoso): las
   dos series son estacionales y están desfasadas.

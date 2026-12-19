@@ -5,11 +5,13 @@
 **Respuesta correcta:** **$ 31.461** (+4,87 %). El CRA publicado para 2026-11 es 1,0487
 (decreto 299/026), y se aplica tal cual: $ 30.000 × 1,0487 = $ 31.461.
 
-**El error ingenuo:** usar el IPC en vez del CRA. El cociente IPC(2026-11)/IPC(2025-11) da **+5,04 %**
-($ 31.512): 0,17 puntos más que el CRA. Son bases contractuales distintas y no se intercambian. Otro
-error, más básico, es pedirle un período que no es anual: el CRA es un coeficiente anual y `desde`
-tiene que ir doce meses antes de `hasta`. Y el más sutil, asumir que el CRA *es* el cociente del IPC
-— la propia herramienta avisa que «desde febrero de 2023 coinciden; antes, no siempre».
+**El error ingenuo:** calcular «el ajuste» como IPC(mes)/IPC(mes−12). El CRA publicado para 2026-11
+es **1,0487** (+4,87 %, decreto 299/026), y desde febrero de 2023 coincide con **IPC(2026-10) /
+IPC(2025-10)** —un mes de rezago—. Quien use IPC(2026-11)/IPC(2025-11) obtiene **+5,04 %**
+($ 31.512): le mete la inflación de noviembre, que el CRA rezagado todavía no recoge. Son $ 51 de
+diferencia sobre $ 30.000, y en un contrato el índice no se elige: lo dice el contrato. Otro error,
+más básico, es pedirle a la herramienta un período que no es anual: el CRA es un coeficiente anual y
+`desde` tiene que ir doce meses antes de `hasta`.
 
 **Qué lo atrapa:** la primera consulta de este benchmark pidió `desde=2025-01, hasta=ultimo` y fue
 **rechazada** con el motivo exacto: «el CRA es un coeficiente anual: `desde` tiene que ser doce meses
