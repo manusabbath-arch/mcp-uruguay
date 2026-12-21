@@ -532,8 +532,6 @@ def _periodo_feriados(resultado: dict, _: dict) -> Optional[str]:
     return str(anio) if isinstance(anio, int) else None
 
 
-
-
 def _catalogo_citas(_: dict, argumentos: dict) -> list[Cita]:
     tipo = argumentos.get("tipo") or "estaciones_ctm"
     motivos = {
