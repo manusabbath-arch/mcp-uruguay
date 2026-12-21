@@ -92,6 +92,7 @@ PERMITIDOS = {
     "210000000019": "el RUT del fixture de compras: 'PERSONA FISICA DE PRUEBA'",
     "prueba@example.invalid": "el correo del repo de prueba de git (tests/test_sesiones.py)",
     "000000000000": "el cero normalizado de validar_documento (tests/test_validar_documento_stdio.py): no es de nadie",
+    "11111111": "la CI 1.111.111-1 del harness de evidencia (scripts/benchmark_evidence.py): es de unos, no de nadie",
 }
 
 #: Hallazgos conocidos y **sin revisar**: `(archivo, clase) -> cuántos`. No son sintéticos
