@@ -87,9 +87,12 @@ async def test_el_nucleo_pesa_mucho_menos_que_la_superficie_completa():
 
     18/12/2026: **35.993** (+266, en 3.10; 35.961 en 3.13) con `contrato_datos` en el esquema de salida de
     las herramientas del núcleo que están en el remoto (contrato de datos v1.0, `CONTRATO.md`).
+
+    21/12/2026: **38.314** (+38, en 3.10; 38.282 en 3.13) con el kit del contador en el remoto: las del
+    núcleo que pasan al remoto declaran `contrato_datos` en su salida.
     """
     completa, nucleo = await _tamano(construir_servidor("completa")), await _tamano(construir_servidor("nucleo"))
-    assert nucleo <= 38_308, nucleo
+    assert nucleo <= 38_314, nucleo
     assert nucleo < completa * 0.45, (nucleo, completa)
 
 
