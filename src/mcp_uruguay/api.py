@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import os
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
@@ -13,7 +14,22 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 from mcp_uruguay import __version__, errores
+from mcp_uruguay.api_documentacion import DETALLE, OPERACIONES, PARAMETROS, PROCEDENCIA
 from mcp_uruguay.superficie import AGUA_AGRO
+
+_TEMAS = {
+    "Water": (
+        "calidad_agua",
+        "estaciones_cercanas",
+        "nivel_rio",
+        "nivel_rio_comparado",
+        "nivel_rio_ina",
+        "rios_del_pais",
+    ),
+    "Weather": ("avisos_inumet", "clima", "observaciones_inumet"),
+    "Agriculture": ("balance_hidrico", "precio_hacienda", "precio_tierra", "remision_leche"),
+}
+_TEMA_POR_OPERACION = {nombre: tema for tema, nombres in _TEMAS.items() for nombre in nombres}
 
 
 def _json(contenido: Any, estado: int = 200) -> JSONResponse:
@@ -60,6 +76,8 @@ def _openapi(fichas: dict[str, Tool]) -> dict[str, Any]:
         },
     }
     for nombre, ficha in sorted(fichas.items()):
+        titulo, descripcion = OPERACIONES[nombre]
+        parametros = {**PARAMETROS[nombre], "detalle": DETALLE}
         entrada = f"{nombre}_entrada"
         salida = f"{nombre}_salida"
         esquema = _referencias(ficha.input_schema, f"#/components/schemas/{entrada}")
@@ -67,32 +85,41 @@ def _openapi(fichas: dict[str, Tool]) -> dict[str, Any]:
         esquemas[salida] = _referencias(ficha.output_schema, f"#/components/schemas/{salida}")
         respuestas: dict[str, Any] = {
             "200": {
-                "description": "Resultado MCP con su procedencia, sin envoltorio JSON-RPC.",
+                "description": "Result with source provenance, without the JSON-RPC envelope.",
                 "content": {
                     "application/json": {"schema": {"$ref": f"#/components/schemas/{salida}"}},
                 },
             },
         }
-        for estado, descripcion in {
-            "400": "Argumentos inválidos o consulta rechazada por el lector o la fuente; leer mensaje.",
-            "421": "Host no permitido.",
-            "429": "Límite por IP; esperar Retry-After segundos.",
-            "500": "Error interno; no se publican detalles del servidor.",
+        for estado, motivo in {
+            "400": "Invalid arguments or request rejected by the reader or upstream source; read mensaje.",
+            "404": "The requested function is not part of the water and agriculture API.",
+            "421": "The request Host is not allowed.",
+            "429": "Per-IP rate limit exceeded; wait Retry-After seconds before retrying.",
+            "500": "Internal error; server details are not disclosed.",
         }.items():
-            respuestas[estado] = {"description": descripcion, "content": {"application/json": {"schema": error}}}
+            respuestas[estado] = {"description": motivo, "content": {"application/json": {"schema": error}}}
         respuestas["429"]["headers"] = {
             "Retry-After": {
-                "description": "Segundos de espera.",
+                "description": "Seconds to wait before retrying.",
                 "schema": {"type": "integer", "minimum": 1},
             }
         }
         caminos[f"/v1/{nombre}"] = {
             "get": {
                 "operationId": nombre,
-                "summary": ficha.title or nombre,
-                "description": ficha.description or "",
+                "tags": [_TEMA_POR_OPERACION[nombre]],
+                "summary": titulo,
+                "description": descripcion + PROCEDENCIA,
                 "parameters": [
-                    {"name": clave, "in": "query", "required": clave in esquema.get("required", []), "schema": valor}
+                    {
+                        "name": clave,
+                        "in": "query",
+                        "required": clave in esquema.get("required", []),
+                        "schema": valor,
+                        "description": parametros[clave][0],
+                        "example": parametros[clave][1],
+                    }
                     for clave, valor in esquema.get("properties", {}).items()
                 ],
                 "responses": respuestas,
@@ -101,17 +128,19 @@ def _openapi(fichas: dict[str, Tool]) -> dict[str, Any]:
     return {
         "openapi": "3.1.0",
         "info": {
-            "title": "Uruguay: agua y agro",
+            "title": "Uruguay Water and Agriculture API",
             "version": __version__,
+            "contact": {"name": "MCP Uruguay", "url": "https://github.com/manusabbath-arch/mcp-uruguay/issues"},
+            "license": {"name": "MIT (software only)", "identifier": "MIT"},
             "description": (
-                "Trece consultas públicas de solo lectura. Parámetros y resultados del servidor MCP. "
-                "Cada respuesta conserva fuente, bajado y procedencia; null no equivale a cero. "
-                "Caché y cupos compartidos con /mcp: dos llamadas a la vez; la primera puede tardar. "
-                "Límite por IP configurable (por defecto 30/minuto, ráfaga 5). "
-                "Consultar la licencia de cada fuente en procedencia; no se supone una licencia global."
+                "Read-only access to water, weather and agricultural data from primary sources in Uruguay "
+                "and the Uruguay River basin. Each result includes source provenance and the source's licence "
+                "status in procedencia; the MIT licence applies to the code only. "
+                "Missing measurements are never zero."
             ),
         },
-        "servers": [{"url": "/"}],
+        "servers": [{"url": os.getenv("MCP_URUGUAY_API_URL") or "https://mcp.cuantocuestauruguay.com"}],
+        "tags": [{"name": tema} for tema in _TEMAS],
         "externalDocs": {"url": "https://github.com/manusabbath-arch/mcp-uruguay/blob/main/docs/api-agua-agro.md"},
         "paths": caminos,
         "components": {"schemas": esquemas},

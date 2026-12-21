@@ -105,6 +105,56 @@ def test_openapi_trece_operaciones_y_esquemas_mcp(cliente):
     assert "no-store" in respuesta.headers["cache-control"]
 
 
+def test_openapi_metadatos_validos(cliente, monkeypatch):
+    from importlib.metadata import version
+
+    from openapi_spec_validator import OpenAPIV31SpecValidator
+
+    monkeypatch.delenv("MCP_URUGUAY_API_URL", raising=False)
+    documento = cliente.get("/v1/openapi.json").json()
+    assert documento["servers"] == [{"url": "https://mcp.cuantocuestauruguay.com"}]
+    assert documento["info"]["version"] == version("mcp-uruguay")
+    assert documento["info"]["contact"]["url"].endswith("/issues")
+    assert documento["info"]["license"]["identifier"] == "MIT"
+    assert "missing measurements are never zero" in documento["info"]["description"].lower()
+    tags = {tag["name"] for tag in documento["tags"]}
+    assert tags == {"Water", "Weather", "Agriculture"}
+    for ruta in documento["paths"].values():
+        assert set(ruta["get"]["tags"]) <= tags
+        assert {"200", "400", "404", "421", "429", "500"} <= ruta["get"]["responses"].keys()
+    OpenAPIV31SpecValidator(documento).validate()
+
+
+def test_openapi_url_configurable(cliente, monkeypatch):
+    monkeypatch.setenv("MCP_URUGUAY_API_URL", "http://127.0.0.1:8420")
+    assert cliente.get("/v1/openapi.json").json()["servers"] == [{"url": "http://127.0.0.1:8420"}]
+
+
+def test_openapi_descripciones_en_ingles_separadas_de_mcp(cliente):
+    operaciones = cliente.get("/v1/openapi.json").json()["paths"]
+    fichas = {t.name: t for t in anyio.run(servidor_piloto.list_tools)}
+    for nombre in PAQUETE:
+        operacion = operaciones[f"/v1/{nombre}"]["get"]
+        assert operacion["summary"] and operacion["summary"].isascii()
+        assert operacion["summary"] != fichas[nombre].title
+        pregunta, separador, alcance = operacion["description"].partition("?")
+        assert pregunta.startswith(("What ", "How ", "Which ", "Is ", "Where ", "Are ")) and separador
+        assert "not " in alcance.lower() or "no " in alcance.lower()
+        assert "Missing measurements are never zero." in alcance
+        assert "procedencia" in alcance
+    assert "no weekly" in operaciones["/v1/precio_hacienda"]["get"]["description"].lower()
+
+
+def test_openapi_documenta_todos_los_parametros(cliente):
+    from jsonschema import Draft202012Validator
+
+    operaciones = cliente.get("/v1/openapi.json").json()["paths"]
+    for ruta, ficha in operaciones.items():
+        for param in ficha["get"]["parameters"]:
+            assert param["description"].strip(), (ruta, param["name"])
+            Draft202012Validator(param["schema"]).validate(param["example"])
+
+
 def test_get_devuelve_el_mismo_json_y_procedencia_que_mcp(cliente, monkeypatch):
     monkeypatch.setattr(
         h,
