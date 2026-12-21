@@ -5,7 +5,7 @@ Cómo servirlo desde una máquina propia para varios clientes, con sus variables
 **Instancia pública, sin instalar nada:** `https://mcp.cuantocuestauruguay.com/mcp` (Streamable HTTP, sin
 cuenta ni clave). En Claude Code: `claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp`;
 en Claude, como conector personalizado con esa URL. La instancia publicada puede estar en una versión
-anterior: consultá `tools/list` para conocer su superficie. Esta versión del código prepara las 23
+anterior: consultá `tools/list` para conocer su superficie. Esta versión del código prepara las 27
 herramientas del modo remoto (abajo); no implica que ya estén desplegadas.
 La [API JSON de agua y agro](api-agua-agro.md) usa el mismo
 proceso y ofrece `GET /v1/<función>` para el paquete de trece y `GET /v1/openapi.json`.
@@ -61,13 +61,13 @@ El encabezado `Host` también se valida: se aceptan `localhost`, `127.0.0.1`, `[
 responde **HTTP 421** sin gastar el límite de nadie (protección contra DNS rebinding, la misma lista
 que se le pasa al SDK para su control en `/mcp`).
 
-En modo remoto se publican **23 herramientas**: el paquete de trece de agua y agro
+En modo remoto se publican **27 herramientas**: el paquete de trece de agua y agro
 (`calidad_agua`, `rios_del_pais`, `nivel_rio`, `nivel_rio_comparado`, `nivel_rio_ina`,
 `estaciones_cercanas`, `clima`, `observaciones_inumet`, `avisos_inumet`, `balance_hidrico`,
 `precio_hacienda`, `precio_tierra` y `remision_leche`), más las nueve existentes del catálogo,
 cálculos e índices: `buscar_datasets_catalogo`, `recursos_catalogo`, `validar_documento`, `feriados`,
-`semana`, `cotizacion`, `cotizacion_mensual`, `pesos_constantes` y `ajuste_alquiler`, y
-`que_puedo_consultar`, la puerta de entrada por perfil ([guía para conectarse](conectar.md)). No hay prompts ni
+`semana`, `cotizacion`, `cotizacion_mensual`, `pesos_constantes` y `ajuste_alquiler`; el kit del
+contador: `vencimientos_dgi`, `tasas_dgi`, `valor_bps` y `variacion_real`; y `que_puedo_consultar`, la puerta de entrada por perfil ([guía para conectarse](conectar.md)). No hay prompts ni
 recursos, y se atienden como mucho dos llamadas a la vez, con un turno por herramienta y la misma
 caché para todos los clientes. Las nuevas fuentes no se precalientan automáticamente: la primera
 consulta puede tardar. `diagnostico` no está entre ellas; si se publicara, ocultaría la carpeta de la

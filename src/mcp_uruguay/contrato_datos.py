@@ -199,6 +199,24 @@ _UNIDAD_INDICE = {
 _UNIDAD_ALQUILER = {"ipc": "índice, base octubre 2022 = 100", "cra": "coeficiente, sin unidad"}
 
 
+_FUENTE_VARIACION = {"UI": "bcu", "IPC": "ine_ipc", "IPC_AR": "indec", "IPCA_BR": "ibge"}
+
+
+def _fuente_variacion(_: dict, a: dict) -> str:
+    return _FUENTE_VARIACION.get(a.get("indice", "UI"), "bcu")
+
+
+def _mes_del_indice(r: dict, i: int) -> Optional[str]:
+    """El mes `i` (0 inicial, 1 final) que la respuesta usó de verdad: las claves de `indice`, no lo pedido."""
+    meses = [k for k in (r.get("indice") or {}) if k != "descripcion"]
+    return meses[i] if i < len(meses) else None
+
+
+def _rango_variacion(r: dict, _: dict) -> Optional[str]:
+    inicial, final = _mes_del_indice(r, 0), _mes_del_indice(r, 1)
+    return f"{inicial}/{final}" if inicial and final else None
+
+
 def _indice_alquiler(r: dict, _: dict) -> str:
     return "ine_ipc" if r.get("indice") == "ipc" else "impo_valores"
 
@@ -560,6 +578,89 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
                 ("proteina", "proteína", "fracción, no porcentaje"),
             )
         )
+    ),
+    # --- Kit fiscal del perfil contador ---------------------------------------------------------------------
+    "tasas_dgi": Especificacion(
+        (
+            Serie(
+                serie=lambda r, a: f"tasa de interés de la DGI, {r.get('serie') or a.get('serie') or 'mora'}",
+                valores_en="puntos[].tasa",
+                periodos_en="puntos[].periodo",
+                unidad_en="unidad",
+                fuente="dgi_tasas",
+            ),
+        )
+    ),
+    "valor_bps": Especificacion(
+        (
+            Serie(
+                serie=lambda r, a: f"{r.get('nombre') or r.get('indicador')}, vigente en {r.get('mes')}",
+                valores_en="vigente.valor",
+                periodos_en="vigente.vigencia",
+                unidad_en="vigente.moneda",
+                fuente="bps_valores",
+                calculo="la elige el servidor: la última vigencia que el BPS publica hasta `mes`",
+            ),
+            Serie(
+                serie=lambda r, a: f"{r.get('nombre') or r.get('indicador')}, cambios hasta {r.get('mes')}",
+                valores_en="serie[].valor",
+                periodos_en="serie[].vigencia",
+                unidad_en="serie[].moneda",
+                fuente="bps_valores",
+            ),
+        )
+    ),
+    "variacion_real": Especificacion(
+        (
+            *(
+                Serie(
+                    serie=f"índice del mes {extremo}",
+                    valores_en=f"indice{{{i}}}",
+                    periodo=lambda r, a, i=i: _mes_del_indice(r, i),
+                    unidad=lambda r, a: _UNIDAD_INDICE.get(a.get("indice", "UI")),
+                    fuente=_fuente_variacion,
+                    calculo=lambda r, a: (
+                        "promedio mensual de la UI diaria del BCU" if a.get("indice", "UI") == "UI" else None
+                    ),
+                )
+                for i, extremo in ((0, "inicial"), (1, "final"))
+            ),
+            *(
+                Serie(
+                    serie=nombre,
+                    valores_en=campo,
+                    periodo=_rango_variacion,
+                    unidad=unidad,
+                    unidad_en="moneda" if unidad is None else None,
+                    fuente=_fuente_variacion,
+                    calculo=calculo,
+                )
+                for campo, nombre, unidad, calculo in (
+                    ("variacion_nominal_pct", "variación nominal", "%", "lo calcula el servidor: final / inicial − 1"),
+                    (
+                        "inflacion_del_periodo_pct",
+                        "inflación del período",
+                        "%",
+                        "lo calcula el servidor: índice final / índice inicial − 1",
+                    ),
+                    (
+                        "variacion_real_pct",
+                        "variación real",
+                        "%",
+                        "lo calcula el servidor: (final / inicial) / (índice final / índice inicial) − 1",
+                    ),
+                    (
+                        "monto_inicial_en_moneda_final",
+                        "monto inicial en moneda del mes final",
+                        None,
+                        "lo calcula el servidor: monto inicial × índice final / índice inicial",
+                    ),
+                )
+            ),
+        )
+    ),
+    "vencimientos_dgi": Especificacion(
+        sin_valores=("son fechas del calendario de la DGI; `dias_para_vencer` lo cuenta el servidor desde `hoy`")
     ),
     # --- Sin valores numéricos de una fuente --------------------------------------------------------------
     "validar_documento": Especificacion(sin_valores="es una comprobación del dígito verificador, sin valores"),
