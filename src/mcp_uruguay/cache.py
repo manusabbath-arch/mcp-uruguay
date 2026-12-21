@@ -27,6 +27,7 @@ Directorio: la variable `MCP_URUGUAY_CACHE`, o `~/.cache/mcp-uruguay`.
 from __future__ import annotations
 
 import contextlib
+import json
 import os
 import secrets
 import shutil
@@ -35,7 +36,7 @@ import time
 from contextvars import ContextVar
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Callable, Iterator, Optional, TypeVar
+from typing import Any, Callable, Iterator, Optional, TypeVar
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from typing_extensions import NotRequired, TypedDict
@@ -80,6 +81,7 @@ class BloqueProcedencia(TypedDict):
     sha256: NotRequired[str]
     bajado: NotRequired[str]
     bytes: NotRequired[int]
+    archivos: NotRequired[list[dict[str, Any]]]
 
 
 class Procedencia(TypedDict, total=False):
@@ -680,3 +682,65 @@ def sg_lecturas(estacion: str, desde: date, hasta: date, hoy: date | None = None
             unicas.append(f)
     fechas = {f["fecha"].date(): f for f in unicas}
     return unicas, _sello_del_dato_mas_nuevo(fechas, sellos_mes)
+
+
+# --- último intento fallido por herramienta, para `estado_fuentes` ------------------------------------
+
+_RUTA_FALLOS = "_fallos.json"
+_MAX_FALLOS = 200
+
+
+def _ruta_fallos() -> Path:
+    return directorio() / _RUTA_FALLOS
+
+
+def registrar_fallo(
+    herramienta: str,
+    mensaje: str,
+    *,
+    url: Optional[str] = None,
+    codigo_http: Optional[int] = None,
+) -> None:
+    """Anota un fallo de red para que `estado_fuentes` diga cuándo fue el último intento fallido.
+
+    Es evidencia para diagnosticar, no parte de la respuesta: se guarda en `_fallos.json` dentro
+    de la caché, con escritura atómica y mejor esfuerzo. Un fallo al anotar nunca tapa el error
+    original.
+    """
+    try:
+        ruta = _ruta_fallos()
+        lista: list[dict[str, Any]] = []
+        if ruta.exists():
+            try:
+                cargado = json.loads(ruta.read_text(encoding="utf-8"))
+                if isinstance(cargado, list):
+                    lista = [x for x in cargado if isinstance(x, dict)]
+            except (OSError, ValueError):
+                lista = []
+        lista.append(
+            {
+                "herramienta": herramienta,
+                "momento": ahora().isoformat(timespec="seconds"),
+                "mensaje": mensaje[:300],
+                "url": url,
+                "codigo_http": codigo_http,
+            }
+        )
+        ruta.parent.mkdir(parents=True, exist_ok=True)
+        temporal = _temporal(ruta)
+        try:
+            temporal.write_text(json.dumps(lista[-_MAX_FALLOS:], ensure_ascii=False), encoding="utf-8")
+            _poner_en_su_lugar(temporal, ruta)
+        finally:
+            temporal.unlink(missing_ok=True)
+    except Exception:  # noqa: BLE001 - anotar un fallo no puede tumbar la respuesta de error
+        pass
+
+
+def leer_fallos() -> list[dict[str, Any]]:
+    """Los últimos fallos de red anotados, del más viejo al más nuevo. Nunca lanza."""
+    try:
+        cargado = json.loads(_ruta_fallos().read_text(encoding="utf-8"))
+        return [x for x in cargado if isinstance(x, dict)] if isinstance(cargado, list) else []
+    except (OSError, ValueError):
+        return []

@@ -24,6 +24,7 @@ from pathlib import Path
 import anyio
 from mcp import Client
 
+from mcp_uruguay import SCHEMA_VERSION
 from mcp_uruguay.servidor import servidor
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -44,6 +45,7 @@ async def _herramientas() -> list[dict]:
 def manifiesto() -> dict:
     return {
         "manifest_version": "0.4",
+        "schema_version": SCHEMA_VERSION,
         "name": "mcp-uruguay",
         "display_name": "Uruguay: datos públicos",
         "version": _version(),

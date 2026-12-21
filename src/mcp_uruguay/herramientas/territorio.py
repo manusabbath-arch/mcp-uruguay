@@ -380,3 +380,43 @@ def localidad(nombre: str = "", departamento: str = "", cantidad: int = 20) -> L
         "fuente": f"{FUENTE_LIMITES}; {FUENTE_CENSO}",
         "bajado": bajado,
     }
+
+
+def coordenadas_de_localidad(nombre: str, departamento: str = "") -> dict[str, object]:
+    """Centro aproximado (lat, lon) de una localidad o de la capital de un departamento.
+
+    Usa la misma capa del INE que `localidad()`; el centro es el del rectángulo que la contiene, no un
+    centroide. Sirve para resolver `localidad`/`departamento` en herramientas que piden un punto.
+    """
+    if not nombre.strip() and not departamento.strip():
+        raise ValueError("se pide `localidad` o `departamento` además de lat/lon")
+    locs, bajado = _capa("localidades")
+    nom, dep = _sin_tildes(nombre), _sin_tildes(departamento)
+    if nom:
+        elegidas = [
+            a
+            for a in locs
+            if _sin_tildes(a["nombre"]) == nom and (not dep or _sin_tildes(a["departamento"]) == dep)
+        ]
+        if not elegidas:
+            parecidas = _parecidas(nom, dep, locs)
+            raise ValueError(
+                f"no hay una localidad {nombre!r}{f' en {departamento}' if departamento else ''}. "
+                f"Parecidas: {parecidas[:3] or 'ninguna'}. Ver `localidad()` para la lista."
+            )
+        a = elegidas[0]
+    else:
+        en_dep = [a for a in locs if _sin_tildes(a["departamento"]) == dep]
+        if not en_dep:
+            deps = sorted({_nombre_propio(a["departamento"]) for a in locs})
+            raise ValueError(f"no hay un departamento {departamento!r}. Los 19 son {', '.join(deps)}")
+        capitales = [a for a in en_dep if (_sin_tildes(a["departamento"]), _sin_tildes(a["nombre"])) in CAPITALES]
+        a = (capitales or sorted(en_dep, key=lambda x: -(x["datos"].get("poblacion_2023") or 0)))[0]
+    bbox = a["bbox"]
+    return {
+        "localidad": _nombre_propio(a["nombre"]),
+        "departamento": _nombre_propio(a["departamento"]),
+        "lat": round((bbox[1] + bbox[3]) / 2, 5),
+        "lon": round((bbox[0] + bbox[2]) / 2, 5),
+        "bajado": bajado,
+    }

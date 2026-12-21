@@ -1,5 +1,6 @@
 {
   "manifest_version": "0.4",
+  "schema_version": "1.0",
   "name": "mcp-uruguay",
   "display_name": "Uruguay: datos públicos",
   "version": "0.32.0",
@@ -271,6 +272,14 @@
       "description": "Buscar datasets del catalogo de Uruguay"
     },
     {
+      "name": "buscar_recursos",
+      "description": "Buscar archivos (recursos) del catálogo de Uruguay"
+    },
+    {
+      "name": "vista_previa",
+      "description": "Vista previa de un dataset del catálogo (sin bajar el archivo)"
+    },
+    {
       "name": "recursos_catalogo",
       "description": "Recursos de un dataset del catálogo de Uruguay"
     },
@@ -281,6 +290,18 @@
     {
       "name": "diagnostico",
       "description": "Que copia de cada fuente se esta usando"
+    },
+    {
+      "name": "serie",
+      "description": "Serie de una cotización o índice (BCU/INE)"
+    },
+    {
+      "name": "catalogo",
+      "description": "Catálogo de valores canónicos"
+    },
+    {
+      "name": "estado_fuentes",
+      "description": "Estado de las fuentes y su frescura"
     }
   ],
   "prompts_generated": true,

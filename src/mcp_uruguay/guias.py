@@ -12,11 +12,31 @@ reales; no se agregan acá trampas que no estén medidas.
 
 from __future__ import annotations
 
+from mcp_uruguay import guia3
 from mcp_uruguay import herramientas as h
 
 # --- Trampas por herramienta -----------------------------------------------------------------------
 # herramienta -> la trampa que declara (una línea). `tests/test_guias.py` exige una por herramienta.
 TRAMPAS: dict[str, str] = {
+    "buscar_recursos": (
+        "búsqueda a nivel de archivo en CKAN; `total` no aplica el filtro de formato y una página puede no "
+        "tener el formato pedido"
+    ),
+    "vista_previa": (
+        "es la copia del datastore de CKAN, no el archivo original; los valores vuelven como texto y `total` "
+        "incluye el encabezado"
+    ),
+    "serie": (
+        "devuelve el índice o la cotización, no la variación; el promedio mensual es simple y el mes en curso "
+        "puede ser parcial"
+    ),
+    "catalogo": (
+        "lee copias locales; localidades_ose puede bajar el dataset anual de OSE (decenas de MB) la primera vez"
+    ),
+    "estado_fuentes": (
+        "estado local de la caché: no consulta las fuentes en vivo; `dias_de_atraso` es la edad de la "
+        "copia, no el atraso del dato"
+    ),
     "agenda_comisiones": "una citación anulada sigue en la lista; sin citación no quiere decir que no trabaje",
     "comision_parlamentaria": (
         "a quién recibió está en texto libre de las actas, no en un campo; `actas` sale de las 10 más recientes de la "
@@ -247,6 +267,33 @@ CAIDAS: dict[str, str] = {
 def vecinos() -> str:
     """El texto de `uru://vecinos`."""
     return VECINOS
+
+
+def estado() -> str:
+    """El estado de las fuentes como página de referencia (`uru://estado`)."""
+    import json
+
+    datos = h.estado_fuentes()
+    filas = "\n".join(
+        "- `{fuente}`: última descarga {ultima}; atraso {dias} días; caché {cache}; {bytes} bytes; "
+        "umbral {umbral:g} h; desactualizado {des}; último fallo {fallo}".format(
+            fuente=f["fuente"],
+            ultima=f["ultima_descarga"] or "—",
+            dias=f["dias_de_atraso"] if f["dias_de_atraso"] is not None else "—",
+            cache="sí" if f["cache_disponible"] else "no",
+            bytes=f["bytes"],
+            umbral=f["umbral_frescura_horas"],
+            des="sí" if f["desactualizado"] else ("no" if f["desactualizado"] is False else "—"),
+            fallo=f["ultimo_intento_fallido"] or "—",
+        )
+        for f in datos["fuentes"]
+    )
+    return (
+        "# Estado de las fuentes\n\n"
+        "Estado local de la caché; no consulta las fuentes.\n\n"
+        f"{filas or 'Todavía no hay copias en esta máquina.'}\n\n"
+        f"```json\n{json.dumps(datos, ensure_ascii=False, separators=(',', ':'))}\n```\n"
+    )
 
 
 def trampas() -> str:
@@ -610,7 +657,7 @@ se cita con la fuente del vecino, no con este servidor de por medio.
 PARAMETRO_DE_TEXTO = {
     "buscar": ("compras_estado", "leyes", "proyectos_fdi", "proyectos_parlamento", "rios_del_pais"),
     "texto": ("llamados_abiertos", "comision_parlamentaria", "agenda_comisiones", "buscar_indicador_social"),
-    "consulta": ("buscar_datasets_catalogo",),
+    "consulta": ("buscar_datasets_catalogo", "buscar_recursos"),
     "tema": ("pedidos_de_informes",),
 }
 
@@ -627,7 +674,10 @@ GLOSARIO = (
     "- **Paridad de importación (PPI)**: precio que tendría importar el combustible, sin impuestos, calculado "
     "por URSEA. Es una referencia, no un precio vigente.\n"
     "- **Altura (H) y caudal (Q)**: metros sobre el cero de una escala y metros cúbicos por segundo. Escalas "
-    "distintas no se comparan: la de Concordia (Prefectura) no es la de Salto (CTM).\n"
+    "distintas no se comparan: la de Concordia (Prefectura/INA), la de Salto Grande Arriba o Abajo (INA) y "
+    "la de Salto (CTM) no comparten cero, y las fuentes que lee este servidor no publican el datum de cada "
+    "una; no se restan alturas entre escalas. En `estaciones_cercanas`, `unidades` (P mm, H m, Q m³/s) son "
+    "inferidas por convención: el servicio de la CTM no las declara.\n"
     "- **Cota**: altura del terreno de un lugar respecto de un cero. Que el río esté a una altura no dice que "
     "el agua llegue a un lugar sin conocer la cota de ese lugar.\n"
     "- **Votos observados**: votos de mesa que se escrutan en mesas especiales. Por eso los emitidos no "
@@ -1026,6 +1076,7 @@ PROMPTS = {
         "Constancia de una consulta para un expediente",
     ),
     "escribania": (escribania, "Datos públicos para una escritura en dólares"),
+    "informe_semanal_rio": (guia3.informe_semanal_rio, "Informe semanal del río Uruguay con varias fuentes"),
 }
 
 #: uri -> (función, título, descripción). `servidor.py` los registra.
@@ -1067,5 +1118,39 @@ RECURSOS = {
         lambda: GLOSARIO,
         "Glosario",
         "UI, IPC, ex planta, paridad, altura y caudal, votos observados, cota.",
+    ),
+    "uru://estado": (
+        estado,
+        "Estado de las fuentes",
+        "Última descarga, último fallo, atraso, tamaño y frescura de cada fuente.",
+    ),
+    "uru://normas": (
+        guia3.normas,
+        "Normas de referencia",
+        "Decreto 375/011 y UNIT 833:2008 para agua potable, citables sin veredicto.",
+    ),
+    "uru://recetas": (
+        guia3.recetas,
+        "Recetas",
+        "Qué herramientas encadenar para las preguntas típicas.",
+    ),
+    "uru://estaciones/salto-grande": (
+        guia3.estaciones_ctm,
+        "Estaciones de Salto Grande",
+        "Ids y nombres de las estaciones de la CTM y advertencia de escalas.",
+    ),
+    "uru://docs/en": (
+        guia3.docs_en,
+        "Quick reference (English)",
+        "Resumen en inglés de campos, frescura y herramientas.",
+    ),
+}
+
+#: uri con parámetros -> (función, título, descripción). Se registran como plantillas de recurso.
+PLANTILLAS = {
+    "uru://feriados/{anio}": (
+        guia3.feriados_anio,
+        "Feriados de un año",
+        "Feriados nacionales y días hábiles de un año (2002 en adelante).",
     ),
 }

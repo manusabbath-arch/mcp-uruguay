@@ -89,7 +89,7 @@ async def test_el_nucleo_pesa_mucho_menos_que_la_superficie_completa():
     las herramientas del núcleo que están en el remoto (contrato de datos v1.0, `CONTRATO.md`).
     """
     completa, nucleo = await _tamano(construir_servidor("completa")), await _tamano(construir_servidor("nucleo"))
-    assert nucleo <= 35_993, nucleo
+    assert nucleo <= 38_308, nucleo
     assert nucleo < completa * 0.45, (nucleo, completa)
 
 

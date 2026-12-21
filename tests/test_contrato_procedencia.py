@@ -369,7 +369,31 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         [],
     ),
     "diagnostico": ({}, {"archivos": []}, []),
+    "estado_fuentes": ({}, {"fuentes": []}, []),
+    "catalogo": ({"tipo": "escalas_ina"}, {"tipo": "escalas_ina", "valores": [], "total": 0}, []),
+    "serie": (
+        {"indicador": "UI", "desde": "2026-01", "hasta": "2026-02"},
+        {"puntos": [{"periodo": "2026-01", "valor": 1.0}, {"periodo": "2026-02", "valor": 2.0}], "bajado": BAJADO},
+        ["bcu/9800_2026-01.xml"],
+    ),
+    "buscar_recursos": (
+        {"consulta": "turbidez", "formato": "csv"},
+        {"recursos": [], "total": 0, "pagina": 1, "fuente": "catalogodatos.gub.uy"},
+        [],
+    ),
+    "vista_previa": (
+        {"dataset": "calidad-de-agua"},
+        {"dataset": "calidad-de-agua", "campos": ["a"], "filas": [], "total": 1, "fuente": "catalogo"},
+        [],
+    ),
 }
+
+
+def _archivos_de(entrada: dict) -> list[dict]:
+    """Las copias de un bloque: el manifiesto agrupado (`archivos`) o el bloque suelto de siempre."""
+    if "archivos" in entrada:
+        return [a if isinstance(a, dict) else {"archivo": a} for a in entrada["archivos"]]
+    return [entrada] if "archivo" in entrada else []
 
 
 def _verificar(entrada: dict) -> None:
@@ -395,6 +419,9 @@ def _verificar(entrada: dict) -> None:
         datetime.fromisoformat(entrada["descargado"])
     if entrada["publicado"] is not None:
         datetime.fromisoformat(entrada["publicado"])
+    if "archivos" in entrada and entrada["archivos"] and isinstance(entrada["archivos"][0], dict):
+        for archivo in _archivos_de(entrada):
+            assert archivo["sha256"] and archivo["bajado"] and isinstance(archivo["bytes"], int), archivo
 
 
 async def test_las_muestras_cubren_las_herramientas_registradas():
@@ -402,7 +429,7 @@ async def test_las_muestras_cubren_las_herramientas_registradas():
     async with Client(servidor) as c:
         registradas = {t.name for t in (await c.list_tools()).tools}
     assert registradas == set(MUESTRAS) == set(contrato.ESPECIFICACIONES)
-    assert len(registradas) == 63
+    assert len(registradas) == 68
 
 
 # Medido el 2026-12-10: la carpeta de cache de estas seis herramientas no esta en `contrato._clasificar`, asi que
@@ -440,8 +467,9 @@ def test_cada_herramienta_cumple_el_contrato(nombre):
     for entrada in entradas:
         _verificar(entrada)
     # cada copia del disco que respaldó la respuesta sigue en la lista, con sus campos de siempre
+    vistas = [a for e in entradas for a in _archivos_de(e)]
     for copia in copias:
-        assert any(e.get("archivo") == copia["archivo"] and e["sha256"] == copia["sha256"] for e in entradas)
+        assert any(a.get("archivo") == copia["archivo"] and a.get("sha256") == copia["sha256"] for a in vistas)
 
 
 @pytest.mark.parametrize("nombre", sorted(MUESTRAS))

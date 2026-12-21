@@ -12,7 +12,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from mcp_uruguay import __version__
+from mcp_uruguay import __version__, errores
 from mcp_uruguay.superficie import AGUA_AGRO
 
 
@@ -20,8 +20,11 @@ def _json(contenido: Any, estado: int = 200) -> JSONResponse:
     return JSONResponse(contenido, status_code=estado, headers={"Cache-Control": "no-store"})
 
 
-def _error(estado: int, codigo: str, mensaje: str) -> JSONResponse:
-    return _json({"error": codigo, "mensaje": mensaje}, estado)
+def _error(estado: int, codigo: str, mensaje: str, *, sobre: dict[str, Any] | None = None) -> JSONResponse:
+    datos = dict(sobre or {})
+    datos.setdefault("error", codigo)
+    datos.setdefault("mensaje", mensaje)
+    return _json(datos, estado)
 
 
 def _referencias(nodo: Any, raiz: str) -> Any:
@@ -44,7 +47,17 @@ def _openapi(fichas: dict[str, Tool]) -> dict[str, Any]:
     error = {
         "type": "object",
         "required": ["error", "mensaje"],
-        "properties": {"error": {"type": "string"}, "mensaje": {"type": "string"}},
+        "properties": {
+            "error": {"type": "string"},
+            "mensaje": {"type": "string"},
+            "codigo": {"type": "string"},
+            "sugerencia": {"type": ["string", "null"]},
+            "fuente": {"type": ["string", "null"]},
+            "url_fallida": {"type": ["string", "null"]},
+            "ultimo_intento": {"type": ["string", "null"]},
+            "reintentar_en": {"type": ["integer", "null"]},
+            "detalle_tecnico": {"type": ["string", "null"]},
+        },
     }
     for nombre, ficha in sorted(fichas.items()):
         entrada = f"{nombre}_entrada"
@@ -161,18 +174,32 @@ class APIAguaAgro:
         try:
             argumentos = _argumentos(request, fichas[nombre])
         except ValueError as e:
-            return _error(400, "argumentos_invalidos", str(e))
+            sobre = errores.sobre(
+                errores.PARAMETRO_INVALIDO,
+                str(e),
+                sugerencia="Corregir el argumento indicado en el mensaje. No reintentar igual.",
+                fuente=nombre,
+            )
+            return _error(400, "argumentos_invalidos", str(e), sobre=sobre)
         try:
             resultado = await self.servidor.call_tool(nombre, argumentos)
             if not isinstance(resultado, CallToolResult) or resultado.structured_content is None:
                 return _error(500, "error_interno", "La herramienta no devolvió un resultado JSON.")
             if resultado.is_error:
-                return _error(400, "consulta_rechazada", "La consulta no pudo completarse.")
+                texto = "".join(item.text for item in resultado.content if getattr(item, "text", None))
+                sobre = errores.parsear(texto) or errores.sobre(
+                    errores.PARAMETRO_INVALIDO,
+                    "La consulta no pudo completarse.",
+                    fuente=nombre,
+                )
+                return _error(400, "consulta_rechazada", sobre["mensaje"], sobre=sobre)
             return _json(resultado.structured_content)
         except UnexpectedToolError:
             return _error(500, "error_interno", "La consulta no pudo completarse por un error interno.")
         except ToolError as e:
-            # El piloto ya saneó el detalle de red/disco; el SDK valida los argumentos.
+            sobre = errores.parsear(str(e)) or errores.parsear(str(e.__cause__ or ""))
+            if sobre is not None:
+                return _error(400, "consulta_rechazada", sobre["mensaje"], sobre=sobre)
             return _error(400, "consulta_rechazada", str(e))
         except Exception:
             return _error(500, "error_interno", "La consulta no pudo completarse por un error interno.")

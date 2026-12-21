@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 0.32.0 - 2026-12-21
 
 - **Contrato de datos v1.0** (`CONTRATO.md`). Las 23 herramientas del remoto devuelven `contrato_datos`:
   por cada serie de números de la respuesta, dónde están sus valores y sus períodos, la unidad, si es
@@ -42,7 +42,53 @@
   `docs/2026-12-18-remoto-spec-2026-07-28.md`: desplegar (el remoto público sigue en la 0.29.0) y probar con
   los clientes reales.
 
-## 0.32.0 - 2026-12-18
+- **Sprint 4: snapshot, versión de esquema y banco de evaluación.** Nuevo `mcp_uruguay.snapshot`
+  (`python -m mcp_uruguay.snapshot construir|verificar|instalar`, y `--snapshot-instalar` al arrancar):
+  tar.gz determinista de las fuentes pesadas con `MANIFIESTO.json`, sha256 por archivo y del archivo;
+  instala sin pisar copias existentes y sin red. `SCHEMA_VERSION` (`1.0`) viaja en `manifest.json` y en
+  `diagnostico`. Banco de 34 preguntas reales en `evals/banco_plan.json` con herramienta, argumentos,
+  techo de respuesta y prueba de cero rechazos de validación (Sprint 4.7). El workflow
+  `.github/workflows/snapshot.yml` adjunta el snapshot y su sha256 a cada Release publicada.
+
+- **Sprint 3: catálogo a nivel de archivo y vista previa.** Nuevas `buscar_recursos(consulta, formato,
+  limite, pagina)` (título, dataset, formato, año, URL) y `vista_previa(dataset, filas, formato)` (esquema y
+  primeras filas del datastore de CKAN sin bajar el XLSX/CSV; si no hay datastore lo explica).
+- **Recursos y flujo nuevos.** `uru://normas` (Decreto 375/011 y UNIT 833:2008, sin veredicto),
+  `uru://recetas`, `uru://estaciones/salto-grande`, `uru://docs/en` y la plantilla
+  `uru://feriados/{anio}`. Nuevo prompt `informe_semanal_rio` y su skill generada.
+- **Unidades y escalas.** `estaciones_cercanas` declara `unidades` (P mm, H m, Q m³/s) marcadas como
+  inferidas; el glosario aclara que CTM Salto e INA Concordia/Salto Grande Arriba/Abajo no comparten cero.
+
+- **Sprint 2: vocabulario de fechas y ejemplos.** `clima` acepta un solo extremo (el otro se completa con
+  el inicio o el fin de la serie) y fechas relativas (`hoy`, `ayer`, `ultimo_habil`); `nivel_rio` y
+  `nivel_rio_ina` aceptan las mismas palabras; `feriados` suma `fecha` para un día suelto. Las 65
+  herramientas publican un ejemplo de llamada en `inputSchema.examples` y en `docs/herramientas.md`.
+- **Catálogos y candidatos.** Nueva `catalogo(tipo)` con estaciones CTM, localidades OSE, escalas INA,
+  categorías de hacienda y fuentes declaradas. `estaciones_cercanas` acepta `localidad`/`departamento`.
+  Una estación desconocida sugiere 3 nombres y apunta a `catalogo`, no a una herramienta que pide otro dato.
+- **Serie genérica y montos.** Nueva `serie(indicador, desde, hasta, agregacion)` sobre BCU e índices
+  IPC/IPC_AR/IPCA_BR, mensual o diaria. `pesos_constantes` acepta una lista
+  `[{"mes":"AAAA-MM","monto":1000}]` además del objeto etiqueta→monto.
+
+- **Sobre de error común.** Todas las herramientas devuelven los errores en un JSON con `codigo`
+  (`VALIDACION`, `SIN_DATOS`, `FUENTE_CAIDA`, `SIN_CACHE`, `PARAMETRO_INVALIDO`), `mensaje`,
+  `sugerencia`, `fuente`, `url_fallida`, `ultimo_intento`, `reintentar_en` y `detalle_tecnico` aparte
+  (que el piloto HTTP omite). El rechazo del BCU para un mes que no publica ya no filtra el XML crudo:
+  explica que el BCU no publica ese período.
+- **Frescura uniforme.** Las respuestas con copias traen `edad_horas`, `desactualizado`,
+  `vigente_hasta`, `datos_hasta` y, si corresponde, `copia_vencida` + `aviso`. `clima` y `calidad_agua`
+  ahora avisan cuando el refresco falló y se sirvió la copia anterior.
+- **`estado_fuentes` y `uru://estado`.** Nueva herramienta y recurso MCP con última descarga, último
+  intento fallido, atraso de la copia, tamaño y umbral de frescura por fuente. No sale a la red.
+- **Procedencia como manifiesto.** Varias copias de la misma fuente se agrupan en un bloque con
+  `archivos`; `detalle="minimo"` lista nombres (o el patrón primero/último si son muchos), sin sha256
+  ni motivos largos. `clima` pasa de 56 bloques repetidos a uno. Los metadatos internos
+  (`ina/meta_*.json`) van en `cache`, no en `procedencia`.
+- **`cita` reproducible.** Una línea por respuesta con fuente, período, fecha de descarga y los
+  primeros 8 caracteres del sha256.
+- **Ajustes de salida.** `balance_hidrico` redondea a 1 decimal y etiqueta cada década
+  (`{decada, valor}`); `avisos_inumet` trae solo vigentes salvo `incluir_vencidos=true`;
+  `calidad_agua` devuelve por defecto los últimos 4 trimestres y expone `ultimo_trimestre`.
 
 - **Qué es y qué no es, por escrito.** `AVISO-LEGAL.md` dice que el proyecto es independiente, que no es
   asesoramiento notarial, contable ni fiscal y que un valor se verifica en la fuente antes de usarlo en un

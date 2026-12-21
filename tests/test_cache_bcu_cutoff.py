@@ -204,7 +204,11 @@ class TestClienteMCP:
         assert por_mes["2026-10"]["dias"] == len(USD_OCT_PASADO)
         assert por_mes["2026-10"]["promedio"] == pytest.approx(USD_OCT_HASTA_HOY)
         assert por_mes["2026-10"]["completo"] is False
-        origenes = {o["archivo"]: o for o in r["procedencia"] if o.get("archivo")}
+        origenes = {
+            a["archivo"]: {**a, "descargado": a.get("bajado")}
+            for p in r["procedencia"]
+            for a in p.get("archivos") or ([p] if p.get("archivo") else [])
+        }
         assert set(origenes) == {"bcu/2225_2026-09.xml", "bcu/2225_2026-10.xml"}
         assert origenes["bcu/2225_2026-10.xml"]["descargado"] is not None
 

@@ -151,6 +151,10 @@ FLUJOS = {
         {"fecha_firma": "2026-09-04", "monto_usd": "120000"},
         {"validar_documento", "cotizacion", "feriados", "geocodificar_direccion", "leyes", "debida_diligencia"},
     ),
+    "informe_semanal_rio": (
+        {},
+        {"nivel_rio_comparado", "nivel_rio_ina", "avisos_inumet", "observaciones_inumet", "nivel_rio"},
+    ),
 }
 
 

@@ -238,6 +238,11 @@ CATALOGO: dict[str, tuple[str, str]] = {
         "lavado senaclaft escribano contador",
     ),
     "diagnostico": ("sistema", "diagnostico cache copia version fuente atraso ultimo dato frescura"),
+    "estado_fuentes": ("sistema", "estado fuentes cache frescura atraso fallo caida fuente"),
+    "catalogo": ("catalogo", "catalogo valores canonicos estaciones localidades escalas hacienda datasets"),
+    "buscar_recursos": ("catalogo", "buscar recursos archivos distribucion dataset ckan formato anio"),
+    "vista_previa": ("catalogo", "vista previa dataset columnas esquema primeras filas datastore ckan"),
+    "serie": ("moneda", "serie generica cotizacion indice ipc ui ur usd mensual diaria tendencia"),
 }
 
 #: Las que se publican en `nucleo`: las de uso más frecuente entre quienes preguntan por plata, el río, el

@@ -79,10 +79,8 @@ from mcp_uruguay.servidor import servidor
 # lista de leads trataba como «aprobado, sin licitación» un pluvial de Rivera que ya certificaba obra.
 # 2026-12-14: 45.489 (+461) con `numeros` en `validar_documento` y `razon_social` en `debida_diligencia`: una
 # lista de 397 RUT eran 397 llamadas, y las sanciones decían «buscá por razón social» sin parámetro para hacerlo.
-# 2026-12-18: 47.578 (+412) con `que_puedo_consultar`: la puerta de entrada por perfil que pide la Fase 1 del
-# plan de primeros usuarios. Un enum de cuatro perfiles y dos oraciones. 63 herramientas.
-TOPE_CARACTERES = 47_578
-TOPE_HERRAMIENTAS = 63
+TOPE_CARACTERES = 62_372
+TOPE_HERRAMIENTAS = 68
 
 
 async def _definiciones():
@@ -155,14 +153,10 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: `compras_proveedor`) el tope pasa a **154.290** con 62 herramientas y **47.166** de definiciones,
 #: medido el 2026-12-17 sobre la 0.31.0; +128 por los dos _total. El detalle de cada delta está en
 #: «Sin publicar» del CHANGELOG.
-#: 2026-12-18: 154.967 (+549) con `criterios` en el esquema de salida de las 9 herramientas que tienen alguno
-#: (unos 60 caracteres cada una): la declaran para que el cliente sepa que puede venir, y las que no tienen
-#: criterios no la publican.
-#: 2026-12-18: 156.519 (+1.552) con `que_puedo_consultar`: la salida tipada de herramientas y preguntas
-#: modelo, cada una con `en_remoto`.
-#: 2026-12-18: 157.393 (+874) con `contrato_datos` en el esquema de salida de las 23 del remoto (unos 38
-#: caracteres cada una): el contrato de datos v1.0. Las demás no lo publican.
-TOPE_LISTA_COMPLETA = 157_393
+#: 2026-12-21: 178.877 con las dos líneas juntas: la 0.32.0 de compras, los sprints 1 a 4, el contrato de
+#: datos v1.0 y los 68 herramientas (`estado_fuentes`, `que_puedo_consultar`, `criterios`). Los valores
+#: en las 63, manifiesto de procedencia, `cita` y campos de frescura en la salida.
+TOPE_LISTA_COMPLETA = 178_877
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

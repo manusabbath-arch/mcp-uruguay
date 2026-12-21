@@ -6,8 +6,9 @@ import functools
 import http.client
 import inspect
 import json
+import os
 import time
-from typing import Annotated, Any, Callable, Literal, Optional
+from typing import Annotated, Any, Callable, Literal, Optional, Union
 
 import anyio
 from mcp.server.mcpserver import Context, MCPServer
@@ -15,7 +16,19 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, Icon, TextContent, ToolAnnotations
 from pydantic import Field
 
-from mcp_uruguay import __version__, cache, contrato, contrato_datos, criterios, guias, perfiles, telemetria
+from mcp_uruguay import (
+    __version__,
+    cache,
+    contrato,
+    contrato_datos,
+    criterios,
+    ejemplos,
+    errores,
+    frescura,
+    guias,
+    perfiles,
+    telemetria,
+)
 from mcp_uruguay import herramientas as h
 from mcp_uruguay import superficie as sup
 from mcp_uruguay.perfiles import QuePuedoConsultar
@@ -171,22 +184,63 @@ def _con_aviso_de_copia(resultado: Any, vencidas: list[str]) -> Any:
     return {**resultado, "copia_vencida": True, "aviso": aviso}
 
 
+def _cita_de(bloques: list[dict[str, Any]]) -> str:
+    """Una línea reproducible para citar la respuesta: fuente, período, fecha de descarga y sha256.
+
+    Se arma solo con lo que ya está en `procedencia`; si un bloque no tiene sha256 (un cálculo
+    local, una consulta en vivo) simplemente no se nombra. Varias fuentes se unen con ` · `.
+    """
+    partes: list[str] = []
+    for bloque in bloques:
+        campos = [str(bloque["fuente"])]
+        if bloque.get("periodo"):
+            campos.append(str(bloque["periodo"]))
+        if bloque.get("publicado"):
+            campos.append(f"publicado {bloque['publicado']}")
+        if bloque.get("descargado"):
+            campos.append(f"descargado {bloque['descargado']}")
+        archivos = bloque.get("archivos")
+        sha = None
+        if isinstance(archivos, list) and archivos and isinstance(archivos[0], dict):
+            sha = archivos[0].get("sha256")
+        elif bloque.get("sha256"):
+            sha = bloque["sha256"]
+        if sha:
+            campos.append(f"sha256 {str(sha)[:8]}…")
+        partes.append(", ".join(campos))
+    return " · ".join(partes)
+
+
 def _con_procedencia(
-    herramienta: str, argumentos: dict[str, Any], resultado: Any, leidas: list[cache.CopiaUsada]
+    herramienta: str,
+    argumentos: dict[str, Any],
+    resultado: Any,
+    leidas: list[cache.CopiaUsada],
+    detalle: str = "completo",
 ) -> Any:
-    """Agrega `procedencia`: de dónde sale cada dato de esta respuesta, con la forma de `contrato`.
+    """Agrega `procedencia` y `cita`: de dónde sale cada dato, con la forma de `contrato`.
 
     Va acá y no en cada herramienta: una sola forma para todas, y el campo viaja en la salida (el
     trinquete de las definiciones no se mueve). Toda respuesta con un diccionario lleva al menos un bloque:
     una fuente sin copias en el disco (una consulta en vivo, un cálculo) se cita igual, y lo que no se
-    sabe de ella se declara en `faltantes`.
+    sabe de ella se declara en `faltantes`. Los metadatos internos de la caché (p. ej.
+    `ina/meta_79.json`) no se presentan como fuente: van en `cache`.
     """
     if not isinstance(resultado, dict):
         return resultado
-    procedencia = contrato.completar(herramienta, resultado, argumentos, leidas)
-    completo = {**resultado, "procedencia": procedencia}
+    bloques = contrato.completar(herramienta, resultado, argumentos, leidas, detalle=detalle)
+    completo: dict[str, Any] = {**resultado, "procedencia": bloques}
+    if bloques:
+        completo["cita"] = _cita_de(bloques)
+    internas = [
+        {"archivo": c["archivo"], "sha256": c.get("sha256"), "bytes": c.get("bytes"), "bajado": c.get("bajado")}
+        for c in leidas
+        if contrato.es_artefacto_interno(c["archivo"])
+    ]
+    if internas:
+        completo["cache"] = internas
     if herramienta in contrato_datos.ESPECIFICACIONES:
-        completo["contrato_datos"] = contrato_datos.describir(herramienta, resultado, argumentos, procedencia)
+        completo["contrato_datos"] = contrato_datos.describir(herramienta, resultado, argumentos, bloques)
     aplicables = criterios.aplicables(herramienta, argumentos, resultado)
     return {**completo, "criterios": aplicables} if aplicables else completo
 
@@ -342,6 +396,7 @@ def _publicar_esquemas(servidor: MCPServer, nombre: str) -> None:
     entrada.model_config["extra"] = "forbid"
     entrada.model_rebuild(force=True)
     registro.parameters = entrada.model_json_schema(by_alias=True)
+    registro.parameters["examples"] = [ejemplos.ejemplo_para(nombre, registro.parameters)]
     salida = registro.fn_metadata.output_schema
     if isinstance(salida, dict):
         registro.fn_metadata.output_schema = _podar_defs(
@@ -388,17 +443,40 @@ def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
     def decorar(funcion: Callable) -> Callable:
         def llamar(args: tuple, kwargs: dict) -> Any:
             """El cuerpo, síncrono: corre en un hilo para que el aviso de progreso salga a tiempo."""
+            argumentos_recibidos = dict(kwargs)
+            detalle = argumentos_recibidos.pop("detalle", "completo")
             try:
                 with cache.vigilar_copias() as vencidas, cache.vigilar_procedencia() as leidas:
-                    resultado = funcion(*args, **kwargs)
-                argumentos = inspect.signature(funcion).bind_partial(*args, **kwargs).arguments
-                return _con_procedencia(funcion.__name__, argumentos, _con_aviso_de_copia(resultado, vencidas), leidas)
+                    resultado = funcion(*args, **argumentos_recibidos)
+                argumentos = inspect.signature(funcion).bind_partial(*args, **argumentos_recibidos).arguments
+                resultado = _con_aviso_de_copia(resultado, vencidas)
+                resultado = frescura.enriquecer(funcion.__name__, resultado, leidas)
+                return _con_procedencia(funcion.__name__, argumentos, resultado, leidas, detalle=detalle)
+            except cache.SinDatos as e:
+                raise ToolError(errores.para_valor(funcion.__name__, e, codigo=errores.SIN_DATOS)) from e
             except ValueError as e:
-                raise ToolError(str(e)) from e
+                raise ToolError(errores.para_valor(funcion.__name__, e, codigo=errores.codigo_de_valor(str(e)))) from e
             except (OSError, http.client.HTTPException) as e:
                 # `IncompleteRead` (una descarga cortada) no es un `OSError`: sin esto salía como un
                 # error genérico sin motivo. Pasó con `compras_estado` el 16/11/2026, a los 200 s.
-                raise ToolError(motivo_de_red(funcion.__name__, e)) from e
+                codigo = _codigo_http(e)
+                reintentar = not (codigo is not None and 400 <= codigo < 500)
+                cache.registrar_fallo(
+                    funcion.__name__,
+                    str(e),
+                    url=errores.url_del_error(str(e)),
+                    codigo_http=codigo,
+                )
+                raise ToolError(
+                    errores.para_red(
+                        funcion.__name__,
+                        motivo_de_red(funcion.__name__, e, con_detalle=False),
+                        e,
+                        reintentar=reintentar,
+                        con_detalle=True,
+                        codigo_http=codigo,
+                    )
+                ) from e
 
         @functools.wraps(funcion)
         async def envuelta(*args: Any, ctx: Context, **kwargs: Any) -> Any:
@@ -422,12 +500,19 @@ def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
         envuelta.__signature__ = firma.replace(  # type: ignore[attr-defined]
             parameters=[
                 *firma.parameters.values(),
+                inspect.Parameter(
+                    "detalle",
+                    inspect.Parameter.KEYWORD_ONLY,
+                    default="completo",
+                    annotation=Literal["completo", "minimo"],
+                ),
                 inspect.Parameter("ctx", inspect.Parameter.KEYWORD_ONLY, annotation=Context),
             ]
         )
         envuelta.__annotations__ = {
             **{nombre: parametro.annotation for nombre, parametro in firma.parameters.items()},
             "return": firma.return_annotation,
+            "detalle": Literal["completo", "minimo"],
             "ctx": Context,
         }
 
@@ -453,19 +538,37 @@ def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
                                 # Los `ValueError` de los lectores están escritos para quien llama y no
                                 # llevan rutas locales; quien lo recibe no reintenta: cambia el pedido.
                                 resultado = "rechazo"
-                                raise ToolError(str(causa)) from None
+                                codigo_error = (
+                                    errores.SIN_DATOS
+                                    if isinstance(causa, cache.SinDatos)
+                                    else errores.codigo_de_valor(str(causa))
+                                )
+                                raise ToolError(
+                                    errores.para_valor(funcion.__name__, causa, codigo=codigo_error, con_detalle=False)
+                                ) from None
                             if isinstance(causa, (OSError, http.client.HTTPException)):
-                                # La fuente no respondió: la clase y el consejo («reintentar más tarde»
+                                # La fuente no respondió: el código y el consejo («reintentar más tarde»
                                 # para un 5xx, «no se arregla reintentando» para un 4xx) sobreviven, pero no
                                 # el texto del error, que por HTTP puede traer una ruta local del disco.
                                 resultado = "fuente"
-                                raise ToolError(motivo_de_red(funcion.__name__, causa, con_detalle=False)) from None
+                                codigo_http = _codigo_http(causa)
+                                reintentar = not (codigo_http is not None and 400 <= codigo_http < 500)
+                                raise ToolError(
+                                    errores.para_red(
+                                        funcion.__name__,
+                                        motivo_de_red(funcion.__name__, causa, con_detalle=False),
+                                        causa,
+                                        reintentar=reintentar,
+                                        con_detalle=False,
+                                        codigo_http=codigo_http,
+                                    )
+                                ) from None
                             # Un `ToolError` sin causa reconocida: ni el detalle ni la clase se publican.
                             raise ToolError(
                                 "La consulta no pudo completarse. Revisa los argumentos o la fuente."
                             ) from None
-                    resultado = "ok"
-                    return respuesta
+                        resultado = "ok"
+                        return respuesta
                 finally:
                     telemetria.registrar(funcion.__name__, resultado, _agente_de(ctx))
 
@@ -517,10 +620,15 @@ def cotizacion_mensual(
 
 
 @herramienta("Pesos constantes: Unidad Indexada o IPC", EN_RED)
-def pesos_constantes(montos: dict[str, float], base: str, indice: Literal["UI", "IPC"] = "UI") -> h.PesosConstantes:
+def pesos_constantes(
+    montos: Union[dict[str, float], list[dict[str, Union[str, float]]]],
+    base: str,
+    indice: Literal["UI", "IPC"] = "UI",
+) -> h.PesosConstantes:
     """Lleva montos en pesos corrientes de distintos meses a pesos de un mes base. `indice`: UI (Unidad
-    Indexada promedio del BCU, por defecto) o IPC (total del país, INE). `montos` es {"AAAA-MM": monto};
-    `base` es "AAAA-MM". Sirve para comparar en términos reales: decir cuál se usó."""
+    Indexada promedio del BCU, por defecto) o IPC (total del país, INE). `montos` es {"AAAA-MM": monto}
+    o una lista [{"mes":"AAAA-MM","monto":1000}, ...]; `base` es "AAAA-MM" o "ultimo". Sirve para
+    comparar en términos reales: decir cuál se usó."""
     return h.pesos_constantes(montos, base, indice=indice)
 
 
@@ -664,9 +772,21 @@ def observaciones_inumet(
 
 
 @herramienta("Estaciones hidrometeorológicas cercanas (Salto Grande)", EN_RED)
-def estaciones_cercanas(lat: float, lon: float, cantidad: int = 5) -> h.EstacionesCercanas:
+def estaciones_cercanas(
+    lat: Optional[float] = None,
+    lon: Optional[float] = None,
+    cantidad: int = 5,
+    localidad: str = "",
+    departamento: str = "",
+) -> h.EstacionesCercanas:
     """Estaciones de la red de la Comisión Técnica Mixta de Salto Grande (cuenca del río Uruguay, las dos
-    orillas) más cercanas a un punto, con las variables que publica cada una y su último dato."""
+    orillas) más cercanas a un punto, con las variables que publica cada una y su último dato. Acepta
+    `lat`/`lon` o un nombre: `localidad` (o `departamento`, que usa su capital) se resuelve con la capa
+    del INE y la respuesta dice en `lugar` qué punto se usó."""
+    if (lat is None) != (lon is None) or (lat is None and not (localidad.strip() or departamento.strip())):
+        raise ValueError("estaciones_cercanas: van `lat` y `lon` juntos, o `localidad`/`departamento`")
+    if localidad.strip() or departamento.strip():
+        return h.estaciones_cercanas(lat, lon, cantidad, localidad, departamento)
     return h.estaciones_cercanas(lat, lon, cantidad)
 
 
@@ -712,11 +832,13 @@ def nivel_rio_ina(
 
 
 @herramienta("Avisos meteorológicos vigentes de INUMET", EN_RED)
-def avisos_inumet() -> h.AvisosInumet:
+def avisos_inumet(incluir_vencidos: bool = False) -> h.AvisosInumet:
     """Los avisos meteorológicos que INUMET publica ahora (tormentas, viento, calor, frío), con fecha de
-    emisión, vencimiento, si siguen vigentes y el texto. Sin histórico. Una lista vacía es lo que publica el
-    sitio, no una garantía de buen tiempo; no reemplaza el aviso oficial."""
-    return h.avisos_inumet()
+    emisión, vencimiento, si siguen vigentes y el texto. Por defecto trae solo los vigentes; con
+    `incluir_vencidos=true` suma los vencidos (con `vigente: false`) para consultar el histórico reciente.
+    Sin histórico largo. Una lista vacía es lo que publica el sitio, no una garantía de buen tiempo; no
+    reemplaza el aviso oficial."""
+    return h.avisos_inumet(incluir_vencidos=incluir_vencidos)
 
 
 @herramienta("Nivel, caudal y embalses de los ríos de todo el país (DINAGUA)", EN_RED)
@@ -1130,11 +1252,12 @@ def que_puedo_consultar(perfil: Literal["escribano", "contador", "periodista", "
 
 
 @herramienta("Feriados de Uruguay y días hábiles", LOCAL)
-def feriados(anio: Optional[int] = None, desde: str = "", hasta: str = "") -> h.Feriados:
+def feriados(anio: Optional[int] = None, desde: str = "", hasta: str = "", fecha: str = "") -> h.Feriados:
     """Feriados nacionales de Uruguay, sin red: con `anio`, los del año y su tipo (pago o laborable)
     con el día al que se trasladan; con `desde` y `hasta`, los días hábiles del rango con las dos
-    definiciones de hábil. Una de las dos formas, no ninguna."""
-    return h.feriados(anio, desde, hasta)
+    definiciones de hábil; `fecha` es atajo para un solo día. También acepta fechas relativas
+    (`hoy`, `ayer`) y `ultimo_habil`. Una de las formas, no ninguna."""
+    return h.feriados(anio, desde, hasta, fecha)
 
 
 @herramienta("Geocodificar una dirección de Uruguay (IDE.uy)", EN_RED)
@@ -1174,6 +1297,22 @@ def buscar_datasets_catalogo(consulta: str, limite: int = 10, pagina: int = 1) -
     return h.buscar_datasets_catalogo(consulta, limite, pagina)
 
 
+@herramienta("Buscar archivos (recursos) del catálogo de Uruguay", EN_RED)
+def buscar_recursos(consulta: str, formato: str = "", limite: int = 10, pagina: int = 1) -> h.BuscarRecursos:
+    """Busca a nivel de archivo en el catálogo nacional CKAN: nombre del recurso, dataset, formato, año, URL.
+    `formato` filtra por extensión (csv, xlsx, pdf...). Para ver el esquema y unas filas sin bajar el archivo,
+    usar `vista_previa(dataset)`."""
+    return h.buscar_recursos(consulta, formato, limite, pagina)
+
+
+@herramienta("Vista previa de un dataset del catálogo (sin bajar el archivo)", EN_RED)
+def vista_previa(dataset: str, filas: int = 5, formato: str = "") -> h.VistaPrevia:
+    """Esquema (nombres de columnas) y primeras `filas` de un dataset del catálogo que CKAN cargó en su
+    datastore, sin descargar el XLSX/CSV. Si el dataset no tiene ningún recurso en el datastore, lo rechaza y
+    dice qué hacer: `recursos_catalogo` lista los archivos; `filas_catalogo` consulta un recurso ya cargado."""
+    return h.vista_previa(dataset, filas, formato)
+
+
 @herramienta("Recursos de un dataset del catálogo de Uruguay", EN_RED)
 def recursos_catalogo(dataset: str, formato: str = "") -> h.RecursosCatalogo:
     """Los archivos vigentes (nombre, URL, formato, fecha) de un dataset de catalogodatos.gub.uy, por su
@@ -1205,6 +1344,43 @@ def diagnostico(archivos: bool = False, consultar_version: bool = False) -> h.Di
     return h.diagnostico(remoto=EN_REMOTO, archivos=archivos, consultar_version=consultar_version)
 
 
+@herramienta("Serie de una cotización o índice (BCU/INE)", EN_RED)
+def serie(
+    indicador: Literal["USD", "USD_cable", "UI", "UR", "ARS", "BRL", "IPC", "IPC_AR", "IPCA_BR"] = "USD",
+    desde: str = "",
+    hasta: str = "",
+    agregacion: Literal["mensual", "diaria"] = "mensual",
+) -> h.Serie:
+    """Serie mensual o diaria de una cotización del BCU (USD, USD_cable, UI, UR, ARS, BRL) o de un índice
+    de precios (IPC del INE, IPC_AR del INDEC, IPCA_BR del IBGE). `desde`/`hasta` en AAAA-MM (o
+    AAAA-MM-DD con agregacion='diaria', solo BCU); sin fechas, últimos 24 meses; con un solo extremo se
+    completa con el inicio o el fin de la serie. Devuelve el índice o la cotización, no la variación:
+    `pesos_constantes`, `variacion_real`, `cotizacion_mensual` y `ajuste_alquiler` son los atajos."""
+    return h.serie(indicador, desde, hasta, agregacion)
+
+
+TipoCatalogo = Literal["estaciones_ctm", "localidades_ose", "escalas_ina", "categorias_hacienda", "datasets"]
+
+
+@herramienta("Catálogo de valores canónicos", LOCAL)
+def catalogo(tipo: TipoCatalogo = "estaciones_ctm") -> h.Catalogo:
+    """Valores canónicos para pasar a otras herramientas: estaciones_ctm (nivel_rio), localidades_ose
+    (calidad_agua), escalas_ina (nivel_rio_ina), categorias_hacienda (precio_hacienda) o datasets (las
+    fuentes que declara este servidor). Lee la copia local; localidades_ose y estaciones_ctm pueden
+    bajar datos la primera vez."""
+    return h.catalogo_uy(tipo)
+
+
+@herramienta("Estado de las fuentes y su frescura", LOCAL)
+def estado_fuentes() -> h.EstadoFuentes:
+    """Estado de cada fuente sin salir a la red: última descarga, último intento fallido, días de
+    atraso de la copia, si hay copia en disco, tamaño, umbral de frescura y si está desactualizada.
+    Sirve para saber por qué una respuesta trae `copia_vencida` o para distinguir una fuente caída
+    de una que todavía no se pidió en esta máquina. No consulta las fuentes: el último intento
+    fallido sale de los errores anotados en la caché."""
+    return h.estado_fuentes()
+
+
 def _registrar_guias(destino: MCPServer) -> None:
     """Los flujos (prompts) y las referencias (recursos): se publican igual en toda superficie."""
     for nombre, (funcion, titulo) in guias.PROMPTS.items():
@@ -1217,9 +1393,18 @@ def _registrar_guias(destino: MCPServer) -> None:
             description=descripcion,
             mime_type="text/markdown",
         )(funcion)
+    for uri, (funcion, titulo, descripcion) in guias.PLANTILLAS.items():
+        destino.resource(
+            uri,
+            name=uri.removeprefix("uru://").replace("/", "-").replace("{", "").replace("}", ""),
+            title=titulo,
+            description=descripcion,
+            mime_type="text/markdown",
+        )(funcion)
 
 
 _registrar_guias(servidor)
+_registrar_guias(servidor_piloto)
 
 INSTRUCCIONES_NUCLEO = INSTRUCCIONES + (
     "\n\nSuperficie `nucleo`: acá se publican solo las herramientas más usadas. Para cualquier otra, "
@@ -1365,6 +1550,39 @@ def main() -> None:
     import truststore
 
     truststore.inject_into_ssl()
+    if "--snapshot-instalar" in sys.argv[1:]:
+        from mcp_uruguay import snapshot
+
+        argumentos = sys.argv[1:]
+        indice = argumentos.index("--snapshot-instalar")
+        if indice + 1 >= len(argumentos):
+            raise SystemExit("--snapshot-instalar necesita la ruta del archivo .tar.gz")
+        resultado = snapshot.instalar(argumentos[indice + 1])
+        print(
+            json.dumps(
+                {k: resultado[k] for k in ("archivo", "sha256", "instalados", "saltados", "destino", "verificado")},
+                ensure_ascii=False,
+            ),
+            file=sys.stderr,
+        )
+        del sys.argv[1 + indice : 1 + indice + 2]
+    if os.environ.get("MCP_URUGUAY_SNAPSHOT_URL"):
+        from mcp_uruguay import snapshot
+
+        try:
+            resultado = snapshot.instalar_desde_url(
+                os.environ["MCP_URUGUAY_SNAPSHOT_URL"],
+                sha_esperado=os.environ.get("MCP_URUGUAY_SNAPSHOT_SHA256") or None,
+            )
+        except Exception as e:
+            raise SystemExit(f"No se pudo instalar el snapshot de MCP_URUGUAY_SNAPSHOT_URL: {e}") from e
+        print(
+            json.dumps(
+                {k: resultado[k] for k in ("archivo", "sha256", "instalados", "saltados", "destino", "verificado")},
+                ensure_ascii=False,
+            ),
+            file=sys.stderr,
+        )
     if "--precalentar-piloto" in sys.argv[1:]:
         from mcp_uruguay.precalentar import precalentar, tareas_piloto
 

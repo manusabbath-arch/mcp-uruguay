@@ -26,6 +26,9 @@ services:
       # Conteo de uso diario, sin IP ni argumentos (ver docs/privacidad-servidor-remoto.md).
       # Fuera de /cache: `diagnostico` lista en público todo lo que hay ahí.
       MCP_URUGUAY_TELEMETRIA_DIR: /telemetria
+      # Opcional: snapshot publicado en la Release. Si se define, se verifica e instala al arrancar.
+      MCP_URUGUAY_SNAPSHOT_URL: ${SNAPSHOT_URL:-}
+      MCP_URUGUAY_SNAPSHOT_SHA256: ${SNAPSHOT_SHA256:-}
     volumes:
       - cache:/cache
       - telemetria:/telemetria

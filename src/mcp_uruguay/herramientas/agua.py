@@ -53,6 +53,7 @@ class CalidadAgua(cache.Procedencia, TypedDict, total=False):
     localidades: list[LocalidadOse]
     localidad: str
     departamento: str
+    ultimo_trimestre: NotRequired[Optional[str]]
     trimestres: list[TrimestreAgua]
     nota: str
     fuente: str
@@ -94,7 +95,8 @@ def _archivo_ose(area: str) -> Path:
     try:
         vigente = ose.recursos_vigentes()[area]
     except OSError:
-        if ruta.exists():  # sin red, la copia vieja sirve y su `bajado` dice de cuándo es
+        if ruta.exists():  # sin red, la copia vieja sirve y la respuesta lo avisa con `copia_vencida`
+            cache._servida_vencida(ruta)
             _anotar_ose(ruta)
             return ruta
         raise
@@ -110,6 +112,7 @@ def _archivo_ose(area: str) -> Path:
     except Exception:
         nueva.unlink(missing_ok=True)
         if ruta.exists():
+            cache._servida_vencida(ruta)
             _anotar_ose(ruta)
             return ruta
         raise
@@ -230,10 +233,23 @@ def calidad_agua(localidad: str = "", parametro: str = "", desde: str = "", hast
             "fuente": FUENTE_OSE,
             "bajado": bajado,
         }
+    def _canonica(n: str) -> str:
+        # OSE nombra algunos sistemas «Sistema Carmelo» y otros solo «Salto»: sin el prefijo se compara igual.
+        return _sin_tildes(n).removeprefix("SISTEMA ").strip()
+
     buscado = _sin_tildes(localidad)
-    nombre = next((n for n in localidades if _sin_tildes(n) == buscado), None)
+    nombre = next((n for n in localidades if _sin_tildes(n) == buscado or _canonica(n) == buscado), None)
     if nombre is None:
         parecidas = sorted(n for n in localidades if any(p in _sin_tildes(n) for p in buscado.split()))
+        if not parecidas:
+            from difflib import get_close_matches
+
+            por_canon = {_canonica(n): n for n in localidades}
+            parecidas = [
+                por_canon[m]
+                for m in get_close_matches(buscado, list(por_canon), n=3, cutoff=0.25)
+                if m in por_canon
+            ]
         raise ValueError(
             f"localidad {localidad!r}: OSE no publica análisis con ese nombre. "
             f"Parecidas: {parecidas[:10] or 'ninguna'}. Sin `localidad`, la lista completa."
@@ -271,6 +287,7 @@ def calidad_agua(localidad: str = "", parametro: str = "", desde: str = "", hast
             ultimo_de_cada.append((max((f["anio"], f["trimestre"]) for f in del_archivo), cache.sello(r)))
     if ultimo_de_cada:  # el archivo que trae el análisis más nuevo de esta localidad, no el más viejo del trío
         bajado = max(ultimo_de_cada)[1]
+    ultimo_trimestre = max(((f["anio"], f["trimestre"]) for f in filas), default=None)
     filas = [
         f for f in filas if ini <= (f["anio"], f["trimestre"]) <= fin and (not parametro or f["parametro"] == parametro)
     ]
@@ -279,17 +296,22 @@ def calidad_agua(localidad: str = "", parametro: str = "", desde: str = "", hast
     por_trimestre: dict[tuple[int, int], list[dict]] = {}
     for f in filas:
         por_trimestre.setdefault((f["anio"], f["trimestre"]), []).append(f)
+    ordenados = sorted(por_trimestre)
+    if not desde and not hasta:
+        ordenados = ordenados[-4:]  # por defecto, el último año (4 trimestres); el resto va con desde/hasta
     return {
         "localidad": nombre,
         "departamento": localidades[nombre],
-        "trimestres": [_resumen_trimestre(por_trimestre[k]) for k in sorted(por_trimestre)],
+        "ultimo_trimestre": f"{ultimo_trimestre[0]}-T{ultimo_trimestre[1]}" if ultimo_trimestre else None,
+        "trimestres": [_resumen_trimestre(por_trimestre[k]) for k in ordenados],
         "nota": (
             "Un valor `<5` es un límite de detección, no una medición: va en `menor_que` y nunca en "
             "`min_exacto`/`max_exacto`; no promediar censurados como si fueran el número. `mayor_que` son "
             "filas con el signo al revés (casi seguro error de carga): se cuentan, no se corrigen. Una muestra "
             "puede analizarse en más de un laboratorio: `muestras` cuenta muestras, `analisis` cuenta filas. "
-            "La resolución es el trimestre, sin fecha de muestra. Esta herramienta no dice si el agua cumple la "
-            "norma: informa lo que OSE publicó. El dataset se actualiza una vez por año."
+            "La resolución es el trimestre, sin fecha de muestra. Sin `desde`/`hasta` se devuelven los últimos "
+            "4 trimestres (el último año); `ultimo_trimestre` dice el más reciente disponible. Esta herramienta "
+            "no dice si el agua cumple la norma: informa lo que OSE publicó. El dataset se actualiza una vez por año."
         ),
         "fuente": FUENTE_OSE,
         "bajado": bajado,

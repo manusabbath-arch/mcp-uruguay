@@ -15,11 +15,11 @@ from typing import Literal, Optional, Union
 # En Python < 3.12, pydantic no arma el esquema de un `typing.TypedDict`: el SDK se queda sin
 # esquema de salida y la respuesta sin `structuredContent`. Medido en el CI de 3.10 y 3.11.
 from typing_extensions import NotRequired, TypedDict
-from uydatos import catalogo, ideuy, observatorio, red, rut, semanas, ursea
+from uydatos import catalogo, ideuy, ina, inac_hacienda, observatorio, red, rut, salto_grande, semanas, ursea
 from uydatos import feriados as _feriados
 
-from mcp_uruguay import __version__, cache
-from mcp_uruguay.herramientas.comun import _cantidad, _fecha, _mes, _sin_tildes
+from mcp_uruguay import SCHEMA_VERSION, __version__, cache, frescura
+from mcp_uruguay.herramientas.comun import _cantidad, _fecha, _fecha_relativa, _mes, _sin_tildes
 from mcp_uruguay.herramientas.territorio import FUENTE_IDE
 
 FUENTE_OBSERVATORIO = "MIDES, Observatorio Social: página de cada indicador en www.gub.uy/ministerio-desarrollo-social"
@@ -231,10 +231,37 @@ class FuenteCache(TypedDict):
     nota: str
 
 
+class EstadoFuente(TypedDict):
+    """El estado de una fuente: última descarga, último fallo, frescura y tamaño."""
+
+    fuente: str
+    ultima_descarga: Optional[str]
+    dias_de_atraso: Optional[int]
+    ultimo_intento_fallido: Optional[str]
+    error_del_intento: Optional[str]
+    url_fallida: Optional[str]
+    cache_disponible: bool
+    archivos: int
+    bytes: int
+    umbral_frescura_horas: float
+    desactualizado: Optional[bool]
+    ultimo_dato: Optional[str]
+
+
+class EstadoFuentes(cache.Procedencia, TypedDict):
+    """La respuesta de `estado_fuentes()`."""
+
+    generado: str
+    fuentes: list[EstadoFuente]
+    ultimos_fallos: list[dict[str, Union[str, int, None]]]
+    nota: str
+
+
 class Diagnostico(cache.Procedencia, TypedDict):
     """La respuesta de `diagnostico()`."""
 
     version: str
+    schema_version: NotRequired[str]
     directorio: str
     copias: int
     fuentes: list[FuenteCache]
@@ -364,11 +391,16 @@ def _feriado(f: _feriados.Feriado) -> FeriadoTyped:
     }
 
 
-def feriados(anio: Optional[int] = None, desde: str = "", hasta: str = "") -> Feriados:
+def feriados(anio: Optional[int] = None, desde: str = "", hasta: str = "", fecha: str = "") -> Feriados:
     """Con `anio`, los feriados nacionales del año. Con `desde` y `hasta`, los días hábiles del rango
-    (ambos incluidos) y todos los feriados del rango, también los de fin de semana. No sale a la red."""
+    (ambos incluidos) y todos los feriados del rango, también los de fin de semana. `fecha` es atajo
+    para un solo día (`desde`=`hasta`=fecha). No sale a la red."""
+    if fecha.strip():
+        if anio is not None or desde.strip() or hasta.strip():
+            raise ValueError("feriados: `fecha` va sola (no con `anio`, `desde` ni `hasta`)")
+        desde = hasta = _fecha_relativa(fecha, "fecha").isoformat()
     if (anio is None) == (not desde and not hasta):
-        raise ValueError("feriados: o `anio`, o `desde` y `hasta` (AAAA-MM-DD); no los dos ni ninguno")
+        raise ValueError("feriados: o `anio`, o `desde` y `hasta`, o `fecha`; no los dos ni ninguno")
     base = {
         "nota": (
             "tipo: pago (los cinco de la Ley 12.590: 1/1, 1/5, 18/7, 25/8 y 25/12), laborable (la actividad "
@@ -385,7 +417,7 @@ def feriados(anio: Optional[int] = None, desde: str = "", hasta: str = "") -> Fe
         return {"anio": anio, "desde": None, "hasta": None, "feriados": lista, "dias_habiles": None, **base}
     if not (desde and hasta):
         raise ValueError("feriados: con `desde` va también `hasta`, y al revés")
-    ini, fin = _fecha(desde, "desde"), _fecha(hasta, "hasta")
+    ini, fin = _fecha_relativa(desde, "desde"), _fecha_relativa(hasta, "hasta")
     try:
         r = _feriados.dias_habiles(ini, fin)
     except OverflowError as e:
@@ -510,6 +542,140 @@ def filas_catalogo(
             "como texto. No todos los recursos del catálogo están cargados en el datastore."
         ),
         "fuente": f"catalogodatos.gub.uy, datastore_search?resource_id={recurso}",
+    }
+
+
+class RecursoBuscado(TypedDict):
+    """Un recurso (archivo) del catálogo, a nivel de distribución."""
+
+    recurso: str
+    dataset: str
+    nombre: str
+    formato: str
+    anio: Optional[str]
+    url: str
+    modificado: Optional[str]
+
+
+class BuscarRecursos(cache.Procedencia, TypedDict):
+    """La respuesta de `buscar_recursos()`."""
+
+    consulta: str
+    recursos: list[RecursoBuscado]
+    total: int
+    pagina: int
+    nota: str
+    fuente: str
+
+
+def _anio_de_recurso(dato: dict) -> Optional[str]:
+    for clave in ("last_modified", "created", "metadata_modified"):
+        valor = str(dato.get(clave) or "")
+        if len(valor) >= 4 and valor[:4].isdigit():
+            return valor[:4]
+    m = re.search(r"(?:19|20)\d{2}", str(dato.get("url") or ""))
+    return m.group(0) if m else None
+
+
+def buscar_recursos(consulta: str, formato: str = "", limite: int = 10, pagina: int = 1) -> BuscarRecursos:
+    """Busca archivos (recursos) del catálogo nacional por nombre o tema, no solo datasets."""
+    consulta = consulta.strip()
+    if not consulta or not 1 <= limite <= 20 or pagina < 1:
+        raise ValueError("Indica una consulta, limite entre 1 y 20 y pagina desde 1.")
+    bruto = catalogo.accion("resource_search", q=consulta, limit=limite, offset=(pagina - 1) * limite)
+    cuerpo = bruto if isinstance(bruto, dict) else {"count": len(bruto or []), "results": bruto or []}
+    total = int(cuerpo.get("count") or 0)
+    filas = cuerpo.get("results") or []
+    pedido = formato.strip().upper()
+    recursos: list[RecursoBuscado] = []
+    for r in filas:
+        fmt = (r.get("format") or "").upper()
+        if pedido and fmt != pedido:
+            continue
+        recursos.append(
+            {
+                "recurso": str(r.get("id") or ""),
+                "dataset": str(r.get("package_id") or ""),
+                "nombre": str(r.get("name") or ""),
+                "formato": fmt,
+                "anio": _anio_de_recurso(r),
+                "url": str(r.get("url") or ""),
+                "modificado": r.get("last_modified") or r.get("created"),
+            }
+        )
+    nota = (
+        "Búsqueda a nivel de archivo en el catálogo CKAN; `total` es la cantidad de recursos que devolvió CKAN "
+        "para la consulta (sin el filtro de formato, que se aplica sobre la página pedida). `anio` sale de la "
+        "fecha de modificación/creación del recurso o del nombre de la URL; null si no la declara. Para ver el "
+        "esquema y unas filas sin bajar el archivo: `vista_previa(dataset)`."
+    )
+    if pedido:
+        nota += f" Se filtró por formato {pedido}."
+    return {
+        "consulta": consulta,
+        "recursos": recursos,
+        "total": total,
+        "pagina": pagina,
+        "nota": nota,
+        "fuente": "catalogodatos.gub.uy, resource_search",
+    }
+
+
+class VistaPrevia(cache.Procedencia, TypedDict, total=False):
+    """La respuesta de `vista_previa()`: esquema y primeras filas del datastore de CKAN."""
+
+    dataset: str
+    recurso: dict[str, Optional[str]]
+    campos: list[str]
+    filas: list[dict[str, str]]
+    total: int
+    nota: str
+    fuente: str
+
+
+def vista_previa(dataset: str, filas: int = 5, formato: str = "") -> VistaPrevia:
+    """Esquema y primeras filas de un dataset cargado en el datastore de CKAN, sin bajar el archivo."""
+    dataset = dataset.strip()
+    if not dataset:
+        raise ValueError("Indica el id del dataset (sale de buscar_datasets_catalogo o buscar_recursos).")
+    if not 1 <= filas <= 50:
+        raise ValueError("Indica filas entre 1 y 50.")
+    crudo = catalogo.accion("package_show", id=dataset)
+    recursos = (crudo or {}).get("resources") or []
+    if not recursos:
+        raise ValueError(f"el dataset {dataset!r} no tiene recursos")
+    if formato.strip():
+        buscado = formato.strip().upper()
+        recursos = [r for r in recursos if (r.get("format") or "").upper() == buscado]
+        if not recursos:
+            hay = sorted({(r.get("format") or "").upper() for r in (crudo or {}).get("resources") or []})
+            raise ValueError(f"formato {formato!r}: ese dataset no tiene recursos en ese formato. Hay: {hay}")
+    con_datastore = [r for r in recursos if r.get("datastore_active")]
+    if not con_datastore:
+        hay = sorted({(r.get("format") or "").upper() for r in recursos})
+        raise ValueError(
+            f"el dataset {dataset!r} no tiene ningún recurso cargado en el datastore de CKAN (formatos: {hay}). "
+            "`recursos_catalogo` lista los archivos para bajar; `filas_catalogo` necesita un recurso del datastore."
+        )
+    elegido = con_datastore[0]
+    datos = catalogo.datastore_search(str(elegido.get("id") or ""), limite=filas)
+    return {
+        "dataset": dataset,
+        "recurso": {
+            "id": str(elegido.get("id") or ""),
+            "nombre": elegido.get("name") or "",
+            "formato": (elegido.get("format") or "").upper(),
+            "url": elegido.get("url") or "",
+        },
+        "campos": datos["campos"],
+        "filas": datos["filas"],
+        "total": datos["total"],
+        "nota": (
+            "Vista previa del datastore de CKAN, no del archivo original: puede no estar al día y todos los "
+            "valores vuelven como texto. `total` incluye la fila de encabezado. Si el recurso no está en el "
+            "datastore, esta herramienta no puede mostrarlo sin bajar el archivo."
+        ),
+        "fuente": f"catalogodatos.gub.uy, package_show?id={dataset} y datastore_search",
     }
 
 
@@ -1075,7 +1241,7 @@ def diagnostico(remoto: bool = False, archivos: bool = False, consultar_version:
     en_disco: list[ArchivoCache] = []
     for ruta in sorted(d.rglob("*")):
         relativa = ruta.relative_to(d)
-        if not ruta.is_file() or cache.es_temporal(relativa):
+        if not ruta.is_file() or cache.es_temporal(relativa) or relativa.name == "_fallos.json":
             continue
         en_disco.append(
             {
@@ -1086,6 +1252,7 @@ def diagnostico(remoto: bool = False, archivos: bool = False, consultar_version:
         )
     respuesta: Diagnostico = {
         "version": __version__,
+        "schema_version": SCHEMA_VERSION,
         "directorio": "(oculto en modo remoto: ver nota)" if remoto else str(d),
         "copias": len(en_disco),
         "fuentes": _fuentes(d, en_disco),
@@ -1118,3 +1285,230 @@ def diagnostico(remoto: bool = False, archivos: bool = False, consultar_version:
         else:
             respuesta["nota"] += f" No se pudo consultar PyPI: {motivo}."
     return respuesta
+
+
+#: Qué fuente respalda cada herramienta, para asociar el último fallo de red con su fuente.
+HERRAMIENTA_FUENTE = {
+    "buscar_datasets_catalogo": "catalogo",
+    "recursos_catalogo": "catalogo",
+    "filas_catalogo": "catalogo",
+    "cotizacion": "bcu",
+    "cotizacion_mensual": "bcu",
+    "pesos_constantes": "bcu",
+    "ajuste_alquiler": "impo_valores",
+    "nivel_rio": "salto_grande",
+    "nivel_rio_comparado": "salto_grande",
+    "estaciones_cercanas": "salto_grande",
+    "nivel_rio_ina": "ina",
+    "calidad_agua": "ose",
+    "clima": "inia",
+    "observaciones_inumet": "inumet",
+    "avisos_inumet": "inumet_avisos",
+    "rios_del_pais": "dinagua",
+    "balance_hidrico": "inia_grilla",
+    "precio_tierra": "diea",
+    "precio_hacienda": "inac",
+    "remision_leche": "inale",
+    "combustible_ancap": "ancap",
+    "paridad_combustibles": "ursea",
+    "ventas_combustible": "ancap_ventas",
+    "ipc_argentina": "indec",
+    "ipca_brasil": "ibge",
+    "ipc_uruguay": "ine",
+}
+
+
+def estado_fuentes() -> EstadoFuentes:
+    """Estado de cada fuente: última descarga, último intento fallido, atraso, caché y frescura.
+
+    **No sale a la red.** `ultima_descarga` es la copia más reciente en disco y `dias_de_atraso`
+    cuántos días tiene (no cuántos días le falta al dato: eso lo dice `ultimo_dato` cuando el
+    archivo lo declara). `ultimo_intento_fallido` sale de los errores de red anotados al responder
+    (`_fallos.json` en la caché) y se asocia a la fuente por la herramienta que falló.
+    `umbral_frescura_horas` es el mismo umbral que usa la respuesta para marcar `desactualizado`.
+    """
+    d = cache.directorio()
+    archivos: list[ArchivoCache] = []
+    for ruta in sorted(d.rglob("*")):
+        relativa = ruta.relative_to(d)
+        if not ruta.is_file() or cache.es_temporal(relativa) or relativa.name == "_fallos.json":
+            continue
+        archivos.append(
+            {
+                "archivo": str(relativa).replace("\\", "/"),
+                "bajado": cache.sello(ruta),
+                "bytes": ruta.stat().st_size,
+            }
+        )
+    fallos = cache.leer_fallos()
+    ultimo_por_fuente: dict[str, dict] = {}
+    for fallo in fallos:
+        fuente = HERRAMIENTA_FUENTE.get(str(fallo.get("herramienta") or ""))
+        if fuente:
+            ultimo_por_fuente[fuente] = fallo
+    fuentes: list[EstadoFuente] = []
+    for fila in _fuentes(d, archivos):
+        fuente = fila["fuente"]
+        umbral = frescura.umbral_de_fuente(fuente)
+        dias = int(fila["dias_desde_la_copia"])
+        fallo = ultimo_por_fuente.get(fuente) or {}
+        fuentes.append(
+            {
+                "fuente": fuente,
+                "ultima_descarga": fila["ultima_copia"],
+                "dias_de_atraso": dias,
+                "ultimo_intento_fallido": fallo.get("momento"),
+                "error_del_intento": fallo.get("mensaje"),
+                "url_fallida": fallo.get("url"),
+                "cache_disponible": True,
+                "archivos": fila["archivos"],
+                "bytes": fila["bytes"],
+                "umbral_frescura_horas": umbral,
+                "desactualizado": (dias * 24 > umbral) if fila["archivos"] else None,
+                "ultimo_dato": fila["ultimo_dato"],
+            }
+        )
+    return {
+        "generado": cache.ahora().isoformat(timespec="seconds"),
+        "fuentes": fuentes,
+        "ultimos_fallos": fallos[-10:],
+        "nota": (
+            "Estado local de la caché: no consulta las fuentes. `dias_de_atraso` es la edad de la "
+            "copia más reciente, no el atraso del dato; `umbral_frescura_horas` es el umbral que la "
+            "respuesta usa para `desactualizado`; `cache_disponible` es true si hay copia en disco. "
+            "Un fallo de red se anota al responder con error y se asocia por la herramienta. Si una "
+            "fuente no aparece, todavía no se pidió en esta máquina."
+        ),
+    }
+
+
+
+# --- catálogos ----------------------------------------------------------------------------------------
+
+TIPOS_CATALOGO = ("estaciones_ctm", "localidades_ose", "escalas_ina", "categorias_hacienda", "datasets")
+
+
+class ItemCatalogo(TypedDict, total=False):
+    id: Optional[str]
+    nombre: str
+    datos: dict[str, Union[str, int, float, bool, None]]
+
+
+class Catalogo(cache.Procedencia, TypedDict):
+    """La respuesta de `catalogo()`: valores canónicos de un tipo para pasar a otras herramientas."""
+
+    tipo: str
+    valores: list[ItemCatalogo]
+    total: int
+    nota: str
+    fuente: str
+    bajado: Optional[str]
+    copia_vencida: NotRequired[bool]
+    aviso: NotRequired[str]
+
+
+def catalogo_uy(tipo: str = "estaciones_ctm") -> Catalogo:
+    """Valores canónicos de un catálogo: estaciones_ctm, localidades_ose, escalas_ina, categorias_hacienda, datasets."""
+    if tipo not in TIPOS_CATALOGO:
+        raise ValueError(f"tipo {tipo!r}: los catálogos son {', '.join(TIPOS_CATALOGO)}")
+    if tipo == "estaciones_ctm":
+        ruta = cache.directorio() / "salto_grande.xml"
+        estaciones, ruta = cache.archivo(
+            ruta, salto_grande.descargar_lista, salto_grande.leer_estaciones, cache.DIA
+        )
+        valores: list[ItemCatalogo] = [
+            {
+                "id": e["id"],
+                "nombre": e["nombre"],
+                "datos": {
+                    "variables": ",".join(e["variables"]),
+                    "lat": e["lat"],
+                    "lon": e["lon"],
+                    "ultimo_dato": e["fecha"],
+                },
+            }
+            for e in sorted(estaciones, key=lambda x: x["nombre"])
+        ]
+        return {
+            "tipo": tipo,
+            "valores": valores,
+            "total": len(valores),
+            "nota": "Estaciones de la Comisión Técnica Mixta de Salto Grande; `id` o `nombre` se pasan a "
+            "`nivel_rio` y `nivel_rio_comparado`.",
+            "fuente": "Comisión Técnica Mixta de Salto Grande, web service www.saltogrande.org/ws.php",
+            "bajado": cache.sello(ruta),
+        }
+    if tipo == "localidades_ose":
+        from uydatos import ose
+
+        from mcp_uruguay.herramientas import agua as agua_h
+
+        rutas = [agua_h._archivo_ose(area) for area in ose.ARCHIVOS]  # noqa: SLF001
+        localidades = agua_h._localidades_ose(rutas)  # noqa: SLF001
+        valores = [
+            {"id": n, "nombre": n, "datos": {"departamento": d}}
+            for n, d in sorted(localidades.items(), key=lambda x: (_sin_tildes(x[1]), _sin_tildes(x[0])))
+        ]
+        return {
+            "tipo": tipo,
+            "valores": valores,
+            "total": len(valores),
+            "nota": "Localidades con análisis de OSE. `nombre` se pasa tal cual a `calidad_agua`; la primera "
+            "consulta baja el dataset anual de OSE (decenas de MB).",
+            "fuente": "OSE, dataset calidad-de-agua de su propio CKAN (datos.ose.com.uy)",
+            "bajado": max((cache.sello(r) for r in rutas), default=None),
+        }
+    if tipo == "escalas_ina":
+        valores = [
+            {
+                "id": str(sid),
+                "nombre": s["nombre"],
+                "datos": {"variable": s["var"], "estacion": s["estacion"]},
+            }
+            for sid, s in sorted(ina.SERIES.items())
+        ]
+        return {
+            "tipo": tipo,
+            "valores": valores,
+            "total": len(valores),
+            "nota": "Escalas del río Uruguay en el INA. `nombre` va a `nivel_rio_ina`; la variable (H o Q) "
+            "se elige aparte con `variable`.",
+            "fuente": "INA (Argentina), API de observaciones puntuales del río Uruguay",
+            "bajado": None,
+        }
+    if tipo == "categorias_hacienda":
+        grupos: dict[str, list[str]] = {}
+        for clave_base, _, _ in inac_hacienda.COLUMNAS.values():
+            categoria, _, resto = clave_base.partition("_")
+            if categoria == "cordero" or categoria == "oveja":
+                categoria = "ovinos"
+                resto = clave_base
+            grupos.setdefault(categoria, []).append(resto or clave_base)
+        valores = [
+            {"id": cat, "nombre": cat, "datos": {"columnas": ",".join(sorted(cols))}}
+            for cat, cols in sorted(grupos.items())
+        ]
+        return {
+            "tipo": tipo,
+            "valores": valores,
+            "total": len(valores),
+            "nota": "Categorías de `precio_hacienda`; cada una trae las bases que publica INAC (en pie, 4ta "
+            "balanza, en gancho), que no son comparables entre sí.",
+            "fuente": "INAC, serie mensual de precios de hacienda, inac.uy",
+            "bajado": None,
+        }
+    from mcp_uruguay import contrato
+
+    valores = [
+        {"id": clave, "nombre": fuente.fuente, "datos": {"licencia": fuente.licencia}}
+        for clave, fuente in sorted(contrato.FUENTES.items())
+    ]
+    return {
+        "tipo": tipo,
+        "valores": valores,
+        "total": len(valores),
+        "nota": "Fuentes declaradas por el contrato de procedencia de este servidor. Para buscar datasets del "
+        "catálogo nacional usar `buscar_datasets_catalogo` (sale a la red).",
+        "fuente": "Contrato de procedencia de este servidor",
+        "bajado": None,
+    }

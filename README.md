@@ -62,7 +62,7 @@ trabajo ([detalle](docs/remoto.md)). Sin experiencia técnica: [Conectá mcp-uru
 a paso en Claude, ChatGPT y Mistral, y las guías para [escribanos](docs/perfil-escribano.md) y
 [contadores](docs/perfil-contador.md).
 
-**Con las 63 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
+**Con las 68 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 claude mcp add uruguay -- uvx mcp-uruguay
@@ -178,12 +178,17 @@ en `faltantes`. [Qué trae `procedencia`](docs/procedencia.md).
 | `recursos_catalogo` | Archivos vigentes de un dataset de catalogodatos.gub.uy | Catálogo de datos abiertos |
 | `filas_catalogo` | Filas de una tabla del catálogo ya cargada en su datastore, con columnas y total | Catálogo de datos abiertos (CKAN DataStore) |
 | `diagnostico` | De cuándo es cada copia en caché y si está vencida | sin red |
+| `estado_fuentes` | Última descarga, último fallo, atraso y frescura de cada fuente | sin red |
+| `catalogo` | Valores canónicos (estaciones, localidades, escalas, categorías, fuentes) | sin red |
+| `serie` | Serie mensual o diaria de una cotización del BCU o un índice de precios | BCU / INE / INDEC / IBGE |
+| `buscar_recursos` | Busca archivos (recursos) del catálogo por nombre, formato y año | Catálogo de datos abiertos |
+| `vista_previa` | Esquema y primeras filas de un dataset sin bajar el archivo | Catálogo de datos abiertos (CKAN DataStore) |
 
 **Todas son de solo lectura**, y así lo declaran al cliente.
 
 ## Qué herramientas se publican
 
-Cada herramienta viaja en el `tools/list` de cada sesión: las 63 pesan unos 157.000 caracteres. Los clientes que difieren definiciones solos no necesitan nada; para los demás hay una superficie reducida, que se elige con `MCP_URUGUAY_SUPERFICIE` (`completa` o `nucleo`) y `MCP_URUGUAY_MODULOS`.
+Cada herramienta viaja en el `tools/list` de cada sesión: las 68 pesan unos 179.000 caracteres. Los clientes que difieren definiciones solos no necesitan nada; para los demás hay una superficie reducida, que se elige con `MCP_URUGUAY_SUPERFICIE` (`completa` o `nucleo`) y `MCP_URUGUAY_MODULOS`.
 
 Módulos: `agro`, `agua`, `catalogo`, `clima`, `combustibles`, `estado`, `impuestos`, `indicadores`, `moneda`, `parlamento`, `rio`, `sistema`, `territorio`, `trabajo`, `utilidades`.
 
@@ -285,8 +290,9 @@ dos conectadas y cada herramienta aparece repetida.
 - [Procedencia](docs/procedencia.md): los campos de cada respuesta para citarla y verificarla.
 - [Servidor remoto](docs/remoto.md): servirlo para varios clientes, con su proxy y su límite.
 - [Escribanías](docs/escribanias.md): qué se puede afirmar en una escritura y qué no.
-- [Flujos y referencias](docs/flujos.md): los 16 prompts y los 10 recursos.
+- [Flujos y referencias](docs/flujos.md): los 17 prompts y los 15 recursos.
 - [Caché](docs/cache.md): qué vence, qué no, y por qué la primera llamada tarda.
+- [Snapshot](docs/snapshot.md): empaquetar e instalar sin red las fuentes pesadas con sha256.
 - [Desarrollo](docs/desarrollo.md): tests, organización del paquete y sesiones en paralelo.
 - [Estabilidad](docs/estabilidad.md): qué cambio rompe un cliente y cuánto margen hay.
 - [Despliegue](docs/despliegue-docker.md): la receta del VPS.

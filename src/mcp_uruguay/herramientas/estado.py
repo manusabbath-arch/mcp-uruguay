@@ -516,7 +516,7 @@ _PALABRAS_COMUNES = {
 }
 
 
-_compras_memo: dict[tuple[int, float], list[dict]] = {}
+_compras_memo: dict[tuple[str, int, int], list[dict]] = {}
 
 
 def _es_zip(ruta) -> bool:
@@ -636,7 +636,8 @@ def _compras(anio: int) -> tuple[list[dict], str]:
     ttl = 7 * cache.DIA if anio >= cache.hoy().year else 365 * cache.DIA
     if cache.vencido(ruta, ttl):
         cache.archivo(ruta, lambda p: compras.descargar(anio, p), _es_zip, ttl)
-    clave = (anio, ruta.stat().st_mtime)
+    estado_zip = ruta.stat()
+    clave = (str(ruta), estado_zip.st_mtime_ns, estado_zip.st_size)
     if clave not in _compras_memo:
         _compras_memo.clear()
         _compras_memo[clave] = _compactar_adjudicaciones(compras.iterar_adjudicaciones(ruta))
