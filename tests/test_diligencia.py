@@ -3,6 +3,7 @@ versions none that passes the check digit."""
 
 from __future__ import annotations
 
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -75,10 +76,13 @@ def arce_organismos(monkeypatch):
     def falso(destino: Path, inciso=None) -> Path:
         cuerpo = "".join(items) if inciso in (None, 3) else ""
         destino.write_text(f'<rss version="2.0"><channel>{cuerpo}</channel></rss>', encoding="utf-8")
+        # La copia se baja a la hora del reloj falso; con la hora real, desde el 20/12 corría las posiciones.
+        os.utime(destino, (bajada.timestamp(), bajada.timestamp()))
         return destino
 
+    bajada = datetime(2026, 12, 13, 12, 0, tzinfo=cache._zona())
     monkeypatch.setattr(arce_llamados, "descargar", falso)
-    monkeypatch.setattr(cache, "ahora", lambda: datetime(2026, 12, 13, 12, 0, tzinfo=cache._zona()))
+    monkeypatch.setattr(cache, "ahora", lambda: bajada)
 
 
 def test_el_organismo_se_compara_entero_y_sin_tildes(arce_organismos):
