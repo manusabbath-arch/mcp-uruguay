@@ -768,6 +768,9 @@ def nivel_rio(estacion: str = "Salto", desde: str = "", hasta: str = "", hoy: Op
         and salida_dias[-1]["lecturas"] < salto_grande.LECTURAS_POR_DIA
     ):
         salida_dias[-1]["parcial"] = True
+    datos_variacion = con_dato
+    if salida_dias and salida_dias[-1].get("parcial"):
+        datos_variacion = [d for d in con_dato if str(d["dia"]) != hoy_.isoformat()]
     return {
         "estacion": {"id": e["id"], "nombre": e["nombre"]},
         "dias": salida_dias,
@@ -775,7 +778,7 @@ def nivel_rio(estacion: str = "Salto", desde: str = "", hasta: str = "", hoy: Op
             {"fecha": con_h[-1]["fecha"].strftime("%Y-%m-%d %H:%M"), "H": con_h[-1]["H"]} if con_h else None
         ),
         "variacion_en_el_periodo": (
-            round(con_dato[-1]["media"] - con_dato[0]["media"], 3) if len(con_dato) > 1 else None
+            round(datos_variacion[-1]["media"] - datos_variacion[0]["media"], 3) if len(datos_variacion) > 1 else None
         ),
         "caudal_Q_media": round(sum(caudal) / len(caudal), 1) if caudal else None,
         "cobertura": cobertura,
@@ -784,8 +787,8 @@ def nivel_rio(estacion: str = "Salto", desde: str = "", hasta: str = "", hoy: Op
             "declara la unidad. variacion_en_el_periodo es la media del último día menos la del primero. "
             "Q (caudal) es null cuando la estación no lo mide: la fuente usa -999 para 'sin dato'."
             + (
-                " El último es el día en curso: su media y la variación son parciales."
-                if con_dato and str(con_dato[-1]["dia"]) == hoy_.isoformat()
+                " El último es el día en curso y su media es parcial; la variación excluye ese día hasta que cierre."
+                if salida_dias and salida_dias[-1].get("parcial")
                 else ""
             )
         ),

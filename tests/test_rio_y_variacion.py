@@ -77,6 +77,20 @@ class TestNivelRio:
         assert r["cobertura"] == {"esperadas": 60, "recibidas": 2, "con_H": 2, "hasta": "2026-12-14 14:45"}
         assert r["dias"][-1]["parcial"] is True
 
+    def test_el_dia_parcial_no_da_variacion(self, monkeypatch):
+        hoy_real = date(2026, 12, 14)
+        monkeypatch.setattr(cache, "hoy", lambda: hoy_real)
+        monkeypatch.setattr(cache, "ahora", lambda: datetime(2026, 12, 14, 0, 44, tzinfo=timezone.utc))
+        monkeypatch.setattr(rio_y_clima, "_estacion", lambda nombre: {"id": "A501258E", "nombre": "Salto"})
+        lecturas = [
+            {"fecha": datetime(2026, 12, 13, 23, 45), "H": 7.864, "Q": None},
+            {"fecha": datetime(2026, 12, 14, 0, 44), "H": 6.0, "Q": None},
+        ]
+        monkeypatch.setattr(rio_y_clima, "_lecturas", lambda e, ini, fin, hoy: (lecturas, "sello"))
+        r = h.nivel_rio("Salto", "2026-12-13", "2026-12-14", hoy=hoy_real)
+        assert r["dias"][-1]["parcial"] is True
+        assert r["variacion_en_el_periodo"] is None
+
     def test_un_periodo_cerrado_no_se_marca_parcial(self, estaciones, monkeypatch):
         monkeypatch.setattr(salto_grande, "descargar_datos", SgFalso(hasta=HOY))
         r = h.nivel_rio("Salto", "2026-10-07", "2026-10-08", hoy=HOY)
