@@ -394,9 +394,7 @@ def coordenadas_de_localidad(nombre: str, departamento: str = "") -> dict[str, o
     nom, dep = _sin_tildes(nombre), _sin_tildes(departamento)
     if nom:
         elegidas = [
-            a
-            for a in locs
-            if _sin_tildes(a["nombre"]) == nom and (not dep or _sin_tildes(a["departamento"]) == dep)
+            a for a in locs if _sin_tildes(a["nombre"]) == nom and (not dep or _sin_tildes(a["departamento"]) == dep)
         ]
         if not elegidas:
             parecidas = _parecidas(nom, dep, locs)

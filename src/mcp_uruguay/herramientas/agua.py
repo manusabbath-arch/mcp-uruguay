@@ -233,6 +233,7 @@ def calidad_agua(localidad: str = "", parametro: str = "", desde: str = "", hast
             "fuente": FUENTE_OSE,
             "bajado": bajado,
         }
+
     def _canonica(n: str) -> str:
         # OSE nombra algunos sistemas «Sistema Carmelo» y otros solo «Salto»: sin el prefijo se compara igual.
         return _sin_tildes(n).removeprefix("SISTEMA ").strip()
@@ -246,9 +247,7 @@ def calidad_agua(localidad: str = "", parametro: str = "", desde: str = "", hast
 
             por_canon = {_canonica(n): n for n in localidades}
             parecidas = [
-                por_canon[m]
-                for m in get_close_matches(buscado, list(por_canon), n=3, cutoff=0.25)
-                if m in por_canon
+                por_canon[m] for m in get_close_matches(buscado, list(por_canon), n=3, cutoff=0.25) if m in por_canon
             ]
         raise ValueError(
             f"localidad {localidad!r}: OSE no publica análisis con ese nombre. "
