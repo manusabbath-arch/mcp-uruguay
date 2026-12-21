@@ -227,21 +227,21 @@ async def _cheques_clima(cliente):
 
 async def _cheques_documento(cliente):
     """Un DV válido es solo aritmética: no prueba existencia ni inscripción."""
-    r = await _llamar(cliente, "validar_documento", {"numero": "1.111.111-1", "tipo": "ci"})
+    r = await _llamar(cliente, "validar_documento", {"numero": "1.234.567-2", "tipo": "ci"})
     if r.is_error:
         yield False, f"validar_documento error: {_texto(r)}"
         return
     d = r.structured_content
     yield (
-        d["valido"] is True and d["normalizado"] == "11111111",
-        (f"CI 1.111.111-1 válida (normalizada {d['normalizado']})"),
+        d["valido"] is True and d["normalizado"] == "12345672",
+        (f"CI 1.234.567-2 válida (normalizada {d['normalizado']})"),
     )
-    r2 = await _llamar(cliente, "validar_documento", {"numero": "1.111.111-2", "tipo": "ci"})
+    r2 = await _llamar(cliente, "validar_documento", {"numero": "1.234.567-3", "tipo": "ci"})
     if r2.is_error:
         yield False, f"validar_documento error: {_texto(r2)}"
         return
     d2 = r2.structured_content
-    yield d2["valido"] is False and d2["estado"] == "dv_no_valida", (f"CI 1.111.111-2 rechazada ({d2['estado']})")
+    yield d2["valido"] is False and d2["estado"] == "dv_no_valida", (f"CI 1.234.567-3 rechazada ({d2['estado']})")
     yield "no inscripción ante DGI" in d["nota"], "la nota aclara que no verifica DGI"
 
 
