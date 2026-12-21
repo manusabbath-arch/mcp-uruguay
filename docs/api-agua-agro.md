@@ -16,8 +16,20 @@ curl --fail 'http://127.0.0.1:8420/v1/estaciones_cercanas?lat=-31.39&lon=-57.96&
 ```
 
 El primer pedido de datos puede salir a la fuente y tardar. OpenAPI no consulta fuentes.
-`GET /v1/openapi.json` se genera desde los esquemas de entrada y salida MCP, con los valores
-predeterminados, parámetros obligatorios y enumeraciones. La respuesta de cada consulta es el objeto
+`GET /v1/openapi.json` (OpenAPI 3.1) se genera desde los esquemas de entrada y salida MCP, con los valores
+predeterminados, parámetros obligatorios y enumeraciones. Las descripciones en inglés y los ejemplos
+de parámetros pertenecen solo a la capa HTTP; no modifican el catálogo MCP en español.
+`servers` anuncia `https://mcp.cuantocuestauruguay.com` por defecto. Para un despliegue alternativo,
+declarar su URL base absoluta en `MCP_URUGUAY_API_URL` (por ejemplo `http://127.0.0.1:8420` para
+probar con un cliente OpenAPI local). Esta opción solo documenta la URL; no cambia el bind ni los Hosts
+permitidos.
+
+Los ejemplos de cada parámetro no siempre van juntos. En `estaciones_cercanas`, usar `lat` y `lon`
+o `localidad` y/o `departamento`. En `rios_del_pais`, se pueden probar por separado las coordenadas,
+el nombre de estación y el proveedor. En `observaciones_inumet`, combinar los ejemplos de
+`variable`, `estacion`, `desde`, `hasta` y `agregacion` para pedir la serie diaria.
+
+La respuesta de cada consulta es el objeto
 JSON de `structuredContent` de MCP, sin el envoltorio JSON-RPC: conserva `fuente`, `bajado`,
 `procedencia`, los nulos y las advertencias de copia vencida. No se recalculan cifras en el transporte.
 
