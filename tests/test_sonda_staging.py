@@ -76,3 +76,41 @@ def test_fixture_historico_y_cobertura(monkeypatch):
     probe, _ = _probe(monkeypatch, GENERAL, coverage=287)
     with pytest.raises(RuntimeError, match="cobertura"):
         anyio.run(probe.medir, True)
+
+
+def test_catalogo_rechaza_herramienta_duplicada(monkeypatch):
+    probe, _ = _probe(monkeypatch, sorted(GENERAL) + ["semana"])
+    with pytest.raises(RuntimeError, match="catálogo general"):
+        anyio.run(probe.medir, False)
+
+
+@pytest.mark.parametrize(
+    ("names", "coverage", "argv", "code"),
+    [
+        (GENERAL - {"semana"}, 288, [], "catalog_mismatch"),
+        (GENERAL, 287, ["--fixture"], "fixture_coverage_mismatch"),
+    ],
+)
+def test_cli_distingue_fallos_con_codigo_estable(monkeypatch, capsys, names, coverage, argv, code):
+    import json
+    import sys
+
+    probe, _ = _probe(monkeypatch, names, coverage=coverage)
+    monkeypatch.setattr(sys, "argv", ["sonda.py", *argv])
+    assert probe.main() == 1
+    assert json.loads(capsys.readouterr().out) == {"estado": "error", "tipo": "RuntimeError", "codigo": code}
+
+
+def test_cli_no_publica_detalles_de_fallo_inesperado(monkeypatch, capsys):
+    import json
+    import sys
+
+    probe, _ = _probe(monkeypatch, GENERAL)
+
+    async def falla(_):
+        raise OSError("ruta privada que no debe aparecer")
+
+    monkeypatch.setattr(probe, "medir", falla)
+    monkeypatch.setattr(sys, "argv", ["sonda.py"])
+    assert probe.main() == 1
+    assert json.loads(capsys.readouterr().out) == {"estado": "error", "tipo": "OSError"}

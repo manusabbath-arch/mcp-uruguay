@@ -19,23 +19,39 @@ config = json.loads(
         text=True,
     )
 )
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise SystemExit(f"Staging static checks failed: {message}")
+
+
 app, proxy = (config["services"][name] for name in ("app", "proxy"))
-assert app["network_mode"] == "service:proxy"
-assert app["environment"]["MCP_URUGUAY_HTTP_HOST"] == "127.0.0.1"
-assert app["environment"]["MCP_URUGUAY_HTTP_PAQUETE"] == "general"
-assert app["environment"]["MCP_URUGUAY_CACHE"] == "/var/cache/mcp-uruguay"
-assert config["networks"]["offline"]["internal"] is True
-for service in (app, proxy):
-    assert not service.get("ports")
-    assert service["pull_policy"] == "never"
-    assert service["user"] == "10001:10001"
-    assert service["read_only"] is True
-    assert service["cap_drop"] == ["ALL"]
-    assert "no-new-privileges:true" in service["security_opt"]
-    assert int(service["mem_limit"]) > 0 and float(service["cpus"]) > 0 and int(service["pids_limit"]) > 0
-    assert service["logging"]["options"]["max-size"]
-    assert not any(v["target"] == "/var/run/docker.sock" for v in service.get("volumes", []))
-assert next(v for v in app["volumes"] if v["target"] == "/var/cache/mcp-uruguay")["type"] == "volume"
+require(app["network_mode"] == "service:proxy", "app must share the proxy network namespace")
+require(app["environment"]["MCP_URUGUAY_HTTP_HOST"] == "127.0.0.1", "app must bind to loopback")
+require(app["environment"]["MCP_URUGUAY_HTTP_PAQUETE"] == "general", "expected general profile")
+require(app["environment"]["MCP_URUGUAY_CACHE"] == "/var/cache/mcp-uruguay", "unexpected cache path")
+require(config["networks"]["offline"]["internal"] is True, "offline network must be internal")
+for name, service in (("app", app), ("proxy", proxy)):
+    require(not service.get("ports"), f"{name} must not publish ports")
+    require(service["pull_policy"] == "never", f"{name} must not pull images")
+    require(service["user"] == "10001:10001", f"{name} must be non-root")
+    require(service["read_only"] is True, f"{name} root filesystem must be read-only")
+    require(service["cap_drop"] == ["ALL"], f"{name} must drop all capabilities")
+    require("no-new-privileges:true" in service["security_opt"], f"{name} must reject privilege escalation")
+    require(
+        int(service["mem_limit"]) > 0 and float(service["cpus"]) > 0 and int(service["pids_limit"]) > 0,
+        f"{name} resource limits are missing",
+    )
+    require(bool(service["logging"]["options"]["max-size"]), f"{name} log rotation is missing")
+    require(
+        not any(v["target"] == "/var/run/docker.sock" for v in service.get("volumes", [])),
+        f"{name} must not mount the Docker socket",
+    )
+require(
+    any(v["target"] == "/var/cache/mcp-uruguay" and v["type"] == "volume" for v in app["volumes"]),
+    "cache must use a persistent volume",
+)
 source = (staging / "nginx.conf").read_text()
 for directive in (
     "listen 127.0.0.1:8080;",
@@ -46,5 +62,5 @@ for directive in (
     "proxy_buffering off;",
     "client_max_body_size 256k;",
 ):
-    assert directive in source, directive
+    require(directive in source, f"missing proxy directive: {directive}")
 print("Staging static checks passed")

@@ -14,8 +14,8 @@ Rama `codex/piloto-remoto-offline`; base de trabajo `9c28da7ac51849a60ab8b51da78
 ## Tasks
 
 - T1 · S1,S6 · inline · completado: corregido el reloj y mtime del fixture; 32 tests de diligencia pasan.
-- T2 · S2–S4,S6 · inline · en curso: cinco fallos RED reproducidos y 43 tests focalizados GREEN; comprobador activo con -O.
-- T3 · S5,S6 · inline · en curso: sembrador y runbook verificados por tests; pendiente prueba Docker real.
+- T2 · S2–S4,S6 · inline · completado: cinco fallos RED reproducidos, comprobación explícita incluso -O, catálogo único y diagnósticos estables; 43 tests focalizados GREEN.
+- T3 · S5,S6 · inline · completado: receta y helper offline, guard de red y de volumen vacío, 288 observaciones por Nginx, rechazo de segunda siembra sin cambiar huellas.
 - T4 · S1–S6 · inline + verificación independiente · pendiente: suite canónica, revisión aplicable y evidencias. Riesgo ítems 2 y 5 (comprobación operativa) y 3 si cambia contrato compartido.
 
 ## Log
@@ -23,3 +23,6 @@ Rama `codex/piloto-remoto-offline`; base de trabajo `9c28da7ac51849a60ab8b51da78
 - **L1**: «si te autorizo a corregir el fallo de paginación y aplicar las cuatro recomendaciones, segun mejor recomiendes, sin tocar el VPS ni desplegar. que estamos logrando y que falta por hacer?»
 - **L2**: Candidato previa revisión aprobada 78960e3, cierre documental 9c28da7. Los siete avisos informativos se agrupan en cuatro mejoras. El fallo de paginación ya se reprodujo tanto en main exacto como en candidato con CPython 3.13.15. No cambiar main ni reutilizar la autoridad nativa anterior para el nuevo delta.
 - **L3**: Reproducción RED del test histórico (Python 3.13.15): [4] en vez de [3,4]. Causa comprobada: el fixture congelaba cache.ahora al 13/12 y después al 20/12, pero el XML recién escrito tenía mtime del reloj real. La función acota la referencia de la copia con el reloj actual; por tanto, el fixture inventaba una referencia móvil. Se unificó el reloj de cache/TTL/mtime en el test, con dos consultas dentro del TTL alrededor del vencimiento y comprobación de una única descarga. La aserción histórica no se relajó; 32 tests de diligencia GREEN. No cambió lógica de producción.
+- **L4**: RED de staging: checker optimizado aceptaba puertos publicados; lista duplicada aceptada, dos errores CLI indistinguibles y sembrador inexistente (5 fallos). GREEN: checks explícitos, lista bruta + conjunto exacto, códigos catalog_mismatch/fixture_coverage_mismatch y errores inesperados sin detalle. Comprobador válida configuración tanto normal como -O. Sembrador sintético rechaza una caché que no está vacía y bloquea sockets en el proceso CLI. 43 tests focalizados pasan; sin cambios de código de aplicación.
+- **L5**: Primera evaluación nativa del commit 055439e no clasificó por archivos untracked de la unidad de staging aún en curso; el proveedor no emitió un juicio utilizable. Se volverá a evaluar el slice limpio.
+- **L6**: Docker real interno, imagen 0.30.0 fae6de9 ya probada, volumen dedicado vacío. Receta exacta produjo 288 observaciones y sonda 22 herramientas/288; segunda siembra rechazada, dos hashes XML idénticos. Override local comercial solo para catálogo provocó exit 1 y código catalog_mismatch del SDK real. Proyecto detenido, volumen de prueba conservado. No fuentes reales ni VPS.

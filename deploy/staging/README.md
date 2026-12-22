@@ -41,7 +41,7 @@ El Dockerfile instala dependencias con hashes de `uv.lock`, verifica el wheel de
 
 ## 2. Validar staging
 
-Ejecutar `python deploy/staging/check_config.py` para verificar la configuración sin daemon ni imágenes. Esta prueba no ejecuta Nginx.
+Ejecutar `python deploy/staging/check_config.py` para verificar la configuración sin daemon ni imágenes. Esta prueba no ejecuta Nginx. Sus comprobaciones siguen activas con `python -O`; un fallo termina con código distinto de cero y no imprime éxito.
 
 Usar un nombre de proyecto exclusivo. No agregar `ports` ni conectar el perfil offline a otra red. `docker compose` puede sustituirse por el binario standalone `docker-compose` v2.
 
@@ -61,6 +61,23 @@ pilot exec -T app /opt/mcp-uruguay/bin/python -c \
 | Controles de transporte | Confirmar los resultados de Host y Origin permitidos/denegados y la política de encabezados del proxy. Preservar `Accept`, `Content-Type`, la versión MCP y `Retry-After`. El proxy reemplaza XFF; no confiar en la IP de usuario detrás de un salto no verificado. |
 | Sobrecarga | Medir latencia de fixture, límite concurrente, 429 y `Retry-After`. El límite cuenta solicitudes HTTP, no herramientas invocadas. Los resultados desde loopback no representan usuarios distintos. |
 | Persistencia y corte | Registrar una huella de archivo de prueba en el volumen, reiniciar `app` y verificar que coincide. Si se recrea `proxy`, recrear también `app`: comparten red. Nunca rellenar la caché desde red real en staging. |
+
+### Sembrar el fixture sin red
+
+Usar un proyecto de staging exclusivo con un volumen **vacío** (solo puede contener `.keep` generado por la imagen). Con el perfil anterior ya iniciado, desde la raíz del repositorio:
+
+```sh
+pilot exec -T app /opt/mcp-uruguay/bin/python -c \
+  "import sys; from pathlib import Path; Path('/tmp/estaciones.xml').write_bytes(sys.stdin.buffer.read())" \
+  < tests/fixtures/salto_grande_estaciones_recorte.xml
+pilot exec -T app /opt/mcp-uruguay/bin/python - /tmp/estaciones.xml \
+  < deploy/staging/sembrar_fixture.py
+pilot exec -T app /opt/mcp-uruguay/bin/python - --fixture < deploy/staging/sonda.py
+```
+
+El sembrador usa el XML local de estaciones y genera 288 lecturas **sintéticas** de altura de río del 1 al 3 de septiembre de 2026 (cada 15 minutos). Se niega a sobrescribir una caché no vacía, funciona únicamente en el perfil de staging local y bloquea sockets durante la siembra. La salida esperada del sembrador es `estado: ok` y `con_H: 288`; la sonda debe devolver además `herramientas: 22`. Ante un error, conservar el volumen para diagnóstico y elegir otro proyecto de prueba; no importar ni purgar cachés de producción.
+
+Si la sonda falla, `codigo: catalog_mismatch` identifica un catálogo incorrecto o con duplicados y `codigo: fixture_coverage_mismatch` identifica una cobertura de fixture incorrecta. No devuelve texto arbitrario de excepciones.
 
 La sonda histórica `scripts/sonda_remota.py` espera cinco herramientas de una versión anterior; no acredita el catálogo general de esta revisión. La sonda de staging no sustituye la verificación de otros perfiles.
 
