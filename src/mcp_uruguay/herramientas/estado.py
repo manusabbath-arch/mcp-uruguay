@@ -1040,19 +1040,22 @@ def compras_estado(
     # Un ítem repartido entre proveedores llega como una fila por proveedor, cada una con su parte de la
     # cantidad: la obra del acceso a Belén (1209547) son dos filas de 0,5 al 13,5 % de Salto 2025, y entera
     # es el 27 %. Los mayores ítems y el aviso del 20 % miran el ítem entero: mismo ocid, catálogo,
-    # descripción, unidad, precio y moneda. El total no cambia: es la misma plata sumada de otra forma.
-    grupos: dict[tuple, list] = {}
+    # descripción, unidad, precio y moneda, de proveedores distintos. Dos filas iguales del mismo proveedor
+    # no son un reparto y quedan aparte: OSE i410825 (2024) trae dos veces «Rubros Globales 2025» de un
+    # proveedor, $763 millones cada una, y juntas inventaban un ítem del doble. Una fila sin proveedor
+    # tampoco se junta. El total no cambia: es la misma plata sumada de otra forma.
+    grupos: dict[tuple, list[list]] = defaultdict(list)
     for p, a, comp, i in con_pesos:
         k = (a["ocid"], i.get("catalogo"), i["descripcion"], i.get("unidad"), i["precio_unitario"], i["moneda"])
-        g = grupos.get(k)
+        prov = a.get("proveedor_clave")
+        g = next((g for g in grupos[k] if prov and g[4] and prov not in g[4]), None) if prov else None
         if g is None:
-            grupos[k] = [p, a, comp, dict(i), {a.get("proveedor_clave")} - {None}]
+            grupos[k].append([p, a, comp, dict(i), {prov} - {None}])
         else:
             g[0] += p
             g[3]["cantidad"] += i["cantidad"]
-            if a.get("proveedor_clave"):
-                g[4].add(a["proveedor_clave"])
-    por_item = sorted(grupos.values(), key=lambda g: -g[0])
+            g[4].add(prov)
+    por_item = sorted((g for lista in grupos.values() for g in lista), key=lambda g: -g[0])
 
     # Señales. La concentración se mide sobre el importe de esta base, y se dice cuánto de ese importe
     # quedó sin proveedor en el archivo: un porcentaje sobre una base a medias no significa lo mismo.

@@ -24,8 +24,9 @@
 - **Un ítem repartido entre proveedores cuenta como un ítem.** La ARCE publica una fila por proveedor, cada una
   con su parte de la cantidad, y `mayores_items` y el aviso del 20 % las miraban sueltas: la obra del acceso a
   Belén (1209547) eran dos filas de 0,5 al 13,5 % de Salto 2025 y el aviso no saltaba. Ahora se juntan las
-  filas del mismo ocid, catálogo, descripción, unidad, precio y moneda: es un ítem al 27 % con dos
-  proveedores, y avisa. Campo nuevo `proveedores` en cada mayor ítem y en la evidencia de `item_dominante`.
+  filas del mismo ocid, catálogo, descripción, unidad, precio y moneda de proveedores distintos: es un ítem al
+  27 % con dos proveedores, y avisa. Dos filas iguales del mismo proveedor no se juntan (OSE i410825 trae dos
+  veces «Rubros Globales 2025» de $763 millones). Campo nuevo `proveedores` en cada mayor ítem y en la evidencia de `item_dominante`.
   El total no cambia.
 
 ## 0.32.0 - 2026-12-21

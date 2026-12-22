@@ -1226,3 +1226,26 @@ class TestRevisionIndependiente:
         vivo = next(iter(estado._compras_memo.values()))
         for memo in (estado._sobrantes_memo, estado._imposibles_memo):
             assert memo.get("de") is None or memo["de"] is vivo
+
+
+class TestFilasDelMismoProveedor:
+    def test_filas_repetidas_del_mismo_proveedor_no_se_juntan(self, cache_temporal, monkeypatch):
+        """OSE i410825 (2024) trae dos veces «Rubros Globales 2025» del mismo proveedor, $763 millones cada
+        una. No es un ítem repartido: juntarlas inventaba un ítem del doble que podía disparar el 20 %."""
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+        adjs = [_adj(n, SALTO, [_item("PAPEL", 1, 100)], proveedor=(f"R/S{n}", "E")) for n in range(1, 26)]
+        rubro = _item("RUBROS GLOBALES 2025", 1, 700)
+        adjs.append(_adj(70, SALTO, [rubro, dict(rubro)], proveedor=EMPRESA))
+        _zip_de(cache_temporal / "compras", adjs)
+        r = h.compras_estado(2025)
+        filas = [(m["ocid"][-2:], m["cantidad"], m["importe_pesos"], m["proveedores"]) for m in r["mayores_items"][:2]]
+        assert filas == [
+            ("70", 1.0, 700.0, 1),
+            ("70", 1.0, 700.0, 1),
+        ]
+        assert "item_dominante" not in [a["codigo"] for a in r["avisos"]]
+        assert r["total_pesos"] == pytest.approx(3900)
+
+    def test_el_item_repartido_entre_dos_proveedores_se_sigue_juntando(self, compras_repartida):
+        mayor = h.compras_estado(2025)["mayores_items"][0]
+        assert (mayor["cantidad"], mayor["importe_pesos"], mayor["proveedores"]) == (1.0, 1400.0, 2)
