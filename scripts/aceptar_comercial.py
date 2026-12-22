@@ -15,9 +15,99 @@ import math
 import time
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from mcp_uruguay.comercial import HERRAMIENTAS
+
+
+class SinRedirecciones(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise ValueError("Redirección rechazada: el endpoint debe responder directamente.")
+
+
+def _texto(valor):
+    return isinstance(valor, str) and bool(valor.strip())
+
+
+def _enlace(valor):
+    return _texto(valor) and urlsplit(valor).scheme == "https" and bool(urlsplit(valor).hostname)
+
+
+def _periodo_valido(periodo):
+    return periodo is None or (
+        isinstance(periodo, dict) and all(_texto(periodo.get(k)) for k in ("desde", "hasta", "precision"))
+    )
+
+
+def _conteo(valor):
+    return type(valor) is int and valor >= 0
+
+
+def _cobertura_valida(cobertura):
+    return cobertura is None or (
+        isinstance(cobertura, dict)
+        and _texto(cobertura.get("coleccion"))
+        and _conteo(cobertura.get("registros"))
+        and "valores_nulos" in cobertura
+        and (cobertura["valores_nulos"] is None or _conteo(cobertura["valores_nulos"]))
+    )
+
+
+def _validar_metadatos(origen, estado, exitosas):
+    if not isinstance(origen, dict) or set(origen) != HERRAMIENTAS:
+        raise ValueError("Las notas de origen no cubren exactamente las cinco funciones.")
+    for nota in origen.values():
+        if not isinstance(nota, dict):
+            raise ValueError("Nota de origen incompleta.")
+        conjuntos, licencia = nota.get("conjuntos"), nota.get("licencia")
+        if not (
+            _texto(nota.get("proveedor"))
+            and _texto(nota.get("cambios"))
+            and isinstance(conjuntos, list)
+            and conjuntos
+            and all(isinstance(c, dict) and _texto(c.get("nombre")) and _enlace(c.get("url")) for c in conjuntos)
+            and isinstance(licencia, dict)
+            and _texto(licencia.get("nombre"))
+            and _enlace(licencia.get("url"))
+        ):
+            raise ValueError("Nota de origen incompleta: proveedor, conjuntos, licencia y cambios son obligatorios.")
+
+    if (
+        not isinstance(estado, dict)
+        or estado.get("alcance") != "ultima_respuesta_del_proceso"
+        or not _texto(estado.get("nota"))
+    ):
+        raise ValueError("Documento de estado incompleto.")
+    funciones = estado.get("funciones")
+    if not (
+        isinstance(funciones, list)
+        and len(funciones) == len(HERRAMIENTAS)
+        and all(isinstance(f, dict) and _texto(f.get("funcion")) for f in funciones)
+        and {f["funcion"] for f in funciones} == HERRAMIENTAS
+    ):
+        raise ValueError("El estado no cubre exactamente las cinco funciones.")
+    for ficha in funciones:
+        resumen = ficha.get("ultima_respuesta")
+        marca = ficha.get("estado")
+        if not _texto(ficha.get("proveedor")) or "ultima_respuesta" not in ficha:
+            raise ValueError("Ficha de estado incompleta.")
+        if marca == "sin_observaciones" and resumen is None and ficha["funcion"] not in exitosas:
+            continue
+        if not (
+            marca == "respuesta_observada"
+            and isinstance(resumen, dict)
+            and {"periodo_respuesta", "ultimo_dato_fuente", "cobertura"} <= resumen.keys()
+            and resumen["ultimo_dato_fuente"] is None
+            and _periodo_valido(resumen["periodo_respuesta"])
+            and _cobertura_valida(resumen["cobertura"])
+            and isinstance(resumen.get("descargas_declaradas"), list)
+            and all(_texto(d) for d in resumen["descargas_declaradas"])
+            and isinstance(resumen.get("copia_vencida"), bool)
+            and isinstance(resumen.get("advertencias"), list)
+            and any(_texto(a) for a in resumen["advertencias"])
+            and isinstance(resumen.get("faltantes"), dict)
+        ):
+            raise ValueError("Ficha de estado incompleta o sin respuesta observada para una función exitosa.")
 
 
 def ejecutar(url: str, casos: list[dict], *, intervalo: float = 2.0, timeout: float = 180.0) -> dict:
@@ -38,6 +128,7 @@ def ejecutar(url: str, casos: list[dict], *, intervalo: float = 2.0, timeout: fl
         raise ValueError("Intervalo no negativo y timeout positivo finito.")
     base = url.rstrip("/")
     ultima = None
+    abridor = build_opener(SinRedirecciones())
 
     def pedir(ruta, payload=None):
         nonlocal ultima
@@ -48,7 +139,7 @@ def ejecutar(url: str, casos: list[dict], *, intervalo: float = 2.0, timeout: fl
         if payload is not None:
             request.data = json.dumps(payload).encode("utf-8")
             request.add_header("Content-Type", "application/json")
-        with urlopen(request, timeout=timeout) as respuesta:
+        with abridor.open(request, timeout=timeout) as respuesta:
             return json.load(respuesta)
 
     def rpc(metodo, params=None):
@@ -92,10 +183,7 @@ def ejecutar(url: str, casos: list[dict], *, intervalo: float = 2.0, timeout: fl
                 registro["error"] = str(error)
         informe["origen"] = pedir("/v1/origen.json")
         informe["estado"] = pedir("/v1/estado-datos.json")
-        if set(informe["origen"]) != HERRAMIENTAS:
-            raise ValueError("Las notas de origen no cubren exactamente las cinco funciones.")
-        if {f["funcion"] for f in informe["estado"]["funciones"]} != HERRAMIENTAS:
-            raise ValueError("El estado no cubre exactamente las cinco funciones.")
+        _validar_metadatos(informe["origen"], informe["estado"], {c["funcion"] for c in informe["casos"] if c["ok"]})
         informe["completo"] = len(informe["casos"]) == 5 and all(c["ok"] for c in informe["casos"])
     except Exception as error:
         informe["error"] = str(error)
@@ -104,7 +192,9 @@ def ejecutar(url: str, casos: list[dict], *, intervalo: float = 2.0, timeout: fl
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--url", required=True, help="raíz del endpoint autorizado; anónimo, sin credenciales en URL")
+    ap.add_argument(
+        "--url", required=True, help="raíz del endpoint autorizado; anónimo, sin credenciales ni redirecciones"
+    )
     ap.add_argument(
         "--casos", required=True, type=Path, help="JSON con exactamente cinco casos y argumentos explícitos"
     )

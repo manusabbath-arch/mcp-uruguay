@@ -10,7 +10,8 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from mcp_uruguay.comercial import HERRAMIENTAS
+from mcp_uruguay.comercial import HERRAMIENTAS, NOTAS
+from mcp_uruguay.estado_comercial import RegistroEstado
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "aceptar_comercial.py"
 CASOS = [{"funcion": n, "argumentos": {}} for n in sorted(HERRAMIENTAS)]
@@ -54,10 +55,32 @@ def endpoint():
         def do_GET(self):
             ruta = urlsplit(self.path).path
             llamadas.append(ruta)
-            if ruta == "/v1/origen.json":
-                self.responder({n: {} for n in HERRAMIENTAS})
+            if ruta == "/v1/origen.json" and "redireccion" in fallas:
+                self.send_response(302)
+                self.send_header("Location", f"http://localhost:{self.server.server_port}/redireccion")
+                self.end_headers()
+            elif ruta in {"/v1/origen.json", "/redireccion"}:
+                notas = {n: dict(NOTAS[n]) for n in HERRAMIENTAS}
+                if "origen_vacio" in fallas:
+                    notas = {n: {} for n in HERRAMIENTAS}
+                elif "origen_sin_licencia" in fallas:
+                    notas["clima"]["licencia"] = {}
+                self.responder(notas)
             elif ruta == "/v1/estado-datos.json":
-                self.responder({"funciones": [{"funcion": n} for n in HERRAMIENTAS]})
+                registro = RegistroEstado()
+                for n in HERRAMIENTAS - fallas:
+                    if not ("estado_sin_observacion" in fallas and n == "clima"):
+                        registro.anotar(n, self.datos(n))
+                estado = registro.leer()
+                if "estado_vacio" in fallas:
+                    estado = {"funciones": [{"funcion": n} for n in HERRAMIENTAS]}
+                elif "estado_sin_resumen" in fallas:
+                    estado["funciones"][0]["ultima_respuesta"] = {}
+                elif "estado_periodo_incompleto" in fallas:
+                    estado["funciones"][0]["ultima_respuesta"]["periodo_respuesta"] = {}
+                elif "estado_cobertura_incompleta" in fallas:
+                    estado["funciones"][0]["ultima_respuesta"]["cobertura"] = {}
+                self.responder(estado)
             else:
                 self.responder(self.datos(ruta.rsplit("/", 1)[-1]))
 
@@ -130,3 +153,35 @@ def test_el_cli_no_pisa_evidencia_anterior(tmp_path, endpoint):
     r, _ = correr(tmp_path, url)
     assert r.returncode == 2 and "no se sobrescribe" in r.stderr
     assert salida.read_text(encoding="utf-8") == "conservar" and not llamadas
+
+
+@pytest.mark.parametrize(
+    "falla",
+    [
+        "origen_vacio",
+        "origen_sin_licencia",
+        "estado_vacio",
+        "estado_sin_observacion",
+        "estado_sin_resumen",
+        "estado_periodo_incompleto",
+        "estado_cobertura_incompleta",
+    ],
+)
+def test_cli_rechaza_metadatos_incompletos(tmp_path, endpoint, falla):
+    url, _, fallas = endpoint
+    fallas.add(falla)
+    r, salida = correr(tmp_path, url)
+    documento = json.loads(salida.read_text(encoding="utf-8"))
+    assert r.returncode == 1
+    assert documento["completo"] is False and documento["error"]
+    assert all(c["ok"] for c in documento["casos"])
+
+
+def test_cli_no_sigue_redireccion_a_otro_origen(tmp_path, endpoint):
+    url, llamadas, fallas = endpoint
+    fallas.add("redireccion")
+    r, salida = correr(tmp_path, url)
+    documento = json.loads(salida.read_text(encoding="utf-8"))
+    assert r.returncode == 1
+    assert documento["completo"] is False and "redirecci" in documento["error"].lower()
+    assert "/redireccion" not in llamadas

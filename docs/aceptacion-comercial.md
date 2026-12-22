@@ -34,7 +34,7 @@ no en `src/`. No copiar la caché del usuario ni instalar sobre el servicio que 
 ## Comprobación explícita de un endpoint
 
 `scripts/aceptar_comercial.py` requiere destino, casos y archivo nuevo de salida. No adivina destinatarios,
-no acepta credenciales en la URL y exige HTTPS fuera de loopback. Por ejemplo, sobre un proceso local
+no acepta credenciales en la URL, rechaza todas las redirecciones y exige HTTPS fuera de loopback. Por ejemplo, sobre un proceso local
 que el operador ya haya iniciado en modo comercial:
 
     uv run --extra remoto python scripts/aceptar_comercial.py --url http://127.0.0.1:8420 --casos /ruta/a/casos.json --salida /ruta/a/evidencia-nueva.json
@@ -45,7 +45,9 @@ Las otras cuatro entradas usan los argumentos documentados en OpenAPI; elegir pe
 la cobertura de cada fuente, no trasladar automáticamente los períodos de los fixtures a producción.
 
 La sonda verifica la selección de cinco herramientas, llama cada caso por MCP y JSON y conserva los
-cuerpos completos, paridad, procedencia, copia vencida, notas de origen y estado. Por defecto separa
+cuerpos completos, paridad, procedencia, copia vencida, notas de origen y estado. Exige proveedor,
+conjuntos con enlaces HTTPS, licencia y cambios para cada nota; las funciones exitosas deben tener
+un resumen observado, sin inventar períodos, cobertura ni fechas de publicación. Por defecto separa
 los pedidos dos segundos y admite un plazo de 180 segundos por pedido; ambos se pueden configurar con
 `--intervalo` y `--timeout`. No cambia los cupos del servidor, no reintenta ni programa futuras corridas.
 
