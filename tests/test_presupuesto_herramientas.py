@@ -163,7 +163,9 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-22: 179.567 (+690) con `posibles_duplicados`, `posibles_duplicados_total` e `importe_duplicado_pesos`
 #: en la salida de `compras_estado`: las compras publicadas dos veces se sumaban dos veces.
 #: 2026-12-22: 179.670 (+103) con el criterio nuevo de `total_depurado` en la descripción de `compras_estado`.
-TOPE_LISTA_COMPLETA = 179_670
+#: 2026-12-22: 179.721 (+51) con `proveedores` en cada mayor ítem de `compras_estado`: un ítem repartido entre
+#: proveedores llegaba como dos filas y el aviso del 20 % no saltaba (Belén, Salto 2025).
+TOPE_LISTA_COMPLETA = 179_721
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

@@ -12,7 +12,7 @@ S5 (user decision, L8). "Sí, ese criterio": the share-of-total rule only warns;
 ## Tasks
 T1 | S1, S4 duplicate cases | inline (no writer trigger) | done | Risk: item 3 (new output fields; total_depurado now also drops copies) | RED: 7 KeyError; GREEN: 168 passed on 3.10 (compras, budget, surface, portada)
 T2 | S3, S5, S4 UTE cases | inline (no writer trigger) | done, branch agente/registros-imposibles off T1 | Risk: item 3 (total_depurado changes meaning per S5) | RED: 4 failing + 2 pinned; GREEN: 197 passed on 3.10
-T3 | S2, S4 Belén case and Salto total | inline | pending
+T3 | S2, S4 Belén case and Salto total | inline (no writer trigger) | done, branch agente/items-repartidos off T2 | Risk: item 3 (new output field `proveedores`; mayores/aviso group rows) | RED: 3 failing + 1 pinned; GREEN: 201 passed on 3.10
 
 ## Log
 L1. User request (2026-12-22): attached "MCP Uruguay plan de mejoras y correcciones1.md", "podemos trabajar en base a esto?"; then sent dups.py and top.py: "Usá este `dups.py` y no el que te mandé ayer."
@@ -32,3 +32,5 @@ L14. T1 full verification passed with scratch UV_CACHE_DIR: 1806 passed, 14 skip
 L15. User (2026-12-22): "Mientras tanto seguí con T2". T2 in worktree registros-imposibles, branched from T1 so T1's tree stayed still during verification.
 L16. T2 rule, measured on UYU items: impossible = peso item > 10 x rest of its buyer's peso year, buyer > 20 peso items, computed on the whole year (independent of filters). Catalog medians cannot catch the plan's cases (both UTE items have n=0 in their catalog+unit group). Marks 1210976 (UTE, 16,7x) and 1251613 (DNT balanza, 130,5x) in 2025, 1154329 (UTE, 17,9x) in 2024; threshold 5 would add Facultad de Ciencias ultra-freezer (5,8x). Belén = 0,16x of Salto's rest, not marked. First version compared same currency for USD too and marked DINAMIGE US$120k building (false positive) and UTE 1041719 software US$294M (ambiguous): restricted to peso items, pinned by a dollar test.
 L17. Real data after T2: Salto 2025 depurado 297.145.719 (unchanged); 2025 national depurado 174.130.328.388 (2 impossible); 2024 national 214.307.070.129 (1). The 20% rule now only warns (item_dominante kept). Caps: definitions 62.585, tools/list 179.670, nucleo 39.069 (3.10). Ruff via uvx still fails on the default uv cache (os error 32) and runs with the scratch cache.
+L18. T2 full verification passed: 1812 passed, 14 skipped; receipt for 22f6b57 on main 280d51e.
+L19. User (2026-12-22): "Seguí con T3 mientras verifica". T3 in worktree items-repartidos off T2. Rows grouped by (ocid, catalogo, descripcion, unidad, precio_unitario, moneda) only for mayores_items and the 20% warning; totals untouched. Real data: Salto 2025 mayor = 1209547, 1,0 units, 26,98% (plan: 27%), 2 suppliers, item_dominante fires; total_depurado 297.145.719 (plan: $297,0 M) — S4 met with C1+C2+C3. National totals unchanged. Cap tools/list 179.721, nucleo 39.120 (3.10); definitions unchanged.

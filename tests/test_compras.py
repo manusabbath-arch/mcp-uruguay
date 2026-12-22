@@ -1135,3 +1135,57 @@ class TestRegistrosImposibles:
         _zip_de(cache_temporal / "compras", adjs)
         r = h.compras_estado(2025)
         assert r["total_depurado"] == r["total_pesos"] and r["items_depurados"] == 0
+
+
+@pytest.fixture
+def compras_repartida(cache_temporal, monkeypatch):
+    """Salto: 25 compras chicas de 100 y una obra repartida entre dos empresas, 0,5 × 1.400 cada una.
+
+    Cada fila es el 17,9 % de 3.900 y no pasa el 20 %; la obra entera es el 35,9 %. El mismo ítem en otro
+    ocid (61) y otro precio en el mismo ocid (62) no se juntan con ella.
+    """
+    monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+    adjs = [_adj(n, SALTO, [_item("PAPEL", 1, 100)], proveedor=(f"R/S{n}", "E")) for n in range(1, 26)]
+    obra = [_item("ACCESO A BELEN", 0.5, 1400)]
+    adjs.append(_adj(60, SALTO, obra, proveedor=("R/211111110011", "EMPRESA A")))
+    adjs.append(_adj(60, SALTO, obra, proveedor=("R/212222220012", "EMPRESA B")))
+    return _zip_de(cache_temporal / "compras", adjs)
+
+
+class TestItemRepartido:
+    def test_la_obra_repartida_es_un_solo_item_con_dos_proveedores(self, compras_repartida):
+        mayor = h.compras_estado(2025)["mayores_items"][0]
+        assert mayor["ocid"] == "ocds-yfs5dr-60" and mayor["descripcion"] == "ACCESO A BELEN"
+        assert mayor["cantidad"] == 1.0 and mayor["importe_pesos"] == 1400.0
+        assert mayor["pct_del_total"] == pytest.approx(35.9, abs=0.01)
+        assert mayor["proveedores"] == 2
+
+    def test_junta_pasa_el_20_y_avisa(self, compras_repartida):
+        r = h.compras_estado(2025)
+        avisos = [a for a in r["avisos"] if a["codigo"] == "item_dominante"]
+        assert len(avisos) == 1
+        assert avisos[0]["evidencia"]["ocid"] == "ocds-yfs5dr-60"
+        assert avisos[0]["evidencia"]["proveedores"] == 2
+        assert "un solo ítem" in r["aviso"]
+
+    def test_el_total_no_cambia(self, compras_repartida):
+        r = h.compras_estado(2025)
+        assert r["total_pesos"] == r["total_depurado"] == pytest.approx(3900)
+        assert r["items"] == 27
+
+    def test_otro_ocid_u_otro_precio_no_se_juntan(self, cache_temporal, monkeypatch):
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+        adjs = [
+            _adj(60, SALTO, [_item("ACCESO A BELEN", 0.5, 1400)], proveedor=("R/A", "A")),
+            _adj(61, SALTO, [_item("ACCESO A BELEN", 0.5, 1400)], proveedor=("R/B", "B")),
+            _adj(62, SALTO, [_item("ACCESO A BELEN", 0.5, 1400)], proveedor=("R/C", "C")),
+            _adj(62, SALTO, [_item("ACCESO A BELEN", 0.5, 1300)], proveedor=("R/D", "D")),
+        ]
+        _zip_de(cache_temporal / "compras", adjs)
+        mayores = h.compras_estado(2025)["mayores_items"]
+        assert [(m["ocid"][-2:], m["importe_pesos"], m["proveedores"]) for m in mayores] == [
+            ("60", 700.0, 1),
+            ("61", 700.0, 1),
+            ("62", 700.0, 1),
+            ("62", 650.0, 1),
+        ]

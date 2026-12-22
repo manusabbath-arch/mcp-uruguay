@@ -344,6 +344,8 @@ class ItemMayor(TypedDict):
     n_del_grupo: int
     veces_la_mediana: Optional[float]
     precio_atipico: bool
+    #: Proveedores entre los que se repartió el ítem: la ARCE publica una fila por proveedor.
+    proveedores: int
 
 
 # --- Señales de concentración y de modalidad -----------------------------------------------
@@ -1031,6 +1033,23 @@ def compras_estado(
         con_pesos.append((c["pesos"], a, comp, i))
     con_pesos.sort(key=lambda x: -x[0])
 
+    # Un ítem repartido entre proveedores llega como una fila por proveedor, cada una con su parte de la
+    # cantidad: la obra del acceso a Belén (1209547) son dos filas de 0,5 al 13,5 % de Salto 2025, y entera
+    # es el 27 %. Los mayores ítems y el aviso del 20 % miran el ítem entero: mismo ocid, catálogo,
+    # descripción, unidad, precio y moneda. El total no cambia: es la misma plata sumada de otra forma.
+    grupos: dict[tuple, list] = {}
+    for p, a, comp, i in con_pesos:
+        k = (a["ocid"], i.get("catalogo"), i["descripcion"], i.get("unidad"), i["precio_unitario"], i["moneda"])
+        g = grupos.get(k)
+        if g is None:
+            grupos[k] = [p, a, comp, dict(i), {a.get("proveedor_clave")} - {None}]
+        else:
+            g[0] += p
+            g[3]["cantidad"] += i["cantidad"]
+            if a.get("proveedor_clave"):
+                g[4].add(a["proveedor_clave"])
+    por_item = sorted(grupos.values(), key=lambda g: -g[0])
+
     # Señales. La concentración se mide sobre el importe de esta base, y se dice cuánto de ese importe
     # quedó sin proveedor en el archivo: un porcentaje sobre una base a medias no significa lo mismo.
     # El desempate por la clave ordena igual en cada consulta, aunque la clave no signifique nada.
@@ -1097,7 +1116,7 @@ def compras_estado(
     # Precio de referencia de los mayores ítems: la mediana del mismo catálogo, unidad y moneda en el
     # año entero, sin los filtros pedidos. Nunca compara una caja con una unidad. Solo se calcula para
     # los grupos de los mayores: recorrer el año una vez más por cinco claves es barato.
-    claves = {(str(i.get("catalogo") or ""), i.get("unidad") or "", i["moneda"]) for _, _, _, i in con_pesos[:5]}
+    claves = {(str(i.get("catalogo") or ""), i.get("unidad") or "", i["moneda"]) for _, _, _, i, _ in por_item[:5]}
     precios_del_grupo: dict[tuple[str, str, str], list[float]] = defaultdict(list)
     if claves:
         for a in todos:
@@ -1139,15 +1158,16 @@ def compras_estado(
             "importe_pesos": round(p, 2),
             "pct_del_total": round(100 * p / total, 2) if total else 0.0,
             **referencia(i),
+            "proveedores": len(proveedores),
         }
-        for p, a, comp, i in con_pesos[:5]
+        for p, a, comp, i, proveedores in por_item[:5]
     ]
     # El 20 % avisa y no descuenta: una obra grande de una intendencia también pesa. El total depurado
     # saca los registros imposibles y las copias; una copia sobrante ya sale por duplicada y no se
     # resta otra vez.
     imposibles = [x for x in con_pesos if id(x[3]) in veces_el_resto and id(x[1]) not in sobrante_de]
     dominantes = (
-        [x for x in con_pesos if id(x[1]) not in sobrante_de and total and 100 * x[0] / total > UMBRAL_AVISO_PCT]
+        [x for x in por_item if id(x[1]) not in sobrante_de and total and 100 * x[0] / total > UMBRAL_AVISO_PCT]
         if len(con_pesos) >= MINIMO_ITEMS_AVISO
         else []
     )
@@ -1176,7 +1196,7 @@ def compras_estado(
                 },
             }
         )
-    for p, a, _, i in dominantes:
+    for p, a, _, i, proveedores in dominantes:
         pct = round(100 * p / total, 2)
         avisos.append(
             {
@@ -1191,6 +1211,7 @@ def compras_estado(
                     "descripcion": i["descripcion"],
                     "importe_pesos": round(p, 2),
                     "pct_del_total": pct,
+                    "proveedores": len(proveedores),
                 },
             }
         )
