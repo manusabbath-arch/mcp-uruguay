@@ -3,6 +3,7 @@ versions none that passes the check digit."""
 
 from __future__ import annotations
 
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -75,6 +76,12 @@ def arce_organismos(monkeypatch):
     def falso(destino: Path, inciso=None) -> Path:
         cuerpo = "".join(items) if inciso in (None, 3) else ""
         destino.write_text(f'<rss version="2.0"><channel>{cuerpo}</channel></rss>', encoding="utf-8")
+        # La copia se "bajó" en el ahora simulado (13/12). Sin fijar su mtime, `cache.sello` y la
+        # `referencia` de `llamados_abiertos` leerían el reloj real del test (posterior a los cierres),
+        # y al avanzar `cache.ahora` a 20/12 la hora de la copia se acotaría a `ahora` y correría las
+        # posiciones. Fijar el mtime es la misma convención de `test_cache_bajado_varias_copias.py`.
+        bajado = datetime(2026, 12, 13, 12, 0, tzinfo=cache._zona()).timestamp()
+        os.utime(destino, (bajado, bajado))
         return destino
 
     monkeypatch.setattr(arce_llamados, "descargar", falso)
