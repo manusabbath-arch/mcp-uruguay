@@ -35,21 +35,23 @@ def _adj(
     estado="active",
     fecha="2025-03-05T10:00:00Z",
     proveedor=("R/210000000019", "PERSONA FISICA"),
+    fecha_adjudicacion=None,
 ):
+    award = {
+        "id": "R/210000000019",
+        "status": estado,
+        "items": items,
+        "suppliers": [] if proveedor is None else [{"id": proveedor[0], "name": proveedor[1]}],
+    }
+    if fecha_adjudicacion:
+        award["date"] = fecha_adjudicacion
     return {
         "tag": ["award"],
         "ocid": f"ocds-yfs5dr-{ocid}",
         "date": fecha,
         "buyer": {"id": comprador[0], "name": comprador[1]},
         "parties": [],
-        "awards": [
-            {
-                "id": "R/210000000019",
-                "status": estado,
-                "items": items,
-                "suppliers": [] if proveedor is None else [{"id": proveedor[0], "name": proveedor[1]}],
-            }
-        ],
+        "awards": [award],
     }
 
 
@@ -996,3 +998,79 @@ def test_dos_cache_con_el_mismo_mtime_no_se_mezclan(tmp_path, monkeypatch):
 
     monkeypatch.setenv("MCP_URUGUAY_CACHE", str(tmp_path / "b"))
     assert h.compras_estado(2025)["total_pesos"] == 200.0
+
+
+SALTO = ("80-1", "Intendencia de Salto")
+CETP = ("25-4", "Consejo de Educación Técnico-Profesional")
+EMPRESA = ("R/211111110011", "EMPRESA VIAL")
+
+
+@pytest.fixture
+def compras_duplicadas(cache_temporal, monkeypatch):
+    """Salto publica una obra dos veces (10 y 11); el CETP, una compra chica tres veces (20, 21 y 22).
+
+    12 repite los ítems otro día, 13 con otro proveedor y 14 es otra compra: ninguno es copia de nada.
+    Total en pesos 4.650; las copias sobrantes son 11 (1.000), 21 y 22 (50 cada una).
+    """
+    monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+    obra = [_item("OBRA VIAL", 1, 1000)]
+    dia = "2025-08-13T00:00:00Z"
+    adjs = [
+        _adj(10, SALTO, obra, proveedor=EMPRESA, fecha_adjudicacion=dia),
+        _adj(11, SALTO, obra, proveedor=EMPRESA, fecha_adjudicacion=dia, fecha="2025-09-01T10:00:00Z"),
+        _adj(12, SALTO, obra, proveedor=EMPRESA, fecha_adjudicacion="2025-08-14T00:00:00Z"),
+        _adj(13, SALTO, obra, proveedor=("R/219999990019", "OTRA EMPRESA"), fecha_adjudicacion=dia),
+        _adj(14, SALTO, [_item("BALASTO", 1, 500)], proveedor=EMPRESA, fecha_adjudicacion=dia),
+    ]
+    adjs += [
+        _adj(n, CETP, [_item("TONER", 1, 50)], proveedor=EMPRESA, fecha_adjudicacion="2024-12-20T00:00:00Z")
+        for n in (20, 21, 22)
+    ]
+    return _zip_de(cache_temporal / "compras", adjs)
+
+
+class TestPosiblesDuplicados:
+    def test_las_copias_sobrantes_salen_del_total_depurado_y_no_del_total(self, compras_duplicadas):
+        r = h.compras_estado(2025)
+        assert r["total_pesos"] == pytest.approx(4650)
+        assert r["total_depurado"] == pytest.approx(4650 - 1000 - 50 - 50)
+        assert r["importe_duplicado_pesos"] == pytest.approx(1100)
+        assert r["posibles_duplicados_total"] == 3
+
+    def test_cada_copia_dice_de_que_ocid_es_copia_y_cuanto_pesa(self, compras_duplicadas):
+        r = h.compras_estado(2025)
+        assert r["posibles_duplicados"] == [
+            {"ocid": "ocds-yfs5dr-11", "igual_a": "ocds-yfs5dr-10", "organismo": SALTO[1], "importe_pesos": 1000.0},
+            {"ocid": "ocds-yfs5dr-21", "igual_a": "ocds-yfs5dr-20", "organismo": CETP[1], "importe_pesos": 50.0},
+            {"ocid": "ocds-yfs5dr-22", "igual_a": "ocds-yfs5dr-20", "organismo": CETP[1], "importe_pesos": 50.0},
+        ]
+
+    def test_otro_dia_otro_proveedor_u_otros_items_no_son_copia(self, compras_duplicadas):
+        ocids = {d["ocid"] for d in h.compras_estado(2025)["posibles_duplicados"]}
+        assert not ocids & {"ocds-yfs5dr-12", "ocds-yfs5dr-13", "ocds-yfs5dr-14"}
+
+    def test_se_avisa_con_codigo_y_evidencia(self, compras_duplicadas):
+        avisos = [a for a in h.compras_estado(2025)["avisos"] if a["codigo"] == "posibles_duplicados"]
+        assert len(avisos) == 1
+        assert avisos[0]["alcance"] == "total"
+        assert avisos[0]["evidencia"]["copias"] == 3
+        assert avisos[0]["evidencia"]["importe_pesos"] == pytest.approx(1100)
+        assert avisos[0]["evidencia"]["ocid"] == "ocds-yfs5dr-11"
+        assert "mismo comprador, proveedor, fecha e ítems): $1.100 " in avisos[0]["motivo"]
+
+    def test_por_organismo_solo_cuenta_las_copias_de_ese_organismo(self, compras_duplicadas):
+        r = h.compras_estado(2025, organismo="Intendencia de Salto")
+        assert r["total_pesos"] == pytest.approx(4500)
+        assert r["total_depurado"] == pytest.approx(3500)
+        assert [d["ocid"] for d in r["posibles_duplicados"]] == ["ocds-yfs5dr-11"]
+
+    def test_con_busqueda_la_copia_resta_solo_lo_que_se_busco(self, compras_duplicadas):
+        r = h.compras_estado(2025, buscar="balasto")
+        assert r["total_depurado"] == r["total_pesos"] == 500.0
+        assert r["posibles_duplicados"] == [] and r["posibles_duplicados_total"] == 0
+        assert not [a for a in r["avisos"] if a["codigo"] == "posibles_duplicados"]
+
+    def test_cantidad_recorta_la_lista_y_no_el_conteo(self, compras_duplicadas):
+        r = h.compras_estado(2025, cantidad=1)
+        assert len(r["posibles_duplicados"]) == 1 and r["posibles_duplicados_total"] == 3
+        assert r["importe_duplicado_pesos"] == pytest.approx(1100)

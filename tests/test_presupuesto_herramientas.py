@@ -79,7 +79,9 @@ from mcp_uruguay.servidor import servidor
 # lista de leads trataba como «aprobado, sin licitación» un pluvial de Rivera que ya certificaba obra.
 # 2026-12-14: 45.489 (+461) con `numeros` en `validar_documento` y `razon_social` en `debida_diligencia`: una
 # lista de 397 RUT eran 397 llamadas, y las sanciones decían «buscá por razón social» sin parámetro para hacerlo.
-TOPE_CARACTERES = 62_372
+# 2026-12-22: 62.483 (+111) con `posibles_duplicados` en la descripción de `compras_estado`: sumaba dos veces
+# las compras que la ARCE publicó dos veces ($50,6 millones en Salto 2025).
+TOPE_CARACTERES = 62_483
 TOPE_HERRAMIENTAS = 68
 
 
@@ -156,7 +158,9 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-21: 178.877 con las dos líneas juntas: la 0.32.0 de compras, los sprints 1 a 4, el contrato de
 #: datos v1.0 y los 68 herramientas (`estado_fuentes`, `que_puedo_consultar`, `criterios`). Los valores
 #: en las 63, manifiesto de procedencia, `cita` y campos de frescura en la salida.
-TOPE_LISTA_COMPLETA = 178_877
+#: 2026-12-22: 179.567 (+690) con `posibles_duplicados`, `posibles_duplicados_total` e `importe_duplicado_pesos`
+#: en la salida de `compras_estado`: las compras publicadas dos veces se sumaban dos veces.
+TOPE_LISTA_COMPLETA = 179_567
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

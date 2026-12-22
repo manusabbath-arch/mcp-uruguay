@@ -87,9 +87,12 @@ async def test_el_nucleo_pesa_mucho_menos_que_la_superficie_completa():
 
     18/12/2026: **35.993** (+266, en 3.10; 35.961 en 3.13) con `contrato_datos` en el esquema de salida de
     las herramientas del núcleo que están en el remoto (contrato de datos v1.0, `CONTRATO.md`).
+
+    22/12/2026: **38.966** en 3.10 (38.934 en 3.13) con `posibles_duplicados` en `compras_estado`, que está en
+    el núcleo: la lista de copias, su conteo y su importe. Sumaba dos veces lo que la ARCE publicó dos veces.
     """
     completa, nucleo = await _tamano(construir_servidor("completa")), await _tamano(construir_servidor("nucleo"))
-    assert nucleo <= 38_308, nucleo
+    assert nucleo <= 38_966, nucleo
     assert nucleo < completa * 0.45, (nucleo, completa)
 
 

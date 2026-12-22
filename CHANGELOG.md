@@ -1,5 +1,16 @@
 # Cambios
 
+## Sin publicar
+
+- **`compras_estado` ya no suma dos veces lo que la ARCE publicó dos veces.** Una adjudicación con el mismo
+  comprador, proveedor, fecha de adjudicación e ítems (catálogo, cantidad, precio y moneda) que otra de ocid
+  menor va en `posibles_duplicados`, con el ocid del que es copia y su importe, y sale de `total_depurado`;
+  `total_pesos` la sigue contando. Medido en los archivos de la ARCE: 1.918 adjudicaciones en 2025 y 5.850 en
+  2024. La Intendencia de Salto 2025 pasa de $347,8 millones a $297,1 millones depurados. Es una marca y no
+  un borrado: el archivo no trae el número de resolución, y dos compras legítimas idénticas del mismo día dan
+  la misma huella. Campos nuevos: `posibles_duplicados` (recortado con `cantidad`),
+  `posibles_duplicados_total` e `importe_duplicado_pesos`, y el aviso `posibles_duplicados`.
+
 ## 0.32.0 - 2026-12-21
 
 - **Contrato de datos v1.0** (`CONTRATO.md`). Las 23 herramientas del remoto devuelven `contrato_datos`:

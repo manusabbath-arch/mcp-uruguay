@@ -33,7 +33,11 @@ NOTA_COMPRAS = (
     "importe). sin_moneda son "
     "ítems sin moneda declarada, que no se suman. `aviso` salta cuando, entre al menos 20 ítems, uno solo "
     "pasa del 20% del total. `total_depurado` es ese total sin los ítems que solos pasan ese umbral "
-    "(`total_pesos` los incluye): con pocos ítems no se depura nada. En `mayores_items`, `veces_la_mediana` "
+    "(`total_pesos` los incluye): con pocos ítems no se depura nada. También saca las copias que la ARCE "
+    "publicó con otro ocid: misma huella de comprador, proveedor, fecha de adjudicación e ítems "
+    "(catálogo, cantidad, precio y moneda). Se conserva la de ocid menor y las demás van en "
+    "`posibles_duplicados` con el ocid del que son copia; no se borran, porque dos compras legítimas "
+    "idénticas del mismo día dan la misma huella. En `mayores_items`, `veces_la_mediana` "
     "compara el precio con la mediana del mismo catálogo, unidad y moneda del año, si el grupo tiene al menos "
     "cinco precios; el total depurado no corrige los registros imposibles que no llegan a ese umbral. La modalidad "
     "(compra directa, licitación…) sale del llamado; unas dos de "
@@ -426,6 +430,17 @@ class Senales(TypedDict):
     umbrales: UmbralesSenales
 
 
+class PosibleDuplicado(TypedDict):
+    """Copia de `igual_a`: fuera de `total_depurado`."""
+
+    ocid: str
+    #: El ocid que se conserva en `total_depurado`.
+    igual_a: str
+    organismo: str
+    #: Lo que esta copia suma en esta consulta (con `buscar`, solo los ítems que calzan).
+    importe_pesos: float
+
+
 class AvisoEstructurado(TypedDict):
     """Un aviso legible por un programa: `codigo` fijo, `motivo` citable y `evidencia` con el ocid."""
 
@@ -448,6 +463,10 @@ class ComprasEstado(cache.Procedencia, TypedDict):
     total_pesos: float
     total_depurado: float
     items_depurados: int
+    #: Las copias con mayor importe, recortadas con `cantidad`; el conteo está en `posibles_duplicados_total`.
+    posibles_duplicados: list[PosibleDuplicado]
+    posibles_duplicados_total: int
+    importe_duplicado_pesos: float
     importes_por_moneda: dict[str, float]
     sin_moneda: float
     sin_convertir: dict[str, float]
@@ -612,6 +631,46 @@ def _compactar_adjudicaciones(adjudicaciones: Iterable[dict]) -> list[dict]:
     return out
 
 
+_sobrantes_memo: dict[str, object] = {}
+
+
+def _copias_sobrantes(adjudicaciones: list[dict]) -> dict[int, str]:
+    """Las adjudicaciones activas que repiten a otra de ocid menor: `id(adjudicación)` → ocid conservado.
+
+    La huella es la de `dups.py` del plan del 21/12/2026: comprador, proveedor, fecha de adjudicación e
+    ítems (catálogo, cantidad, precio unitario y moneda). Medido el 2026-12-22 sobre estos mismos registros:
+    1.463 huellas con más de un ocid en 2025 (1.918 ocid sobrantes, $436,5 millones) y 3.421 en 2024
+    (5.850, $704,8 millones). Por ocid sobrante se marca una sola adjudicación, como cuenta el plan.
+    La huella no ve el número de resolución, que el archivo no trae: es una marca, no una prueba.
+
+    Se recuerda para la lista del año en memoria: recorrerla cuesta lo mismo en cada consulta.
+    """
+    if _sobrantes_memo.get("de") is adjudicaciones:
+        return _sobrantes_memo["sobrantes"]  # type: ignore[return-value]
+    grupos: dict[tuple, list[dict]] = defaultdict(list)
+    for a in adjudicaciones:
+        if a["estado"] != "active":
+            continue
+        items = tuple(
+            sorted(
+                ((str(i.get("catalogo") or ""), i["cantidad"], i["precio_unitario"], i["moneda"]) for i in a["items"]),
+                key=repr,
+            )
+        )
+        comprador = a["comprador"]["nombre"] if a["comprador"] else ""
+        grupos[(comprador, a.get("proveedor_clave"), a.get("fecha_adjudicacion"), items)].append(a)
+    sobrantes: dict[int, str] = {}
+    for copias in grupos.values():
+        conservado = min(a["ocid"] for a in copias)
+        vistos = {conservado}
+        for a in copias:
+            if a["ocid"] not in vistos:
+                vistos.add(a["ocid"])
+                sobrantes[id(a)] = conservado
+    _sobrantes_memo.update({"de": adjudicaciones, "sobrantes": sobrantes})
+    return sobrantes
+
+
 def _fecha_cotizacion(a: dict) -> date:
     """La fecha con la que se convierte un importe: la de adjudicación si el archivo la trae.
 
@@ -762,6 +821,7 @@ def compras_estado(
     hoy_ = hoy or cache.hoy()
     adjs, bajado = _adjudicaciones_del_anio(anio, hoy_)
     todos = adjs  # el año entero, para la mediana del grupo: los filtros de abajo no la cambian
+    sobrante_de = _copias_sobrantes(todos)  # la huella mira el año entero y los ítems completos
     mod = _sin_tildes(modalidad)
     if mod:
         conocidas = sorted({a["modalidad"] for a in adjs if a.get("modalidad")})
@@ -804,7 +864,13 @@ def compras_estado(
             and str(i.get("catalogo") or "").strip() in ("", "0")
             and (not txt or txt in _sin_tildes(i["descripcion"]))
         )
-        adjs = [{**a, "items": [i for i in a["items"] if _calza_rubro(i, rubro)]} for a in del_rubro]
+        adjs = []
+        sobrante_de = dict(sobrante_de)  # el memo no se toca: las copias filtradas son objetos nuevos
+        for a in del_rubro:
+            filtrada = {**a, "items": [i for i in a["items"] if _calza_rubro(i, rubro)]}
+            if id(a) in sobrante_de:
+                sobrante_de[id(filtrada)] = sobrante_de[id(a)]
+            adjs.append(filtrada)
     base = compras.resumen(adjs, organismo, buscar, modalidad)
 
     elegidos = []  # (adjudicacion, item) activos que pasan organismo y texto; la modalidad se aplica al sumar
@@ -855,6 +921,7 @@ def compras_estado(
 
     total, sin_convertir = 0.0, {}
     por_org: dict[str, dict] = {}
+    copias: dict[str, PosibleDuplicado] = {}
     con_pesos = []
     # Las señales usan la misma base (organismo y texto) sin el filtro de modalidad, y solo cuentan lo que
     # se pudo convertir a pesos. El denominador de la concentración es ese importe, no el total pedido:
@@ -897,6 +964,12 @@ def compras_estado(
         if not pedida:
             continue
         total += c["pesos"]
+        if id(a) in sobrante_de:
+            copia = copias.setdefault(
+                a["ocid"],
+                {"ocid": a["ocid"], "igual_a": sobrante_de[id(a)], "organismo": comp["nombre"], "importe_pesos": 0.0},
+            )
+            copia["importe_pesos"] += c["pesos"]
         o = por_org.setdefault(
             comp["id"], {"nombre": comp["nombre"], "ocids": set(), "sin_modalidad": set(), "pesos": 0.0}
         )
@@ -1020,14 +1093,19 @@ def compras_estado(
     ]
     # El total sin los ítems que solos pasan el umbral del aviso. No corrige los demás registros
     # dudosos: con grupos de uno o dos precios no hay mediana que los delate.
+    # Una copia sobrante ya sale por duplicada: no se la resta otra vez como dominante.
     dominantes = (
-        [p for p, _, _, _ in con_pesos if total and 100 * p / total > UMBRAL_AVISO_PCT]
+        [x for x in con_pesos if id(x[1]) not in sobrante_de and total and 100 * x[0] / total > UMBRAL_AVISO_PCT]
         if len(con_pesos) >= MINIMO_ITEMS_AVISO
         else []
     )
-    total_depurado = total - sum(dominantes)
+    duplicados = sorted(copias.values(), key=lambda d: (-d["importe_pesos"], d["ocid"]))
+    for d in duplicados:
+        d["importe_pesos"] = round(d["importe_pesos"], 2)
+    importe_duplicado = sum(d["importe_pesos"] for d in duplicados)
+    total_depurado = total - sum(p for p, _, _, _ in dominantes) - importe_duplicado
     avisos: list[AvisoEstructurado] = []
-    for p, a, _, i in con_pesos[: len(dominantes)]:
+    for p, a, _, i in dominantes:
         pct = round(100 * p / total, 2)
         avisos.append(
             {
@@ -1057,6 +1135,28 @@ def compras_estado(
             f"({mayores[0]['descripcion'][:60]}, {mayores[0]['cantidad']} × {mayores[0]['precio_unitario']}). "
             "En estos archivos hay registros con cantidad × precio imposibles; revisar los mayores ítems antes "
             "de citar el total. `total_depurado` los excluye; no corrige los que no llegan a ese umbral."
+        )
+    if duplicados:
+        mayor = duplicados[0]
+        texto_dup = (
+            f"{len(duplicados)} adjudicaciones repiten a otra publicada con otro ocid (mismo comprador, proveedor, "
+            f"fecha e ítems): ${f'{importe_duplicado:,.0f}'.replace(',', '.')} que `total_depurado` no cuenta. "
+            f"La mayor es {mayor['ocid']}, igual a {mayor['igual_a']}. Pueden ser compras legítimas idénticas: "
+            "confirmar con la resolución de la ficha de la ARCE."
+        )
+        aviso = f"{aviso} Además: {texto_dup}" if aviso else texto_dup
+        avisos.append(
+            {
+                "codigo": "posibles_duplicados",
+                "alcance": "total",
+                "motivo": texto_dup,
+                "evidencia": {
+                    "copias": len(duplicados),
+                    "importe_pesos": round(importe_duplicado, 2),
+                    "ocid": mayor["ocid"],
+                    "igual_a": mayor["igual_a"],
+                },
+            }
         )
     if rechazados:
         iso = {c: m for m, c in compras.BCU_POR_MONEDA.items()}
@@ -1234,6 +1334,9 @@ def compras_estado(
         "total_pesos": round(total, 2),
         "total_depurado": round(total_depurado, 2),
         "items_depurados": len(dominantes),
+        "posibles_duplicados": duplicados[:cantidad],
+        "posibles_duplicados_total": len(duplicados),
+        "importe_duplicado_pesos": round(importe_duplicado, 2),
         "importes_por_moneda": base["importes"],
         "sin_moneda": base["sin_moneda"],
         "sin_convertir": sin_convertir,
