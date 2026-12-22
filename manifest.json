@@ -1,8 +1,9 @@
 {
   "manifest_version": "0.4",
+  "schema_version": "1.0",
   "name": "mcp-uruguay",
   "display_name": "Uruguay: datos públicos",
-  "version": "0.30.0",
+  "version": "0.32.0",
   "description": "Datos públicos de Uruguay y la región, de la fuente primaria y con la fecha de la copia: BCU, INE, ANCAP, INIA, INUMET, el río Uruguay (Salto Grande, INA y DINAGUA), OSE, compras del Estado, elecciones, Parlamento, impuestos, salarios y RUT.",
   "long_description": "Servidor MCP construido sobre [uydatos](https://github.com/manusabbath-arch/uy-datos-abiertos), lectores estrictos que **rechazan en vez de arreglar**: ante un dato que no cumple, devuelven el motivo y no un número plausible pero falso. Cada respuesta trae `fuente` y `bajado` para citar el dato. Es de solo lectura y no es un servicio oficial: si una cifra no coincide con la del organismo, vale la del organismo.",
   "author": {
@@ -207,6 +208,10 @@
       "description": "Compras del Estado (ARCE)"
     },
     {
+      "name": "compras_proveedor",
+      "description": "Compras de un proveedor (ARCE)"
+    },
+    {
       "name": "asistencia_parlamentaria",
       "description": "Asistencia de legisladores (Parlamento)"
     },
@@ -243,6 +248,10 @@
       "description": "Semana ISO de una fecha"
     },
     {
+      "name": "que_puedo_consultar",
+      "description": "Qué puedo consultar según mi trabajo"
+    },
+    {
       "name": "feriados",
       "description": "Feriados de Uruguay y días hábiles"
     },
@@ -263,6 +272,14 @@
       "description": "Buscar datasets del catalogo de Uruguay"
     },
     {
+      "name": "buscar_recursos",
+      "description": "Buscar archivos (recursos) del catálogo de Uruguay"
+    },
+    {
+      "name": "vista_previa",
+      "description": "Vista previa de un dataset del catálogo (sin bajar el archivo)"
+    },
+    {
       "name": "recursos_catalogo",
       "description": "Recursos de un dataset del catálogo de Uruguay"
     },
@@ -273,6 +290,18 @@
     {
       "name": "diagnostico",
       "description": "Que copia de cada fuente se esta usando"
+    },
+    {
+      "name": "serie",
+      "description": "Serie de una cotización o índice (BCU/INE)"
+    },
+    {
+      "name": "catalogo",
+      "description": "Catálogo de valores canónicos"
+    },
+    {
+      "name": "estado_fuentes",
+      "description": "Estado de las fuentes y su frescura"
     }
   ],
   "prompts_generated": true,

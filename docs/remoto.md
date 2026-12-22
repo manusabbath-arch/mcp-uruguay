@@ -5,7 +5,7 @@ Cómo servirlo desde una máquina propia para varios clientes, con sus variables
 **Instancia pública, sin instalar nada:** `https://mcp.cuantocuestauruguay.com/mcp` (Streamable HTTP, sin
 cuenta ni clave). En Claude Code: `claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp`;
 en Claude, como conector personalizado con esa URL. La instancia publicada puede estar en una versión
-anterior: consultá `tools/list` para conocer su superficie. Esta versión del código prepara las 22
+anterior: consultá `tools/list` para conocer su superficie. Esta versión del código prepara las 23
 herramientas del modo remoto (abajo); no implica que ya estén desplegadas.
 La [API JSON de agua y agro](api-agua-agro.md) usa el mismo
 proceso y ofrece `GET /v1/<función>` para el paquete de trece y `GET /v1/openapi.json`.
@@ -30,6 +30,20 @@ que pide un dato lo recibe de la copia que bajó el primero.
 | `MCP_URUGUAY_HTTP_PORT` | `8420` | Puerto. |
 | `MCP_URUGUAY_RATE_LIMIT_POR_MIN` | `30` | Pedidos HTTP por minuto y por IP. |
 | `MCP_URUGUAY_RATE_LIMIT_RAFAGA` | `5` | Pedidos seguidos permitidos antes de empezar a limitar. |
+| `MCP_URUGUAY_TELEMETRIA` | `1` | `0` apaga el conteo de uso. |
+| `MCP_URUGUAY_TELEMETRIA_DIR` | carpeta `mcp-uruguay-telemetria` al lado de la caché | Dónde se guarda el conteo de uso: nunca dentro de la caché, que `diagnostico` lista en público. |
+
+**Conteo de uso.** Cada llamada a una herramienta suma en un archivo por día (`AAAA-MM-DD.json`, día de
+Montevideo): la herramienta, cómo terminó (`ok`, `rechazo`, `fuente` si la fuente no respondió, `interno`) y
+la familia del cliente según el `User-Agent` (`claude`, `chatgpt`, `mistral`, `otro`, `sin_dato`). Sin IP,
+argumentos ni identificadores: ver la [política de privacidad](privacidad-servidor-remoto.md). Las familias
+salen de marcas en el `User-Agent` que no se midieron todavía contra cada cliente real: si casi todo cae en
+`otro`, el registro de acceso del proxy (que sí guarda el encabezado, 14 días) dice qué marca agregar. El
+resumen de una semana ISO, en JSON:
+
+    uv run python -m mcp_uruguay.telemetria 2026-W51
+
+Un fallo al escribir el conteo queda en el log como aviso y la herramienta responde igual.
 
 Pasado el límite responde **HTTP 429** con `Retry-After` en segundos. El límite cuenta pedidos HTTP, no
 llamadas a herramientas: abrir la sesión MCP y listar herramientas también consume. Vive en la memoria de
@@ -48,20 +62,21 @@ El encabezado `Host` también se valida: se aceptan `localhost`, `127.0.0.1`, `[
 responde **HTTP 421** sin gastar el límite de nadie (protección contra DNS rebinding, la misma lista
 que se le pasa al SDK para su control en `/mcp`).
 
-En el modo remoto `general` se publican **22 herramientas**: el paquete de trece de agua y agro
+En el modo remoto `general` se publican **23 herramientas**: el paquete de trece de agua y agro
 (`calidad_agua`, `rios_del_pais`, `nivel_rio`, `nivel_rio_comparado`, `nivel_rio_ina`,
 `estaciones_cercanas`, `clima`, `observaciones_inumet`, `avisos_inumet`, `balance_hidrico`,
 `precio_hacienda`, `precio_tierra` y `remision_leche`), más las nueve existentes del catálogo,
 cálculos e índices: `buscar_datasets_catalogo`, `recursos_catalogo`, `validar_documento`, `feriados`,
-`semana`, `cotizacion`, `cotizacion_mensual`, `pesos_constantes` y `ajuste_alquiler`. No hay prompts ni
-recursos, y se atienden como mucho dos llamadas a la vez, con un turno por herramienta y la misma
+`semana`, `cotizacion`, `cotizacion_mensual`, `pesos_constantes` y `ajuste_alquiler`, y
+`que_puedo_consultar`, la puerta de entrada por perfil ([guía para conectarse](conectar.md)). El perfil general también expone las guías mediante recursos, prompts y plantillas; se atienden como mucho dos llamadas a la vez, con un turno por herramienta y la misma
 caché para todos los clientes. Las nuevas fuentes no se precalientan automáticamente: la primera
 consulta puede tardar. `diagnostico` no está entre ellas; si se publicara, ocultaría la carpeta de la
 caché porque mostraría el usuario del sistema (`EN_REMOTO` en `servidor.py`).
 
 El paquete opcional `comercial` no publica las otras herramientas ni pasarelas: tiene solo
-`calidad_agua`, `clima`, `observaciones_inumet`, `balance_hidrico` y `precio_tierra`, más el recurso
-`uru://origen-comercial` y `GET /v1/origen.json`. Reutiliza los mismos wrappers saneados y cupos.
+`calidad_agua`, `clima`, `observaciones_inumet`, `balance_hidrico` y `precio_tierra`, más los recursos
+`uru://origen-comercial` y `uru://estado-comercial`, y sus equivalentes JSON `GET /v1/origen.json` y
+`GET /v1/estado-datos.json`. No publica las guías del perfil general. Reutiliza los mismos wrappers saneados y cupos.
 Ver [configuración y nota de origen](api-agua-agro.md#paquete-comercial-inicial-opcional).
 No modifica la instancia pública por cambiar este documento; requiere un despliegue autorizado.
 

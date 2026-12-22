@@ -45,6 +45,8 @@ class AvisosInumet(cache.Procedencia, TypedDict):
 
     hoy: str
     vigentes: int
+    vencidos: NotRequired[int]
+    incluir_vencidos: NotRequired[bool]
     avisos: list[AvisoInumet]
     nota: str
     fuente: str
@@ -53,14 +55,18 @@ class AvisosInumet(cache.Procedencia, TypedDict):
     aviso: NotRequired[str]
 
 
-def avisos_inumet(hoy: Optional[date] = None) -> AvisosInumet:
+def avisos_inumet(hoy: Optional[date] = None, incluir_vencidos: bool = False) -> AvisosInumet:
     hoy_ = hoy or cache.hoy()
     ruta = cache.directorio() / "inumet_avisos" / "avisos.json"
     avisos, ruta = cache.archivo(ruta, inumet_avisos.descargar, inumet_avisos.leer, TTL_AVISOS, url=inumet_avisos.URL)
     vigentes = {id(a) for a in inumet_avisos.vigentes(avisos, hoy_)}
+    mostrados = avisos if incluir_vencidos else [a for a in avisos if id(a) in vigentes]
+    vencidos = len(avisos) - len(vigentes)
     return {
         "hoy": hoy_.isoformat(),
         "vigentes": len(vigentes),
+        "vencidos": vencidos,
+        "incluir_vencidos": incluir_vencidos,
         "avisos": [
             {
                 "emitido": a["emitido"].isoformat(),
@@ -69,7 +75,7 @@ def avisos_inumet(hoy: Optional[date] = None) -> AvisosInumet:
                 "titulo": a["titulo"],
                 "parrafos": a["parrafos"],
             }
-            for a in avisos
+            for a in mostrados
         ],
         "nota": (
             "Son los avisos que INUMET publica en este momento, sin histórico. `vence` es una fecha sin hora: "

@@ -65,7 +65,13 @@ def test_el_inciso_va_a_la_fuente_y_la_cantidad_recorta(arce):
 @pytest.fixture
 def arce_organismos(monkeypatch):
     """Medido el 14/12/2026: `texto="Intendencia de Artigas"` traía dos llamados de Maldonado, porque el
-    objeto nombraba la «Avenida Artigas». El filtro por organismo compara el organismo, no el texto."""
+    objeto nombraba la «Avenida Artigas». El filtro por organismo compara el organismo, no el texto.
+
+    La copia se escribe con el mtime del instante burlado: el lector usa el mtime para saber de cuándo es la
+    copia, y sin esto el test cambia de resultado con solo que pase el tiempo (pasó: verde el 18/12, rojo el
+    21/12, porque el mtime real ya era posterior al `ahora` que burla el test de paginación).
+    """
+    ahora = datetime(2026, 12, 13, 12, 0, tzinfo=cache._zona())
     items = [
         _item(1, "20/12/2026 10:00", "Bacheo en Avenida Artigas", "Intendencia de Maldonado"),
         _item(2, "21/12/2026 10:00", "Compra de cemento", "Intendencia de Paysandú"),
@@ -76,6 +82,7 @@ def arce_organismos(monkeypatch):
     def falso(destino: Path, inciso=None) -> Path:
         cuerpo = "".join(items) if inciso in (None, 3) else ""
         destino.write_text(f'<rss version="2.0"><channel>{cuerpo}</channel></rss>', encoding="utf-8")
+        os.utime(destino, (ahora.timestamp(), ahora.timestamp()))
         return destino
 
     monkeypatch.setattr(arce_llamados, "descargar", falso)
@@ -120,7 +127,10 @@ def test_un_inciso_sin_llamados_lo_avisa(arce_organismos):
         {"cantidad": 0},
         {"cantidad": 51},
         {"inciso": -1},
-        {"cierra_antes": "15/12/2026"},
+        # «15/12/2026» era el caso de origen, que solo aceptaba AAAA-MM-DD. En esta línea `_fecha` acepta
+        # también DD/MM/AAAA («es como se escribe una fecha en Uruguay»), así que el valor inválido es un día
+        # que no existe. El caso siguiente cubre la fecha ya pasada.
+        {"cierra_antes": "32/12/2026"},
         {"cierra_antes": "2026-12-12"},
         {"desde": -1},
     ],

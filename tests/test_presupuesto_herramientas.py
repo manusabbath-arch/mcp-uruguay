@@ -79,8 +79,8 @@ from mcp_uruguay.servidor import servidor
 # lista de leads trataba como «aprobado, sin licitación» un pluvial de Rivera que ya certificaba obra.
 # 2026-12-14: 45.489 (+461) con `numeros` en `validar_documento` y `razon_social` en `debida_diligencia`: una
 # lista de 397 RUT eran 397 llamadas, y las sanciones decían «buscá por razón social» sin parámetro para hacerlo.
-TOPE_CARACTERES = 45_489
-TOPE_HERRAMIENTAS = 61
+TOPE_CARACTERES = 62_372
+TOPE_HERRAMIENTAS = 68
 
 
 async def _definiciones():
@@ -147,13 +147,16 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: procedencia. 56 herramientas.
 #: 2026-12-13: 134.632 (+1.565) con `remision_leche`: los cinco campos de cada mes. 57 herramientas.
 #: 2026-12-13: 137.065 (+2.433) con `balance_hidrico`: la salida tipada de la celda y sus décadas. 58 herramientas.
-#: 2026-12-14: 137.567 (+502) con `organismo`, `desde`, `siguiente`, `id` y `procedimiento` en `llamados_abiertos`.
-#: 2026-12-14: 143.013 (+5.446) con `adjudicaciones_recientes` y `adjudicacion`, cuyos esquemas de salida
-#: tipan cada ítem adjudicado (proveedor, cantidad, unidad, precios).
-#: 2026-12-14: 145.256 (+2.243) con `proyectos_fdi` y su esquema de salida por proyecto.
 #: 2026-12-14: 146.258 (+1.002) con `numeros`/`lista` en `validar_documento` y `razon_social`/coincidencias en
-#: `debida_diligencia`.
-TOPE_LISTA_COMPLETA = 146_258
+#: `debida_diligencia`. Es el tope de la 0.31.0: 61 herramientas.
+#: 2026-12-17: al fusionar la línea de compras (`senales`, `avisos`, `senales.por_organismo`, `umbrales` y
+#: `compras_proveedor`) el tope pasa a **154.290** con 62 herramientas y **47.166** de definiciones,
+#: medido el 2026-12-17 sobre la 0.31.0; +128 por los dos _total. El detalle de cada delta está en
+#: «Sin publicar» del CHANGELOG.
+#: 2026-12-21: 178.877 con las dos líneas juntas: la 0.32.0 de compras, los sprints 1 a 4, el contrato de
+#: datos v1.0 y los 68 herramientas (`estado_fuentes`, `que_puedo_consultar`, `criterios`). Los valores
+#: en las 63, manifiesto de procedencia, `cita` y campos de frescura en la salida.
+TOPE_LISTA_COMPLETA = 178_877
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

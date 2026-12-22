@@ -37,6 +37,9 @@ def parlamento(cache_temporal):
             '"Suplente, Tres",2,0,0,2,100,0,0,0,0',
             '"Pérez, Julio",1,1,100,0,0,0,0,0,0',
             '"Pérez, Julio",45,44,98,1,2,0,0,0,0',
+            '"Diez, Titular",10,10,100,0,0,0,0,0,0',
+            '"Cincuenta, Titular",50,50,100,0,0,0,0,0,0',
+            '"Cien, Titular",100,100,100,0,0,0,0,0,0',
         ],
     )
     _escribir(
@@ -70,6 +73,8 @@ def parlamento(cache_temporal):
             "RIEGO CON DESTINO AGRARIO.,1,0,3",
             "2009-09-11,18547,u,v,CONVENIO.,36961,0,0",
             "2009-09-11,18547,u,v,CONVENIO.,36961,0,0",
+            "2026-11-25,20553,u,v,PROTECCION AL CONSUMIDOR.,1,0,0",
+            "2026-11-26,20552,u,v,LOPEZ BLANQUET.,1,0,0",
         ],
     )
     return c
@@ -87,6 +92,11 @@ class TestAsistencia:
         r = h.asistencia_parlamentaria("senado", 50, nombre="perez")
         assert [f["citaciones"] for f in r["encontrados"]] == [1, 45]
 
+    def test_entre_igual_porcentaje_va_primero_el_de_mas_citaciones(self, parlamento):
+        """Informe v0.19: el desempate quedaba invertido y el corte descartaba al de más citaciones."""
+        r = h.asistencia_parlamentaria("senado", 50, minimo_citaciones=10, cantidad=2)
+        assert [f["nombre"] for f in r["mayor_asistencia"]] == ["Cien, Titular", "Cincuenta, Titular"]
+
     def test_legislatura_fuera_de_rango(self, parlamento):
         with pytest.raises(ValueError, match="46"):
             h.asistencia_parlamentaria("senado", 40)
@@ -98,13 +108,27 @@ class TestLeyes:
         assert [x["numero"] for x in r["leyes"]] == [20531]
         assert r["leyes"][0]["texto_impo"].startswith("https://www.impo.com.uy")
 
+    def test_orden_por_fecha_y_no_por_numero(self, parlamento):
+        """Informe v0.19: la 20.553 (25/11) salía antes que la 20.552 (26/11)."""
+        r = h.leyes(desde="2026-11-01", hasta="2026-11-30")
+        assert [x["numero"] for x in r["leyes"]] == [20552, 20553]
+
+    def test_un_numero_que_no_existe_dice_el_rango(self, parlamento):
+        with pytest.raises(ValueError, match="20553"):
+            h.leyes(numero=99999)
+
+    def test_un_numero_que_existe_pero_no_coincide_lo_dice(self, parlamento):
+        """El número existe: el error no puede decir que no está entre las publicadas."""
+        with pytest.raises(ValueError, match="existe.*no coincide"):
+            h.leyes(numero=20531, buscar="riego")
+
     def test_por_numero_y_por_fechas(self, parlamento):
         assert h.leyes(numero=20500)["leyes"][0]["titulo"] == "RIEGO CON DESTINO AGRARIO."
         assert [x["numero"] for x in h.leyes(desde="2025-01-01", hasta="2025-12-31")["leyes"]] == [20500]
 
     def test_declara_lo_que_dejo_afuera(self, parlamento):
         r = h.leyes()
-        assert r["total"] == 3 and r["duplicadas_descartadas"] == 1
+        assert r["total"] == 5 and r["duplicadas_descartadas"] == 1
 
 
 class TestProyectos:

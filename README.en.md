@@ -19,6 +19,9 @@
 
 </div>
 
+**Uruguayan public data with verifiable provenance:** every figure carries its source and retrieval
+time, and one read from a file also carries the sha256 of the bytes it came from.
+
 An [MCP](https://modelcontextprotocol.io) server with **public data from Uruguay and the region**,
 read straight from the primary source. It gives any AI agent (Claude, or any MCP client) Central
 Bank of Uruguay rates and index units, INE consumer prices, wages and construction, ANCAP fuel
@@ -44,12 +47,13 @@ in Claude, or in Claude Code:
 claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp
 ```
 
-That public instance serves 22 tools: the water and agriculture package (rivers, weather, drinking
+That public instance serves 23 tools: the water and agriculture package (rivers, weather, drinking
 water, water balance, cattle, land and milk), the open data catalogue, the calculations that never
 touch the network — ID and RUT validation, holidays, ISO week — and rates and indices — the dollar,
-monthly average, constant pesos and rent adjustment.
+monthly average, constant pesos and rent adjustment — plus `que_puedo_consultar`, which suggests
+what to ask for a given profession.
 
-**With all 56 tools**, on your machine (needs [uv](https://docs.astral.sh/uv/)):
+**With all 68 tools**, on your machine (needs [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 claude mcp add uruguay -- uvx mcp-uruguay
@@ -147,6 +151,7 @@ reason in `faltantes`. [What `procedencia` carries](docs/procedencia.md) (in Spa
 | `proyectos_fdi` | Interior Development Fund portfolio for a department: status, funding and works progress | OPP (FDI dashboard) |
 | `debida_diligencia` | By ID or RUT: PEP list, government supplier registry and Consumer Defence sanctions | SENACLAFT, ARCE, Consumer Defence |
 | `compras_estado` | How much the State awarded in a year, in pesos, by agency or by text, with the largest items and a warning if one dominates the total | ARCE (OCDS) |
+| `compras_proveedor` | How much a supplier was awarded in a year, per agency, from its tax ID or national ID, without returning its name | ARCE (OCDS) |
 | `asistencia_parlamentaria` | Attendance at Senate or Chamber sessions by legislature, with a minimum number of citations and a homonym warning | Parliament |
 | `pedidos_de_informes` | Information requests from the Chamber to ministries: how many were answered per agency, semester and party, with a link to the letter and the reply | Parliament |
 | `agenda_comisiones` | Parliament committee hearings, with cancelled ones marked | Parliament |
@@ -156,6 +161,7 @@ reason in `faltantes`. [What `procedencia` carries](docs/procedencia.md) (in Spa
 | `proyectos_parlamento` | Bills introduced since 1985 by text, legislature or type | Parliament |
 | `validar_documento` | Check digit of a RUT or an ID | offline |
 | `semana` | ISO week (`W41`) of a date, with its Monday and Sunday | offline |
+| `que_puedo_consultar` | Getting started: the tools for a profile (notary, accountant, journalist or researcher) and 3 sample questions | offline |
 | `feriados` | National holidays of a year (paid, working and moved to Monday) or business days in a range, with both definitions of a business day | offline (laws in IMPO) |
 | `buscar_indicador_social` | Searches among the ~1,260 MIDES social indicators by words | MIDES (Social Observatory) |
 | `indicador_social` | A social indicator (poverty, employment, education, housing...) with its unit, calculation and source, by dimension and year, up to 2024 | MIDES (Social Observatory) |
@@ -163,6 +169,11 @@ reason in `faltantes`. [What `procedencia` carries](docs/procedencia.md) (in Spa
 | `recursos_catalogo` | Current files of a catalogodatos.gub.uy dataset | Open Data Catalogue |
 | `filas_catalogo` | Rows of a catalogue table already loaded in its datastore, with columns and total | Open Data Catalogue (CKAN DataStore) |
 | `diagnostico` | How old each cached copy is and whether it is expired | offline |
+| `estado_fuentes` | Last download, last failure, lag and freshness per source | offline |
+| `catalogo` | Canonical values (stations, localities, scales, categories, sources) | offline |
+| `serie` | Monthly or daily series of a BCU rate or a price index | BCU / INE / INDEC / IBGE |
+| `buscar_recursos` | Searches catalogue files (resources) by name, format and year | Open Data Catalogue |
+| `vista_previa` | Schema and first rows of a dataset without downloading the file | Open Data Catalogue (CKAN DataStore) |
 
 **All of them are read-only**, and they declare it to the client.
 
@@ -190,6 +201,10 @@ audit the results of an MCP server". This server is built so that you can:
 - **Every answer says where and when from** (`fuente` and `bajado`), `diagnostico` shows which copy
   of each source is in use, and `procedencia` gives the sha256 of every copy read: the number is
   verified against the bytes, not against the server's word.
+- **Each figure comes with its usage criteria.** What a professional needs to know before using it (which
+  exchange rate the tax agency asks for, what a check digit does not prove, which deadlines `feriados` does not
+  count) travels in the same answer, under `criterios`, with its source and review date. The list is in
+  [usage criteria](docs/criterios.md) (in Spanish).
 - **Accuracy is measured**: `evals/` has questions with an official answer and traps where the right
   thing to do is warn, and it runs them with and without the server (see
   [evals/README.md](evals/README.md)).
@@ -200,7 +215,10 @@ audit the results of an MCP server". This server is built so that you can:
 
 `mcp-uruguay` is an independent project: **it is not from Agesic or any government agency**. If a
 figure does not match the one the agency publishes, the agency's is right, and there is a bug to
-[report](https://github.com/manusabbath-arch/mcp-uruguay/issues/new).
+[report](https://github.com/manusabbath-arch/mcp-uruguay/issues/new). It is not notarial, accounting
+or tax advice: scope and limits are in the [legal notice](AVISO-LEGAL.md) (in Spanish), and each
+source's license and update frequency in [FUENTES.md](FUENTES.md). What each number is (unit, period,
+whether the server computed it) is in `contrato_datos`, described in [CONTRATO.md](CONTRATO.md) (in Spanish).
 
 ## Install
 
@@ -272,7 +290,7 @@ otherwise both stay connected and every tool appears twice.
 - [Provenance](docs/procedencia.md): the fields of every answer to cite and verify it.
 - [Remote server](docs/remoto.md): serving it for several clients, with its proxy and its rate limit.
 - [Notary offices](docs/escribanias.md): what can be asserted in a deed and what cannot.
-- [Flows and references](docs/flujos.md): the 15 prompts and the 10 resources.
+- [Flows and references](docs/flujos.md): the 17 prompts and the 15 resources.
 - [Cache](docs/cache.md): what expires, what does not, and why the first call is slow.
 - [Development](docs/desarrollo.md): tests, package layout and parallel sessions.
 - [Stability](docs/estabilidad.md): which change breaks a client and how much margin there is.

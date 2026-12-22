@@ -41,12 +41,19 @@ class CeldaGrilla(TypedDict):
     distancia_km: float
 
 
+class DecadaBalance(TypedDict):
+    """Una de las tres décadas del mes, con su número (1, 2 o 3) para no depender de la posición."""
+
+    decada: int
+    valor: float
+
+
 class MesBalance(TypedDict):
     """Un mes de la celda. `promedio` es el valor mensual de la fuente; `decadas`, las tres del mes."""
 
     mes: str
     promedio: float
-    decadas: list[float]
+    decadas: list[DecadaBalance]
 
 
 class BalanceHidrico(cache.Procedencia, TypedDict):
@@ -104,12 +111,8 @@ def balance_hidrico(lat: float, lon: float, variable: VariableGrilla = "ibh", an
         "meses": [
             {
                 "mes": mes,
-                "promedio": celda["valores"][mes]["mes"],
-                "decadas": [
-                    celda["valores"][mes]["d1"],
-                    celda["valores"][mes]["d2"],
-                    celda["valores"][mes]["d3"],
-                ],
+                "promedio": round(celda["valores"][mes]["mes"], 1),
+                "decadas": [{"decada": i, "valor": round(celda["valores"][mes][f"d{i}"], 1)} for i in (1, 2, 3)],
             }
             for mes in datos["meses"]
         ],

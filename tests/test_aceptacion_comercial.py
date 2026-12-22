@@ -93,7 +93,8 @@ def test_cada_funcion_con_lector_real_y_evidencia(cliente, tmp_path, nombre, arg
     assert datos == resultado["structuredContent"]
     assert datos["fuente"] and datos["bajado"] and datos["procedencia"]
     assert all(p["licencia"] and p["descargado"] for p in datos["procedencia"])
-    assert any(p.get("sha256") and p.get("bytes", 0) > 0 for p in datos["procedencia"])
+    archivos = [a for p in datos["procedencia"] for a in p.get("archivos", [p])]
+    assert any(a.get("sha256") and a.get("bytes", 0) > 0 for a in archivos)
     esperado = {"desde": desde, "hasta": hasta, "precision": precision}
     estado = cliente.get("/v1/estado-datos.json").json()
     ficha = next(f for f in estado["funciones"] if f["funcion"] == nombre)
@@ -117,7 +118,9 @@ def test_cada_funcion_con_lector_real_y_evidencia(cliente, tmp_path, nombre, arg
         assert resumen["cobertura"]["valores_nulos"] == 1
         assert "incompleto" in datos["nota"]
     elif nombre == "balance_hidrico":
-        assert datos["meses"][0]["promedio"] == pytest.approx(31.77371406555176)
+        assert datos["meses"][0]["promedio"] == 31.8
+        assert [d["decada"] for d in datos["meses"][0]["decadas"]] == [1, 2, 3]
+        assert all(d["valor"] == round(d["valor"], 1) for d in datos["meses"][0]["decadas"])
         assert datos["procedencia"][0]["licencia"] == "Licencia de DAG de Uruguay (odc-uy)"
     else:
         assert datos["anios"][0]["contratos"] == 2831

@@ -109,7 +109,7 @@ def test_get_devuelve_el_mismo_json_y_procedencia_que_mcp(cliente, monkeypatch):
     monkeypatch.setattr(
         h,
         "avisos_inumet",
-        lambda: {
+        lambda **kwargs: {
             "avisos": [],
             "hoy": "2026-12-13",
             "vigentes": 0,
@@ -202,7 +202,7 @@ def test_numeros_llegan_tipados_y_se_conserva_el_motivo(cliente, monkeypatch):
 
 @pytest.mark.parametrize("error,estado", [(OSError, 400), (RuntimeError, 500)])
 def test_errores_no_exponen_rutas(cliente, monkeypatch, tmp_path, error, estado):
-    def falla():
+    def falla(**kwargs):
         raise error(str(tmp_path))
 
     monkeypatch.setattr(h, "avisos_inumet", falla)
@@ -221,7 +221,28 @@ def test_api_conserva_host_cupo_compartido_y_post_mcp(monkeypatch):
         limitada = c.get("/v1/openapi.json")
         assert limitada.status_code == 429
         assert int(limitada.headers["Retry-After"]) >= 1
-        assert c.get("/health").json() == {"estado": "ok"}
+        from mcp_uruguay import SCHEMA_VERSION, __version__
+
+        assert c.get("/health").json() == {
+            "estado": "ok",
+            "version": __version__,
+            "schema_version": SCHEMA_VERSION,
+        }
+
+
+def test_un_error_de_la_api_trae_el_sobre_completo(cliente, monkeypatch):
+    def rechazar(*args, **kwargs):
+        raise ValueError("El punto no tiene cobertura")
+
+    monkeypatch.setattr(h, "estaciones_cercanas", rechazar)
+    respuesta = cliente.get("/v1/estaciones_cercanas?lat=-31.39&lon=-57.96&cantidad=3")
+    assert respuesta.status_code == 400
+    cuerpo = respuesta.json()
+    assert cuerpo["mensaje"] == "El punto no tiene cobertura"
+    assert cuerpo["codigo"] == "PARAMETRO_INVALIDO"
+    assert cuerpo["sugerencia"]
+    assert cuerpo["ultimo_intento"]
+    assert "detalle_tecnico" in cuerpo
 
 
 def test_get_no_acepta_post(cliente):

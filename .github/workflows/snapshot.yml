@@ -1,0 +1,50 @@
+name: snapshot
+
+# Al publicar una Release, precalienta la caché en un runner limpio y sube el snapshot de las
+# fuentes pesadas como asset de esa Release, con su .sha256. También se puede pedir a mano desde
+# Actions pasando la etiqueta. No publica paquetes ni toca PyPI: eso lo hace publicar.yml.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      etiqueta:
+        description: "Etiqueta de la Release donde subir el snapshot (por ejemplo v0.33.0)"
+        type: string
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: snapshot-${{ github.event.release.tag_name || inputs.etiqueta }}
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+      - name: Precalentar la caché con las fuentes reales
+        # Baja OSE, INIA e INA (entre otras). Una fuente caída ya declarada no hace fallar el paso de
+        # precalentado, pero el snapshot se construye igual con lo que haya quedado en disco.
+        run: uv run --with-editable . python -m mcp_uruguay --precalentar
+      - name: Construir el snapshot determinista
+        run: |
+          fecha=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          uv run --with-editable . python -m mcp_uruguay.snapshot construir snapshot-pesados.tar.gz --fecha "$fecha"
+          sha=$(cut -d' ' -f1 snapshot-pesados.tar.gz.sha256)
+          echo "### Snapshot de fuentes pesadas" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Archivo: \`snapshot-pesados.tar.gz\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- sha256: \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Fecha: $fecha" >> "$GITHUB_STEP_SUMMARY"
+      - name: Subir el snapshot y su sha256 a la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name || inputs.etiqueta }}
+        run: |
+          if [ -z "$TAG" ]; then echo "falta la etiqueta de la Release"; exit 1; fi
+          gh release upload "$TAG" snapshot-pesados.tar.gz snapshot-pesados.tar.gz.sha256 --clobber
+          echo "Subido a la Release $TAG." >> "$GITHUB_STEP_SUMMARY"

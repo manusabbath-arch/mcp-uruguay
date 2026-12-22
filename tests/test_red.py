@@ -355,9 +355,9 @@ def test_resultados_del_balotaje_en_salto():
     assert r["anulados"] == 1668
     assert r["en_blanco"] == 1475
     assert r["observados_escrutados"] == 1906
-    assert [(o["opcion"], o["votos"], o["pct_sobre_emitidos"]) for o in r["opciones"]] == [
-        ("TotalOrsiCosse", 45991, 48.75),
-        ("TotalDelgadoRipoll", 45185, 47.9),
+    assert [(o["opcion"], o["columna"], o["votos"], o["pct_sobre_emitidos"]) for o in r["opciones"]] == [
+        ("Orsi – Cosse (Frente Amplio)", "TotalOrsiCosse", 45991, 48.75),
+        ("Delgado – Ripoll (Partido Nacional)", "TotalDelgadoRipoll", 45185, 47.9),
     ]
 
 
@@ -461,3 +461,29 @@ def test_nivel_rio_ina_caudal_de_concordia_avisa_el_atraso():
     assert r["dias_de_atraso"] == (hoy - dia_local).days
     assert ("ATENCIÓN" in r["nota"]) == (r["dias_de_atraso"] > h.ATRASO_AVISO_INA)
     assert (f"hace {r['dias_de_atraso']} días" in r["nota"]) == (r["dias_de_atraso"] > h.ATRASO_AVISO_INA)
+
+
+def test_compras_2025_las_senales_cierran_con_el_total():
+    """Los invariantes de `senales`, sobre el archivo de verdad y no sobre un ZIP sintético.
+
+    Costó encontrarlo una vez: un proveedor real apareció en 151 organismos y la lista decía 10 sin
+    decir cuántos había. Un fixture de dos organismos no lo ve; el archivo de 27 MB, sí.
+    """
+    with cache.vigilar_procedencia():
+        r = h.compras_estado(2025, cantidad=50)
+    concentracion = r["senales"]["concentracion"]
+    # Sin filtro de modalidad, la base de las señales es la del total.
+    assert concentracion["importe_pesos"] == r["total_pesos"]
+    # Las listas se recortan con `cantidad`: el total dice cuántos hay de verdad.
+    assert r["organismos_total"] >= len(r["organismos"])
+    assert r["senales"]["por_organismo_total"] >= len(r["senales"]["por_organismo"])
+    # El ranking no puede sumar más que el importe del que sale.
+    suma = sum(fila["importe_pesos"] for fila in r["senales"]["por_organismo"])
+    assert suma <= concentracion["importe_pesos"] + 0.01
+    # La fila de un organismo es la misma base que pedirlo solo.
+    fila = r["senales"]["por_organismo"][0]
+    sola = h.compras_estado(2025, organismo=fila["nombre"])
+    if sola["organismos_total"] == 1:
+        assert fila["pct_top_5"] == sola["senales"]["concentracion"]["pct_top_5"]
+        assert fila["procesos"] == sola["senales"]["modalidad"]["procesos"]
+        assert fila["sin_modalidad"] == sola["senales"]["modalidad"]["sin_modalidad"]

@@ -34,6 +34,7 @@ ESPERADAS = {
     "cotizacion_mensual",
     "pesos_constantes",
     "ajuste_alquiler",
+    "que_puedo_consultar",
 }
 
 

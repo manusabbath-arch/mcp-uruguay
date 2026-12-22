@@ -58,7 +58,13 @@ def muestra():
         "anio": 2025,
         "unidad": "%",
         "celda": {"lat": -31.3335, "lon": -58.0, "id": 54, "distancia_km": 7.34},
-        "meses": [{"mes": "2025-01", "promedio": 0.0, "decadas": [0.0, 0.0, 0.0]}],
+        "meses": [
+            {
+                "mes": "2025-01",
+                "promedio": 0.0,
+                "decadas": [{"decada": 1, "valor": 0.0}, {"decada": 2, "valor": 0.0}, {"decada": 3, "valor": 0.0}],
+            }
+        ],
         "nota": "Nota del lector",
         "fuente": "INIA-GRAS",
         "bajado": "2026-12-14T00:00-03:00",

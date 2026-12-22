@@ -12,11 +12,31 @@ reales; no se agregan acá trampas que no estén medidas.
 
 from __future__ import annotations
 
+from mcp_uruguay import guia3
 from mcp_uruguay import herramientas as h
 
 # --- Trampas por herramienta -----------------------------------------------------------------------
 # herramienta -> la trampa que declara (una línea). `tests/test_guias.py` exige una por herramienta.
 TRAMPAS: dict[str, str] = {
+    "buscar_recursos": (
+        "búsqueda a nivel de archivo en CKAN; `total` no aplica el filtro de formato y una página puede no "
+        "tener el formato pedido"
+    ),
+    "vista_previa": (
+        "es la copia del datastore de CKAN, no el archivo original; los valores vuelven como texto y `total` "
+        "incluye el encabezado"
+    ),
+    "serie": (
+        "devuelve el índice o la cotización, no la variación; el promedio mensual es simple y el mes en curso "
+        "puede ser parcial"
+    ),
+    "catalogo": (
+        "lee copias locales; localidades_ose puede bajar el dataset anual de OSE (decenas de MB) la primera vez"
+    ),
+    "estado_fuentes": (
+        "estado local de la caché: no consulta las fuentes en vivo; `dias_de_atraso` es la edad de la "
+        "copia, no el atraso del dato"
+    ),
     "agenda_comisiones": "una citación anulada sigue en la lista; sin citación no quiere decir que no trabaje",
     "comision_parlamentaria": (
         "a quién recibió está en texto libre de las actas, no en un campo; `actas` sale de las 10 más recientes de la "
@@ -185,7 +205,16 @@ TRAMPAS: dict[str, str] = {
     "compras_estado": (
         "el importe es cantidad por precio unitario; un solo ítem puede dominar el total; hasta nueve de "
         "cada diez adjudicaciones pueden no traer modalidad (sin_modalidad), nunca como compra directa; "
-        "revisar los atípicos antes de citar un total"
+        "revisar los atípicos antes de citar un total; `senales` no aplica el filtro `modalidad` y sus "
+        "porcentajes de proveedores son sobre el importe con proveedor, con la cobertura aparte; la falta "
+        "de modalidad por proceso no es la cifra por adjudicación; el ranking de `por_organismo` va por "
+        "importe, no por concentración"
+    ),
+    "compras_proveedor": (
+        "el documento lo aporta quien pregunta y la respuesta no trae el nombre: el `ocid` es la cita; un "
+        "proveedor que no figura no es «no vendió»; si el documento es de una persona física, lo que le "
+        "vendió al Estado es un dato personal; con `ocid` se ve al mismo proveedor en otros organismos sin "
+        "saber quién es"
     ),
     "asistencia_parlamentaria": (
         "hay más personas que bancas (suplentes) y no hay identificador de persona: los homónimos se confunden"
@@ -199,6 +228,7 @@ TRAMPAS: dict[str, str] = {
     "validar_documento": (
         "Excel convierte el RUT en número y se come el cero inicial; la validez es aritmética, no inscripción"
     ),
+    "que_puedo_consultar": "en_remoto=false es solo la instalación local; la pública puede ir en otra versión",
     "semana": "el año de la semana ISO puede no ser el del día",
     "feriados": (
         "el 19/4, el 18/5 y el 12/10 se observan el lunes más cercano; hábil tiene dos definiciones; "
@@ -237,6 +267,33 @@ CAIDAS: dict[str, str] = {
 def vecinos() -> str:
     """El texto de `uru://vecinos`."""
     return VECINOS
+
+
+def estado() -> str:
+    """El estado de las fuentes como página de referencia (`uru://estado`)."""
+    import json
+
+    datos = h.estado_fuentes()
+    filas = "\n".join(
+        "- `{fuente}`: última descarga {ultima}; atraso {dias} días; caché {cache}; {bytes} bytes; "
+        "umbral {umbral:g} h; desactualizado {des}; último fallo {fallo}".format(
+            fuente=f["fuente"],
+            ultima=f["ultima_descarga"] or "—",
+            dias=f["dias_de_atraso"] if f["dias_de_atraso"] is not None else "—",
+            cache="sí" if f["cache_disponible"] else "no",
+            bytes=f["bytes"],
+            umbral=f["umbral_frescura_horas"],
+            des="sí" if f["desactualizado"] else ("no" if f["desactualizado"] is False else "—"),
+            fallo=f["ultimo_intento_fallido"] or "—",
+        )
+        for f in datos["fuentes"]
+    )
+    return (
+        "# Estado de las fuentes\n\n"
+        "Estado local de la caché; no consulta las fuentes.\n\n"
+        f"{filas or 'Todavía no hay copias en esta máquina.'}\n\n"
+        f"```json\n{json.dumps(datos, ensure_ascii=False, separators=(',', ':'))}\n```\n"
+    )
 
 
 def trampas() -> str:
@@ -328,6 +385,11 @@ ELEGIR: dict[str, tuple[str, str]] = {
     "¿Qué licitaciones puedo ofertar?": (
         "llamados_abiertos",
         "Lo que todavía recibe ofertas. No `compras_estado`, que es lo ya adjudicado.",
+    ),
+    "¿Cuánto le vendió esta empresa al Estado?": (
+        "compras_proveedor",
+        "Con el RUT o la cédula. No es `debida_diligencia`, que no dice montos, ni `compras_estado` si no "
+        "sabés el organismo.",
     ),
     "¿Cómo está el río hoy en Salto?": (
         "nivel_rio",
@@ -595,7 +657,7 @@ se cita con la fuente del vecino, no con este servidor de por medio.
 PARAMETRO_DE_TEXTO = {
     "buscar": ("compras_estado", "leyes", "proyectos_fdi", "proyectos_parlamento", "rios_del_pais"),
     "texto": ("llamados_abiertos", "comision_parlamentaria", "agenda_comisiones", "buscar_indicador_social"),
-    "consulta": ("buscar_datasets_catalogo",),
+    "consulta": ("buscar_datasets_catalogo", "buscar_recursos"),
     "tema": ("pedidos_de_informes",),
 }
 
@@ -612,7 +674,10 @@ GLOSARIO = (
     "- **Paridad de importación (PPI)**: precio que tendría importar el combustible, sin impuestos, calculado "
     "por URSEA. Es una referencia, no un precio vigente.\n"
     "- **Altura (H) y caudal (Q)**: metros sobre el cero de una escala y metros cúbicos por segundo. Escalas "
-    "distintas no se comparan: la de Concordia (Prefectura) no es la de Salto (CTM).\n"
+    "distintas no se comparan: la de Concordia (Prefectura/INA), la de Salto Grande Arriba o Abajo (INA) y "
+    "la de Salto (CTM) no comparten cero, y las fuentes que lee este servidor no publican el datum de cada "
+    "una; no se restan alturas entre escalas. En `estaciones_cercanas`, `unidades` (P mm, H m, Q m³/s) son "
+    "inferidas por convención: el servicio de la CTM no las declara.\n"
     "- **Cota**: altura del terreno de un lugar respecto de un cero. Que el río esté a una altura no dice que "
     "el agua llegue a un lugar sin conocer la cota de ese lugar.\n"
     "- **Votos observados**: votos de mesa que se escrutan en mesas especiales. Por eso los emitidos no "
@@ -622,6 +687,8 @@ GLOSARIO = (
     "- **Copia vencida**: la fuente no respondió y se sirvió una copia anterior de la caché. El dato existe, "
     "pero su fecha es la de `bajado`.\n"
     "- **Null**: sin dato. No es cero y no se interpola.\n"
+    "- **Fechas**: el formato que piden las descripciones es `AAAA-MM-DD`; además se acepta `DD/MM/AAAA`, "
+    "que es como se escribe una fecha en Uruguay. Un día que no existe se rechaza igual.\n"
     "- **Buscar por texto**: el parámetro no se llama igual en todas. `buscar` en "
     + ", ".join(f"`{n}`" for n in PARAMETRO_DE_TEXTO["buscar"])
     + "; `texto` en "
@@ -717,12 +784,22 @@ def compras_del_estado(anio: int, producto: str) -> str:
         f"1. `compras_estado` con anio `{anio}` y buscar `{producto}`. Cuenta solo adjudicaciones activas; "
         "el importe es cantidad por precio unitario; llamados y anulaciones no son compras.\n"
         "2. Antes de citar un total, mirá `aviso` y `mayores_items`: un solo ítem puede ser la mitad del total "
-        "y a veces es un registro imposible (el monto en la cantidad y precio 1). Si domina, decilo y mostrá "
-        "el total con y sin ese ítem.\n"
+        "y a veces es un registro imposible (el monto en la cantidad y precio 1). Si domina, decilo y citá "
+        "`total_depurado` junto con `total_pesos`, no en lugar del primero; `veces_la_mediana` dice si el precio "
+        "del ítem se aparta del mismo catálogo y unidad.\n"
         "3. Las monedas se suman aparte; lo que no se pudo convertir a pesos viene en `sin_convertir` y los ítems sin "
         "moneda en `sin_moneda`: no los descartes en silencio.\n"
         "4. La búsqueda es por texto de la descripción: probá singular y plural y la palabra sin tilde, y "
-        "revisá que lo que coincidió sea el producto y no otra cosa con el mismo nombre."
+        "revisá que lo que coincidió sea el producto y no otra cosa con el mismo nombre.\n"
+        "5. Para revisar quién se lleva el gasto, `senales.concentracion` da el importe de los 1, 5 y 10 mayores "
+        "proveedores, y `senales.modalidad` cuántos procesos no traen modalidad. Citá siempre la base: "
+        "`importe_pesos`, `proveedores`, `cobertura` y `procesos`. Un 80 % con cobertura del 60 % no es lo mismo "
+        "que con cobertura del 100 %. No hay nombres de proveedores: `dominantes[].ocids` es el expediente donde "
+        "está el nombre, y es lo que se cita. Sin filtro de organismo, `senales.por_organismo` trae las mismas "
+        "dos señales para cada uno de los mayores compradores: ese es el ranking para elegir por dónde empezar, "
+        "y va por importe, no por concentración.\n"
+        "6. La falta de modalidad es «no se sabe», no «compra directa». `avisos` trae el mismo aviso que la prosa "
+        "con un código estable; usá el código y el `ocid` de `evidencia`, no una conclusión propia."
     )
 
 
@@ -825,7 +902,7 @@ def de_una_direccion_a_sus_datos(direccion: str, localidad: str = "", departamen
         + (f", departamento `{departamento}`" if departamento else "")
         + ". Pasar localidad y departamento mejora mucho el resultado. Mirá `calidad`: solo `puerta_exacta`, "
         "`puerta_aproximada`, `esquina` y `calle_sin_numero` traen coordenada. Si viene `calle_distinta`, "
-        "`localidad_descartada` o `no_encontrado`, pará acá y decilo.\n"
+        "`localidad_descartada`, `esquina_ambigua` o `no_encontrado`, pará acá y decilo.\n"
         "2. `ubicar_punto` con la `lat` y la `lon` del paso 1, en ese orden. Rechaza un punto a más de 400 km de "
         "Uruguay y, si latitud y longitud vienen cruzadas, lo sugiere en el error: la latitud de Uruguay está "
         "cerca de -30 a -35 y la longitud cerca de -53 a -58.\n"
@@ -999,6 +1076,7 @@ PROMPTS = {
         "Constancia de una consulta para un expediente",
     ),
     "escribania": (escribania, "Datos públicos para una escritura en dólares"),
+    "informe_semanal_rio": (guia3.informe_semanal_rio, "Informe semanal del río Uruguay con varias fuentes"),
 }
 
 #: uri -> (función, título, descripción). `servidor.py` los registra.
@@ -1040,5 +1118,39 @@ RECURSOS = {
         lambda: GLOSARIO,
         "Glosario",
         "UI, IPC, ex planta, paridad, altura y caudal, votos observados, cota.",
+    ),
+    "uru://estado": (
+        estado,
+        "Estado de las fuentes",
+        "Última descarga, último fallo, atraso, tamaño y frescura de cada fuente.",
+    ),
+    "uru://normas": (
+        guia3.normas,
+        "Normas de referencia",
+        "Decreto 375/011 y UNIT 833:2008 para agua potable, citables sin veredicto.",
+    ),
+    "uru://recetas": (
+        guia3.recetas,
+        "Recetas",
+        "Qué herramientas encadenar para las preguntas típicas.",
+    ),
+    "uru://estaciones/salto-grande": (
+        guia3.estaciones_ctm,
+        "Estaciones de Salto Grande",
+        "Ids y nombres de las estaciones de la CTM y advertencia de escalas.",
+    ),
+    "uru://docs/en": (
+        guia3.docs_en,
+        "Quick reference (English)",
+        "Resumen en inglés de campos, frescura y herramientas.",
+    ),
+}
+
+#: uri con parámetros -> (función, título, descripción). Se registran como plantillas de recurso.
+PLANTILLAS = {
+    "uru://feriados/{anio}": (
+        guia3.feriados_anio,
+        "Feriados de un año",
+        "Feriados nacionales y días hábiles de un año (2002 en adelante).",
     ),
 }

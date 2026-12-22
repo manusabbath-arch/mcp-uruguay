@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import os
 from datetime import date
 
 import pytest
 from conftest import BcuFalso
 from uydatos import bcu
 
+from mcp_uruguay import cache, criterios
 from mcp_uruguay import herramientas as h
 
 HOY = date(2026, 10, 9)  # viernes
@@ -51,23 +53,34 @@ class TestCotizacion:
             h.cotizacion("EUR", "2026-10-08")
 
     def test_fecha_mal_escrita(self):
-        with pytest.raises(ValueError, match="AAAA-MM-DD"):
-            h.cotizacion("USD", "08/10/2026")
+        with pytest.raises(ValueError, match="DD/MM/AAAA"):
+            h.cotizacion("USD", "14/13/2026")
+
+    def test_acepta_la_fecha_como_se_escribe_aca(self, bcu_falso):
+        """Informe v0.19: `14/12/2026` se rechazaba aunque es la forma local."""
+        r = h.cotizacion("USD", "08/10/2026", hoy=HOY)
+        assert r["fecha_pedida"] == "2026-10-08"
+        assert r["valor_en_pesos"] == pytest.approx(40.08)
 
 
 class TestCotizacionYUsoFiscal:
     """Circulan tres versiones de la regla fiscal (DGI: interbancario del día anterior; guías privadas:
-    compra del BROU; e-Factura: el campo no está especificado). La nota cita la guía de la DGI, dice
-    cómo pedirla y qué serie es, sin decidir por el contador."""
+    compra del BROU; e-Factura: el campo no está especificado). Desde el 2026-12-18 la regla viaja como el
+    criterio `crit-cotizacion-fiscal-dgi` (ver `tests/test_criterios.py`): cita la guía de la DGI, dice cómo
+    pedirla y que hay otras versiones, sin decidir por el contador. La nota queda para lo de ese día."""
 
-    def test_en_moneda_extranjera_cita_la_guia_de_la_dgi_y_como_pedirla(self, bcu_falso):
-        nota = h.cotizacion("USD", "2026-10-08", hoy=HOY)["nota"]
-        assert "DGI" in nota and "día anterior" in nota and "hacia_atras" in nota
-        assert "DLS. USA BILLETE" in nota
-        assert "BROU" in nota  # que existen otras versiones, para que el contador confirme
+    def test_en_moneda_extranjera_el_criterio_cita_la_guia_de_la_dgi_y_como_pedirla(self, bcu_falso):
+        respuesta = h.cotizacion("USD", "2026-10-08", hoy=HOY)
+        assert respuesta["nombre_bcu"] == "DLS. USA BILLETE"  # qué serie es
+        assert "DGI" not in respuesta["nota"]
+        [fiscal] = [c for c in criterios.aplicables("cotizacion", {"moneda": "USD"}, respuesta) if "DGI" in c["texto"]]
+        assert "día anterior" in fiscal["texto"] and "hacia_atras" in fiscal["texto"]
+        assert "BROU" in fiscal["texto"]  # que existen otras versiones, para que el contador confirme
 
     def test_la_ui_no_es_moneda_extranjera_y_no_lleva_la_regla(self, bcu_falso):
-        assert "DGI" not in h.cotizacion("UI", "2026-10-08", hoy=HOY)["nota"]
+        respuesta = h.cotizacion("UI", "2026-10-08", hoy=HOY)
+        assert "DGI" not in respuesta["nota"]
+        assert not any("DGI" in c["texto"] for c in criterios.aplicables("cotizacion", {"moneda": "UI"}, respuesta))
 
 
 class TestMensual:
@@ -331,6 +344,114 @@ class TestIndicadorSocial:
         assert r["unidad"] == "Por cien" and r["fuente_del_dato"] == "INE Encuesta Continua de Hogares"
         assert r["filas"][0] == {"dimensiones": {"Departamento": "Salto"}, "valores": {"2023": 50.1, "2024": None}}
         assert any("filas de total" in a for a in r["avisos"])
+
+    PAGINA_TRAMOS = (
+        "<html><head><title>Pobreza según tramo de edad. Total país | MIDES</title>"
+        '<meta name="description" content="Personas bajo la línea de pobreza." /></head><body>'
+        '<input name="current_filters" value="{&quot;Edad&quot;:{&quot;0 a 14&quot;:&quot;0 a 14&quot;},'
+        '&quot;A\\u00f1o&quot;:{&quot;2023&quot;:&quot;2023&quot;}}" />'
+        "<table><tr><th>Edad</th><th>2023</th></tr>"
+        "<tr><td>0 a 14</td><td>18,8</td></tr><tr><td>14 a 24</td><td>20,9</td></tr>"
+        "<tr><td>65 y más años</td><td>2,2</td></tr><tr><td>Total</td><td>10,1</td></tr></table>"
+        "<h3>Fuente</h3><p>INE Encuesta Continua de Hogares</p><h3>Unidad de observación</h3><p>Por cien</p>"
+        "<h3>Período</h3><ul><li>Año de inicio:\n2006</li><li>Año de fin:\n2023</li></ul></body></html>"
+    )
+
+    def test_avisa_si_los_tramos_de_edad_se_superponen(self, monkeypatch):
+        """Informe v0.19: la fuente publica «0 a 14» y «14 a 24» y el 14 entra en los dos."""
+        from uydatos import observatorio
+
+        monkeypatch.setattr(
+            observatorio.red, "bajar", lambda url, ruta: ruta.write_text(self.PAGINA_TRAMOS, encoding="utf-8") or ruta
+        )
+        r = h.indicador_social("tasa-empleo-segun-departamento-total-pais")
+        aviso = next(a for a in r["avisos"] if "superponen" in a)
+        assert "0 a 14" in aviso and "14 a 24" in aviso
+
+    def test_sin_solape_no_avisa_de_tramos(self, monkeypatch):
+        from uydatos import observatorio
+
+        sin_solape = self.PAGINA_TRAMOS.replace("0 a 14", "0 a 13")
+        monkeypatch.setattr(
+            observatorio.red, "bajar", lambda url, ruta: ruta.write_text(sin_solape, encoding="utf-8") or ruta
+        )
+        r = h.indicador_social("tasa-empleo-segun-departamento-total-pais")
+        assert not any("superponen" in a for a in r["avisos"])
+
+    PAGINA_UN_CORTE = (
+        "<html><head><title>Pobreza según departamento. Total país | MIDES</title>"
+        '<meta name="description" content="Personas bajo la línea de pobreza." /></head><body>'
+        '<input name="current_filters" value="{&quot;Departamento&quot;:{&quot;Montevideo&quot;:'
+        "&quot;Montevideo&quot;},&quot;A\\u00f1o&quot;:{&quot;2006&quot;:&quot;2006&quot;,"
+        '&quot;2022&quot;:&quot;2022&quot;,&quot;2023&quot;:&quot;2023&quot;}}" />'
+        '<a href="/ministerio-desarrollo-social/export-table/8083/csv">Exportar</a>'
+        '<input type="radio" name="filter_options" value="2006" />'
+        '<input type="radio" name="filter_options" value="2022" />'
+        '<input type="radio" name="filter_options" value="2023" />'
+        "<table><tr><th>Departamento</th><th>2023</th></tr>"
+        "<tr><td>Montevideo</td><td>12,8</td></tr><tr><td>Salto</td><td>14,3</td></tr>"
+        "<tr><td>Total</td><td>10,1</td></tr></table>"
+        "<h3>Fuente</h3><p>INE Encuesta Continua de Hogares</p><h3>Unidad de observación</h3><p>Por cien</p>"
+        "<h3>Período</h3><ul><li>Año de inicio:\n2006</li><li>Año de fin:\n2023</li></ul></body></html>"
+    )
+    CSV_UN_CORTE = (
+        '"Departamento";"2006";"2022";"2023"\n'
+        '"Montevideo";"32,9";"12,8";"12,8"\n'
+        '"Salto";"39,4";"10,2";"14,3"\n'
+        '"Total";"32,5";"9,9";"10,1"\n'
+    )
+
+    def test_completa_la_serie_desde_la_exportacion(self, monkeypatch):
+        """Informe v0.19: la página por departamento trae un solo corte; el servicio exporta los 18 años."""
+        from uydatos import observatorio
+
+        def bajar(url, ruta):
+            texto = self.CSV_UN_CORTE if "export-table" in url else self.PAGINA_UN_CORTE
+            ruta.write_text(texto, encoding="utf-8")
+            return ruta
+
+        monkeypatch.setattr(observatorio.red, "bajar", bajar)
+        r = h.indicador_social("tasa-empleo-segun-departamento-total-pais")
+        assert r["periodos"] == ["2006", "2022", "2023"]
+        assert r["parcial"] is False and r["periodos_disponibles"] == []
+        salto = next(f for f in r["filas"] if f["dimensiones"]["Departamento"] == "Salto")
+        assert salto["valores"] == {"2006": 39.4, "2022": 10.2, "2023": 14.3}
+        assert any("serie completa" in a for a in r["avisos"])
+        assert not any("esta lectura no trae" in a for a in r["avisos"])
+
+    def test_si_la_exportacion_no_responde_queda_parcial_y_lo_dice(self, monkeypatch):
+        from uydatos import observatorio
+
+        def bajar(url, ruta):
+            if "export-table" in url:
+                raise OSError("sin red")
+            ruta.write_text(self.PAGINA_UN_CORTE, encoding="utf-8")
+            return ruta
+
+        monkeypatch.setattr(observatorio.red, "bajar", bajar)
+        r = h.indicador_social("tasa-empleo-segun-departamento-total-pais")
+        assert r["parcial"] is True
+        assert any("no se pudo bajar" in a for a in r["avisos"])
+
+    def test_el_bajado_es_el_de_la_tabla_que_sustento_los_datos(self, monkeypatch):
+        """Si la serie viene de la exportación, `bajado` es la copia del CSV, no la de la página."""
+        from uydatos import observatorio
+
+        def bajar(url, ruta):
+            if "export-table" in url:
+                ruta.write_text(self.CSV_UN_CORTE, encoding="utf-8")
+                os.utime(ruta, (1_800_000_000, 1_800_000_000))  # una fecha que la página no tiene
+            else:
+                ruta.write_text(self.PAGINA_UN_CORTE, encoding="utf-8")
+            return ruta
+
+        monkeypatch.setattr(observatorio.red, "bajar", bajar)
+        r = h.indicador_social("tasa-empleo-segun-departamento-total-pais")
+        carpeta = cache.directorio() / "observatorio"
+        csv = carpeta / "tasa-empleo-segun-departamento-total-pais.csv"
+        pagina = carpeta / "tasa-empleo-segun-departamento-total-pais.html"
+        assert r["bajado"] == cache.sello(csv)
+        assert r["bajado"] != cache.sello(pagina)
 
     def test_el_filtro_compara_sin_tildes(self):
         r = h.indicador_social("tasa-empleo-segun-departamento-total-pais", "paysandu")

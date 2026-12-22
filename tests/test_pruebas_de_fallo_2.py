@@ -133,10 +133,12 @@ class TestSoloLosMesesUsados:
         async with Client(servidor) as c:
             r = await c.call_tool("pesos_constantes", {"montos": {"2020-01": 1000}, "base": "2026-10"})
         assert not r.is_error
-        assert sorted(p["archivo"] for p in r.structured_content["procedencia"]) == [
-            "bcu/9800_2020-01.xml",
-            "bcu/9800_2026-10.xml",
-        ]
+        archivos = sorted(
+            a["archivo"]
+            for p in r.structured_content["procedencia"]
+            for a in p.get("archivos") or ([p] if p.get("archivo") else [])
+        )
+        assert archivos == ["bcu/9800_2020-01.xml", "bcu/9800_2026-10.xml"]
 
 
 # --- tamaño de la respuesta -------------------------------------------------------------------------

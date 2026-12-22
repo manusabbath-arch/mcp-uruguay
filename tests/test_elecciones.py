@@ -14,6 +14,10 @@ TOTALES = (
     "Departamento,CRV,Serie,TotalHabilitados,TotalVotosEmitidos,TotalVotosNoObservados,"
     "TotalVotosObservados,TotalAnulados,TotalEnBlanco,TotalSoloSi,SiArt11,SiArt67"
 )
+DEPARTAMENTALES = (
+    "Departamento,CRV,Serie,TotalHabilitados,TotalVotosEmitidos,TotalVotosNoObservados,"
+    "TotalVotosObservados,TotalAnulados,TotalEnBlanco,TotalEnBlancoParcial"
+)
 DESGLOSE = "TipoRegistro,Departamento,CRV,Series,Lema,Descripcion1,CantidadVotos"
 
 
@@ -48,6 +52,18 @@ def elecciones(cache_temporal):
             "HOJA_EN,MO,1,AAA,Partido Colorado,15,170",
         ],
     )
+    _escribir(
+        c,
+        "departamentales-2025_totales.csv",
+        DEPARTAMENTALES,
+        ["SA,1,BAA,100,90,88,2,3,1,5"],
+    )
+    _escribir(
+        c,
+        "departamentales-2025_desglose.csv",
+        DESGLOSE,
+        ["HOJA_EN,SA,1,BAA,Partido Colorado,15,10"],
+    )
     return c
 
 
@@ -56,8 +72,18 @@ class TestBalotaje:
         r = h.resultados_electorales("balotaje-2024")
         assert r["mesas"] == {"comunes": 2, "de_observados": 1}
         assert r["opciones"] == [
-            {"opcion": "TotalOrsiCosse", "votos": 145, "pct_sobre_emitidos": 53.7},
-            {"opcion": "TotalDelgadoRipoll", "votos": 111, "pct_sobre_emitidos": 41.11},
+            {
+                "opcion": "Orsi – Cosse (Frente Amplio)",
+                "columna": "TotalOrsiCosse",
+                "votos": 145,
+                "pct_sobre_emitidos": 53.7,
+            },
+            {
+                "opcion": "Delgado – Ripoll (Partido Nacional)",
+                "columna": "TotalDelgadoRipoll",
+                "votos": 111,
+                "pct_sobre_emitidos": 41.11,
+            },
         ]
         assert "observados" in r["nota"] and "localidad" in r["nota"]
         assert "columnas de la Corte" in r["nota"] and "no publica desglose" in r["nota"]
@@ -66,7 +92,12 @@ class TestBalotaje:
     def test_por_departamento(self, elecciones):
         r = h.resultados_electorales("balotaje-2024", "salto")
         assert (r["departamento"], r["habilitados"], r["emitidos"]) == ("Salto", 100, 90)
-        assert r["opciones"][0] == {"opcion": "TotalOrsiCosse", "votos": 45, "pct_sobre_emitidos": 50.0}
+        assert r["opciones"][0] == {
+            "opcion": "Orsi – Cosse (Frente Amplio)",
+            "columna": "TotalOrsiCosse",
+            "votos": 45,
+            "pct_sobre_emitidos": 50.0,
+        }
 
 
 class TestNacionales:
@@ -75,9 +106,28 @@ class TestNacionales:
         assert r["partidos"][0] == {"lema": "Partido Frente Amplio", "votos": 42, "pct_sobre_emitidos": 46.67}
         assert [p["lema"] for p in r["partidos"]] == ["Partido Frente Amplio", "Partido Nacional"]
 
-    def test_los_plebiscitos_van_como_opciones(self, elecciones):
+    def test_los_plebiscitos_van_como_opciones_con_su_nombre_legible(self, elecciones):
         r = h.resultados_electorales("nacionales-2024")
-        assert {o["opcion"] for o in r["opciones"]} == {"TotalSoloSi", "SiArt11", "SiArt67"}
+        assert {o["columna"] for o in r["opciones"]} == {"TotalSoloSi", "SiArt11", "SiArt67"}
+        assert {o["opcion"] for o in r["opciones"]} == {
+            "Solo Sí (hojas solo de plebiscitos)",
+            "Sí al art. 11 (allanamientos nocturnos)",
+            "Sí al art. 67 (seguridad social)",
+        }
+
+
+class TestDepartamentales:
+    def test_el_blanco_parcial_tiene_nombre_legible(self, elecciones):
+        """Informe v0.19: `TotalEnBlancoParcial` salía crudo en `opciones`."""
+        r = h.resultados_electorales("departamentales-2025")
+        assert r["opciones"] == [
+            {
+                "opcion": "En blanco (parcial)",
+                "columna": "TotalEnBlancoParcial",
+                "votos": 5,
+                "pct_sobre_emitidos": 5.56,
+            }
+        ]
 
 
 class TestErrores:
@@ -109,7 +159,12 @@ class TestPorDepartamento:
         r = h.resultados_electorales("balotaje-2024", por_departamento=True)
         salto = next(x for x in r["por_departamento"] if x["departamento"] == "Salto")
         # 44 de la mesa común + 1 de la mesa de observados; el porcentaje es sobre los 90 de Salto.
-        assert salto["opciones"][0] == {"opcion": "TotalOrsiCosse", "votos": 45, "pct_sobre_emitidos": 50.0}
+        assert salto["opciones"][0] == {
+            "opcion": "Orsi – Cosse (Frente Amplio)",
+            "columna": "TotalOrsiCosse",
+            "votos": 45,
+            "pct_sobre_emitidos": 50.0,
+        }
 
     def test_cada_departamento_trae_sus_partidos(self, elecciones):
         r = h.resultados_electorales("nacionales-2024", por_departamento=True)

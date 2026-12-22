@@ -14,7 +14,15 @@ from typing_extensions import NotRequired, TypedDict
 from uydatos import calidad, ina, inia, inumet, red, salto_grande
 
 from mcp_uruguay import cache
-from mcp_uruguay.herramientas.comun import _cantidad, _coordenadas, _fecha, _mes, _orden, _sin_tildes
+from mcp_uruguay.herramientas.comun import (
+    _cantidad,
+    _coordenadas,
+    _fecha,
+    _fecha_relativa,
+    _mes,
+    _orden,
+    _sin_tildes,
+)
 
 FUENTE_INIA = "INIA, Unidad GRAS, estación Salto Grande (dataset inia-precipitacion-temps-extremas-sg)"
 
@@ -168,6 +176,8 @@ class EstacionesCercanas(cache.Procedencia, TypedDict):
     """La respuesta de `estaciones_cercanas()`."""
 
     estaciones: list[EstacionCercana]
+    lugar: NotRequired[dict]
+    unidades: NotRequired[dict[str, str]]
     nota: str
     fuente: str
     bajado: str
@@ -191,6 +201,8 @@ def _clima() -> tuple[list[dict], str]:
         except Exception:
             if not archivos:
                 raise
+            # Se sirve la copia anterior porque el refresco falló: tiene que decirlo, no callarse.
+            cache._servida_vencida(max(archivos, key=lambda p: p.stat().st_mtime))
         archivos = sorted(carpeta.glob("ppt_tmax_tmin_sg_[0-9][0-9][0-9][0-9].csv"))
     estados = [(ruta, ruta.stat()) for ruta in archivos]
     clave = tuple((ruta, estado.st_mtime_ns, estado.st_size) for ruta, estado in estados)
@@ -251,7 +263,7 @@ def clima_tendencia() -> dict:
         "periodo": f"{c['primera']} a {c['ultima']}",
         "dias": c["filas"],
         "tendencia_c_por_decada": {k: {kk: round(vv, 3) for kk, vv in v.items()} for k, v in t.items()},
-        "nota": "Regresión lineal de la media anual, solo años completos 1971-2025.",
+        "nota": "Regresión lineal de las medias anuales de tmax y de tmin, solo años completos 1971-2025.",
         "fuente": FUENTE_INIA,
         "bajado": bajado,
     }
@@ -347,20 +359,47 @@ def clima(desde: str = "", hasta: str = "", agregacion: Literal["dia", "mes", "a
     """
     if agregacion not in ("dia", "mes", "anio"):
         raise ValueError(f"agregacion {agregacion!r}: se espera dia, mes o anio")
-    if bool(desde) != bool(hasta):
-        raise ValueError(
-            "clima: o van las dos fechas (`desde` y `hasta`) o no va ninguna. Una sola no alcanza: no se adivina "
-            "el otro extremo."
-        )
-    if not desde:
+    hay_desde, hay_hasta = bool(desde.strip()), bool(hasta.strip())
+    if not hay_desde and not hay_hasta:
         if agregacion != "dia":
             raise ValueError(
                 f"agregacion {agregacion!r} pide un rango: sin fechas, `clima` devuelve la tendencia de la serie"
             )
         return clima_tendencia()
-    if agregacion == "dia":
-        return clima_salto(desde, hasta)
-    return clima_agregado(desde, hasta, agregacion)
+    if agregacion in ("mes", "anio"):
+        formato = "%Y-%m" if agregacion == "mes" else "%Y"
+
+        def _periodo(texto: str, campo: str) -> str:
+            if texto.strip().lower() in ("hoy", "ayer", "ultimo_habil", "último hábil"):
+                return _fecha_relativa(texto, campo).strftime(formato)
+            return texto
+
+        d, h = _periodo(desde, "desde") if hay_desde else "", _periodo(hasta, "hasta") if hay_hasta else ""
+        if d and h:
+            return clima_agregado(d, h, agregacion)
+        serie, _ = _clima()
+        if not serie:
+            raise ValueError("la serie de INIA llegó vacía: no hay fechas de inicio ni de fin para completar el rango")
+        if not d:
+            d = serie[0]["fecha"].strftime(formato)
+        if not h:
+            h = serie[-1]["fecha"].strftime(formato)
+        return clima_agregado(d, h, agregacion)
+    hoy_ = cache.hoy()
+    palabras = ("hoy", "ayer", "ultimo_habil", "último hábil")
+    if hay_desde and hay_hasta and desde.strip().lower() not in palabras and hasta.strip().lower() not in palabras:
+        # Las dos fechas están: se valida el orden antes de tocar la fuente.
+        ini = _fecha_relativa(desde, "desde", hoy=hoy_)
+        fin = _fecha_relativa(hasta, "hasta", hoy=hoy_)
+        _orden(ini, fin)
+        return clima_salto(ini.isoformat(), fin.isoformat())
+    serie, _ = _clima()
+    if not serie:
+        raise ValueError("la serie de INIA llegó vacía: no hay fechas de inicio ni de fin para completar el rango")
+    ini = _fecha_relativa(desde, "desde", hoy=hoy_, ultimo=serie[-1]["fecha"]) if hay_desde else serie[0]["fecha"]
+    fin = _fecha_relativa(hasta, "hasta", hoy=hoy_, ultimo=serie[-1]["fecha"]) if hay_hasta else serie[-1]["fecha"]
+    _orden(ini, fin)
+    return clima_salto(ini.isoformat(), fin.isoformat())
 
 
 # Una sola variable en memoria: una real son ~400.000 filas y ~290 MB (medido el 2026-11-27).
@@ -510,7 +549,29 @@ def observaciones_inumet(
     return {**base, "estacion": nombre, "series": series}
 
 
-def estaciones_cercanas(lat: float, lon: float, cantidad: int = 5) -> EstacionesCercanas:
+def estaciones_cercanas(
+    lat: Optional[float] = None,
+    lon: Optional[float] = None,
+    cantidad: int = 5,
+    localidad: str = "",
+    departamento: str = "",
+) -> EstacionesCercanas:
+    if lat is None and lon is None:
+        from mcp_uruguay.herramientas.territorio import coordenadas_de_localidad
+
+        punto = coordenadas_de_localidad(localidad, departamento)
+        lat, lon = float(punto["lat"]), float(punto["lon"])
+        lugar = {
+            "localidad": punto["localidad"],
+            "departamento": punto["departamento"],
+            "lat": lat,
+            "lon": lon,
+            "nota": "centro aproximado de la localidad en la capa del INE; no es un centroide",
+        }
+    elif lat is None or lon is None:
+        raise ValueError("estaciones_cercanas: van `lat` y `lon` juntos, o `localidad`/`departamento`")
+    else:
+        lugar = None
     _coordenadas(lat, lon)
     _cantidad(cantidad, 50)
     estaciones, ruta = cache.archivo(
@@ -520,7 +581,7 @@ def estaciones_cercanas(lat: float, lon: float, cantidad: int = 5) -> Estaciones
         cache.DIA,
     )
     cerca = salto_grande.estaciones_cerca_de(estaciones, lat, lon)[:cantidad]
-    return {
+    salida: EstacionesCercanas = {
         "estaciones": [
             {
                 "id": e["id"],
@@ -531,10 +592,19 @@ def estaciones_cercanas(lat: float, lon: float, cantidad: int = 5) -> Estaciones
             }
             for e, d in cerca
         ],
-        "nota": "Distancia en línea recta. El servicio no declara las unidades de las variables (P, H, Q).",
+        "nota": (
+            "Distancia en línea recta. El servicio no declara las unidades de las variables (P, H, Q): "
+            "`unidades` las infiere por convención (P pluvial en mm, H altura en m, Q caudal en m³/s) y no "
+            "son una declaración de la fuente. Tampoco declara el cero de cada escala: no comparar H de "
+            "esta red con la de una escala del INA."
+        ),
+        "unidades": {"P": "mm", "H": "m", "Q": "m³/s"},
         "fuente": FUENTE_CTM,
         "bajado": cache.sello(ruta),
     }
+    if lugar is not None:
+        salida["lugar"] = lugar
+    return salida
 
 
 class EstacionRio(TypedDict):
@@ -550,6 +620,8 @@ class DiaRio(TypedDict):
     media: Optional[float]
     max: Optional[float]
     lecturas: int
+    #: El día en curso, con menos de las 96 lecturas: su media y el extremo del período son parciales.
+    parcial: NotRequired[bool]
 
 
 class LecturaRio(TypedDict):
@@ -561,6 +633,8 @@ class CoberturaRio(TypedDict):
     esperadas: int
     recibidas: int
     con_H: int
+    #: Hasta cuándo se contaron las esperadas, cuando el rango llega al día en curso.
+    hasta: NotRequired[str]
 
 
 class NivelRio(cache.Procedencia, TypedDict):
@@ -639,9 +713,14 @@ def _estacion(estacion: str) -> dict:
         if e["id"].upper() == buscado or _sin_tildes(e["nombre"]) == buscado:
             return e
     parecidas = [e["nombre"] for e in estaciones if any(p in _sin_tildes(e["nombre"]) for p in buscado.split())]
+    if not parecidas:
+        import difflib
+
+        por_nombre = {_sin_tildes(e["nombre"]): e["nombre"] for e in estaciones}
+        parecidas = [por_nombre[c] for c in difflib.get_close_matches(buscado, list(por_nombre), n=3, cutoff=0.3)]
     raise ValueError(
-        f"estación {estacion!r} no existe. Parecidas: {parecidas[:10] or 'ninguna'}. "
-        "Para buscar una estación por un punto cercano, usar estaciones_cercanas si este servidor la publica."
+        f"estación {estacion!r} no existe. Parecidas: {parecidas[:3] or 'ninguna'}. "
+        "`nivel_rio` acepta el nombre o el id que lista `catalogo(tipo='estaciones_ctm')`."
     )
 
 
@@ -651,8 +730,8 @@ def _lecturas(estacion: dict, desde: date, hasta: date, hoy: Optional[date]) -> 
 
 def nivel_rio(estacion: str = "Salto", desde: str = "", hasta: str = "", hoy: Optional[date] = None) -> NivelRio:
     hoy_ = hoy or cache.hoy()
-    fin = _fecha(hasta, "hasta") if hasta else hoy_
-    ini = _fecha(desde, "desde") if desde else fin - timedelta(days=13)
+    fin = _fecha_relativa(hasta, "hasta", hoy=hoy_) if hasta.strip() else hoy_
+    ini = _fecha_relativa(desde, "desde", hoy=hoy_, ultimo=fin) if desde.strip() else fin - timedelta(days=13)
     if ini > fin:
         raise ValueError(f"desde {ini} es posterior a hasta {fin}")
     if (fin - ini).days >= MAX_DIAS_RIO:
@@ -663,9 +742,27 @@ def nivel_rio(estacion: str = "Salto", desde: str = "", hasta: str = "", hoy: Op
     con_dato = [d for d in dias if d["media"] is not None]
     con_h = [f for f in lecturas if f["H"] is not None]
     caudal = [f["Q"] for f in lecturas if f["Q"] is not None]
+    cobertura = salto_grande.cobertura(lecturas, ini, min(fin, hoy_))
+    if min(fin, hoy_) == hoy_ and hoy_ == cache.hoy():
+        # El día en curso no terminó: se cuentan las lecturas que ya deberían existir, no las 96.
+        ahora = cache.ahora()
+        indice_ahora = min(salto_grande.LECTURAS_POR_DIA, ahora.hour * 4 + ahora.minute // 15 + 1)
+        indice_ultima = 0
+        if con_h and con_h[-1]["fecha"].date() == hoy_:
+            ultima = con_h[-1]["fecha"]
+            indice_ultima = min(salto_grande.LECTURAS_POR_DIA, ultima.hour * 4 + ultima.minute // 15 + 1)
+        cobertura["esperadas"] = (hoy_ - ini).days * salto_grande.LECTURAS_POR_DIA + max(indice_ahora, indice_ultima)
+        cobertura["hasta"] = ahora.strftime("%Y-%m-%d %H:%M")
+    salida_dias = [{**d, "dia": d["dia"].isoformat()} for d in dias]
+    if (
+        salida_dias
+        and salida_dias[-1]["dia"] == hoy_.isoformat()
+        and salida_dias[-1]["lecturas"] < salto_grande.LECTURAS_POR_DIA
+    ):
+        salida_dias[-1]["parcial"] = True
     return {
         "estacion": {"id": e["id"], "nombre": e["nombre"]},
-        "dias": [{**d, "dia": d["dia"].isoformat()} for d in dias],
+        "dias": salida_dias,
         "ultima_lectura": (
             {"fecha": con_h[-1]["fecha"].strftime("%Y-%m-%d %H:%M"), "H": con_h[-1]["H"]} if con_h else None
         ),
@@ -673,7 +770,7 @@ def nivel_rio(estacion: str = "Salto", desde: str = "", hasta: str = "", hoy: Op
             round(con_dato[-1]["media"] - con_dato[0]["media"], 3) if len(con_dato) > 1 else None
         ),
         "caudal_Q_media": round(sum(caudal) / len(caudal), 1) if caudal else None,
-        "cobertura": salto_grande.cobertura(lecturas, ini, min(fin, hoy_)),
+        "cobertura": cobertura,
         "nota": (
             "H es la altura del río tal como la publica la CTM, una lectura cada 15 minutos; el servicio no "
             "declara la unidad. variacion_en_el_periodo es la media del último día menos la del primero. "
@@ -1047,8 +1144,8 @@ def nivel_rio_ina(
         raise ValueError(f"variable {variable!r}: H (altura, m) o Q (caudal, m³/s)")
     serie = _serie_ina(escala, variable)
     hoy_ = hoy or date.today()
-    fin = _fecha(hasta, "hasta") if hasta else hoy_
-    ini = _fecha(desde, "desde") if desde else fin - timedelta(days=30)
+    fin = _fecha_relativa(hasta, "hasta", hoy=hoy_) if hasta.strip() else hoy_
+    ini = _fecha_relativa(desde, "desde", hoy=hoy_, ultimo=fin) if desde.strip() else fin - timedelta(days=30)
     if ini >= fin:
         raise ValueError(f"desde {ini} tiene que ser anterior a hasta {fin}")
     if ini < PRIMER_DIA_INA:

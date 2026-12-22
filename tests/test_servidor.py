@@ -60,12 +60,14 @@ ESPERADAS = {
     "calidad_agua",
     "resultados_electorales",
     "compras_estado",
+    "compras_proveedor",
     "asistencia_parlamentaria",
     "leyes",
     "norma_impo",
     "pedidos_de_informes",
     "proyectos_parlamento",
     "semana",
+    "que_puedo_consultar",
     "feriados",
     "buscar_datasets_catalogo",
     "recursos_catalogo",
@@ -73,6 +75,11 @@ ESPERADAS = {
     "buscar_indicador_social",
     "indicador_social",
     "diagnostico",
+    "estado_fuentes",
+    "catalogo",
+    "serie",
+    "buscar_recursos",
+    "vista_previa",
 }
 
 
@@ -99,7 +106,7 @@ async def test_una_llamada_devuelve_datos_estructurados():
 
 async def test_un_error_vuelve_como_error_con_el_motivo():
     async with Client(servidor) as c:
-        r = await c.call_tool("semana", {"fecha": "09/10/2026"})
+        r = await c.call_tool("semana", {"fecha": "2026-13-45"})
     assert r.is_error
     assert "AAAA-MM-DD" in r.content[0].text
 
@@ -354,11 +361,33 @@ async def test_clima_con_la_fuente_caida_vuelve_el_error_de_red(monkeypatch):
     assert "No se pudo consultar" in r.content[0].text
 
 
-async def test_clima_con_una_sola_fecha_lo_dice():
+async def test_clima_con_una_sola_fecha_completa_el_otro_extremo(monkeypatch):
+    from datetime import date
+
+    from mcp_uruguay.herramientas import rio_y_clima as rc
+
+    capturado: dict = {}
+    monkeypatch.setattr(
+        rc,
+        "_clima",
+        lambda: ([{"fecha": date(2026, 1, 1)}, {"fecha": date(2026, 1, 31)}], "2026-01-31T10:00-03:00"),
+    )
+
+    def falso_salto(desde: str, hasta: str) -> dict:
+        capturado["rango"] = (desde, hasta)
+        return {
+            "dias": [],
+            "ultimo_dato": "2026-01-31",
+            "nota": "x",
+            "fuente": "INIA",
+            "bajado": "2026-01-31T10:00-03:00",
+        }
+
+    monkeypatch.setattr(rc, "clima_salto", falso_salto)
     async with Client(servidor) as c:
-        r = await c.call_tool("clima", {"desde": "2026-01-01"})
-    assert r.is_error
-    assert "no se adivina" in r.content[0].text.lower()
+        r = await c.call_tool("clima", {"desde": "2026-01-10"})
+    assert not r.is_error, r.content
+    assert capturado["rango"] == ("2026-01-10", "2026-01-31")
 
 
 def test_el_servidor_valida_tls_con_el_almacen_del_sistema(monkeypatch):

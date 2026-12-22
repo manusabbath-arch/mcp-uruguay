@@ -4,21 +4,32 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from datetime import date
+from datetime import date, timedelta
 from typing import Optional, Union
 
 # En Python < 3.12, pydantic no arma el esquema de un `typing.TypedDict`: el SDK se queda sin
 # esquema de salida y la respuesta sin `structuredContent`. Medido en el CI de 3.10 y 3.11.
 from typing_extensions import NotRequired, TypedDict
+from uydatos import feriados as _feriados
 
 from mcp_uruguay import cache
 
 
 def _fecha(texto: str, campo: str) -> date:
+    limpio = texto.strip()
     try:
-        return date.fromisoformat(texto.strip())
+        return date.fromisoformat(limpio)
     except ValueError:
-        raise ValueError(f"{campo}: {texto!r} no es una fecha AAAA-MM-DD") from None
+        pass
+    # «14/12/2026» es como se escribe una fecha en Uruguay; se acepta para no obligar a recordar el ISO.
+    partes = limpio.split("/")
+    if len(partes) == 3 and all(p.isdigit() for p in partes):
+        dia, mes, anio = (int(p) for p in partes)
+        try:
+            return date(anio, mes, dia)
+        except ValueError:
+            pass
+    raise ValueError(f"{campo}: {texto!r} no es una fecha AAAA-MM-DD ni DD/MM/AAAA") from None
 
 
 def _mes(texto: str, campo: str) -> date:
@@ -140,3 +151,60 @@ def _meses_elegidos(serie: dict, rango: Optional[tuple[str, str]], nombre: str) 
             f"la serie {nombre} va de {meses[0]} a {meses[-1]}: fuera de ese rango la fuente no publica y no se estima"
         )
     return [m for m in meses if desde <= m <= hasta]
+
+
+#: Palabras que se aceptan en lugar de una fecha: se resuelven contra el calendario uruguayo, nunca
+#: contra el reloj de la máquina.
+RELATIVAS = ("hoy", "ayer", "ultimo", "último", "ultimo_habil", "último hábil")
+
+
+def _fecha_relativa(texto: str, campo: str, *, hoy: Optional[date] = None, ultimo: Optional[date] = None) -> date:
+    """Una fecha AAAA-MM-DD, DD/MM/AAAA o una palabra relativa (`hoy`, `ayer`, `ultimo`, `ultimo_habil`).
+
+    `ultimo` necesita que quien llama sepa cuál es el último dato real (`ultimo=`); sin ese dato se
+    rechaza en vez de inventar una fecha. `ultimo_habil` resta fines de semana y feriados nacionales.
+    """
+    limpio = texto.strip().lower()
+    hoy_ = hoy or cache.hoy()
+    if limpio == "hoy":
+        return hoy_
+    if limpio == "ayer":
+        return hoy_ - timedelta(days=1)
+    if limpio in ("ultimo", "último"):
+        if ultimo is None:
+            raise ValueError(
+                f"{campo}: 'ultimo' no se puede resolver acá sin el último dato de la serie; pasar una fecha"
+            )
+        return ultimo
+    if limpio in ("ultimo_habil", "último hábil"):
+        d = hoy_
+        for _ in range(20):
+            try:
+                feriado = bool(_feriados.feriados_de(d))
+            except ValueError:  # antes de 2002 la ley modelada no aplica: solo se miran los fines de semana
+                feriado = False
+            if d.weekday() < 5 and not feriado:
+                return d
+            d -= timedelta(days=1)
+        raise ValueError(f"{campo}: no se encontró un día hábil en los 20 días anteriores a {hoy_}")
+    return _fecha(texto, campo)
+
+
+def _rango_abierto(
+    desde: str,
+    hasta: str,
+    primero: date,
+    ultimo: date,
+    *,
+    hoy: Optional[date] = None,
+    campos: tuple[str, str] = ("desde", "hasta"),
+) -> tuple[date, date]:
+    """Un rango con un extremo o los dos: el que falta se completa con el inicio o el fin de la serie.
+
+    `desde` solo llega hasta el último dato; `hasta` solo empieza en el primero. Los dos vacíos no
+    se resuelven acá: cada herramienta decide qué significa pedir sin fechas.
+    """
+    ini = _fecha_relativa(desde, campos[0], hoy=hoy, ultimo=ultimo) if desde.strip() else primero
+    fin = _fecha_relativa(hasta, campos[1], hoy=hoy, ultimo=ultimo) if hasta.strip() else ultimo
+    _orden(ini, fin, campos)
+    return ini, fin

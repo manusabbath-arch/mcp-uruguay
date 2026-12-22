@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import hashlib
+import re
+import statistics
 from collections import Counter, defaultdict
 from datetime import date, timedelta
 from pathlib import Path
@@ -30,12 +32,26 @@ NOTA_COMPRAS = (
     "posterior (medido: 21/01/2025 adjudicada, 27/02/2025 publicada; 3,1 % de diferencia en el "
     "importe). sin_moneda son "
     "ítems sin moneda declarada, que no se suman. `aviso` salta cuando, entre al menos 20 ítems, uno solo "
-    "pasa del 20% del total. La modalidad (compra directa, licitación…) sale del llamado; unas dos de "
+    "pasa del 20% del total. `total_depurado` es ese total sin los ítems que solos pasan ese umbral "
+    "(`total_pesos` los incluye): con pocos ítems no se depura nada. En `mayores_items`, `veces_la_mediana` "
+    "compara el precio con la mediana del mismo catálogo, unidad y moneda del año, si el grupo tiene al menos "
+    "cinco precios; el total depurado no corrige los registros imposibles que no llegan a ese umbral. La modalidad "
+    "(compra directa, licitación…) sale del llamado; unas dos de "
     "cada tres adjudicaciones no lo tienen en el archivo y van en sin_modalidad, nunca como compra "
     "directa. Con `buscar`, precios_unitarios agrupa por catálogo, unidad y moneda (nunca mezcla una caja con "
     "una unidad), excluye con motivo los precios 0, sin moneda o sin unidad, y señala con su ocid los "
     "precios a más de diez veces de la mediana, sin borrarlos. No se devuelven nombres de proveedores: "
-    "pueden ser personas físicas."
+    "pueden ser personas físicas. `senales` reparte el importe entre proveedores sin nombrarlos —por eso "
+    "da el importe con proveedor y la cobertura, y el porcentaje es sobre el importe de esa base— y cuenta "
+    "los procesos sin modalidad contando ocid, que no es lo mismo que contar adjudicaciones; ni la "
+    "concentración ni la modalidad cambian con el filtro `modalidad`. `senales.por_organismo` repite las dos "
+    "señales en cada organismo, del que más importe al que menos, y corta con `cantidad` "
+    "(`por_organismo_total` cuenta todos): es el ranking para "
+    "priorizar una revisión. `avisos` repite cada aviso con un "
+    "código estable, su alcance, el motivo y el ocid para comprobarlo. El archivo no incluye a todos los "
+    "compradores del Estado: medido el 2026-12-17 con el archivo de 2025, faltan las intendencias de Durazno, "
+    "Lavalleja, Maldonado, Rocha y Soriano, que no publican sus adjudicaciones acá; que un organismo no "
+    "aparezca en el ranking no es que no haya comprado."
 )
 
 
@@ -43,6 +59,28 @@ FUENTE_PARLAMENTO = "Parlamento del Uruguay, datos abiertos en catalogodatos.gub
 
 
 FUENTE_ELECCIONES = "Corte Electoral, resultados por mesa publicados en catalogodatos.gub.uy"
+
+#: Las columnas de la Corte que no son un partido ni una fórmula. Medido el 14/12/2026 en el catálogo:
+#: `TotalSoloSi` son los sobres que tenían únicamente hojas por Sí; `SiArt11` y `SiArt67` son los dos
+#: plebiscitos de 2024 (allanamientos nocturnos y seguridad social, actas 10740 y 10741).
+NOMBRES_DE_OPCION = {
+    "TotalEnBlancoParcial": "En blanco (parcial)",
+    "TotalSoloSi": "Solo Sí (hojas solo de plebiscitos)",
+    "SiArt11": "Sí al art. 11 (allanamientos nocturnos)",
+    "SiArt67": "Sí al art. 67 (seguridad social)",
+    "TotalOrsiCosse": "Orsi – Cosse (Frente Amplio)",
+    "TotalDelgadoRipoll": "Delgado – Ripoll (Partido Nacional)",
+}
+
+
+def _opcion(columna: str, votos: int, pct: Optional[float]) -> VotosOpcion:
+    """Una columna de la Corte con su nombre legible, sin perder la original para citarla."""
+    return {
+        "opcion": NOMBRES_DE_OPCION.get(columna, columna),
+        "columna": columna,
+        "votos": votos,
+        "pct_sobre_emitidos": pct,
+    }
 
 
 class MesasElectorales(TypedDict):
@@ -57,7 +95,10 @@ class VotosPartido(TypedDict):
 
 
 class VotosOpcion(TypedDict):
+    #: El nombre legible: la fórmula o el plebiscito, no la columna cruda de la Corte.
     opcion: str
+    #: La columna original de la Corte, para volver a la fuente.
+    columna: str
     votos: int
     pct_sobre_emitidos: Optional[float]
 
@@ -169,11 +210,7 @@ def _por_departamento(mesas: list[dict], desglose: list[dict], nivel: str) -> li
                     for p in elecciones.votos_por_lema(desglose, nivel, codigo)
                 ],
                 "opciones": [
-                    {
-                        "opcion": k,
-                        "votos": v,
-                        "pct_sobre_emitidos": round(100 * v / emitidos, 2) if emitidos else None,
-                    }
+                    _opcion(k, v, round(100 * v / emitidos, 2) if emitidos else None)
                     for k, v in sorted(uno["opciones"].items(), key=lambda kv: -kv[1])
                 ],
             }
@@ -210,8 +247,7 @@ def resultados_electorales(eleccion: str, departamento: str = "", por_departamen
             for p in elecciones.votos_por_lema(desglose, nivel, departamento)
         ]
     opciones: list[VotosOpcion] = [
-        {"opcion": k, "votos": v, "pct_sobre_emitidos": pct(v)}
-        for k, v in sorted(r["opciones"].items(), key=lambda kv: -kv[1])
+        _opcion(k, v, pct(v)) for k, v in sorted(r["opciones"].items(), key=lambda kv: -kv[1])
     ]
     respuesta: ResultadoElectoral = {
         "eleccion": eleccion,
@@ -232,9 +268,9 @@ def resultados_electorales(eleccion: str, departamento: str = "", por_departamen
             "votos por hoja más votos al lema. Los porcentajes son sobre los votos emitidos, observados incluidos. "
             "La cifra difundida la noche de la elección es el escrutinio primario, sin observados, y por eso "
             "difiere en unas décimas: al citar un porcentaje, decir que es del escrutinio definitivo con "
-            "observados. En las nacionales, opciones son los plebiscitos. `opciones` son columnas de la Corte con su "
-            "nombre original y cambian según la elección; `partidos` vacío es que no publica desglose, no que no hubo "
-            "votos."
+            "observados. En las nacionales, opciones son los plebiscitos. `opciones` son columnas de la Corte: "
+            "`opcion` es el nombre legible y `columna` la original, y cambian según la elección; `partidos` vacío es "
+            "que no publica desglose, no que no hubo votos."
             + (
                 " `por_departamento` reparte esas mismas mesas por el departamento que declaran: la suma de los "
                 "19 cierra con el país, y cada porcentaje es sobre los emitidos de ese departamento."
@@ -295,6 +331,108 @@ class ItemMayor(TypedDict):
     moneda: str
     importe_pesos: float
     pct_del_total: float
+    #: Mediana del precio unitario en el mismo catálogo, unidad y moneda, si el grupo tiene al menos
+    #: `compras.MINIMO_PARA_ATIPICOS` precios; si no, no hay referencia y queda null.
+    mediana_del_grupo: Optional[float]
+    n_del_grupo: int
+    veces_la_mediana: Optional[float]
+    precio_atipico: bool
+
+
+# --- Señales de concentración y de modalidad -----------------------------------------------
+# Por qué no llevan nombre ni documento del proveedor: el archivo trae `suppliers[].name` y `[].id`, y una
+# persona física que le vende al Estado es un dato personal (evals/fuentes/uy-datos-abiertos-compras.md,
+# «Datos personales»). La respuesta da el porcentaje y los `ocid` para abrir el expediente en la ARCE.
+# Medido el 2026-12-14 con el ZIP de 2025: las 140.144 adjudicaciones declaran exactamente un proveedor
+# cada una (ninguna con varios ni con ninguno), así que atribuir el importe al proveedor de la adjudicación
+# no pierde información en este archivo.
+# Procesos contra filas: en 2025, 81.152 de 105.902 procesos y 92.246 de 140.128 adjudicaciones no traen
+# modalidad (76,6 % y 65,8 %). Las dos cifras se informan porque no son la misma.
+# El filtro `modalidad` no entra en las señales: si entrara, pedir «Compra Directa» volvería cero la falta
+# de modalidad y cambiaría la base sobre la que se midió el umbral de concentración.
+
+
+class ProveedorDominante(TypedDict):
+    """Un proveedor por su lugar en el gasto, sin nombre ni documento."""
+
+    puesto: int
+    importe_pesos: float
+    pct_del_importe: float
+    procesos: int
+    #: `ocid` de adjudicaciones suyas en esta consulta, para abrir el expediente donde está el nombre.
+    ocids: list[str]
+
+
+class SenalConcentracion(TypedDict):
+    """Cómo se reparte el importe entre proveedores. No aplica el filtro `modalidad`."""
+
+    proveedores: int
+    #: Denominador de los porcentajes: el importe convertible a pesos de esta base.
+    importe_pesos: float
+    #: Adjudicaciones sin proveedor en el archivo, que quedan en el denominador sin poder atribuirse.
+    importe_sin_proveedor_pesos: float
+    #: Qué parte del importe tiene proveedor identificado, de 0 a 1.
+    cobertura: Optional[float]
+    pct_top_1: Optional[float]
+    pct_top_5: Optional[float]
+    pct_top_10: Optional[float]
+    dominantes: list[ProveedorDominante]
+
+
+class SenalModalidad(TypedDict):
+    """Procesos con y sin modalidad: `procesos` cuenta `ocid`, `adjudicaciones` cuenta filas."""
+
+    procesos: int
+    con_modalidad: int
+    sin_modalidad: int
+    adjudicaciones: int
+    pct_sin_modalidad_procesos: Optional[float]
+    pct_sin_modalidad_adjudicaciones: Optional[float]
+    por_modalidad: dict[str, int]
+
+
+class OrganismoSenal(TypedDict):
+    """Las señales de un organismo, en la misma base que el resto de `senales`."""
+
+    nombre: str
+    importe_pesos: float
+    cobertura: Optional[float]
+    proveedores: int
+    pct_top_1: Optional[float]
+    pct_top_5: Optional[float]
+    pct_top_10: Optional[float]
+    procesos: int
+    sin_modalidad: int
+    pct_sin_modalidad_procesos: Optional[float]
+
+
+class UmbralesSenales(TypedDict):
+    """Con qué se decide un aviso de señales, para que la cifra no dependa de un documento aparte."""
+
+    concentracion_pct: float
+    sin_modalidad_pct: float
+    minimo_procesos: int
+
+
+class Senales(TypedDict):
+    """Concentración de proveedores y peso de la falta de modalidad."""
+
+    concentracion: SenalConcentracion
+    modalidad: SenalModalidad
+    #: Las mismas dos señales organismo por organismo, del que más importe al que menos.
+    por_organismo: list[OrganismoSenal]
+    #: Cuántos organismos entraron en el ranking: `por_organismo` viene recortado con `cantidad`.
+    por_organismo_total: int
+    umbrales: UmbralesSenales
+
+
+class AvisoEstructurado(TypedDict):
+    """Un aviso legible por un programa: `codigo` fijo, `motivo` citable y `evidencia` con el ocid."""
+
+    codigo: str
+    alcance: str
+    motivo: str
+    evidencia: dict[str, str | float | int]
 
 
 class ComprasEstado(cache.Procedencia, TypedDict):
@@ -308,6 +446,8 @@ class ComprasEstado(cache.Procedencia, TypedDict):
     adjudicaciones: int
     items: int
     total_pesos: float
+    total_depurado: float
+    items_depurados: int
     importes_por_moneda: dict[str, float]
     sin_moneda: float
     sin_convertir: dict[str, float]
@@ -315,9 +455,13 @@ class ComprasEstado(cache.Procedencia, TypedDict):
     por_modalidad: dict[str, int]
     sin_modalidad: int
     organismos: list[OrganismoComprador]
+    #: Cuántos organismos compraron en esta base: `organismos` viene recortado con `cantidad`.
+    organismos_total: int
     mayores_items: list[ItemMayor]
     precios_unitarios: list[GrupoDePrecios]
     precios_excluidos: dict[str, int]
+    senales: Senales
+    avisos: list[AvisoEstructurado]
     aviso: str
     nota: str
     fuente: str
@@ -332,6 +476,22 @@ UMBRAL_AVISO_PCT = 20.0
 
 
 MINIMO_ITEMS_AVISO = 20  # con pocos ítems, que uno sea mucho del total es lo esperable
+
+
+#: Con menos procesos que esto, un porcentaje de concentración o de sin_modalidad es una anécdota: se
+#: devuelve igual, porque la cifra existe, pero no dispara aviso.
+MINIMO_PROCESOS_SENALES = 20
+
+
+#: El porcentaje del importe que se llevan los cinco mayores proveedores y que se señala. Medido el
+#: 2026-12-14 con el ZIP de 2025, solo importes en pesos y sobre los 231 organismos con veinte procesos o
+#: más: mediana 56,3 %, p75 71,3 %, p90 81,5 %, máximo 99,7 %. El umbral deja arriba a uno de cada diez.
+UMBRAL_CONCENTRACION_PCT = 80.0
+
+
+#: El porcentaje de procesos sin modalidad que se señala. Misma medición de 2025: mediana 80,2 %,
+#: p75 91,9 %, p90 98,3 %.
+UMBRAL_SIN_MODALIDAD_PCT = 90.0
 
 
 GRUPOS_DE_PRECIOS = 5  # los de más precios; el resto suele ser el mismo producto con otro catálogo
@@ -356,7 +516,7 @@ _PALABRAS_COMUNES = {
 }
 
 
-_compras_memo: dict[tuple[int, float], list[dict]] = {}
+_compras_memo: dict[tuple[str, int, int], list[dict]] = {}
 
 
 def _es_zip(ruta) -> bool:
@@ -370,6 +530,24 @@ def _es_zip(ruta) -> bool:
 _PROVEEDOR_OMITIDO: dict = {"id": "", "nombre": ""}
 
 
+def _clave_de_proveedor(proveedor: Optional[dict], claves: dict[str, str]) -> Optional[str]:
+    """Una marca estable del proveedor para agrupar, sin guardar su nombre ni su RUT.
+
+    La concentración solo necesita saber cuántos proveedores distintos hay y cuánto se lleva cada uno. Un
+    hash de ocho bytes de la identificación alcanza para eso y deja el documento fuera de la memoria del
+    servidor, que igual nunca lo devuelve. Medido el 2026-12-14 con el ZIP de 2025: las 140.128
+    adjudicaciones activas traen identificación del proveedor, así que no se pierde ninguna por falta de id.
+    """
+    if not proveedor:
+        return None
+    ident = str(proveedor.get("id") or "").strip()
+    if not ident:
+        return None
+    if ident not in claves:
+        claves[ident] = hashlib.blake2b(ident.encode("utf-8"), digest_size=8).hexdigest()
+    return claves[ident]
+
+
 def _compactar_adjudicaciones(adjudicaciones: Iterable[dict]) -> list[dict]:
     """Las adjudicaciones con lo que usan `compras.resumen` y `compras_estado`, y nada más.
 
@@ -377,14 +555,21 @@ def _compactar_adjudicaciones(adjudicaciones: Iterable[dict]) -> list[dict]:
     leídas tal cual, 142 MB compactadas. Los textos repetidos (organismo, descripción, moneda,
     estado) y las fechas se comparten. Del ítem se quitan el catálogo y el esquema, y de la
     adjudicación los importes por moneda, que nadie lee. El proveedor queda solo como «hay» o
-    `None`, porque `resumen` solo cuenta los que faltan. Recibe el iterador de `uydatos` (0.19): el
-    año original nunca está entero en memoria (pico de 473 → 176 MB al leer, medido el mismo día).
-    Además así el nombre de una persona física no queda en la memoria de un servidor que nunca lo
+    `None` —`resumen` solo cuenta los que faltan— y, desde `senales`, como `proveedor_clave`: un hash
+    de su identificación, para agrupar sin retener el nombre ni el RUT. Recibe el iterador de `uydatos`
+    (0.19): el año original nunca está entero en memoria (pico de 473 → 176 MB al leer, medido el mismo
+    día). Además así el nombre de una persona física no queda en la memoria de un servidor que nunca lo
     devuelve.
+
+    `proveedor_clave` agrega una clave por adjudicación y unas diez mil cadenas (una por proveedor): el
+    año entero se sigue leyendo y el total no cambia. Medido el 2026-12-14 con la caché caliente y tres
+    corridas por rama, la consulta del año sin filtros da la misma mediana con señales y sin ellas (6,3 s
+    sobre una lectura de 15 s): el trabajo agregado no se distingue del ruido entre corridas.
     """
     textos: dict[str, str] = {}
     compradores: dict[tuple[str, str], dict] = {}
     fechas: dict[date, date] = {}
+    claves: dict[str, str] = {}
 
     def texto(x):
         return textos.setdefault(x, x) if isinstance(x, str) else x
@@ -407,6 +592,7 @@ def _compactar_adjudicaciones(adjudicaciones: Iterable[dict]) -> list[dict]:
                 else None,
                 "comprador": comp,
                 "proveedor": None if a["proveedor"] is None else _PROVEEDOR_OMITIDO,
+                "proveedor_clave": _clave_de_proveedor(a["proveedor"], claves),
                 "estado": texto(a["estado"]),
                 "modalidad": texto(a.get("modalidad")),
                 "items": [
@@ -450,7 +636,8 @@ def _compras(anio: int) -> tuple[list[dict], str]:
     ttl = 7 * cache.DIA if anio >= cache.hoy().year else 365 * cache.DIA
     if cache.vencido(ruta, ttl):
         cache.archivo(ruta, lambda p: compras.descargar(anio, p), _es_zip, ttl)
-    clave = (anio, ruta.stat().st_mtime)
+    estado_zip = ruta.stat()
+    clave = (str(ruta), estado_zip.st_mtime_ns, estado_zip.st_size)
     if clave not in _compras_memo:
         _compras_memo.clear()
         _compras_memo[clave] = _compactar_adjudicaciones(compras.iterar_adjudicaciones(ruta))
@@ -490,6 +677,78 @@ def _calza_rubro(item: dict, rubro: str) -> bool:
     return bool(catalogo) and catalogo not in ("0",) and catalogo.startswith(rubro)
 
 
+def _senal_modalidad(adjs: list[dict], org: str, txt: str) -> tuple[SenalModalidad, dict[str, tuple[int, int]]]:
+    """Cuántos procesos de la base pedida (organismo y texto) traen modalidad, contando `ocid` distintos.
+
+    No mira el filtro `modalidad` ni la conversión: la modalidad está en el archivo, no en el BCU, y pedir
+    una modalidad no puede volver cero la falta de modalidad. Las dos cifras van juntas porque no son la
+    misma: un proceso con varios proveedores adjudicados es una fila por proveedor.
+
+    Devuelve además, por organismo, `(procesos, sin modalidad)`. El `ocid` guarda su comprador en el mismo
+    diccionario, así que el desglose sale de un recorrido y no de un segundo índice de procesos.
+    """
+    procesos: dict[str, tuple[Optional[str], str]] = {}
+    adjudicaciones = 0
+    filas_sin_modalidad = 0
+    for a in adjs:
+        if a["estado"] != "active":
+            continue
+        comp = a["comprador"] or {"id": "", "nombre": "(sin comprador en el archivo)"}
+        if org and org not in (_sin_tildes(comp["nombre"]), _sin_tildes(comp["id"])):
+            continue
+        if txt and not any(txt in _sin_tildes(i["descripcion"]) for i in a["items"]):
+            continue
+        adjudicaciones += 1
+        m = a.get("modalidad")
+        filas_sin_modalidad += m is None
+        procesos.setdefault(a["ocid"], (m, comp["id"]))
+    con = sum(1 for m, _ in procesos.values() if m is not None)
+    sin = len(procesos) - con
+    por_organismo: dict[str, tuple[int, int]] = {}
+    for m, comprador in procesos.values():
+        cuantos, con_modalidad = por_organismo.get(comprador, (0, 0))
+        por_organismo[comprador] = (cuantos + 1, con_modalidad + (m is not None))
+    senal: SenalModalidad = {
+        "procesos": len(procesos),
+        "con_modalidad": con,
+        "sin_modalidad": sin,
+        "adjudicaciones": adjudicaciones,
+        "pct_sin_modalidad_procesos": round(100 * sin / len(procesos), 2) if procesos else None,
+        "pct_sin_modalidad_adjudicaciones": (
+            round(100 * filas_sin_modalidad / adjudicaciones, 2) if adjudicaciones else None
+        ),
+        "por_modalidad": dict(Counter(m for m, _ in procesos.values() if m).most_common()),
+    }
+    return senal, {cid: (n, n - con_m) for cid, (n, con_m) in por_organismo.items()}
+
+
+def _adjudicaciones_del_anio(anio: int, hoy: Optional[date]) -> tuple[list[dict], str]:
+    """Las adjudicaciones de un año cerrado, o el rechazo con motivo que corresponde.
+
+    Las dos herramientas de compras comparten estas guardas para que el año en curso se rechace con la misma
+    explicación: la ARCE publica el histórico por año cerrado y el año en curso, por la API OCDS.
+    """
+    hoy_ = hoy or cache.hoy()
+    if anio > hoy_.year:
+        raise ValueError(
+            f"año {anio}: es futuro. La ARCE publica un archivo por año desde {PRIMER_ANIO_COMPRAS}, y el del año "
+            "en curso aparece recién cuando se publica. Para lo ya publicado en el año en curso están "
+            "`adjudicaciones_recientes` (por organismo y rango) y `adjudicacion` (una compra por id)."
+        )
+    if anio < PRIMER_ANIO_COMPRAS:
+        raise ValueError(f"año {anio}: la ARCE publica desde {PRIMER_ANIO_COMPRAS}")
+    try:
+        return _compras(anio)
+    except compras.ComprasInvalido as e:
+        if "no hay «Compras" not in str(e):
+            raise
+        raise ValueError(
+            f"año {anio}: la ARCE publica el histórico por año cerrado y el de {anio} todavía no está. Para lo "
+            "publicado en el año en curso están `adjudicaciones_recientes` y `adjudicacion`, que leen la API OCDS "
+            "de la ARCE; acá se sirven los años cerrados."
+        ) from None
+
+
 def compras_estado(
     anio: int,
     organismo: str = "",
@@ -501,14 +760,8 @@ def compras_estado(
 ) -> ComprasEstado:
     _cantidad(cantidad, 50)
     hoy_ = hoy or cache.hoy()
-    if anio > hoy_.year:
-        raise ValueError(
-            f"año {anio}: es futuro. La ARCE publica un archivo por año desde {PRIMER_ANIO_COMPRAS}; el del año en "
-            "curso aparece recién cuando se publica, y si falta, el error lista los que hay."
-        )
-    if anio < PRIMER_ANIO_COMPRAS:
-        raise ValueError(f"año {anio}: la ARCE publica desde {PRIMER_ANIO_COMPRAS}")
-    adjs, bajado = _compras(anio)
+    adjs, bajado = _adjudicaciones_del_anio(anio, hoy_)
+    todos = adjs  # el año entero, para la mediana del grupo: los filtros de abajo no la cambian
     mod = _sin_tildes(modalidad)
     if mod:
         conocidas = sorted({a["modalidad"] for a in adjs if a.get("modalidad")})
@@ -554,14 +807,12 @@ def compras_estado(
         adjs = [{**a, "items": [i for i in a["items"] if _calza_rubro(i, rubro)]} for a in del_rubro]
     base = compras.resumen(adjs, organismo, buscar, modalidad)
 
-    elegidos = []  # (adjudicacion, item) activos que pasan los filtros
+    elegidos = []  # (adjudicacion, item) activos que pasan organismo y texto; la modalidad se aplica al sumar
     for a in adjs:
         if a["estado"] != "active":
             continue
         comp = a["comprador"] or {"id": "", "nombre": "(sin comprador en el archivo)"}
         if org and org not in (_sin_tildes(comp["nombre"]), _sin_tildes(comp["id"])):
-            continue
-        if mod and _sin_tildes(a.get("modalidad") or "") != mod:
             continue
         for i in a["items"]:
             if i["moneda"] and (not txt or txt in _sin_tildes(i["descripcion"])):
@@ -605,11 +856,45 @@ def compras_estado(
     total, sin_convertir = 0.0, {}
     por_org: dict[str, dict] = {}
     con_pesos = []
+    # Las señales usan la misma base (organismo y texto) sin el filtro de modalidad, y solo cuentan lo que
+    # se pudo convertir a pesos. El denominador de la concentración es ese importe, no el total pedido:
+    # así la cifra y su base viajan juntas y no dependen de lo que el BCU haya cotizado.
+    por_proveedor: dict[str, float] = defaultdict(float)
+    procesos_por_proveedor: dict[str, int] = defaultdict(int)
+    ocids_por_proveedor: dict[str, list[str]] = {}
+    por_org_senal: dict[str, dict] = {}
+    importe_con_proveedor, importe_sin_proveedor = 0.0, 0.0
+    ultimo_proceso = ("", "")
     for a, comp, i in elegidos:
         c = compras.convertir({i["moneda"]: i["importe"]}, _fecha_cotizacion(a), cotizar)
-        for m, v in c["sin_convertir"].items():
-            sin_convertir[m] = round(sin_convertir.get(m, 0.0) + v, 2)
+        pedida = not mod or _sin_tildes(a.get("modalidad") or "") == mod
+        if pedida:
+            for m, v in c["sin_convertir"].items():
+                sin_convertir[m] = round(sin_convertir.get(m, 0.0) + v, 2)
         if c["sin_convertir"]:
+            continue
+        clave = a.get("proveedor_clave")
+        o_senal = por_org_senal.get(comp["id"])
+        if o_senal is None:
+            o_senal = por_org_senal[comp["id"]] = {
+                "nombre": comp["nombre"],
+                "por_proveedor": defaultdict(float),
+                "sin_proveedor": 0.0,
+            }
+        if clave:
+            importe_con_proveedor += c["pesos"]
+            por_proveedor[clave] += c["pesos"]
+            o_senal["por_proveedor"][clave] += c["pesos"]
+            if (a["ocid"], clave) != ultimo_proceso:  # una vez por proceso y proveedor, no por ítem
+                procesos_por_proveedor[clave] += 1
+                ultimo_proceso = (a["ocid"], clave)
+            ejemplos = ocids_por_proveedor.setdefault(clave, [])
+            if len(ejemplos) < 3 and a["ocid"] not in ejemplos:
+                ejemplos.append(a["ocid"])
+        else:
+            importe_sin_proveedor += c["pesos"]
+            o_senal["sin_proveedor"] += c["pesos"]
+        if not pedida:
             continue
         total += c["pesos"]
         o = por_org.setdefault(
@@ -621,6 +906,103 @@ def compras_estado(
         o["pesos"] += c["pesos"]
         con_pesos.append((c["pesos"], a, comp, i))
     con_pesos.sort(key=lambda x: -x[0])
+
+    # Señales. La concentración se mide sobre el importe de esta base, y se dice cuánto de ese importe
+    # quedó sin proveedor en el archivo: un porcentaje sobre una base a medias no significa lo mismo.
+    # El desempate por la clave ordena igual en cada consulta, aunque la clave no signifique nada.
+    orden_proveedores = sorted(por_proveedor.items(), key=lambda kv: (-kv[1], kv[0]))
+    importe_senales = importe_con_proveedor + importe_sin_proveedor
+
+    def pct_de_los_primeros(n: int) -> Optional[float]:
+        if not importe_senales:
+            return None
+        return round(100 * sum(v for _, v in orden_proveedores[:n]) / importe_senales, 2)
+
+    concentracion: SenalConcentracion = {
+        "proveedores": len(por_proveedor),
+        "importe_pesos": round(importe_senales, 2),
+        "importe_sin_proveedor_pesos": round(importe_sin_proveedor, 2),
+        "cobertura": round(importe_con_proveedor / importe_senales, 4) if importe_senales else None,
+        "pct_top_1": pct_de_los_primeros(1),
+        "pct_top_5": pct_de_los_primeros(5),
+        "pct_top_10": pct_de_los_primeros(10),
+        "dominantes": [
+            {
+                "puesto": puesto,
+                "importe_pesos": round(importe, 2),
+                "pct_del_importe": round(100 * importe / importe_senales, 2) if importe_senales else 0.0,
+                "procesos": procesos_por_proveedor[clave],
+                "ocids": ocids_por_proveedor.get(clave, []),
+            }
+            for puesto, (clave, importe) in enumerate(orden_proveedores[:5], start=1)
+        ],
+    }
+    modalidad_senal, procesos_por_organismo = _senal_modalidad(adjs, org, txt)
+    por_organismo: list[OrganismoSenal] = []
+    for cid, o in por_org_senal.items():
+        propios = sorted(o["por_proveedor"].values(), reverse=True)
+        suyo = sum(propios) + o["sin_proveedor"]
+        procesos, sin_modalidad = procesos_por_organismo.get(cid, (0, 0))
+        por_organismo.append(
+            {
+                "nombre": o["nombre"],
+                "importe_pesos": round(suyo, 2),
+                "cobertura": round(sum(propios) / suyo, 4) if suyo else None,
+                "proveedores": len(propios),
+                "pct_top_1": round(100 * sum(propios[:1]) / suyo, 2) if suyo else None,
+                "pct_top_5": round(100 * sum(propios[:5]) / suyo, 2) if suyo else None,
+                "pct_top_10": round(100 * sum(propios[:10]) / suyo, 2) if suyo else None,
+                "procesos": procesos,
+                "sin_modalidad": sin_modalidad,
+                "pct_sin_modalidad_procesos": round(100 * sin_modalidad / procesos, 2) if procesos else None,
+            }
+        )
+    por_organismo.sort(key=lambda o: -o["importe_pesos"])
+    senales: Senales = {
+        "concentracion": concentracion,
+        "modalidad": modalidad_senal,
+        "por_organismo": por_organismo[:cantidad],
+        "por_organismo_total": len(por_organismo),
+        "umbrales": {
+            "concentracion_pct": UMBRAL_CONCENTRACION_PCT,
+            "sin_modalidad_pct": UMBRAL_SIN_MODALIDAD_PCT,
+            "minimo_procesos": MINIMO_PROCESOS_SENALES,
+        },
+    }
+
+    # Precio de referencia de los mayores ítems: la mediana del mismo catálogo, unidad y moneda en el
+    # año entero, sin los filtros pedidos. Nunca compara una caja con una unidad. Solo se calcula para
+    # los grupos de los mayores: recorrer el año una vez más por cinco claves es barato.
+    claves = {(str(i.get("catalogo") or ""), i.get("unidad") or "", i["moneda"]) for _, _, _, i in con_pesos[:5]}
+    precios_del_grupo: dict[tuple[str, str, str], list[float]] = defaultdict(list)
+    if claves:
+        for a in todos:
+            if a["estado"] != "active":
+                continue
+            for i in a["items"]:
+                k = (str(i.get("catalogo") or ""), i.get("unidad") or "", i["moneda"])
+                if k in claves and i["precio_unitario"] > 0:
+                    precios_del_grupo[k].append(i["precio_unitario"])
+
+    def referencia(i: dict) -> dict:
+        k = (str(i.get("catalogo") or ""), i.get("unidad") or "", i["moneda"])
+        valores = precios_del_grupo.get(k, [])
+        if len(valores) < compras.MINIMO_PARA_ATIPICOS:
+            return {
+                "mediana_del_grupo": None,
+                "n_del_grupo": len(valores),
+                "veces_la_mediana": None,
+                "precio_atipico": False,
+            }
+        mediana = statistics.median(valores)
+        veces = i["precio_unitario"] / mediana if mediana else None
+        return {
+            "mediana_del_grupo": round(mediana, 4),
+            "n_del_grupo": len(valores),
+            "veces_la_mediana": round(veces, 4) if veces is not None else None,
+            "precio_atipico": bool(veces and veces > compras.VECES_ATIPICO),
+        }
+
     mayores: list[ItemMayor] = [
         {
             "ocid": a["ocid"],
@@ -632,16 +1014,49 @@ def compras_estado(
             "moneda": i["moneda"],
             "importe_pesos": round(p, 2),
             "pct_del_total": round(100 * p / total, 2) if total else 0.0,
+            **referencia(i),
         }
         for p, a, comp, i in con_pesos[:5]
     ]
+    # El total sin los ítems que solos pasan el umbral del aviso. No corrige los demás registros
+    # dudosos: con grupos de uno o dos precios no hay mediana que los delate.
+    dominantes = (
+        [p for p, _, _, _ in con_pesos if total and 100 * p / total > UMBRAL_AVISO_PCT]
+        if len(con_pesos) >= MINIMO_ITEMS_AVISO
+        else []
+    )
+    total_depurado = total - sum(dominantes)
+    avisos: list[AvisoEstructurado] = []
+    for p, a, _, i in con_pesos[: len(dominantes)]:
+        pct = round(100 * p / total, 2)
+        avisos.append(
+            {
+                "codigo": "item_dominante",
+                "alcance": "total",
+                "motivo": (
+                    f"Un solo ítem es el {pct}% del total en pesos: en estos archivos hay registros con "
+                    "cantidad × precio imposibles."
+                ),
+                "evidencia": {
+                    "ocid": a["ocid"],
+                    "descripcion": i["descripcion"],
+                    "importe_pesos": round(p, 2),
+                    "pct_del_total": pct,
+                },
+            }
+        )
     aviso = ""
-    if mayores and len(con_pesos) >= MINIMO_ITEMS_AVISO and mayores[0]["pct_del_total"] > UMBRAL_AVISO_PCT:
+    if dominantes:
+        cuantos = (
+            "un solo ítem pasa del 20 % del total"
+            if len(dominantes) == 1
+            else f"{len(dominantes)} ítems pasan solos del 20 % del total"
+        )
         aviso = (
-            f"Atención: un solo ítem es el {mayores[0]['pct_del_total']}% del total "
+            f"Atención: {cuantos}, y el mayor es el {mayores[0]['pct_del_total']}% "
             f"({mayores[0]['descripcion'][:60]}, {mayores[0]['cantidad']} × {mayores[0]['precio_unitario']}). "
             "En estos archivos hay registros con cantidad × precio imposibles; revisar los mayores ítems antes "
-            "de citar el total."
+            "de citar el total. `total_depurado` los excluye; no corrige los que no llegan a ese umbral."
         )
     if rechazados:
         iso = {c: m for m, c in compras.BCU_POR_MONEDA.items()}
@@ -651,6 +1066,17 @@ def compras_estado(
             "`sin_convertir` y no se suman al total en pesos."
         )
         aviso = f"{aviso} Además: {sin_bcu}" if aviso else sin_bcu
+        avisos.append(
+            {
+                "codigo": "sin_cotizacion",
+                "alcance": "conversion",
+                "motivo": (
+                    f"El BCU no dio cotización para {meses}: esos ítems quedan en `sin_convertir` y no están "
+                    "en el total en pesos."
+                ),
+                "evidencia": {"meses": meses},
+            }
+        )
     if mod and base["sin_modalidad"]:
         todas = compras.resumen(adjs, organismo, buscar)["adjudicaciones"]  # sin filtrar por modalidad
         piso = (
@@ -659,6 +1085,22 @@ def compras_estado(
             "ARCE (no tienen llamado publicado) y pudieron ser de esta modalidad o de otra."
         )
         aviso = f"{piso} Además: {aviso}" if aviso else piso
+        avisos.append(
+            {
+                "codigo": "modalidad_filtrada_es_piso",
+                "alcance": "modalidad",
+                "motivo": (
+                    f"{base['sin_modalidad']} de {todas} adjudicaciones no traen modalidad y pudieron ser de "
+                    f"«{modalidad}»: la cifra es un piso."
+                ),
+                "evidencia": {
+                    "sin_modalidad": base["sin_modalidad"],
+                    "adjudicaciones": todas,
+                    "pct_sin_modalidad": round(100 * base["sin_modalidad"] / todas, 2),
+                    "modalidad": modalidad,
+                },
+            }
+        )
     organismos: list[OrganismoComprador] = [
         {
             "nombre": o["nombre"],
@@ -675,13 +1117,112 @@ def compras_estado(
             g for g in precios["grupos"][:GRUPOS_DE_PRECIOS] if g["n_atipicos"] > FRACCION_ATIPICOS_AVISO * g["n"]
         ]
         if dudosos:
-            g = dudosos[0]
+            detalle = "; ".join(
+                f"«{g['descripcion'][:50]}» por {g['unidad']}, {g['n_atipicos']} de {g['n']}" for g in dudosos
+            )
+            cuantos = "1 grupo" if len(dudosos) == 1 else f"{len(dudosos)} grupos"
             nota_precios = (
-                f"En «{g['descripcion'][:50]}» por {g['unidad']}, {g['n_atipicos']} de {g['n']} precios están a "
-                "más de diez veces de la mediana: la unidad declarada no es confiable en ese grupo (hay precios "
-                "de una unidad cargados como caja, y al revés). Revisar los atípicos antes de usarlo."
+                f"La unidad declarada no es confiable en {cuantos}, con precios a más de diez veces "
+                f"de la mediana: {detalle}. Puede haber precios de una unidad cargados como caja, y al revés. "
+                "Revisar los atípicos antes de usar esos precios."
             )
             aviso = f"{aviso} Además: {nota_precios}" if aviso else nota_precios
+            avisos.append(
+                {
+                    "codigo": "unidad_poco_confiable",
+                    "alcance": "precios",
+                    "motivo": (
+                        f"La unidad declarada no es confiable en {cuantos}, con precios a más de diez veces de "
+                        "la mediana: puede haber precios de una unidad cargados como caja, y al revés."
+                    ),
+                    "evidencia": {
+                        "grupos": len(dudosos),
+                        "atipicos": sum(g["n_atipicos"] for g in dudosos),
+                        "observaciones": sum(g["n"] for g in dudosos),
+                    },
+                }
+            )
+
+    # Avisos de las señales. El umbral se mide sobre el importe de la base y solo se señala con procesos
+    # suficientes: con diez procesos, cinco proveedores concentrando el 80 % es lo esperable.
+    procesos_senal = modalidad_senal["procesos"]
+    pct_top_5 = concentracion["pct_top_5"]
+    pct_sin_modalidad = modalidad_senal["pct_sin_modalidad_procesos"]
+    if procesos_senal and procesos_senal < MINIMO_PROCESOS_SENALES:
+        avisos.append(
+            {
+                "codigo": "base_chica_para_senales",
+                "alcance": "senales",
+                "motivo": (
+                    f"La base son {procesos_senal} procesos: los porcentajes de `senales` no alcanzan para "
+                    f"señalar concentración ni falta de modalidad, que se avisan desde {MINIMO_PROCESOS_SENALES}."
+                ),
+                "evidencia": {"procesos": procesos_senal},
+            }
+        )
+    if pct_top_5 is not None and pct_top_5 >= UMBRAL_CONCENTRACION_PCT and procesos_senal >= MINIMO_PROCESOS_SENALES:
+        detalle = (
+            f"Los cinco mayores proveedores se llevan el {pct_top_5}% del importe de esta consulta "
+            f"({concentracion['proveedores']} proveedores en {procesos_senal} procesos)."
+        )
+        aviso = f"{aviso} Además: {detalle}" if aviso else detalle
+        avisos.append(
+            {
+                "codigo": "concentracion_alta",
+                "alcance": "concentracion",
+                "motivo": (
+                    f"Los cinco mayores proveedores concentran el {pct_top_5}% del importe, por encima del "
+                    f"umbral de {UMBRAL_CONCENTRACION_PCT}% fijado sobre el p90 de 2025. No prueba "
+                    "irregularidad: prioriza revisar."
+                ),
+                "evidencia": {
+                    "pct_top_5": pct_top_5,
+                    "pct_top_1": concentracion["pct_top_1"] or 0.0,
+                    "proveedores": concentracion["proveedores"],
+                    "procesos": procesos_senal,
+                    "umbral": UMBRAL_CONCENTRACION_PCT,
+                },
+            }
+        )
+    if (
+        pct_sin_modalidad is not None
+        and pct_sin_modalidad >= UMBRAL_SIN_MODALIDAD_PCT
+        and procesos_senal >= MINIMO_PROCESOS_SENALES
+    ):
+        detalle = (
+            f"El {pct_sin_modalidad}% de los procesos de esta consulta no trae modalidad en el archivo de la "
+            "ARCE: no se puede decir que sean compra directa, solo que no se sabe."
+        )
+        aviso = f"{aviso} Además: {detalle}" if aviso else detalle
+        avisos.append(
+            {
+                "codigo": "sin_modalidad_alta",
+                "alcance": "modalidad",
+                "motivo": detalle,
+                "evidencia": {
+                    "pct_sin_modalidad_procesos": pct_sin_modalidad,
+                    "procesos": procesos_senal,
+                    "sin_modalidad": modalidad_senal["sin_modalidad"],
+                    "umbral": UMBRAL_SIN_MODALIDAD_PCT,
+                },
+            }
+        )
+    if importe_sin_proveedor > 0:
+        cobertura = concentracion["cobertura"] or 0.0
+        avisos.append(
+            {
+                "codigo": "importe_sin_proveedor",
+                "alcance": "concentracion",
+                "motivo": (
+                    f"{round(100 * (1 - cobertura), 2)}% del importe de esta consulta viene de adjudicaciones "
+                    "sin proveedor en el archivo: queda en el denominador de `pct_top_*` sin poder atribuirse."
+                ),
+                "evidencia": {
+                    "importe_sin_proveedor_pesos": round(importe_sin_proveedor, 2),
+                    "cobertura": cobertura,
+                },
+            }
+        )
     return {
         "anio": anio,
         "organismo": organismo or None,
@@ -691,6 +1232,8 @@ def compras_estado(
         "adjudicaciones": base["adjudicaciones"],
         "items": base["items"],
         "total_pesos": round(total, 2),
+        "total_depurado": round(total_depurado, 2),
+        "items_depurados": len(dominantes),
         "importes_por_moneda": base["importes"],
         "sin_moneda": base["sin_moneda"],
         "sin_convertir": sin_convertir,
@@ -698,9 +1241,12 @@ def compras_estado(
         "por_modalidad": base["por_modalidad"],
         "sin_modalidad": base["sin_modalidad"],
         "organismos": organismos,
+        "organismos_total": len(por_org),
         "mayores_items": mayores,
         "precios_unitarios": precios["grupos"][:GRUPOS_DE_PRECIOS],
         "precios_excluidos": precios["excluidos"],
+        "senales": senales,
+        "avisos": avisos,
         "aviso": aviso,
         "nota": NOTA_COMPRAS
         + (
@@ -708,6 +1254,259 @@ def compras_estado(
             f"{sin_catalogo} de los ítems de esta búsqueda no traen catálogo y quedaron afuera."
             if rubro
             else ""
+        ),
+        "fuente": FUENTE_COMPRAS,
+        "bajado": bajado,
+    }
+
+
+#: Las formas de `suppliers[].id` en el archivo de la ARCE. Medido el 2026-12-15 con el ZIP de 2025 sobre
+#: las 140.128 adjudicaciones activas: 139.120 son `R/` + doce dígitos (99,3 %), 108 `C/` + ocho (cédula),
+#: 298 `T/` + cinco y el resto identificaciones del exterior (`X/USA75-2001539`). Catorce traen un espacio
+#: después de la barra («R/ 210000000019»), así que se prueban las dos formas.
+FORMAS_DE_DOCUMENTO = (
+    "R/210000000019 (RUT, 99,3 % de las adjudicaciones), C/12345672, T/29068 y X/USA75-2001539 (del exterior)"
+)
+
+
+def _candidatos_de_documento(documento: str) -> list[str]:
+    """Las formas en que ese documento puede figurar en el archivo, sin adivinar de más.
+
+    Acepta el prefijo tal como viene («R/210000000019»), doce dígitos sueltos y ocho dígitos sueltos, que en
+    este archivo son cédula. Cualquier otra cosa se rechaza: preferible un motivo a una identificación
+    inventada que devolvería cero.
+    """
+    limpio = " ".join(documento.split()).upper()
+    if "/" in limpio:
+        prefijo, resto = limpio.split("/", 1)
+        resto = resto.replace(" ", "")
+        # Catorce registros de 2025 traen un espacio después de la barra: se prueban las dos formas.
+        return [f"{prefijo.strip()}/{resto}", f"{prefijo.strip()}/ {resto}"]
+    digitos = re.sub(r"[.\-\s]", "", limpio)
+    if digitos.isdigit():
+        if len(digitos) == 12:
+            return [f"R/{digitos}"]
+        if len(digitos) == 8:
+            return [f"C/{digitos}"]
+    return []
+
+
+class OrganismoDelProveedor(TypedDict):
+    """Dónde se le adjudicó a un proveedor, sin decir qué vendió ni a qué precio."""
+
+    nombre: str
+    importe_pesos: float
+    procesos: int
+    ocids: list[str]
+    #: Qué parte del importe del organismo es suya. Solo con `organismo`, porque hay que convertir el
+    #: organismo entero para saberlo.
+    pct_del_organismo: Optional[float]
+
+
+class ComprasDeProveedor(cache.Procedencia, TypedDict):
+    """La respuesta de `compras_proveedor()`."""
+
+    anio: int
+    #: La identificación con la que se buscó, en la forma del archivo. Null cuando se buscó por `ocid`.
+    documento: Optional[str]
+    #: El `ocid` con el que se buscó, cuando se entró por una adjudicación. Null cuando se buscó por documento.
+    ocid: Optional[str]
+    importe_pesos: float
+    procesos: int
+    adjudicaciones: int
+    #: Los `cantidad` organismos donde más se le adjudicó, de mayor a menor.
+    organismos: list[OrganismoDelProveedor]
+    #: Cuántos organismos son en total: la lista de arriba va recortada.
+    organismos_total: int
+    sin_convertir: dict[str, float]
+    sin_moneda: float
+    aviso: str
+    nota: str
+    fuente: str
+    bajado: str
+    copia_vencida: NotRequired[bool]
+
+
+def _pesos_de(adjudicacion: dict, item: dict, cotizar) -> Optional[float]:
+    """El importe del ítem en pesos con la misma función que `compras_estado`, o None si no hay cotización."""
+    convertido = compras.convertir({item["moneda"]: item["importe"]}, _fecha_cotizacion(adjudicacion), cotizar)
+    if convertido["sin_convertir"]:
+        return None
+    return convertido["pesos"]
+
+
+def _cotizador(hoy_: date):
+    """Un `cotizar(codigo, fecha)` que pide al BCU el mes que haga falta y lo recuerda en el disco."""
+    series: dict[int, dict] = {}
+    pedidos: set[tuple[int, date]] = set()
+
+    def cotizar(codigo: int, fecha: date) -> Optional[float]:
+        for intento in (fecha, fecha - timedelta(days=bcu.MAX_DIAS_ATRAS)):
+            mes = intento.replace(day=1)
+            if (codigo, mes) not in pedidos:
+                pedidos.add((codigo, mes))
+                fin_de_mes = (mes + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+                try:
+                    dias, _ = cache.bcu_serie(codigo, mes, fin_de_mes, hoy=hoy_)
+                except bcu.BcuInvalido:
+                    dias = {}
+                series.setdefault(codigo, {}).update(dias)
+            cotizacion = bcu.cotizacion_del_dia(series[codigo], fecha, hacia_atras=True)
+            if cotizacion is not None:
+                return cotizacion
+        return None
+
+    return cotizar
+
+
+def compras_proveedor(
+    anio: int,
+    documento: str = "",
+    organismo: str = "",
+    cantidad: int = 10,
+    hoy: Optional[date] = None,
+    ocid: str = "",
+) -> ComprasDeProveedor:
+    _cantidad(cantidad, 50)
+    hoy_ = hoy or cache.hoy()
+    if bool(documento) == bool(ocid):
+        raise ValueError(
+            "pasá `documento` (un RUT o una cédula) o `ocid` (el identificador de una adjudicación), uno de los "
+            "dos: con el documento se busca a ese proveedor en todo el año; con el `ocid` se busca al proveedor de "
+            "esa adjudicación, sin decir quién es."
+        )
+    if ocid:
+        candidatos, claves = [], set()
+    else:
+        candidatos = _candidatos_de_documento(documento)
+        if not candidatos:
+            raise ValueError(
+                f"«{documento}» no es una identificación de proveedor que este archivo use. Las formas que hay: "
+                f"{FORMAS_DE_DOCUMENTO}. Con el RUT de doce dígitos alcanza: se busca como R/."
+            )
+        claves = {_clave_de_proveedor({"id": c}, {}) for c in candidatos}
+    adjs, bajado = _adjudicaciones_del_anio(anio, hoy_)
+    if ocid:
+        de_esa = [a for a in adjs if a["ocid"] == ocid.strip()]
+        if not de_esa:
+            raise ValueError(
+                f"«{ocid}» no está en el archivo de {anio}. Un `ocid` es de un año: si la adjudicación se publicó "
+                "en otro, hay que pedir ese año."
+            )
+        claves = {a["proveedor_clave"] for a in de_esa if a.get("proveedor_clave")}
+        if not claves:
+            raise ValueError(
+                f"«{ocid}» no trae proveedor en el archivo, así que no hay a quién seguir. En 2025 hay 4.151 "
+                "adjudicaciones así."
+            )
+    org = _sin_tildes(organismo)
+    if org:
+        _exigir_comprador(adjs, organismo, org, anio)
+    suyas = []
+    for a in adjs:
+        if a["estado"] != "active" or a.get("proveedor_clave") not in claves:
+            continue
+        comp = a["comprador"] or {"id": "", "nombre": "(sin comprador en el archivo)"}
+        if org and org not in (_sin_tildes(comp["nombre"]), _sin_tildes(comp["id"])):
+            continue
+        suyas.append((a, comp))
+    if not suyas:
+        donde = f" en «{organismo}»" if organismo else ""
+        raise ValueError(
+            f"«{documento or ocid}» no figura en las adjudicaciones activas de {anio}{donde}. Eso no prueba que no "
+            f"haya vendido: hay adjudicaciones sin proveedor en el archivo (4.151 en 2025) y otras que se publican "
+            f"en otro año. Las formas que usa el archivo: {FORMAS_DE_DOCUMENTO}."
+        )
+
+    cotizar = _cotizador(hoy_)
+    importe, sin_convertir, sin_moneda = 0.0, {}, 0.0
+    por_organismo: dict[str, dict] = {}
+    ocids: set[str] = set()
+    for a, comp in suyas:
+        o = por_organismo.setdefault(comp["id"], {"nombre": comp["nombre"], "importe": 0.0, "ocids": [], "procesos": 0})
+        if a["ocid"] not in ocids:
+            ocids.add(a["ocid"])
+            o["procesos"] += 1
+            if len(o["ocids"]) < 5:
+                o["ocids"].append(a["ocid"])
+        for i in a["items"]:
+            if not i["moneda"]:
+                sin_moneda += i["importe"]
+                continue
+            pesos = _pesos_de(a, i, cotizar)
+            if pesos is None:
+                sin_convertir[i["moneda"]] = round(sin_convertir.get(i["moneda"], 0.0) + i["importe"], 2)
+                continue
+            importe += pesos
+            o["importe"] += pesos
+
+    # La proporción dentro del organismo pide convertir el organismo entero: solo se hace si se pidió.
+    total_org: Optional[float] = None
+    if org:
+        total_org = 0.0
+        for a in adjs:
+            if a["estado"] != "active":
+                continue
+            comp = a["comprador"] or {"id": "", "nombre": ""}
+            if org not in (_sin_tildes(comp["nombre"]), _sin_tildes(comp["id"])):
+                continue
+            for i in a["items"]:
+                if i["moneda"]:
+                    pesos = _pesos_de(a, i, cotizar)
+                    if pesos is not None:
+                        total_org += pesos
+
+    organismos: list[OrganismoDelProveedor] = [
+        {
+            "nombre": o["nombre"],
+            "importe_pesos": round(o["importe"], 2),
+            "procesos": o["procesos"],
+            "ocids": o["ocids"],
+            "pct_del_organismo": (round(100 * o["importe"] / total_org, 2) if (organismo and total_org) else None),
+        }
+        for o in sorted(por_organismo.values(), key=lambda o: -o["importe"])[:cantidad]
+    ]
+    aviso = ""
+    if sin_convertir:
+        meses = ", ".join(sorted(sin_convertir))
+        aviso = (
+            f"El BCU no dio cotización para {meses}: esos ítems no están en `importe_pesos` y quedan en "
+            "`sin_convertir`."
+        )
+    figura = (
+        next(
+            (
+                c
+                for c in candidatos
+                if _clave_de_proveedor({"id": c}, {}) in {a.get("proveedor_clave") for a, _ in suyas}
+            ),
+            candidatos[0],
+        )
+        if candidatos
+        else None
+    )
+    return {
+        "anio": anio,
+        "documento": figura,
+        "ocid": ocid.strip() or None,
+        "importe_pesos": round(importe, 2),
+        "procesos": len(ocids),
+        "adjudicaciones": len(suyas),
+        "organismos": organismos,
+        "organismos_total": len(por_organismo),
+        "sin_convertir": sin_convertir,
+        "sin_moneda": round(sin_moneda, 2),
+        "aviso": aviso,
+        "nota": (
+            "Las adjudicaciones son las activas del archivo de publicación: no incluye prórrogas ni compras "
+            "centralizadas que la ARCE no publica acá. El importe es cantidad × precio unitario, cada moneda "
+            "llevada a pesos con la cotización del día de la adjudicación. `procesos` cuenta ocid distintos: una "
+            "misma compra puede tener varias adjudicaciones a este proveedor. `organismos` trae los `cantidad` "
+            "mayores por importe y `organismos_total` cuenta todos. Con `ocid` se llega al proveedor de esa "
+            "adjudicación sin saber quién es: sirve para ver si el mismo proveedor aparece en otros organismos. "
+            "La respuesta NO trae el nombre del proveedor ni su documento: para el nombre está el ocid en el "
+            "portal de la ARCE. Si el proveedor es una persona física, lo que le vendió al Estado es un dato "
+            "personal: no lo publiques sin decidir antes qué corresponde."
         ),
         "fuente": FUENTE_COMPRAS,
         "bajado": bajado,
@@ -880,9 +1679,19 @@ def asistencia_parlamentaria(
         raise ValueError(f"legislatura {legislatura}: hay asistencias de la {primera} a la {LEGISLATURA_ACTUAL}")
     ruta = _archivo_parlamento(f"asistencias-{camara}", legislatura)
     try:
-        r = parlamento.resumen_asistencias(parlamento.leer_asistencias(ruta), minimo_citaciones, nombre, cantidad)
+        filas = parlamento.leer_asistencias(ruta)
+        r = parlamento.resumen_asistencias(filas, minimo_citaciones, nombre, cantidad)
     except parlamento.ParlamentoInvalido as e:
         raise ValueError(str(e)) from None
+    # `resumen_asistencias` ordena por menos citaciones y después invierte la lista: entre igual
+    # porcentaje deja primero al de menos citaciones y el corte descarta al de más. El ranking se
+    # rearma acá, con más citaciones como desempate y el nombre para que el orden sea estable.
+    elegibles = [
+        f for f in filas if f["nombre"] and f["citaciones"] >= minimo_citaciones and f["pct_asistencia"] is not None
+    ]
+    orden = sorted(elegibles, key=lambda f: (f["pct_asistencia"], f["citaciones"], f["nombre"]))
+    r["menor_asistencia"] = orden[:cantidad]
+    r["mayor_asistencia"] = list(reversed(orden))[:cantidad]
     campos = ("menor_asistencia", "mayor_asistencia", "encontrados")
     return {
         "camara": camara,
@@ -961,6 +1770,13 @@ def leyes(
     txt = _sin_tildes(buscar)
     ini = _fecha(desde, "desde") if desde else None
     fin = _fecha(hasta, "hasta") if hasta else None
+    por_numero = [x for x in datos["leyes"] if x["numero"] == numero] if numero is not None else []
+    if numero is not None and not por_numero:
+        numeros = [x["numero"] for x in datos["leyes"]]
+        raise ValueError(
+            f"ley {numero}: no está entre las publicadas. La más nueva es la {max(numeros)} y la más vieja, la "
+            f"{min(numeros)}."
+        )
     elegidas = [
         x
         for x in datos["leyes"]
@@ -969,7 +1785,18 @@ def leyes(
         and (ini is None or x["fecha"] >= ini)
         and (fin is None or x["fecha"] <= fin)
     ]
-    elegidas.sort(key=lambda x: -x["numero"])
+    elegidas.sort(key=lambda x: (x["fecha"], x["numero"]), reverse=True)
+    if numero is not None and not elegidas:
+        filtros = []
+        if txt:
+            filtros.append(f"el texto «{buscar}»")
+        if ini or fin:
+            filtros.append("el rango de fechas")
+        raise ValueError(
+            f"ley {numero}: existe ({por_numero[0]['fecha'].isoformat()}) pero no coincide con "
+            + " ni ".join(filtros)
+            + "."
+        )
     return {
         "total": len(elegidas),
         "leyes": [

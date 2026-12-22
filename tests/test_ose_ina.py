@@ -126,6 +126,12 @@ class TestCalidadAgua:
         with pytest.raises(ValueError, match="TURBIDEZ"):
             h.calidad_agua("Salto", "cloro")
 
+    def test_un_parametro_parcial_unico_se_acepta(self, monkeypatch):
+        """Informe v0.19: «coliformes» se rechazaba aunque solo puede ser COLIFORMES TOTALES."""
+        OseFalso(monkeypatch)
+        (t,) = h.calidad_agua("Salto", "coliformes", "2024-T1", "2024-T1")["trimestres"]
+        assert [p["parametro"] for p in t["categoricos"]] == ["COLIFORMES TOTALES"]
+
     def test_periodo_mal_escrito(self, monkeypatch):
         OseFalso(monkeypatch)
         with pytest.raises(ValueError, match="AAAA-Tn"):

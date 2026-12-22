@@ -27,6 +27,7 @@ devuelve `None` y el contrato lo declara.
 
 from __future__ import annotations
 
+import os
 import urllib.parse
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -259,6 +260,12 @@ FUENTES: dict[str, Fuente] = {
         "ISO 8601, semana del año (cálculo local)",
         motivo_url=_MOTIVO_LOCAL,
         motivo_licencia="no hay datos de una fuente: es un cálculo de calendario",
+        local=True,
+    ),
+    "guia_perfiles": Fuente(
+        "mcp-uruguay, tabla de perfiles",
+        motivo_url="es una tabla fija de este servidor, no una consulta a una fuente",
+        motivo_licencia="no hay datos de una fuente: es una guía de este servidor",
         local=True,
     ),
     "cache_local": Fuente(
@@ -527,6 +534,37 @@ def _periodo_feriados(resultado: dict, _: dict) -> Optional[str]:
     return str(anio) if isinstance(anio, int) else None
 
 
+def _catalogo_citas(_: dict, argumentos: dict) -> list[Cita]:
+    tipo = argumentos.get("tipo") or "estaciones_ctm"
+    motivos = {
+        "estaciones_ctm": ("ctm", "es un catálogo de estaciones, no una serie con período", None),
+        "localidades_ose": ("ose", "es un catálogo de localidades, no una serie con período", None),
+        "escalas_ina": ("ina", "es un catálogo de escalas, no una serie con período", None),
+        "categorias_hacienda": ("inac_hacienda", "es un catálogo de categorías, no una serie con período", None),
+        "datasets": ("cache_local", "es la lista de fuentes declaradas, no un dato con período", None),
+    }
+    clave, motivo, url = motivos.get(tipo, motivos["estaciones_ctm"])
+    return [Cita(clave, motivo_periodo=motivo, url=url)]
+
+
+def _serie_generica(resultado: dict, argumentos: dict) -> list[Cita]:
+    indicador = argumentos.get("indicador") or "USD"
+    clave = {
+        "USD": "bcu",
+        "USD_cable": "bcu",
+        "UI": "bcu",
+        "UR": "bcu",
+        "ARS": "bcu",
+        "BRL": "bcu",
+        "IPC": "ine_ipc",
+        "IPC_AR": "indec",
+        "IPCA_BR": "ibge",
+    }.get(indicador, "bcu")
+    puntos = resultado.get("puntos") or []
+    periodos = [p.get("periodo") for p in puntos if isinstance(p, dict) and p.get("periodo")]
+    return [Cita(clave, periodo=_rango([periodos[0], periodos[-1]]) if periodos else None)]
+
+
 ESPECIFICACIONES: dict[str, Especificacion] = {
     "cotizacion": _simple(
         "bcu", lambda r, a: r.get("fecha_cotizacion") if isinstance(r.get("fecha_cotizacion"), str) else None
@@ -709,6 +747,7 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
         _url_eleccion,
     ),
     "compras_estado": _compras,
+    "compras_proveedor": _compras,  # el mismo dataset y el BCU para las conversiones
     "asistencia_parlamentaria": _simple(
         "parlamento",
         lambda r, a: f"legislatura {r['legislatura']}" if r.get("legislatura") is not None else None,
@@ -745,6 +784,9 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
         lambda r, a: None,
         motivo_periodo="es un cálculo sobre el número recibido, no un dato de un período",
     ),
+    "que_puedo_consultar": _simple(
+        "guia_perfiles", lambda r, a: None, motivo_periodo="es una guía de uso, no un dato de un período"
+    ),
     "semana": _simple("calculo_semana", lambda r, a: _rango([r.get("desde"), r.get("hasta")])),
     "feriados": _simple(
         "feriados",
@@ -765,6 +807,21 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
     "buscar_datasets_catalogo": _simple(
         "catalogo", lambda r, a: None, motivo_periodo="es una búsqueda en el catálogo vigente, no una serie con período"
     ),
+    "buscar_recursos": _simple(
+        "catalogo",
+        lambda r, a: None,
+        lambda r, a: (
+            "https://catalogodatos.gub.uy/api/3/action/resource_search?q="
+            f"{urllib.parse.quote_plus(str(a.get('consulta') or ''))}"
+        ),
+        "es una búsqueda de archivos en el catálogo vigente, no una serie con período",
+    ),
+    "vista_previa": _simple(
+        "catalogo",
+        lambda r, a: None,
+        lambda r, a: _url_dataset(a.get("dataset")),
+        "es una vista previa del datastore, no una serie con período",
+    ),
     "recursos_catalogo": _simple(
         "catalogo",
         lambda r, a: None,
@@ -780,6 +837,11 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
     "diagnostico": _simple(
         "cache_local", lambda r, a: None, motivo_periodo="es el estado de la caché, no un dato con período"
     ),
+    "estado_fuentes": _simple(
+        "cache_local", lambda r, a: None, motivo_periodo="es el estado de la caché, no un dato con período"
+    ),
+    "catalogo": _catalogo_citas,
+    "serie": _serie_generica,
 }
 
 # --- clasificar las copias del disco por la fuente de la que vienen ----------------------------------
@@ -850,11 +912,29 @@ def _clasificar(archivo: str) -> Optional[str]:
 # --- el bloque ------------------------------------------------------------------------------------------
 
 
+def es_artefacto_interno(archivo: str) -> bool:
+    """True si el archivo de caché es un metadato interno (p. ej. `ina/meta_79.json`) y no una fuente."""
+    nombre = archivo.replace("\\", "/")
+    if nombre.startswith("_") or "/_" in nombre:
+        return True
+    return nombre.startswith("ina/meta_")
+
+
+_FALTANTES_CORTOS = {
+    "url": "sin_url",
+    "periodo": "sin_periodo",
+    "publicado": "sin_publicado",
+    "descargado": "sin_descargado",
+    "licencia": "sin_licencia",
+}
+
+
 def _bloque(
     cita: Cita,
     copia: Optional[cache.CopiaUsada],
     resultado: dict[str, Any],
     unica: bool,
+    detalle: str = "completo",
 ) -> dict[str, Any]:
     info = FUENTES[cita.clave]
     faltantes: dict[str, str] = {}
@@ -890,6 +970,8 @@ def _bloque(
     if licencia is None:
         faltantes["licencia"] = info.motivo_licencia
 
+    if detalle == "minimo":
+        faltantes = {clave: _FALTANTES_CORTOS.get(clave, motivo) for clave, motivo in faltantes.items()}
     bloque: dict[str, Any] = {
         "fuente": info.fuente,
         "url": url,
@@ -901,6 +983,68 @@ def _bloque(
     }
     if copia is not None:
         bloque.update({k: v for k, v in copia.items() if k != "url"})
+    return bloque
+
+
+def _manifiesto(bloques: list[dict[str, Any]], detalle: str) -> dict[str, Any]:
+    """Un solo bloque para varias copias de la misma fuente, con sus archivos adentro.
+
+    La forma repetida (un bloque por archivo) dominaba el payload de `clima` (56 archivos) y de
+    `nivel_rio_comparado` (una docena de meses). Acá la fuente, la licencia y el período van una
+    vez; cada archivo conserva su sha256, tamaño y fecha de bajada. Con `detalle="minimo"` los
+    archivos se listan solo por nombre y los motivos de `faltantes` pasan a códigos, para poder
+    leer la respuesta sin decenas de KB de metadatos.
+    """
+    primero = bloques[0]
+    descargado = max((b.get("descargado") or "" for b in bloques), default="") or None
+    faltantes = dict(primero.get("faltantes") or {})
+    urls = {b.get("url") for b in bloques}
+    url = primero.get("url") if len(urls) == 1 else None
+    if len(urls) > 1:
+        faltantes["url"] = "los archivos de esta fuente se bajaron de URLs distintas"
+    bloque: dict[str, Any] = {
+        "fuente": primero["fuente"],
+        "url": url,
+        "periodo": primero.get("periodo"),
+        "publicado": primero.get("publicado"),
+        "descargado": descargado,
+        "licencia": primero.get("licencia"),
+        "faltantes": faltantes,
+    }
+    if detalle == "minimo":
+        nombres = [str(b.get("archivo") or "").rsplit("/", 1)[-1] for b in bloques]
+        if len(nombres) > 10:
+            # Un manifiesto de 56 nombres igual ocupa ~1,5 KB: cuando son muchos y se diferencian solo
+            # por un número (un archivo por año), se declara el patrón, el primero y el último.
+            prefijo = os.path.commonprefix(nombres)
+            inversos = [n[::-1] for n in nombres]
+            sufijo = os.path.commonprefix(inversos)[::-1]
+            medios = [n[len(prefijo) : len(n) - len(sufijo) or None] for n in nombres]
+            bloque["archivos"] = {
+                "cantidad": len(nombres),
+                "prefijo": prefijo,
+                "sufijo": sufijo,
+                "primero": medios[0],
+                "ultimo": medios[-1],
+            }
+        else:
+            bloque["archivos"] = nombres
+        bloque["faltantes"] = {k: _FALTANTES_CORTOS.get(k, v) for k, v in faltantes.items() if v}
+        # Modo compacto: sin claves en null ni motivos largos. La cita se arma con la fuente y el sha
+        # del manifiesto completo; acá lo que se busca es el nombre del archivo y su procedencia.
+        bloque = {k: v for k, v in bloque.items() if v is not None}
+        if not bloque.get("faltantes"):
+            bloque.pop("faltantes", None)
+    else:
+        bloque["archivos"] = [
+            {
+                "archivo": b.get("archivo"),
+                "sha256": b.get("sha256"),
+                "bytes": b.get("bytes"),
+                "bajado": b.get("bajado"),
+            }
+            for b in bloques
+        ]
     return bloque
 
 
@@ -929,17 +1073,25 @@ def completar(
     resultado: dict[str, Any],
     argumentos: dict[str, Any],
     copias: list[cache.CopiaUsada],
+    detalle: str = "completo",
 ) -> list[dict[str, Any]]:
-    """Los bloques de `procedencia` de una respuesta: uno por copia leída o, sin copias, uno por fuente.
+    """Los bloques de `procedencia` de una respuesta: uno por fuente (o copia suelta).
 
-    Rechaza (`KeyError`) una herramienta sin especificación: el contrato no tiene excepciones tácitas.
-    Nunca lanza por un dato que falte: lo declara en `faltantes`.
+    Varias copias de la misma fuente se agrupan en un manifiesto con `archivos`, para no repetir
+    fuente, licencia y período una vez por archivo. Con `detalle="minimo"` el manifiesto lista solo
+    nombres y los motivos de `faltantes` son códigos. Rechaza (`KeyError`) una herramienta sin
+    especificación: el contrato no tiene excepciones tácitas. Nunca lanza por un dato que falte:
+    lo declara en `faltantes`.
     """
+    if detalle not in ("completo", "minimo"):
+        raise ValueError(f"detalle {detalle!r}: se espera completo o minimo")
     citas = ESPECIFICACIONES[herramienta](resultado, argumentos)
     conocidas = {c.clave for c in citas}
     por_fuente: dict[str, list[cache.CopiaUsada]] = {}
     sin_reconocer: list[cache.CopiaUsada] = []
     for copia in copias:
+        if es_artefacto_interno(copia["archivo"]):
+            continue
         clave = _clasificar(copia["archivo"])
         if clave is None:
             sin_reconocer.append(copia)
@@ -952,6 +1104,14 @@ def completar(
     bloques: list[dict[str, Any]] = []
     for cita in citas:
         propias = por_fuente.get(cita.clave) or [None]
-        bloques.extend(_bloque(cita, copia, resultado, unica) for copia in propias)
+        if len(propias) == 1:
+            bloques.append(_bloque(cita, propias[0], resultado, unica, detalle))
+        else:
+            bloques.append(
+                _manifiesto(
+                    [_bloque(cita, copia, resultado, unica, detalle) for copia in propias],
+                    detalle,
+                )
+            )
     bloques.extend(_bloque_sin_reconocer(c) for c in sin_reconocer)
     return bloques

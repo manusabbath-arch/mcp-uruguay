@@ -19,19 +19,201 @@
   esquemas, pero su procedencia ahora registra `odc-uy` para IBH, ANR y PAD, según los metadatos de
   los tres conjuntos del catálogo consultados el 2026-12-14. No asigna licencias a otras fuentes.
 
-- **Exige `uydatos` 0.22.14**, que trae `arce_adjudicaciones` y `opp_fdi`.
-- **El desempleo trimestral no depende del orden de la planilla.** El último período y los avisos de
-  cobertura salen del período mínimo y máximo de la serie, no de la primera y la última fila.
+## 0.32.0 - 2026-12-21
 
-## 0.30.0 - 2026-12-14
+- **Contrato de datos v1.0** (`CONTRATO.md`). Las 23 herramientas del remoto devuelven `contrato_datos`:
+  por cada serie de números de la respuesta, dónde están sus valores y sus períodos, la unidad, si es
+  provisorio o definitivo, la fecha de publicación y la URL de la fuente, y si el valor lo calculó el
+  servidor y cómo (`calculo`). Lo que no se sabe va a `faltantes` con su motivo. Es por serie y no valor por
+  valor: en una respuesta de `clima` de diez días son 3.119 de 42.173 caracteres. Solo esas 23 lo publican en
+  el esquema: el `tools/list` sube 874 caracteres y el núcleo 266 (en 3.10).
 
-- **Las respuestas dicen hasta dónde llegan.** IPC de Argentina y Brasil, desempleo, cotización mensual,
-  observaciones de INUMET, nivel del río, ríos del país, avisos, ventas y precios de combustible, BPS,
-  comisiones, compras y elecciones declaran en `nota` la cobertura o el límite que antes se perdía.
-  Las sanciones de `debida_diligencia` traen el `tipo` (#61 a #65).
-- **Geocodificador** (uydatos 0.22.13): deja de aceptar una calle por compartir una sola palabra
-  ("JULIO DELGADO" por "18 DE JULIO"). Otros casos, como "Calle 5", siguen sin poder verificarse.
-- **El aviso de vencidos ya no rompe la concordancia.** Dice «Avisos vencidos en la lista: N» en vez de «1 ya venció» con cualquier número.
+- **`que_puedo_consultar(perfil)`: por dónde empezar.** Para escribano, contador, periodista o investigador
+  devuelve las herramientas que le sirven, para qué, y tres preguntas modelo para copiar. Cada una dice si se
+  usa en la URL pública (`en_remoto`) o solo con la instalación local. Es la herramienta 63 y la 23 del remoto:
+  el `tools/list` sube 1.552 caracteres.
+
+- **Guía para conectarse sin saber de MCP** (`docs/conectar.md`): Claude web y Desktop, ChatGPT y Mistral, con
+  plan necesario, pasos, fricciones conocidas, preguntas de prueba y la fuente oficial de cada paso. Las
+  capturas están marcadas y faltan. Dos páginas con cinco tareas resueltas paso a paso y lo que el servidor no
+  hace: `docs/perfil-escribano.md` y `docs/perfil-contador.md`.
+
+- **El servidor público cuenta su uso, sin saber quién lo usa.** Cada llamada suma en un archivo por día:
+  la herramienta, si respondió, rechazó el pedido, la fuente no respondió o falló el servidor, y la familia
+  del cliente (Claude, ChatGPT, Mistral). No guarda IP, argumentos, respuestas, el `User-Agent` completo ni
+  ningún identificador, y vive fuera de la caché que `diagnostico` muestra. `python -m
+  mcp_uruguay.telemetria 2026-W51` da el resumen de una semana. La política de privacidad lo dice, y
+  `MCP_URUGUAY_TELEMETRIA=0` lo apaga. Por stdio no se cuenta nada. La familia sale del `clientInfo` que la
+  spec 2026-07-28 manda en cada pedido, y si no viene, del `User-Agent`.
+
+- **Criterios de uso junto al número.** Lo que hay que saber antes de usar un dato en un trabajo viaja en la
+  misma respuesta, en `criterios`: `id`, texto, fuente y fecha de revisión. Son ocho al empezar, sacados de lo
+  que ya estaba escrito y revisado (la guía de la DGI para la cotización y `docs/escribanias.md`), en
+  `cotizacion`, `cotizacion_mensual`, `pesos_constantes`, `variacion_real`, `validar_documento`, `feriados`,
+  `leyes`, `geocodificar_direccion` y `ajuste_alquiler`. La regla fiscal de la DGI deja la `nota` de
+  `cotizacion` y pasa a ser el criterio `crit-cotizacion-fiscal-dgi`. Solo publican la clave las herramientas
+  que tienen criterios: el `tools/list` sube 549 caracteres (núcleo +305). Lista y cómo se suma uno:
+  `docs/criterios.md`.
+
+- **El remoto, verificado contra la spec MCP 2026-07-28.** `server/discover`, pedidos sin handshake ni
+  sesión, los 400 por encabezados que no coinciden o versión no soportada, y la compatibilidad con clientes
+  anteriores quedan fijados en `tests/test_spec_2026.py`. Lo que falta está en
+  `docs/2026-12-18-remoto-spec-2026-07-28.md`: desplegar (el remoto público sigue en la 0.29.0) y probar con
+  los clientes reales.
+
+- **Sprint 4: snapshot, versión de esquema y banco de evaluación.** Nuevo `mcp_uruguay.snapshot`
+  (`python -m mcp_uruguay.snapshot construir|verificar|instalar`, y `--snapshot-instalar` al arrancar):
+  tar.gz determinista de las fuentes pesadas con `MANIFIESTO.json`, sha256 por archivo y del archivo;
+  instala sin pisar copias existentes y sin red. `SCHEMA_VERSION` (`1.0`) viaja en `manifest.json` y en
+  `diagnostico`. Banco de 34 preguntas reales en `evals/banco_plan.json` con herramienta, argumentos,
+  techo de respuesta y prueba de cero rechazos de validación (Sprint 4.7). El workflow
+  `.github/workflows/snapshot.yml` adjunta el snapshot y su sha256 a cada Release publicada.
+
+- **Sprint 3: catálogo a nivel de archivo y vista previa.** Nuevas `buscar_recursos(consulta, formato,
+  limite, pagina)` (título, dataset, formato, año, URL) y `vista_previa(dataset, filas, formato)` (esquema y
+  primeras filas del datastore de CKAN sin bajar el XLSX/CSV; si no hay datastore lo explica).
+- **Recursos y flujo nuevos.** `uru://normas` (Decreto 375/011 y UNIT 833:2008, sin veredicto),
+  `uru://recetas`, `uru://estaciones/salto-grande`, `uru://docs/en` y la plantilla
+  `uru://feriados/{anio}`. Nuevo prompt `informe_semanal_rio` y su skill generada.
+- **Unidades y escalas.** `estaciones_cercanas` declara `unidades` (P mm, H m, Q m³/s) marcadas como
+  inferidas; el glosario aclara que CTM Salto e INA Concordia/Salto Grande Arriba/Abajo no comparten cero.
+
+- **Sprint 2: vocabulario de fechas y ejemplos.** `clima` acepta un solo extremo (el otro se completa con
+  el inicio o el fin de la serie) y fechas relativas (`hoy`, `ayer`, `ultimo_habil`); `nivel_rio` y
+  `nivel_rio_ina` aceptan las mismas palabras; `feriados` suma `fecha` para un día suelto. Las 65
+  herramientas publican un ejemplo de llamada en `inputSchema.examples` y en `docs/herramientas.md`.
+- **Catálogos y candidatos.** Nueva `catalogo(tipo)` con estaciones CTM, localidades OSE, escalas INA,
+  categorías de hacienda y fuentes declaradas. `estaciones_cercanas` acepta `localidad`/`departamento`.
+  Una estación desconocida sugiere 3 nombres y apunta a `catalogo`, no a una herramienta que pide otro dato.
+- **Serie genérica y montos.** Nueva `serie(indicador, desde, hasta, agregacion)` sobre BCU e índices
+  IPC/IPC_AR/IPCA_BR, mensual o diaria. `pesos_constantes` acepta una lista
+  `[{"mes":"AAAA-MM","monto":1000}]` además del objeto etiqueta→monto.
+
+- **Sobre de error común.** Todas las herramientas devuelven los errores en un JSON con `codigo`
+  (`VALIDACION`, `SIN_DATOS`, `FUENTE_CAIDA`, `SIN_CACHE`, `PARAMETRO_INVALIDO`), `mensaje`,
+  `sugerencia`, `fuente`, `url_fallida`, `ultimo_intento`, `reintentar_en` y `detalle_tecnico` aparte
+  (que el piloto HTTP omite). El rechazo del BCU para un mes que no publica ya no filtra el XML crudo:
+  explica que el BCU no publica ese período.
+- **Frescura uniforme.** Las respuestas con copias traen `edad_horas`, `desactualizado`,
+  `vigente_hasta`, `datos_hasta` y, si corresponde, `copia_vencida` + `aviso`. `clima` y `calidad_agua`
+  ahora avisan cuando el refresco falló y se sirvió la copia anterior.
+- **`estado_fuentes` y `uru://estado`.** Nueva herramienta y recurso MCP con última descarga, último
+  intento fallido, atraso de la copia, tamaño y umbral de frescura por fuente. No sale a la red.
+- **Procedencia como manifiesto.** Varias copias de la misma fuente se agrupan en un bloque con
+  `archivos`; `detalle="minimo"` lista nombres (o el patrón primero/último si son muchos), sin sha256
+  ni motivos largos. `clima` pasa de 56 bloques repetidos a uno. Los metadatos internos
+  (`ina/meta_*.json`) van en `cache`, no en `procedencia`.
+- **`cita` reproducible.** Una línea por respuesta con fuente, período, fecha de descarga y los
+  primeros 8 caracteres del sha256.
+- **Ajustes de salida.** `balance_hidrico` redondea a 1 decimal y etiqueta cada década
+  (`{decada, valor}`); `avisos_inumet` trae solo vigentes salvo `incluir_vencidos=true`;
+  `calidad_agua` devuelve por defecto los últimos 4 trimestres y expone `ultimo_trimestre`.
+
+- **Qué es y qué no es, por escrito.** `AVISO-LEGAL.md` dice que el proyecto es independiente, que no es
+  asesoramiento notarial, contable ni fiscal y que un valor se verifica en la fuente antes de usarlo en un
+  documento. `FUENTES.md` lista cada fuente con su URL, su licencia (o «No declara licencia») y su
+  frecuencia, con la evidencia de cada licencia. El README abre con lo que lo distingue: la procedencia
+  verificable de cada número.
+
+- **La nota dice a quién le falta el archivo.** `compras_estado` avisa que la ARCE no incluye a todos los
+  compradores: medido el 2026-12-17 con el archivo de 2025, faltan las intendencias de Durazno, Lavalleja,
+  Maldonado, Rocha y Soriano. Que un organismo no aparezca en el ranking no es que no haya comprado, y
+  antes eso solo se decía al pedir uno de esos organismos, no al mirar el año entero.
+
+- **El glosario dice las dos formas de fecha.** Las descripciones piden `AAAA-MM-DD` y el servidor acepta
+  además `DD/MM/AAAA`: era una capacidad que nadie sabía que existía y que ya hizo fallar un test de otra
+  línea. El contrato queda escrito en `uru://glosario`.
+
+- **Las listas recortadas dicen cuántos hay.** `compras_estado` suma `organismos_total` y
+  `senales.por_organismo_total`: las dos listas salen cortadas por `cantidad` y antes no decían cuánto
+  quedaba afuera. Medido el 2026-12-17 con el ZIP de 2025: 274 organismos con importe convertible, y la
+  lista de 50 cubre el 96,5 % del importe. Es la misma omisión que ya se había corregido en
+  `compras_proveedor`.
+
+- **Una puerta para la release: `scripts/release.py comprobar`.** Se niega a autorizar si el árbol tiene
+  cambios sin commitear, si `origin/main` tiene commits que el HEAD no tiene —lo que dejó cuatro sesiones
+  afuera en la 0.31.0—, si el CHANGELOG no tiene sección para la versión o está vacía, si hay una versión
+  más nueva sin cerrar arriba, o si la etiqueta ya existe. No publica ni empuja: informa, sale con 1 y deja
+  la decisión en manos de una persona.
+
+- **Los conteos de la portada tienen test.** `tests/test_portada.py` exige que el número de herramientas,
+  los caracteres de `tools/list`, el núcleo con su porcentaje, los prompts y los recursos coincidan con lo
+  que mide el servidor. La 0.31.0 se publicó diciendo «56 herramientas» y «15 prompts» cuando tenía 61 y
+  16; la tabla de herramientas estaba cubierta, los conteos en prosa no.
+
+- **Un test rojo para los invariantes de `senales`.** Sobre el ZIP real: el importe de la concentración es
+  el total cuando no se filtra por modalidad, el ranking no suma más que eso, y la fila de un organismo es
+  idéntica a consultarlo solo. Es el seguro contra lo que los fixtures sintéticos no ven —el
+  `organismos_total` lo encontró el humo con datos reales, no 95 tests—.
+
+- **Los números de la portada, al día.** El árbol dice **62 herramientas** y ~154.000 caracteres en
+  `tools/list`; el núcleo, 13 herramientas y 35.262 (−77 %). La 0.31.0 se publicó con «56 herramientas» en su
+  README y en `docs/superficie.md`, y con «15 prompts» cuando hay 16: la tabla de herramientas sí estaba al
+  día, los conteos no.
+
+- **El rechazo de un año sin archivo apunta a la herramienta que sí lo responde.** Desde la 0.31.0 el servidor
+  sirve el año en curso con `adjudicaciones_recientes` y `adjudicacion`; el mensaje seguía diciendo «este
+  servidor sirve los años cerrados» y, en el caso del año futuro, prometía una lista de años que ya no daba
+  (se sacó en la 0.19 para no volcar los 24 del catálogo). Ahora nombra las dos herramientas y no promete nada
+  que no cumpla.
+
+- **`compras_proveedor` acepta un `ocid` en lugar del documento.** Es el pivote sin identidad: con el `ocid` de
+  un proveedor dominante —que `compras_estado` ya devuelve— dice en qué otros organismos aparece ese mismo
+  proveedor, cuánto y con qué expedientes, **sin nombre ni documento**. Responde «el que concentra en esta
+  intendencia, ¿es el mismo que aparece en ASSE y en la Armada?», que hasta hoy no tenía respuesta. Un test
+  exige que las dos entradas den los mismos números para el mismo proveedor.
+
+- **Nuevo: `compras_proveedor`.** Cuánto se le adjudicó a un proveedor en un año, por organismo, a partir
+  de su RUT o cédula: importes en pesos, procesos, hasta cinco `ocid` por organismo y, si se pide
+  `organismo`, qué parte del importe de ese organismo es suya. **El documento lo aporta quien pregunta y la
+  respuesta no trae el nombre**: la dirección es documento → agregados, nunca gasto → personas. Rechaza con
+  motivo un documento que no figure —no es «no vendió»— y avisa que, si es de una persona física, lo que le
+  vendió al Estado es un dato personal. La decisión que sigue pendiente, con sus tres opciones, está en
+  `docs/2026-12-15-proveedores-identificados.md`.
+
+- **Una compra, dos caminos, la misma cifra.** `compras_proveedor` convierte con la misma
+  `compras.convertir` y la misma fecha de adjudicación que `compras_estado`; un test suma lo adjudicado a
+  veinticinco proveedores y lo compara con el total del organismo.
+
+- **`senales.umbrales`: los umbrales en la respuesta.** Los dos porcentajes de aviso (80 % de concentración
+  en los cinco mayores proveedores, 90 % de procesos sin modalidad) y el mínimo de veinte procesos viajan en
+  cada respuesta. Quien lee clasifica cada fila de `senales.por_organismo` con el mismo criterio que el
+  servidor, sin abrir la documentación ni el código; y el aviso de concentración ya no repite un p90 medido
+  que envejece, sino el umbral que usa.
+
+- **`senales.por_organismo`: el ranking para priorizar una revisión.** Las mismas dos señales —concentración
+  de proveedores y falta de modalidad— repetidas en cada organismo con importe en pesos, ordenadas de mayor
+  a menor y cortadas con `cantidad`. Es la pregunta de la auditoría («¿dónde miro primero?») sin pedir
+  organismo por organismo. Va por importe y no por concentración: ordenar por concentración pondría arriba a
+  los organismos de un solo proceso, donde el 100 % no significa nada. Un test exige que la fila del ranking
+  sea idéntica a consultar ese organismo solo.
+
+- **`compras_estado` dice quién se lleva el gasto.** El bloque `senales` reparte el importe entre
+  proveedores (%, top 1, 5 y 10), informa la cobertura y los `ocid` de cada proveedor dominante, y cuenta
+  los procesos sin modalidad. No lleva nombres ni documentos: el archivo los trae y una persona física que
+  le vende al Estado es un dato personal; el nombre se cita por `ocid` en el portal de la ARCE. La base de
+  las señales no aplica el filtro `modalidad` —si lo aplicara, pedir «Compra Directa» volvería cero la
+  falta de modalidad— y los porcentajes son sobre el importe de esa base, con `cobertura` aparte.
+
+- **`avisos`: los mismos avisos, legibles por un programa.** Cada uno con `codigo` estable, `alcance`,
+  `motivo` y `evidencia` con el `ocid` o los números que lo comprueban. `aviso` sigue igual.
+
+- **Dos umbrales medidos, no elegidos.** El aviso de concentración salta con el 80 % del importe en los
+  cinco mayores proveedores y el de modalidad con el 90 % de los procesos sin modalidad. Medido el
+  2026-12-14 con el ZIP de 2025 sobre los 231 organismos con veinte procesos o más: mediana 56,3 % y p90
+  81,5 % para la concentración, mediana 80,2 % y p75 91,9 % para la falta de modalidad. Con menos de veinte
+  procesos se devuelve la cifra y no se avisa. El detalle está en
+  `docs/2026-12-14-senales-de-compras.md`.
+
+- **`compras_estado` no retiene el RUT del proveedor.** Para agrupar la concentración guarda un hash de
+  ocho bytes de su identificación. Medido: las 140.128 adjudicaciones activas de 2025 traen identificación,
+  así que no se pierde ninguna.
+
+- **`tools/list` crece 2.761 caracteres** por la salida tipada de `senales` y `avisos`. Los docstrings de
+  los tipos nuevos van como comentarios: en la clase viajaban al esquema y costaban 3.800.
+
+## 0.31.0 - 2026-12-14
+
 - **`llamados_abiertos` filtra por comprador y pagina.** `organismo` compara el nombre entero (sin
   tildes): medido el 14/12/2026, `texto="Intendencia de Artigas"` traía dos llamados de Maldonado
   porque el objeto nombraba la Avenida Artigas, y `"paysandu"` traía 13 cuando Paysandú tenía 5.
@@ -60,6 +242,20 @@
   un RUT con un dígito de menos recibía un error que hablaba solo de cédulas.
 - **El glosario dice cómo se llama el parámetro de búsqueda en cada herramienta** (`buscar`, `texto`,
   `consulta` o `tema`), atado al registro por un test. No se renombra: rompería a los clientes.
+
+- **Exige `uydatos` 0.22.14**, que trae `arce_adjudicaciones` y `opp_fdi`.
+- **El desempleo trimestral no depende del orden de la planilla.** El último período y los avisos de
+  cobertura salen del período mínimo y máximo de la serie, no de la primera y la última fila.
+
+## 0.30.0 - 2026-12-14
+
+- **Las respuestas dicen hasta dónde llegan.** IPC de Argentina y Brasil, desempleo, cotización mensual,
+  observaciones de INUMET, nivel del río, ríos del país, avisos, ventas y precios de combustible, BPS,
+  comisiones, compras y elecciones declaran en `nota` la cobertura o el límite que antes se perdía.
+  Las sanciones de `debida_diligencia` traen el `tipo` (#61 a #65).
+- **Geocodificador** (uydatos 0.22.13): deja de aceptar una calle por compartir una sola palabra
+  ("JULIO DELGADO" por "18 DE JULIO"). Otros casos, como "Calle 5", siguen sin poder verificarse.
+- **El aviso de vencidos ya no rompe la concordancia.** Dice «Avisos vencidos en la lista: N» en vez de «1 ya venció» con cualquier número.
 
 ## 0.29.0 - 2026-12-14
 

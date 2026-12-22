@@ -40,8 +40,9 @@ def test_sin_anio_usa_el_ultimo_cerrado(grilla, hoy_2026):
     assert (r["variable"], r["anio"], r["unidad"]) == ("ibh", 2025, "% (ETR/ETP x 100)")
     assert len(r["meses"]) == 12 and r["meses"][0]["mes"] == "2025-01"
     assert r["celda"] == {"lat": -31.33349999785424, "lon": -58.0, "id": 54, "distancia_km": 7.34}
-    assert r["meses"][0]["promedio"] == pytest.approx(31.77371406555176)
-    assert len(r["meses"][0]["decadas"]) == 3
+    assert r["meses"][0]["promedio"] == 31.8
+    assert [d["decada"] for d in r["meses"][0]["decadas"]] == [1, 2, 3]
+    assert all(isinstance(d["valor"], float) and round(d["valor"], 1) == d["valor"] for d in r["meses"][0]["decadas"])
     assert r["fuente"] and r["bajado"] and r["nota"]
 
 

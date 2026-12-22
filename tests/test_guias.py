@@ -77,6 +77,12 @@ def test_el_glosario_trae_los_terminos_que_mas_se_confunden():
         assert termino in texto, termino
 
 
+def test_el_glosario_dice_las_dos_formas_de_fecha_que_el_servidor_acepta():
+    """Las descripciones piden AAAA-MM-DD y `_fecha` acepta además DD/MM/AAAA: el contrato va escrito."""
+    texto = guias.RECURSOS["uru://glosario"][0]()
+    assert "AAAA-MM-DD" in texto and "DD/MM/AAAA" in texto
+
+
 def test_la_constancia_pide_los_campos_que_la_respuesta_trae():
     """La constancia no agrega datos: los copia. Si el flujo deja de nombrarlos, alguien la arma
     con la mitad y el número queda sin respaldo."""
@@ -144,6 +150,10 @@ FLUJOS = {
     "escribania": (
         {"fecha_firma": "2026-09-04", "monto_usd": "120000"},
         {"validar_documento", "cotizacion", "feriados", "geocodificar_direccion", "leyes", "debida_diligencia"},
+    ),
+    "informe_semanal_rio": (
+        {},
+        {"nivel_rio_comparado", "nivel_rio_ina", "avisos_inumet", "observaciones_inumet", "nivel_rio"},
     ),
 }
 

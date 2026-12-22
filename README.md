@@ -26,6 +26,9 @@
 > tax deadlines and RUT/ID validation. Read-only, and every answer carries its source and
 > retrieval time. Try it without installing anything: `https://mcp.cuantocuestauruguay.com/mcp`.
 
+**Datos públicos de Uruguay con procedencia verificable:** cada número trae su fuente y la hora en que
+se bajó, y el que sale de un archivo trae además el sha256 de los bytes leídos.
+
 Servidor [MCP](https://modelcontextprotocol.io) con **datos públicos de Uruguay y la región**,
 leídos de la fuente primaria. Le da a cualquier agente de IA (Claude, o cualquier cliente MCP)
 cotizaciones e índices del BCU, IPC, salarios y construcción del INE, combustibles de ANCAP, clima
@@ -51,12 +54,15 @@ Claude, o en Claude Code:
 claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp
 ```
 
-Esa instancia pública atiende 22 herramientas: el paquete de agua y agro (ríos, clima, agua potable,
+Esa instancia pública atiende 23 herramientas: el paquete de agua y agro (ríos, clima, agua potable,
 balance hídrico, hacienda, tierra y leche), el catálogo de datos abiertos, los cálculos que no salen a
 la red —cédula y RUT, feriados, semana del año— y las cotizaciones e índices —dólar, promedio mensual,
-pesos constantes y ajuste de alquiler— ([detalle](docs/remoto.md)).
+pesos constantes y ajuste de alquiler—, más `que_puedo_consultar`, que dice qué preguntar según tu
+trabajo ([detalle](docs/remoto.md)). Sin experiencia técnica: [Conectá mcp-uruguay](docs/conectar.md) paso
+a paso en Claude, ChatGPT y Mistral, y las guías para [escribanos](docs/perfil-escribano.md) y
+[contadores](docs/perfil-contador.md).
 
-**Con las 56 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
+**Con las 68 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 claude mcp add uruguay -- uvx mcp-uruguay
@@ -154,6 +160,7 @@ en `faltantes`. [Qué trae `procedencia`](docs/procedencia.md).
 | `proyectos_fdi` | Cartera del Fondo de Desarrollo del Interior de un departamento: estado, financiamiento y avance de obra | OPP (tablero FDI) |
 | `debida_diligencia` | Por cédula o RUT: lista PEP, registro de proveedores del Estado y sanciones de Defensa del Consumidor | SENACLAFT, ARCE, Defensa del Consumidor |
 | `compras_estado` | Cuánto adjudicó el Estado en un año, en pesos, por organismo o por texto, con los mayores ítems y un aviso si uno domina el total | ARCE (OCDS) |
+| `compras_proveedor` | Cuánto se le adjudicó a un proveedor en un año, por organismo, desde su RUT o cédula y sin devolver su nombre | ARCE (OCDS) |
 | `asistencia_parlamentaria` | Asistencia a sesiones del Senado o Diputados por legislatura, con un mínimo de citaciones y aviso de homónimos | Parlamento |
 | `pedidos_de_informes` | Pedidos de informes de Diputados a ministerios: cuántos se contestaron por organismo, semestre y partido, con el enlace al oficio y la respuesta | Parlamento |
 | `agenda_comisiones` | Citaciones de las comisiones del Parlamento, con las anuladas marcadas | Parlamento |
@@ -163,6 +170,7 @@ en `faltantes`. [Qué trae `procedencia`](docs/procedencia.md).
 | `proyectos_parlamento` | Proyectos entrados desde 1985 por texto, legislatura o tipo | Parlamento |
 | `validar_documento` | Dígito verificador de RUT o cédula | sin red |
 | `semana` | Semana ISO (`W41`) de una fecha, con su lunes y su domingo | sin red |
+| `que_puedo_consultar` | Para empezar: las herramientas de un perfil (escribano, contador, periodista o investigador) y 3 preguntas modelo | sin red |
 | `feriados` | Feriados nacionales de un año (pagos, laborables y trasladados al lunes) o días hábiles de un rango, con las dos definiciones de hábil | sin red (leyes en IMPO) |
 | `buscar_indicador_social` | Busca entre los ~1.260 indicadores sociales del MIDES por palabras | MIDES (Observatorio Social) |
 | `indicador_social` | Un indicador social (pobreza, empleo, educación, vivienda...) con su unidad, cálculo y fuente, por dimensión y año, hasta 2024 | MIDES (Observatorio Social) |
@@ -170,12 +178,17 @@ en `faltantes`. [Qué trae `procedencia`](docs/procedencia.md).
 | `recursos_catalogo` | Archivos vigentes de un dataset de catalogodatos.gub.uy | Catálogo de datos abiertos |
 | `filas_catalogo` | Filas de una tabla del catálogo ya cargada en su datastore, con columnas y total | Catálogo de datos abiertos (CKAN DataStore) |
 | `diagnostico` | De cuándo es cada copia en caché y si está vencida | sin red |
+| `estado_fuentes` | Última descarga, último fallo, atraso y frescura de cada fuente | sin red |
+| `catalogo` | Valores canónicos (estaciones, localidades, escalas, categorías, fuentes) | sin red |
+| `serie` | Serie mensual o diaria de una cotización del BCU o un índice de precios | BCU / INE / INDEC / IBGE |
+| `buscar_recursos` | Busca archivos (recursos) del catálogo por nombre, formato y año | Catálogo de datos abiertos |
+| `vista_previa` | Esquema y primeras filas de un dataset sin bajar el archivo | Catálogo de datos abiertos (CKAN DataStore) |
 
 **Todas son de solo lectura**, y así lo declaran al cliente.
 
 ## Qué herramientas se publican
 
-Cada herramienta viaja en el `tools/list` de cada sesión: las 56 pesan unos 133.000 caracteres. Los clientes que difieren definiciones solos no necesitan nada; para los demás hay una superficie reducida, que se elige con `MCP_URUGUAY_SUPERFICIE` (`completa` o `nucleo`) y `MCP_URUGUAY_MODULOS`.
+Cada herramienta viaja en el `tools/list` de cada sesión: las 68 pesan unos 179.000 caracteres. Los clientes que difieren definiciones solos no necesitan nada; para los demás hay una superficie reducida, que se elige con `MCP_URUGUAY_SUPERFICIE` (`completa` o `nucleo`) y `MCP_URUGUAY_MODULOS`.
 
 Módulos: `agro`, `agua`, `catalogo`, `clima`, `combustibles`, `estado`, `impuestos`, `indicadores`, `moneda`, `parlamento`, `rio`, `sistema`, `territorio`, `trabajo`, `utilidades`.
 
@@ -192,6 +205,10 @@ difícil auditar los resultados de un servidor MCP». Este servidor está hecho 
 - **Cada respuesta dice de dónde y de cuándo** (`fuente` y `bajado`), `diagnostico` muestra qué copia de
   cada fuente se usa, y `procedencia` da el sha256 de cada copia leída: el número se verifica contra los
   bytes, no contra la palabra del servidor.
+- **El número viene con su criterio de uso.** Lo que un profesional tiene que saber antes de usarlo (qué
+  cotización pide la DGI, qué no prueba un dígito verificador, qué plazos no cuenta `feriados`) viaja en la
+  misma respuesta, en `criterios`, con su fuente y su fecha de revisión. La lista está en
+  [criterios de uso](docs/criterios.md).
 - **La exactitud se mide**: `evals/` tiene preguntas con respuesta oficial y trampas donde lo correcto es
   avisar, y las corre con y sin el servidor (ver [evals/README.md](evals/README.md)).
 - **Las fuentes se miden cada semana** contra una línea de base versionada en `uydatos`: si una cambia de
@@ -201,7 +218,10 @@ difícil auditar los resultados de un servidor MCP». Este servidor está hecho 
 
 `mcp-uruguay` es un proyecto independiente: **no es de Agesic ni de ningún organismo**. Si una cifra no
 coincide con la que publica el organismo, vale la del organismo, y acá hay un error para
-[reportar](https://github.com/manusabbath-arch/mcp-uruguay/issues/new).
+[reportar](https://github.com/manusabbath-arch/mcp-uruguay/issues/new). No es asesoramiento
+notarial, contable ni fiscal: el alcance y los límites están en el [aviso legal](AVISO-LEGAL.md), y
+la licencia y frecuencia de cada fuente en [FUENTES.md](FUENTES.md). Qué es cada número (unidad, período,
+si lo calculó el servidor) lo dice `contrato_datos`, descrito en [CONTRATO.md](CONTRATO.md).
 
 ## Instalación
 
@@ -271,8 +291,9 @@ dos conectadas y cada herramienta aparece repetida.
 - [Servidor remoto](docs/remoto.md): servirlo para varios clientes, con su proxy y su límite.
 - [Staging offline](deploy/staging/README.md): verificar el piloto local sin publicar puertos ni consultar fuentes reales.
 - [Escribanías](docs/escribanias.md): qué se puede afirmar en una escritura y qué no.
-- [Flujos y referencias](docs/flujos.md): los 15 prompts y los 10 recursos.
+- [Flujos y referencias](docs/flujos.md): los 17 prompts y los 15 recursos.
 - [Caché](docs/cache.md): qué vence, qué no, y por qué la primera llamada tarda.
+- [Snapshot](docs/snapshot.md): empaquetar e instalar sin red las fuentes pesadas con sha256.
 - [Desarrollo](docs/desarrollo.md): tests, organización del paquete y sesiones en paralelo.
 - [Estabilidad](docs/estabilidad.md): qué cambio rompe un cliente y cuánto margen hay.
 - [Despliegue](docs/despliegue-docker.md): la receta del VPS.

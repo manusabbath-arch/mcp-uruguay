@@ -36,7 +36,13 @@ def test_http_publica_solo_el_piloto_y_oculta_errores_locales(tmp_path, monkeypa
 
     monkeypatch.setattr(h, "buscar_datasets_catalogo", error)
     with TestClient(construir_app(servidor_piloto), base_url="http://127.0.0.1:8420") as cliente:
-        assert cliente.get("/health").json() == {"estado": "ok"}
+        from mcp_uruguay import SCHEMA_VERSION, __version__
+
+        assert cliente.get("/health").json() == {
+            "estado": "ok",
+            "version": __version__,
+            "schema_version": SCHEMA_VERSION,
+        }
         herramientas = _rpc(cliente, "tools/list").json()["result"]["tools"]
         assert {t["name"] for t in herramientas} == {
             "buscar_datasets_catalogo",
@@ -61,6 +67,7 @@ def test_http_publica_solo_el_piloto_y_oculta_errores_locales(tmp_path, monkeypa
             "precio_hacienda",
             "precio_tierra",
             "remision_leche",
+            "que_puedo_consultar",
         }
         r = _rpc(cliente, "tools/call", {"name": "buscar_datasets_catalogo", "arguments": {"consulta": "Salto"}})
         assert r.json()["result"]["isError"]

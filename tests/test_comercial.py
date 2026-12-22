@@ -59,6 +59,7 @@ def test_mcp_y_openapi_publican_solo_las_cinco(cliente):
         "recursos_catalogo",
         "buscar_datasets_catalogo",
         "cotizacion",
+        "que_puedo_consultar",
     ],
 )
 def test_no_hay_acceso_directo_ni_por_pasarela_a_las_otras(cliente, monkeypatch, nombre):
@@ -102,7 +103,13 @@ def test_datos_conservan_el_json_y_enlazan_la_nota_de_origen(cliente, monkeypatc
         "anio": 2025,
         "unidad": "%",
         "celda": {"lat": -31.3335, "lon": -58.0, "id": 54, "distancia_km": 7.34},
-        "meses": [{"mes": "2025-01", "promedio": 31.77, "decadas": [30.4, 30.1, 34.5]}],
+        "meses": [
+            {
+                "mes": "2025-01",
+                "promedio": 31.77,
+                "decadas": [{"decada": 1, "valor": 30.4}, {"decada": 2, "valor": 30.1}, {"decada": 3, "valor": 34.5}],
+            }
+        ],
         "nota": "Modelo de prueba",
         "fuente": "INIA-GRAS",
         "bajado": "2026-12-14T00:00-03:00",
@@ -132,7 +139,9 @@ def test_el_modo_general_no_pierde_herramientas_ni_agrega_origen(monkeypatch, pa
     else:
         monkeypatch.setenv("MCP_URUGUAY_HTTP_PAQUETE", paquete)
     with TestClient(construir_app(servidor_piloto), base_url="http://127.0.0.1:8420") as c:
-        assert len(rpc(c, "tools/list").json()["result"]["tools"]) == 22
+        nombres = {t["name"] for t in rpc(c, "tools/list").json()["result"]["tools"]}
+        assert len(nombres) == 23
+        assert "que_puedo_consultar" in nombres
         assert len(c.get("/v1/openapi.json").json()["paths"]) == 13
         assert c.get("/v1/origen.json").status_code == 404
 
@@ -147,3 +156,19 @@ def test_comercial_conserva_host_cupo_y_metodo_mcp(monkeypatch):
         limitada = c.get("/v1/openapi.json")
         assert limitada.status_code == 429 and int(limitada.headers["Retry-After"]) >= 1
         assert c.get("/health").status_code == 200
+
+
+def test_comercial_conserva_sobre_de_error_sin_enlace_de_exito(cliente, monkeypatch):
+    def rechazar(*args, **kwargs):
+        raise ValueError("El punto no tiene cobertura")
+
+    monkeypatch.setattr(h, "balance_hidrico", rechazar)
+    respuesta = cliente.get("/v1/balance_hidrico?lat=-31.39&lon=-57.96&variable=ibh&anio=2025")
+    assert respuesta.status_code == 400
+    cuerpo = respuesta.json()
+    assert cuerpo["mensaje"] == "El punto no tiene cobertura"
+    assert cuerpo["codigo"] == "PARAMETRO_INVALIDO"
+    assert cuerpo["fuente"] == "balance_hidrico"
+    assert cuerpo["sugerencia"] and cuerpo["ultimo_intento"]
+    assert cuerpo["detalle_tecnico"] is None
+    assert "Link" not in respuesta.headers

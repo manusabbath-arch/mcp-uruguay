@@ -76,9 +76,20 @@ async def test_el_nucleo_pesa_mucho_menos_que_la_superficie_completa():
     `debida_diligencia`: validar 397 RUT costaba 397 llamadas, y la respuesta de sanciones mandaba a buscar
     por razón social sin dar cómo (auditoría con una lista de leads de intendencias). Medido en 3.13; en
     3.10, 3.11 y 3.12 son **30.235**, y el tope es ese: el CI corre en todas.
+
+    17/12/2026: al fusionar la línea de compras (`senales`, `avisos` y el ranking `por_organismo` en
+    `compras_estado`, que está en el núcleo) el tope pasa a **35.390** por `organismos_total` y
+    `por_organismo_total`; en 3.10 a 3.12 son 35.422, y el tope es ese. El detalle de cada delta está en
+    «Sin publicar» del CHANGELOG.
+
+    18/12/2026: **35.727** (+305, en 3.10; 35.695 en 3.13) con `criterios` en el esquema de salida de las
+    herramientas del núcleo que tienen alguno (`cotizacion`, `validar_documento`, `feriados`...).
+
+    18/12/2026: **35.993** (+266, en 3.10; 35.961 en 3.13) con `contrato_datos` en el esquema de salida de
+    las herramientas del núcleo que están en el remoto (contrato de datos v1.0, `CONTRATO.md`).
     """
     completa, nucleo = await _tamano(construir_servidor("completa")), await _tamano(construir_servidor("nucleo"))
-    assert nucleo <= 30_235, nucleo
+    assert nucleo <= 38_308, nucleo
     assert nucleo < completa * 0.45, (nucleo, completa)
 
 
@@ -192,7 +203,7 @@ async def test_usar_herramienta_rechaza_un_argumento_que_la_herramienta_no_decla
 
 async def test_usar_herramienta_conserva_el_motivo_de_un_rechazo_del_lector():
     async with Client(construir_servidor("nucleo")) as c:
-        r = await c.call_tool("usar_herramienta", {"nombre": "semana", "argumentos": {"fecha": "09/10/2026"}})
+        r = await c.call_tool("usar_herramienta", {"nombre": "semana", "argumentos": {"fecha": "2026-13-45"}})
     assert r.is_error and "AAAA-MM-DD" in r.content[0].text
 
 

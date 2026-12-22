@@ -27,6 +27,7 @@ Directorio: la variable `MCP_URUGUAY_CACHE`, o `~/.cache/mcp-uruguay`.
 from __future__ import annotations
 
 import contextlib
+import json
 import os
 import secrets
 import shutil
@@ -35,11 +36,14 @@ import time
 from contextvars import ContextVar
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Callable, Iterator, Optional, TypeVar
+from typing import Any, Callable, Iterator, Optional, TypeVar
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from typing_extensions import NotRequired, TypedDict
 from uydatos import bcu, procedencia, salto_grande
+
+from mcp_uruguay.contrato_datos import ContratoDatos
+from mcp_uruguay.criterios import CriterioUso
 
 T = TypeVar("T")
 
@@ -77,6 +81,7 @@ class BloqueProcedencia(TypedDict):
     sha256: NotRequired[str]
     bajado: NotRequired[str]
     bytes: NotRequired[int]
+    archivos: NotRequired[list[dict[str, Any]]]
 
 
 class Procedencia(TypedDict, total=False):
@@ -88,6 +93,13 @@ class Procedencia(TypedDict, total=False):
     """
 
     procedencia: list[BloqueProcedencia]
+    # Criterios de uso que aplican a esta llamada (`mcp_uruguay.criterios`). Se declara para que la forma
+    # quede escrita en el tipo; solo los esquemas de las herramientas que tienen alguno la publican: ver
+    # `_publicar_criterios` en `servidor.py`.
+    criterios: list[CriterioUso]
+    # Contrato de datos v1.0 (`mcp_uruguay.contrato_datos`, `CONTRATO.md`): qué es cada número, por serie.
+    # Lo publican las herramientas del remoto: ver `_publicar_contrato_datos` en `servidor.py`.
+    contrato_datos: ContratoDatos
 
 
 class SinDatos(ValueError):
@@ -562,12 +574,15 @@ def _refrescar_mes_bcu(moneda: int, mes: date, ruta: Path, *, tolera_sin_datos: 
         shutil.rmtree(aparte, ignore_errors=True)
 
 
-def bcu_serie(moneda: int, desde: date, hasta: date, hoy: date | None = None) -> tuple[dict[date, float], str]:
+def bcu_serie(
+    moneda: int, desde: date, hasta: date, hoy: date | None = None, forzar: bool = False
+) -> tuple[dict[date, float], str]:
     """La serie diaria de una moneda entre dos fechas, bajando solo los meses que faltan.
 
     El mes en curso se vuelve a pedir si el archivo tiene más de 3 horas, y un mes bajado mientras
     corría se vuelve a pedir una vez cerrado. Un mes en curso sin publicaciones todavía (el 1.º de
-    enero, por ejemplo) no es un error: aporta cero días.
+    enero, por ejemplo) no es un error: aporta cero días. `forzar` vuelve a bajar el mes en curso
+    aunque la copia esté vigente: sirve para el dato de hoy, que se publica durante la mañana.
 
     La respuesta es el rango pedido, inclusive en los dos extremos y recortado en «hoy»: el mes en
     curso puede traer en la copia días posteriores a hoy (el BCU los publica con anticipación) y no
@@ -591,7 +606,7 @@ def bcu_serie(moneda: int, desde: date, hasta: date, hoy: date | None = None) ->
         en_curso = (mes.year, mes.month) == (hoy.year, hoy.month)
         copia = _copia_mes_bcu(ruta, moneda) if en_curso else ruta
         sin_datos = False
-        if not _vigente(copia, mes, hoy, 3 * HORA):
+        if (forzar and en_curso) or not _vigente(copia, mes, hoy, 3 * HORA):
             sin_datos = _refrescar_mes_bcu(moneda, mes, ruta, tolera_sin_datos=en_curso)
             if en_curso:
                 copia = _copia_mes_bcu(ruta, moneda)
@@ -667,3 +682,65 @@ def sg_lecturas(estacion: str, desde: date, hasta: date, hoy: date | None = None
             unicas.append(f)
     fechas = {f["fecha"].date(): f for f in unicas}
     return unicas, _sello_del_dato_mas_nuevo(fechas, sellos_mes)
+
+
+# --- último intento fallido por herramienta, para `estado_fuentes` ------------------------------------
+
+_RUTA_FALLOS = "_fallos.json"
+_MAX_FALLOS = 200
+
+
+def _ruta_fallos() -> Path:
+    return directorio() / _RUTA_FALLOS
+
+
+def registrar_fallo(
+    herramienta: str,
+    mensaje: str,
+    *,
+    url: Optional[str] = None,
+    codigo_http: Optional[int] = None,
+) -> None:
+    """Anota un fallo de red para que `estado_fuentes` diga cuándo fue el último intento fallido.
+
+    Es evidencia para diagnosticar, no parte de la respuesta: se guarda en `_fallos.json` dentro
+    de la caché, con escritura atómica y mejor esfuerzo. Un fallo al anotar nunca tapa el error
+    original.
+    """
+    try:
+        ruta = _ruta_fallos()
+        lista: list[dict[str, Any]] = []
+        if ruta.exists():
+            try:
+                cargado = json.loads(ruta.read_text(encoding="utf-8"))
+                if isinstance(cargado, list):
+                    lista = [x for x in cargado if isinstance(x, dict)]
+            except (OSError, ValueError):
+                lista = []
+        lista.append(
+            {
+                "herramienta": herramienta,
+                "momento": ahora().isoformat(timespec="seconds"),
+                "mensaje": mensaje[:300],
+                "url": url,
+                "codigo_http": codigo_http,
+            }
+        )
+        ruta.parent.mkdir(parents=True, exist_ok=True)
+        temporal = _temporal(ruta)
+        try:
+            temporal.write_text(json.dumps(lista[-_MAX_FALLOS:], ensure_ascii=False), encoding="utf-8")
+            _poner_en_su_lugar(temporal, ruta)
+        finally:
+            temporal.unlink(missing_ok=True)
+    except Exception:  # noqa: BLE001 - anotar un fallo no puede tumbar la respuesta de error
+        pass
+
+
+def leer_fallos() -> list[dict[str, Any]]:
+    """Los últimos fallos de red anotados, del más viejo al más nuevo. Nunca lanza."""
+    try:
+        cargado = json.loads(_ruta_fallos().read_text(encoding="utf-8"))
+        return [x for x in cargado if isinstance(x, dict)] if isinstance(cargado, list) else []
+    except (OSError, ValueError):
+        return []

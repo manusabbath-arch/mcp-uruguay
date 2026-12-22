@@ -61,7 +61,7 @@ def test_un_solo_dia():
         ({"anio": 2027, "desde": "2027-01-01", "hasta": "2027-01-31"}, "anio"),
         ({"desde": "2027-01-01"}, "hasta"),
         ({"anio": 1999}, "16.805"),
-        ({"desde": "01/05/2027", "hasta": "2027-05-31"}, "AAAA-MM-DD"),
+        ({"desde": "2027-05-32", "hasta": "2027-05-31"}, "AAAA-MM-DD"),
         ({"desde": "2027-06-01", "hasta": "2027-05-01"}, "posterior"),
     ],
 )

@@ -181,6 +181,10 @@ CATALOGO: dict[str, tuple[str, str]] = {
         "estado",
         "compras estado licitacion adjudicaciones arce organismo proveedor precio unitario gasto publico",
     ),
+    "compras_proveedor": (
+        "estado",
+        "proveedor empresa rut cedula cuanto le vendio al estado adjudicaciones concentracion arce ocid",
+    ),
     "asistencia_parlamentaria": (
         "parlamento",
         "asistencia legisladores diputados senadores faltas sesiones parlamento",
@@ -198,6 +202,10 @@ CATALOGO: dict[str, tuple[str, str]] = {
     ),
     "proyectos_parlamento": ("parlamento", "proyectos de ley parlamento entrados legislatura minuta declaracion"),
     "validar_documento": ("utilidades", "validar cedula ci rut digito verificador documento dgi"),
+    "que_puedo_consultar": (
+        "utilidades",
+        "que puedo consultar empezar ayuda perfil escribano contador periodista investigador preguntas ejemplo",
+    ),
     "semana": ("utilidades", "semana iso numero de semana fecha lunes domingo"),
     "feriados": ("utilidades", "feriados dias habiles plazo laborables carnaval turismo calendario dias corridos"),
     "buscar_indicador_social": (
@@ -230,6 +238,11 @@ CATALOGO: dict[str, tuple[str, str]] = {
         "lavado senaclaft escribano contador",
     ),
     "diagnostico": ("sistema", "diagnostico cache copia version fuente atraso ultimo dato frescura"),
+    "estado_fuentes": ("sistema", "estado fuentes cache frescura atraso fallo caida fuente"),
+    "catalogo": ("catalogo", "catalogo valores canonicos estaciones localidades escalas hacienda datasets"),
+    "buscar_recursos": ("catalogo", "buscar recursos archivos distribucion dataset ckan formato anio"),
+    "vista_previa": ("catalogo", "vista previa dataset columnas esquema primeras filas datastore ckan"),
+    "serie": ("moneda", "serie generica cotizacion indice ipc ui ur usd mensual diaria tendencia"),
 }
 
 #: Las que se publican en `nucleo`: las de uso más frecuente entre quienes preguntan por plata, el río, el
