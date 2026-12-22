@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 0.33.0 - 2026-12-22
 
 - **El kit del contador, en la URL pública.** `vencimientos_dgi`, `tasas_dgi`, `valor_bps` y `variacion_real`
   pasan al remoto (27 herramientas): el perfil contador de `que_puedo_consultar` respondía 3 de sus 11
