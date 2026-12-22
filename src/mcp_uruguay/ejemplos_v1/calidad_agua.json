@@ -1,0 +1,128 @@
+{
+  "localidad": "Salto",
+  "departamento": "Salto",
+  "ultimo_trimestre": "2025-T4",
+  "trimestres": [
+    {
+      "trimestre": "2025-T1",
+      "muestras": 112,
+      "numericos": [
+        {
+          "parametro": "TURBIDEZ",
+          "unidad": "NTU",
+          "analisis": 112,
+          "exactos": 87,
+          "menor_que": 25,
+          "mayor_que": 0,
+          "min_exacto": 0.2,
+          "max_exacto": 0.7,
+          "limites_de_deteccion": [
+            0.2
+          ]
+        }
+      ],
+      "categoricos": []
+    },
+    {
+      "trimestre": "2025-T2",
+      "muestras": 124,
+      "numericos": [
+        {
+          "parametro": "TURBIDEZ",
+          "unidad": "NTU",
+          "analisis": 124,
+          "exactos": 112,
+          "menor_que": 12,
+          "mayor_que": 0,
+          "min_exacto": 0.2,
+          "max_exacto": 2.1,
+          "limites_de_deteccion": [
+            0.2
+          ]
+        }
+      ],
+      "categoricos": []
+    },
+    {
+      "trimestre": "2025-T3",
+      "muestras": 138,
+      "numericos": [
+        {
+          "parametro": "TURBIDEZ",
+          "unidad": "NTU",
+          "analisis": 138,
+          "exactos": 121,
+          "menor_que": 17,
+          "mayor_que": 0,
+          "min_exacto": 0.2,
+          "max_exacto": 2.1,
+          "limites_de_deteccion": [
+            0.1,
+            0.2
+          ]
+        }
+      ],
+      "categoricos": []
+    },
+    {
+      "trimestre": "2025-T4",
+      "muestras": 118,
+      "numericos": [
+        {
+          "parametro": "TURBIDEZ",
+          "unidad": "NTU",
+          "analisis": 118,
+          "exactos": 100,
+          "menor_que": 18,
+          "mayor_que": 0,
+          "min_exacto": 0.2,
+          "max_exacto": 0.7,
+          "limites_de_deteccion": [
+            0.2
+          ]
+        }
+      ],
+      "categoricos": []
+    }
+  ],
+  "nota": "Un valor `<5` es un límite de detección, no una medición: va en `menor_que` y nunca en `min_exacto`/`max_exacto`; no promediar censurados como si fueran el número. `mayor_que` son filas con el signo al revés (casi seguro error de carga): se cuentan, no se corrigen. Una muestra puede analizarse en más de un laboratorio: `muestras` cuenta muestras, `analisis` cuenta filas. La resolución es el trimestre, sin fecha de muestra. Sin `desde`/`hasta` se devuelven los últimos 4 trimestres (el último año); `ultimo_trimestre` dice el más reciente disponible. Esta herramienta no dice si el agua cumple la norma: informa lo que OSE publicó. El dataset se actualiza una vez por año.",
+  "fuente": "OSE, dataset calidad-de-agua de su propio CKAN (datos.ose.com.uy), bacteriología y fisicoquímico",
+  "bajado": "2026-12-21T16:20-03:00",
+  "edad_horas": 5.2,
+  "desactualizado": false,
+  "vigente_hasta": "2027-12-21T16:20-03:00",
+  "datos_hasta": "2025-T4",
+  "procedencia": [
+    {
+      "fuente": "OSE, calidad de agua, datos abiertos de OSE",
+      "url": null,
+      "periodo": "2025-T1/2025-T4",
+      "publicado": null,
+      "descargado": "2026-12-21T16:20-03:00",
+      "licencia": "Licencia de Datos Abiertos - Uruguay (dag-uy)",
+      "faltantes": {
+        "publicado": "el catálogo declara la fecha de modificación del dataset (`metadata_modified`), pero este servidor no la consulta al responder y no es una fecha de publicación",
+        "url": "los archivos de esta fuente se bajaron de URLs distintas"
+      },
+      "archivos": [
+        {
+          "archivo": "ose/bacteriologia.csv",
+          "sha256": "0855acc69f06ca17a58f4e60a95bbeb357abaf49b46470d1ebea3c83ecc12709",
+          "bytes": 31259384,
+          "bajado": "2026-12-21T16:19-03:00"
+        },
+        {
+          "archivo": "ose/fisicoquimico.csv",
+          "sha256": "ae052ae069d70bfec21348b6f36005436d1ba4448c4fad8885f36943a55b8781",
+          "bytes": 96317443,
+          "bajado": "2026-12-21T16:20-03:00"
+        }
+      ]
+    }
+  ],
+  "cita": "OSE, calidad de agua, datos abiertos de OSE, 2025-T1/2025-T4, descargado 2026-12-21T16:20-03:00, sha256 0855acc6…",
+  "attribution": "OSE, calidad de agua, datos abiertos de OSE",
+  "licence_url": "https://www.gub.uy/agencia-gobierno-electronico-sociedad-informacion-conocimiento/sites/agencia-gobierno-electronico-sociedad-informacion-conocimiento/files/documentos/publicaciones/licencia_de_datos_abiertos_0.pdf",
+  "source_url": null,
+  "observed_at_ms": 1797880800000
+}
