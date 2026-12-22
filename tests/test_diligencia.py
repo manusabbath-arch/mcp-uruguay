@@ -3,6 +3,7 @@ versions none that passes the check digit."""
 
 from __future__ import annotations
 
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -252,9 +253,27 @@ def test_un_largo_que_no_es_ni_rut_ni_cedula_lo_dice(fuentes, largo):
 def test_la_pagina_siguiente_no_pierde_un_llamado_si_otro_vence_en_el_medio(arce_organismos, monkeypatch):
     """Revisión del PR #70: con A, B y C y cantidad=2, si A vencía antes de pedir la segunda página, las
     posiciones se corrían y C se perdía. Las posiciones son las de la copia; lo vencido se saca de la página."""
+    # La consulta y el TTL deben compartir reloj con el mtime de la copia simulada.
+    # Las dos páginas se piden dentro de la vigencia de esa misma copia.
+    reloj = [datetime(2026, 12, 20, 9, 50, tzinfo=cache._zona())]
+    monkeypatch.setattr(cache, "ahora", lambda: reloj[0])
+    monkeypatch.setattr(cache.time, "time", lambda: reloj[0].timestamp())
+    descargar = arce_llamados.descargar
+    bajadas = []
+
+    def copia_fechada(destino, inciso=None):
+        ruta = descargar(destino, inciso)
+        instante = reloj[0].timestamp()
+        os.utime(ruta, (instante, instante))
+        bajadas.append(instante)
+        return ruta
+
+    monkeypatch.setattr(arce_llamados, "descargar", copia_fechada)
     primera = h.llamados_abiertos(cantidad=2)
     assert [x["id"] for x in primera["llamados"]] == ["1", "2"] and primera["siguiente"] == 2
-    # Vence el 1 (cierra el 20/12 a las 10:00) antes de pedir la segunda página.
-    monkeypatch.setattr(cache, "ahora", lambda: datetime(2026, 12, 20, 11, 0, tzinfo=cache._zona()))
+    # Vence el 1 (cierra a las 10:00) antes de pedir la segunda página de la misma copia.
+    reloj[0] = datetime(2026, 12, 20, 10, 5, tzinfo=cache._zona())
     segunda = h.llamados_abiertos(cantidad=2, desde=primera["siguiente"])
     assert [x["id"] for x in segunda["llamados"]] == ["3", "4"]
+    assert segunda["total"] == 3 and segunda["siguiente"] is None
+    assert len(bajadas) == 1
