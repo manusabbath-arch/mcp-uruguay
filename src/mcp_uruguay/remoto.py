@@ -179,6 +179,36 @@ class VerificadorHost(BaseHTTPMiddleware):
         return await call_next(request)
 
 
+class SoloPost(BaseHTTPMiddleware):
+    """Rechaza con 405 cualquier método que no sea POST en la ruta del servidor.
+
+    Con `stateless_http=True` y `json_response=True` el canal es un POST por pedido: no hay un flujo
+    de eventos que abrir con GET ni una sesión que cerrar con DELETE. Un `GET /mcp` dejaba la conexión
+    abierta sin fin; con 40 abiertas el servidor seguía respondiendo, pero cada una ocupaba un socket
+    hasta que el cliente cortaba (informe de fallas, 08/12/2026). El 405 dice qué hacer en vez de
+    dejar al cliente esperando un evento que nunca llega.
+    """
+
+    def __init__(self, app, ruta: str = "/mcp") -> None:
+        super().__init__(app)
+        self.ruta = ruta
+
+    async def dispatch(self, request: Request, call_next):
+        if request.url.path == self.ruta and request.method != "POST":
+            return JSONResponse(
+                {
+                    "error": "metodo_no_permitido",
+                    "mensaje": (
+                        "Este servidor MCP atiende solo POST: no mantiene un flujo de eventos abierto, "
+                        "así que un GET no devuelve nada y deja la conexión colgada."
+                    ),
+                },
+                status_code=405,
+                headers={"Allow": "POST"},
+            )
+        return await call_next(request)
+
+
 def _env_entero(nombre: str, defecto: int) -> int:
     """Lee una variable de entorno que tiene que ser un número entero.
 
@@ -234,6 +264,16 @@ async def salud(request: Request) -> JSONResponse:
 
 def construir_app(servidor: "MCPServer") -> "Starlette":
     """La app de Starlette del servidor MCP, con limitador y lista de `Host` ya puestos."""
+    paquete = os.environ.get("MCP_URUGUAY_HTTP_PAQUETE", "general")
+    if paquete not in {"general", "comercial"}:
+        raise SystemExit("MCP_URUGUAY_HTTP_PAQUETE: se espera general o comercial")
+    notas = None
+    if paquete == "comercial":
+        from mcp_uruguay.comercial import NOTAS
+        from mcp_uruguay.servidor import servidor_comercial
+
+        servidor = servidor_comercial
+        notas = NOTAS
     por_minuto = _env_entero("MCP_URUGUAY_RATE_LIMIT_POR_MIN", POR_MINUTO_DEFAULT)
     rafaga = _env_entero("MCP_URUGUAY_RATE_LIMIT_RAFAGA", RAFAGA_DEFAULT)
     permitidos = _hosts_permitidos()
@@ -242,7 +282,10 @@ def construir_app(servidor: "MCPServer") -> "Starlette":
         json_response=True,
         transport_security=_seguridad_para_transport(permitidos),
     )
-    app.routes.insert(0, Route("/health", salud))
+    from mcp_uruguay.api import APIAguaAgro
+
+    app.routes[0:0] = [Route("/health", salud), *APIAguaAgro(servidor, notas=notas).rutas()]
+    app.add_middleware(SoloPost, ruta="/mcp")  # el más interno: un GET gastado gasta cupo del limitador
     app.add_middleware(LimitadorPorIP, por_minuto=por_minuto, rafaga=rafaga)
     app.add_middleware(VerificadorHost, permitidos=permitidos)
     return app

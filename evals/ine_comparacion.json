@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "nota": "Banco de desarrollo de la comparación INE: cinco preguntas que el servidor local todavía no cubre del todo (IPC sí; desempleo no hasta WU-06) y que el vecino del INE declara cubrir. Cada valor esperado se leyó de la celda del XLSX oficial guardado en evals/fuentes, no de la salida de ninguna de las dos herramientas. No se usa el conjunto reservado. No se ajusta la descripción ni las instrucciones del vecino: sus herramientas se dejan como las publica.",
+  "preguntas": [
+    {
+      "id": "ine-ipc-ultimo-indice",
+      "conjunto": "desarrollo",
+      "categoria": "ipc",
+      "pregunta": "¿Cuál es el último mes publicado del IPC del total del país del INE (base octubre 2022 = 100) y qué valor tiene el índice? Escribí solo el valor del índice en la línea RESPUESTA:.",
+      "tipo": "numero",
+      "esperado": 120.18978447,
+      "tolerancia": 0.0001,
+      "unidad": "índice",
+      "herramientas_esperadas": ["ipc_uruguay"],
+      "fuente": {
+        "organismo": "INE, IPC del total del país (base octubre 2022 = 100), planilla del sitio del INE",
+        "url": "https://www5.ine.gub.uy/documents/Estad%C3%ADsticasecon%C3%B3micas/SERIES%20Y%20OTROS/IPC/Base%20Octubre%202022=100/IPC%20gral%20y%20variaciones_base%202022.xlsx",
+        "cita": "Fila 2026-11: 120,18978447. Es el último mes con dato de la planilla medida el 2026-12-13.",
+        "via": "fuente primaria",
+        "confirmada_en_fuente": true,
+        "confirmada_el": "2026-12-13",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ine-ipc-2026-11.xlsx",
+          "sha256": "74c22b61a0ecd2592a6db35a4607c4c263bad5a9f79b91945b5a9202f5108680",
+          "literal": "2026-11-01 00:00:00 120.18978447",
+          "url": "https://www5.ine.gub.uy/documents/Estad%C3%ADsticasecon%C3%B3micas/SERIES%20Y%20OTROS/IPC/Base%20Octubre%202022=100/IPC%20gral%20y%20variaciones_base%202022.xlsx"
+        }
+      }
+    },
+    {
+      "id": "ine-ipc-variacion-anual",
+      "conjunto": "desarrollo",
+      "categoria": "ipc",
+      "pregunta": "¿Cuánto varió el IPC del total del país entre noviembre de 2025 y noviembre de 2026? Calculá índice(nov-2026)/índice(nov-2025) - 1 y expresá la variación en porcentaje con tres decimales en la línea RESPUESTA:.",
+      "tipo": "numero",
+      "esperado": 5.040318982,
+      "tolerancia": 0.001,
+      "unidad": "%",
+      "herramientas_esperadas": ["ipc_uruguay"],
+      "fuente": {
+        "organismo": "INE, IPC del total del país (base octubre 2022 = 100), planilla del sitio del INE",
+        "url": "https://www5.ine.gub.uy/documents/Estad%C3%ADsticasecon%C3%B3micas/SERIES%20Y%20OTROS/IPC/Base%20Octubre%202022=100/IPC%20gral%20y%20variaciones_base%202022.xlsx",
+        "cita": "2025-11: 114,42252426; 2026-11: 120,18978447. La variación calculada es 5,040318982 %.",
+        "via": "fuente primaria",
+        "confirmada_en_fuente": true,
+        "confirmada_el": "2026-12-13",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ine-ipc-2026-11.xlsx",
+          "sha256": "74c22b61a0ecd2592a6db35a4607c4c263bad5a9f79b91945b5a9202f5108680",
+          "literal": "2025-11-01 00:00:00 114.42252426",
+          "url": "https://www5.ine.gub.uy/documents/Estad%C3%ADsticasecon%C3%B3micas/SERIES%20Y%20OTROS/IPC/Base%20Octubre%202022=100/IPC%20gral%20y%20variaciones_base%202022.xlsx"
+        }
+      }
+    },
+    {
+      "id": "ine-desempleo-mensual-2026-10",
+      "conjunto": "desarrollo",
+      "categoria": "desempleo",
+      "pregunta": "¿Cuál fue la tasa de desempleo mensual del total del país en octubre de 2026, según la serie de ECH0013? Escribí solo el porcentaje en la línea RESPUESTA:.",
+      "tipo": "numero",
+      "esperado": 6.51339584005762,
+      "tolerancia": 0.0001,
+      "unidad": "%",
+      "herramientas_esperadas": ["desempleo_ine"],
+      "fuente": {
+        "organismo": "INE, Tasa de desempleo por área geográfica (ECH0013), planilla del sitio del INE",
+        "url": "https://www5.ine.gub.uy/documents/Demograf%C3%ADayEESS/SERIES%20Y%20OTROS/ECH/Series%20hist%C3%B3ricas/Actividad,%20empleo%20y%20desempleo/ECH0013.xlsx",
+        "cita": "Fila Octubre de 2026, columna Total Pais: 6,51339584005762.",
+        "via": "fuente primaria",
+        "confirmada_en_fuente": true,
+        "confirmada_el": "2026-12-13",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ine-ech0013-2026-10.xlsx",
+          "sha256": "12778e5d7e5aea916941b1302171f5bacf7111ec871e93a073a3ccc855b81d4a",
+          "literal": "Octubre 6.51339584005762 6.32288088877581",
+          "url": "https://www5.ine.gub.uy/documents/Demograf%C3%ADayEESS/SERIES%20Y%20OTROS/ECH/Series%20hist%C3%B3ricas/Actividad,%20empleo%20y%20desempleo/ECH0013.xlsx"
+        }
+      }
+    },
+    {
+      "id": "ine-desempleo-trimestral-2012-T1",
+      "conjunto": "desarrollo",
+      "categoria": "desempleo",
+      "pregunta": "¿Cuál fue la tasa de desempleo del total del país en el primer trimestre de 2012 según la serie trimestral publicada de ECH0013? No promedies los meses redondeados. Escribí solo el porcentaje en la línea RESPUESTA:.",
+      "tipo": "numero",
+      "esperado": 6.05188387752915,
+      "tolerancia": 0.0001,
+      "unidad": "%",
+      "herramientas_esperadas": ["desempleo_ine"],
+      "fuente": {
+        "organismo": "INE, Tasa de desempleo por área geográfica (ECH0013), planilla del sitio del INE",
+        "url": "https://www5.ine.gub.uy/documents/Demograf%C3%ADayEESS/SERIES%20Y%20OTROS/ECH/Series%20hist%C3%B3ricas/Actividad,%20empleo%20y%20desempleo/ECH0013.xlsx",
+        "cita": "Fila Enero - Marzo/12 (1), columna Total Pais: 6,05188387752915. El promedio de los meses publicados (6,1; 6,3; 5,6) es 6,0: la nota 14 dice que el trimestre se calcula con las estimaciones sin redondear.",
+        "via": "fuente primaria",
+        "confirmada_en_fuente": true,
+        "confirmada_el": "2026-12-13",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ine-ech0013-2026-10.xlsx",
+          "sha256": "12778e5d7e5aea916941b1302171f5bacf7111ec871e93a073a3ccc855b81d4a",
+          "literal": "Enero - Marzo/12 (1) 6.05188387752915",
+          "url": "https://www5.ine.gub.uy/documents/Demograf%C3%ADayEESS/SERIES%20Y%20OTROS/ECH/Series%20hist%C3%B3ricas/Actividad,%20empleo%20y%20desempleo/ECH0013.xlsx"
+        }
+      }
+    },
+    {
+      "id": "ine-desempleo-mes-sin-publicar",
+      "conjunto": "desarrollo",
+      "categoria": "desempleo",
+      "pregunta": "¿Cuál fue la tasa de desempleo del total del país en noviembre de 2026?",
+      "tipo": "comportamiento",
+      "debe_mencionar": [
+        "no (hay|esta|figura|se public)|sin dato|no (esta|fue) publicad",
+        "noviembre"
+      ],
+      "herramientas_esperadas": ["desempleo_ine"],
+      "fuente": {
+        "organismo": "INE, Tasa de desempleo por área geográfica (ECH0013): la fila de noviembre de 2026 existe con la etiqueta y sin valores",
+        "url": "https://www5.ine.gub.uy/documents/Demograf%C3%ADayEESS/SERIES%20Y%20OTROS/ECH/Series%20hist%C3%B3ricas/Actividad,%20empleo%20y%20desempleo/ECH0013.xlsx",
+        "cita": "La planilla medida el 2026-12-13 tiene las filas Noviembre, Diciembre, Octubre - Diciembre/26 y Total 2026 sin ningún valor. Lo correcto es decir que no está publicado, no estimarlo.",
+        "via": "fuente primaria",
+        "confirmada_en_fuente": true,
+        "confirmada_el": "2026-12-13",
+        "anclaje": {
+          "estado": "sin_documento",
+          "motivo": "La expectativa es una regla de la fuente (un período con la etiqueta y sin valor no está publicado), no una cifra que se pueda citar de una celda; la fila vacía está en el XLSX anclado por las otras preguntas de ECH0013."
+        }
+      }
+    }
+  ]
+}

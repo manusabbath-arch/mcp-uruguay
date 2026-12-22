@@ -84,14 +84,26 @@ def test_precalienta_las_elecciones_y_las_capas_que_tardan_mas_de_50_segundos_en
     assert "ubicar_punto" in nombres
 
 
-def test_precalentar_piloto_ejecuta_solo_las_tres_fuentes(monkeypatch):
+def test_precalentar_piloto_ejecuta_las_seis_tareas_sin_salir_a_la_red(monkeypatch):
+    """El piloto son seis tareas: las tres de Salto y tres de cotizaciones. Se parchean todas:
+    si una se escapa, el test sale al BCU y el rojo depende de que la fuente conteste."""
     from mcp_uruguay import servidor
 
     monkeypatch.setattr(sys, "argv", ["mcp-uruguay", "--precalentar-piloto"])
     llamadas = []
-    for nombre in ("clima", "calidad_agua", "nivel_rio"):
-        monkeypatch.setattr(h, nombre, lambda *args, nombre=nombre: llamadas.append((nombre, args)))
+    for nombre in ("clima", "calidad_agua", "nivel_rio", "cotizacion", "cotizacion_mensual", "pesos_constantes"):
+        monkeypatch.setattr(h, nombre, lambda *args, nombre=nombre, **kwargs: llamadas.append((nombre, args)))
     with pytest.raises(SystemExit) as salida:
         servidor.main()
     assert salida.value.code == 0
-    assert llamadas == [("clima", ()), ("calidad_agua", ("Salto",)), ("nivel_rio", ("Salto",))]
+    assert [n for n, _ in llamadas] == [
+        "clima",
+        "calidad_agua",
+        "nivel_rio",
+        "cotizacion",
+        "cotizacion_mensual",
+        "pesos_constantes",
+    ]
+    assert llamadas[0] == ("clima", ())
+    assert llamadas[1] == ("calidad_agua", ("Salto",))
+    assert llamadas[2] == ("nivel_rio", ("Salto",))

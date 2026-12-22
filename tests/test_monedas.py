@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 from conftest import BcuFalso, xml_bcu
-from uydatos import bcu, ibge, indec
+from uydatos import bcu, ibge, indec, ine_ipc
 
 from mcp_uruguay import herramientas as h
 
@@ -102,6 +102,87 @@ class TestIpcaBrasil:
             h.ipca_brasil("1993/12", "1994-03")
 
 
+@pytest.fixture
+def ipc_uruguay_en_cache(cache_temporal):
+    """La planilla real del INE del 09/12/2026, la misma que lee `ajuste_alquiler`."""
+    carpeta = cache_temporal / "ine"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    shutil.copy(FIXTURES / "ine_ipc_2022-2026.xlsx", carpeta / "ipc.xlsx")
+    return carpeta / "ipc.xlsx"
+
+
+class TestIpcUruguay:
+    def test_sin_fechas_devuelve_el_ultimo_mes(self, ipc_uruguay_en_cache):
+        r = h.ipc_uruguay()
+        assert r["puntos"] == [{"periodo": "2026-11", "valor": 120.18978447}]
+        assert "total del país" in r["serie"] and "octubre 2022 = 100" in r["serie"]
+        assert r["fuente"] == h.FUENTE_IPC and r["bajado"]
+        assert "índice, no una inflación" in r["nota"]
+        assert "índice(b)/índice(a) - 1" in r["nota"]
+        assert "2022-01" in r["nota"] and "2026-11" in r["nota"]
+
+    def test_recorta_ambos_extremos_inclusive(self, ipc_uruguay_en_cache):
+        r = h.ipc_uruguay("2022-10", "2022-12")
+        assert [(p["periodo"], p["valor"]) for p in r["puntos"]] == [
+            ("2022-10", 100.0),
+            ("2022-11", 99.719979),
+            ("2022-12", 99.4653644),
+        ]
+
+    def test_un_extremo_vacio_se_rechaza_antes_de_bajar(self, monkeypatch):
+        """Un rango con un solo extremo no es el último mes ni el rango: se rechaza sin tocar la red."""
+        monkeypatch.setattr(ine_ipc, "descargar", _sin_red)
+        with pytest.raises(ValueError, match="desde vacío"):
+            h.ipc_uruguay("", "2022-12")
+        with pytest.raises(ValueError, match="hasta vacío"):
+            h.ipc_uruguay("2022-10", "")
+
+    def test_un_rango_invertido_se_rechaza(self, ipc_uruguay_en_cache):
+        with pytest.raises(ValueError, match="invertido"):
+            h.ipc_uruguay("2026-03", "2025-12")
+
+    def test_un_mes_mal_escrito(self, ipc_uruguay_en_cache):
+        with pytest.raises(ValueError, match="desde: '2022/10' no es un mes AAAA-MM"):
+            h.ipc_uruguay("2022/10", "2022-12")
+
+    def test_un_rango_sin_datos_rechaza_con_la_cobertura_real(self, ipc_uruguay_en_cache):
+        with pytest.raises(ValueError, match=r"2019-01.*2022-01.*2026-11"):
+            h.ipc_uruguay("2019-01", "2019-12")
+
+    def test_un_rango_que_empieza_antes_no_inventa_meses(self, ipc_uruguay_en_cache):
+        r = h.ipc_uruguay("2021-12", "2022-02")
+        assert [p["periodo"] for p in r["puntos"]] == ["2022-01", "2022-02"]
+
+    def test_dos_llamadas_dentro_del_ttl_comparten_una_descarga(self, monkeypatch):
+        bajadas = []
+
+        def descargar(destino):
+            bajadas.append(destino)
+            return shutil.copy(FIXTURES / "ine_ipc_2022-2026.xlsx", destino)
+
+        monkeypatch.setattr(ine_ipc, "descargar", descargar)
+        h.ipc_uruguay("2026-01", "2026-03")
+        h.ipc_uruguay()
+        assert len(bajadas) == 1
+
+    def test_el_cliente_ve_los_puntos_y_el_esquema(self, ipc_uruguay_en_cache):
+        import anyio
+        from mcp import Client
+
+        from mcp_uruguay.servidor import servidor
+
+        async def llamar():
+            async with Client(servidor) as c:
+                r = await c.call_tool("ipc_uruguay", {})
+                esquemas = {t.name: t.output_schema or {} for t in (await c.list_tools()).tools}
+            return r, esquemas
+
+        r, esquemas = anyio.run(llamar)
+        assert not r.is_error
+        assert r.structured_content["puntos"] == [{"periodo": "2026-11", "valor": 120.18978447}]
+        assert "puntos" in esquemas["ipc_uruguay"]["properties"]
+
+
 class TestVariacionReal:
     def test_con_el_ipca_de_brasil(self, ipca_brasil_en_cache):
         r = h.variacion_real(100.0, "1993-12", 120.0, "1994-03", indice="IPCA_BR")
@@ -113,8 +194,34 @@ class TestVariacionReal:
         assert r["fuente"] == h.FUENTE_IBGE
 
     def test_un_indice_desconocido_dice_los_que_hay(self):
-        with pytest.raises(ValueError, match="UI, IPC_AR, IPCA_BR"):
+        with pytest.raises(ValueError, match="UI, IPC, IPC_AR, IPCA_BR"):
             h.variacion_real(100.0, "1993-12", 120.0, "1994-03", indice="IPC_BR")
+
+
+class TestElIpcDelIne:
+    """Informe de uso 0.24: el salario mínimo real salió con la Unidad Indexada porque `variacion_real`
+    no ofrecía el IPC, que el servidor ya lee para los alquileres."""
+
+    def test_la_variacion_real_con_ipc(self, ipc_uruguay_en_cache):
+        r = h.variacion_real(100.0, "2025-10", 110.0, "2026-10", indice="IPC")
+        assert r["inflacion_del_periodo_pct"] == pytest.approx(4.8735, abs=1e-4)
+        assert r["indice"]["descripcion"] == "IPC del total del país (INE), base octubre 2022 = 100"
+        assert r["moneda"] == "pesos uruguayos" and r["fuente"] == h.FUENTE_IPC
+
+    def test_los_pesos_constantes_con_ipc(self, ipc_uruguay_en_cache):
+        r = h.pesos_constantes({"2025-10": 1000.0}, "2026-10", indice="IPC")
+        assert r["indice"] == "IPC"
+        assert r["montos_en_pesos_de_la_base"]["2025-10"] == pytest.approx(1048.74, abs=0.02)
+        assert set(r["indice_usado"]) == {"2025-10", "2026-10"}
+        assert r["fuente"] == h.FUENTE_IPC and "IPC(base)" in r["metodo"]
+
+    def test_el_ipc_no_estima_un_mes_que_no_publico(self, ipc_uruguay_en_cache):
+        with pytest.raises(ValueError, match="sin IPC para \\['2030-01'\\]"):
+            h.pesos_constantes({"2030-01": 1000.0}, "2026-10", indice="IPC")
+
+    def test_un_indice_de_flactar_desconocido(self, ipc_uruguay_en_cache):
+        with pytest.raises(ValueError, match="UI .*o IPC"):
+            h.pesos_constantes({"2025-10": 1.0}, "2026-10", indice="IPC_AR")
 
 
 class TestCotizacion:
@@ -136,3 +243,23 @@ class TestPesosConstantes:
         monkeypatch.setattr(bcu, "descargar", BcuFalso(hasta=date(2026, 9, 30)))
         with pytest.raises(ValueError, match="sin UI"):
             h.pesos_constantes({"2026-10": 100.0}, "2026-10", hoy=HOY)
+
+
+class TestUltimoEnLasOtrasDos:
+    """El centinela de `ajuste_alquiler` faltaba en las otras dos herramientas que llevan un mes a precios
+    de otro: el caso es el mismo, un sueldo o un precio «hasta hoy»."""
+
+    def test_la_variacion_real_resuelve_el_ultimo_ipc(self, ipc_uruguay_en_cache):
+        r = h.variacion_real(100.0, "2025-10", 110.0, "ultimo", indice="IPC")
+        assert "2026-11" in r["indice"]
+        assert "se usó 2026-11" in r["nota"]
+
+    def test_los_pesos_constantes_resuelven_la_base(self, ipc_uruguay_en_cache):
+        r = h.pesos_constantes({"2025-10": 1000.0}, "ultimo", indice="IPC")
+        assert r["base"] == "2026-11" and "se usó 2026-11" in r["metodo"]
+
+    def test_con_la_ui_el_ultimo_es_el_mes_publicado(self, monkeypatch):
+        """La UI se publica día a día: el último es el mes de hoy si ya tiene días, y si no, el anterior."""
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 6.0, hasta=HOY))
+        r = h.pesos_constantes({"2026-09": 100.0}, "ultimo", hoy=HOY)
+        assert r["base"] == f"{HOY:%Y-%m}"

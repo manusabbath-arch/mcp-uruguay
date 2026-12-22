@@ -197,6 +197,30 @@ class TestRecursosCatalogo:
         }
 
 
+class TestFilasCatalogo:
+    def test_consulta_el_datastore_y_declara_la_nota(self, monkeypatch):
+        visto = {}
+
+        def falso(recurso, *, limite, desde, filtros):
+            visto.update(recurso=recurso, limite=limite, desde=desde, filtros=filtros)
+            return {"total": 3, "campos": ["_id", "fecha"], "filas": [{"_id": "1", "fecha": "2020-01-01"}]}
+
+        monkeypatch.setattr(catalogo, "datastore_search", falso)
+        r = h.filas_catalogo("f800fc53", limite=50, desde=10, filtros={"estacion_id": "Rocha G3"})
+        assert visto == {"recurso": "f800fc53", "limite": 50, "desde": 10, "filtros": {"estacion_id": "Rocha G3"}}
+        assert r["total"] == 3 and r["campos"] == ["_id", "fecha"] and r["filas"][0]["_id"] == "1"
+        assert "no del archivo original" in r["nota"] and "encabezado" in r["nota"]
+        assert r["fuente"] == "catalogodatos.gub.uy, datastore_search?resource_id=f800fc53"
+
+    def test_rechaza_un_recurso_vacio_y_un_limite_fuera_de_rango(self):
+        with pytest.raises(ValueError, match="id del recurso"):
+            h.filas_catalogo(" ")
+        with pytest.raises(ValueError, match="limite"):
+            h.filas_catalogo("x", limite=0)
+        with pytest.raises(ValueError, match="desde"):
+            h.filas_catalogo("x", desde=-1)
+
+
 class TestBuscarIndicadorSocial:
     def test_todas_las_palabras_y_los_cortos_primero(self, indicadores):
         r = h.buscar_indicador_social("pobreza departamento")
@@ -350,7 +374,10 @@ class TestParidadCombustibles:
             h.paridad_combustibles("GLP")
 
     def test_un_periodo_sin_meses_comparables(self, ursea):
-        with pytest.raises(ValueError, match="no hay meses comparables de Gasoil 50-S en ese período"):
+        with pytest.raises(
+            ValueError,
+            match=r"no hay meses comparables de Gasoil 50-S en ese período\. El último mes comparable es 2026-10",
+        ):
             h.paridad_combustibles("Gasoil 50-S", desde="2027-01")
 
     def test_un_desde_mal_escrito(self, ursea):
@@ -361,14 +388,28 @@ class TestParidadCombustibles:
 class TestDiagnostico:
     def test_la_cache_vacia_no_es_error(self):
         r = h.diagnostico()
-        assert r["archivos"] == []
+        assert r["copias"] == 0 and "archivos" not in r
         assert "todavia no se pidio" in r["nota"]
+
+    def test_los_archivos_van_solo_si_se_piden(self, cache_temporal):
+        """Informe de uso 0.24: la respuesta ocupaba 32.600 caracteres para decir qué fuente está al día.
+        Sin la lista, cada fuente ya trae cuántos archivos tiene; la lista completa se pide."""
+        bcu = cache_temporal / "bcu"
+        bcu.mkdir(parents=True)
+        (bcu / "2222_2026-10.xml").write_bytes(b"<xml/>")
+        corto = h.diagnostico()
+        assert "archivos" not in corto and corto["copias"] == 1
+        assert corto["fuentes"][0]["archivos"] == 1
+        assert "archivos=true" in corto["nota"]
+        largo = h.diagnostico(archivos=True)
+        (a,) = largo["archivos"]
+        assert (a["archivo"], a["bytes"]) == ("bcu/2222_2026-10.xml", 6)
 
     def test_inventaria_cada_archivo_con_su_sello_y_su_tamano(self, cache_temporal):
         bcu = cache_temporal / "bcu"
         bcu.mkdir(parents=True)
         (bcu / "2222_2026-10.xml").write_bytes(b"<xml/>")
-        r = h.diagnostico()
+        r = h.diagnostico(archivos=True)
         assert r["directorio"] == str(cache_temporal)
         (a,) = r["archivos"]
         assert (a["archivo"], a["bytes"]) == ("bcu/2222_2026-10.xml", 6)
@@ -382,6 +423,35 @@ class TestDiagnostico:
         en_curso = cache_temporal / ".nuevo-8k3j2h"
         en_curso.mkdir()
         (en_curso / "2222_2026-11.xml").write_bytes(b"<xml parcial")
-        r = h.diagnostico()
+        r = h.diagnostico(archivos=True)
         assert [a["archivo"] for a in r["archivos"]] == ["ancap.csv"]
         assert ".nuevo" in r["nota"]
+
+
+class TestLaVersionPublicada:
+    """El diagnóstico dice qué versión responde; para saber si quedó vieja hay que preguntar a PyPI, y eso
+    solo se hace si se pide: por defecto la herramienta no sale a la red."""
+
+    def test_sin_pedirlo_no_sale_a_la_red(self, monkeypatch):
+        from uydatos import red
+
+        monkeypatch.setattr(red, "pedir", lambda *a, **k: pytest.fail("no debe salir a la red"))
+        assert "version_publicada" not in h.diagnostico()
+
+    def test_pedido_compara_contra_pypi(self, monkeypatch):
+        from uydatos import red
+
+        monkeypatch.setattr(red, "pedir", lambda *a, **k: b'{"info": {"version": "9.9.9"}}')
+        r = h.diagnostico(consultar_version=True)
+        assert (r["version_publicada"], r["actualizada"]) == ("9.9.9", False)
+        assert "9.9.9" in r["nota"] and "version nueva" in r["nota"]
+
+    def test_si_pypi_no_responde_el_diagnostico_sigue(self, monkeypatch):
+        from uydatos import red
+
+        def caido(*a, **k):
+            raise OSError("sin red")
+
+        monkeypatch.setattr(red, "pedir", caido)
+        r = h.diagnostico(consultar_version=True)
+        assert r["version_publicada"] is None and "No se pudo consultar PyPI" in r["nota"]

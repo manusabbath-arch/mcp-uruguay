@@ -1,0 +1,17 @@
+{
+  "name": "mcp-uruguay",
+  "owner": {
+    "name": "Manu Martinez",
+    "url": "https://github.com/manusabbath-arch"
+  },
+  "metadata": {
+    "description": "Datos públicos de Uruguay para Claude Code: el servidor mcp-uruguay con sus skills."
+  },
+  "plugins": [
+    {
+      "name": "uruguay",
+      "source": "./plugin",
+      "description": "Servidor MCP con datos públicos de Uruguay y la región, y sus recetas como skills."
+    }
+  ]
+}

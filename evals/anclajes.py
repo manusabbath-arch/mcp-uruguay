@@ -87,7 +87,9 @@ def texto_xlsx(cuerpo: bytes) -> str:
     libro = openpyxl.load_workbook(io.BytesIO(cuerpo), read_only=True, data_only=True)
     filas = []
     for hoja in libro.worksheets:
-        for fila in hoja.iter_rows(values_only=True):
+        # `max_col`: la planilla de ECH0013 declara 16.384 columnas y recorrerlas todas pide 1,8 GB
+        # (medido el 2026-12-13). Las anclas de este repo usan las primeras columnas.
+        for fila in hoja.iter_rows(max_col=64, values_only=True):
             filas.append(" ".join("" if celda is None else str(celda) for celda in fila))
     return "\n".join(filas)
 

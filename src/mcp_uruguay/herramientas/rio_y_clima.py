@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import calendar
 import json
 from datetime import date, timedelta
 from pathlib import Path
@@ -13,7 +14,7 @@ from typing_extensions import NotRequired, TypedDict
 from uydatos import calidad, ina, inia, inumet, red, salto_grande
 
 from mcp_uruguay import cache
-from mcp_uruguay.herramientas.comun import _fecha, _sin_tildes
+from mcp_uruguay.herramientas.comun import _cantidad, _coordenadas, _fecha, _mes, _orden, _sin_tildes
 
 FUENTE_INIA = "INIA, Unidad GRAS, estación Salto Grande (dataset inia-precipitacion-temps-extremas-sg)"
 
@@ -62,6 +63,22 @@ class TendenciaTemperatura(TypedDict):
     anios: int
 
 
+class PeriodoClima(TypedDict):
+    """Un mes o un año de la serie de INIA, armado con sus días.
+
+    `lluvia_mm` es null si al período le falta un día o algún día no tiene lluvia: sumar lo que hay da un
+    piso, no el total, y el total no se inventa. La temperatura se promedia, que no se infla con los días
+    que faltan, pero `dias_con_dato` dice sobre cuántos se promedió.
+    """
+
+    periodo: str
+    lluvia_mm: Optional[float]
+    tmax_media: Optional[float]
+    tmin_media: Optional[float]
+    dias_con_dato: int
+    dias_del_periodo: int
+
+
 class Clima(cache.Procedencia, TypedDict, total=False):
     """La respuesta de `clima()`, en sus dos caminos.
 
@@ -72,6 +89,8 @@ class Clima(cache.Procedencia, TypedDict, total=False):
 
     estacion: str
     dias: list[DiaClima] | int
+    agregacion: str
+    periodos: list[PeriodoClima]
     ultimo_dato: str
     periodo: str
     tendencia_c_por_decada: dict[str, TendenciaTemperatura]
@@ -186,6 +205,7 @@ def _clima() -> tuple[list[dict], str]:
 
 def clima_salto(desde: str, hasta: str) -> dict:
     ini, fin = _fecha(desde, "desde"), _fecha(hasta, "hasta")
+    _orden(ini, fin)
     if (fin - ini).days >= MAX_DIAS:
         raise ValueError(f"rango demasiado largo: hasta {MAX_DIAS} días por consulta")
     serie, bajado = _clima()
@@ -242,22 +262,105 @@ DISPONIBLES = {
     "tendencia": "cuanto cambio la temperatura media anual, en grados por decada, desde 1970",
 }
 
+#: Meses o anos por consulta con `agregacion`: la respuesta ya no lleva un renglon por dia.
+MAX_PERIODOS = 700
 
-def clima(desde: str = "", hasta: str = "") -> Clima:
-    """La puerta de entrada al clima de Salto Grande: dias, o tendencia. **Sale a la red.**
 
-    Con `desde` y `hasta` (AAAA-MM-DD) devuelve los dias de ese rango; sin ninguna de las dos, la
-    tendencia de la serie completa. No se pueden pasar una sola de las dos: una fecha sola no dice
-    que se quiere, y adivinarlo desde aca seria inventar el rango.
+def _rango_agregado(desde: str, hasta: str, agregacion: str) -> tuple[date, date]:
+    """El primero y el ultimo dia del rango, con el formato que pide cada agregacion."""
+    if agregacion == "mes":
+        ini, fin = _mes(desde, "desde"), _mes(hasta, "hasta")
+        return ini, date(fin.year, fin.month, calendar.monthrange(fin.year, fin.month)[1])
+    for valor, campo in ((desde, "desde"), (hasta, "hasta")):
+        if not (valor.strip().isdigit() and len(valor.strip()) == 4):
+            raise ValueError(f"{campo}: con `agregacion` anio van AAAA (se leyó {valor!r}); con mes, AAAA-MM")
+    return date(int(desde), 1, 1), date(int(hasta), 12, 31)
+
+
+def _periodos(ini: date, fin: date, agregacion: str) -> list[tuple[str, int]]:
+    """Cada periodo del rango con los dias que deberia tener: 31 para un mes, 365 o 366 para un ano."""
+    salida: list[tuple[str, int]] = []
+    if agregacion == "mes":
+        anio, mes = ini.year, ini.month
+        while (anio, mes) <= (fin.year, fin.month):
+            salida.append((f"{anio}-{mes:02d}", calendar.monthrange(anio, mes)[1]))
+            anio, mes = (anio + 1, 1) if mes == 12 else (anio, mes + 1)
+        return salida
+    for anio in range(ini.year, fin.year + 1):
+        salida.append((str(anio), 366 if calendar.isleap(anio) else 365))
+    return salida
+
+
+def clima_agregado(desde: str, hasta: str, agregacion: Literal["mes", "anio"]) -> dict:
+    """La lluvia sumada y las temperaturas promediadas por mes o por ano. **Sale a la red.**"""
+    ini, fin = _rango_agregado(desde, hasta, agregacion)
+    _orden(ini, fin)
+    periodos = _periodos(ini, fin, agregacion)
+    if len(periodos) > MAX_PERIODOS:
+        raise ValueError(f"rango demasiado largo: hasta {MAX_PERIODOS} {agregacion}es por consulta")
+    serie, bajado = _clima()
+    formato = "%Y-%m" if agregacion == "mes" else "%Y"
+    por_periodo: dict[str, list[dict]] = {}
+    for f in serie:
+        if ini <= f["fecha"] <= fin:
+            por_periodo.setdefault(f["fecha"].strftime(formato), []).append(f)
+    filas: list[PeriodoClima] = []
+    for clave, esperados in periodos:
+        dias = por_periodo.get(clave, [])
+        lluvias = [d["pluviometro"] for d in dias if d["pluviometro"] is not None]
+        tmax = [d["temperaturaMaxima"] for d in dias if d["temperaturaMaxima"] is not None]
+        tmin = [d["temperaturaMinima"] for d in dias if d["temperaturaMinima"] is not None]
+        completo = len(dias) == esperados and len(lluvias) == len(dias)
+        filas.append(
+            {
+                "periodo": clave,
+                "lluvia_mm": round(sum(lluvias), 1) if completo else None,
+                "tmax_media": round(sum(tmax) / len(tmax), 1) if tmax else None,
+                "tmin_media": round(sum(tmin) / len(tmin), 1) if tmin else None,
+                "dias_con_dato": len(dias),
+                "dias_del_periodo": esperados,
+            }
+        )
+    return {
+        "estacion": "INIA Salto Grande (-31,27 / -57,89)",
+        "agregacion": agregacion,
+        "periodos": filas,
+        "ultimo_dato": serie[-1]["fecha"].isoformat(),
+        "nota": (
+            f"Una fila por {agregacion}. La lluvia suma y la temperatura promedia: no se mezclan. "
+            "`lluvia_mm` es null si al período le falta un día o alguno no tiene lluvia, porque la suma de "
+            "lo que hay es un piso y no el total; `dias_con_dato` y `dias_del_periodo` dicen cuánto falta. "
+            "El día de INIA va de 9:00 a 9:00, así que el mes no corta a medianoche."
+        ),
+        "fuente": FUENTE_INIA,
+        "bajado": bajado,
+    }
+
+
+def clima(desde: str = "", hasta: str = "", agregacion: Literal["dia", "mes", "anio"] = "dia") -> Clima:
+    """La puerta de entrada al clima de Salto Grande: dias, agregado por mes o ano, o tendencia. **Sale a la red.**
+
+    Con `desde` y `hasta` (AAAA-MM-DD) devuelve los dias de ese rango; con `agregacion` `mes` o `anio`
+    devuelve una fila por mes (AAAA-MM) o por ano (AAAA) con la lluvia sumada y la temperatura
+    promediada; sin ninguna de las dos, la tendencia de la serie completa. No se pueden pasar una sola
+    de las dos: una fecha sola no dice que se quiere, y adivinarlo desde aca seria inventar el rango.
     """
+    if agregacion not in ("dia", "mes", "anio"):
+        raise ValueError(f"agregacion {agregacion!r}: se espera dia, mes o anio")
     if bool(desde) != bool(hasta):
         raise ValueError(
-            "clima: o van las dos fechas (`desde` y `hasta`, AAAA-MM-DD) o no va ninguna. "
-            "Una sola no alcanza: no se adivina el otro extremo."
+            "clima: o van las dos fechas (`desde` y `hasta`) o no va ninguna. Una sola no alcanza: no se adivina "
+            "el otro extremo."
         )
-    if desde:
+    if not desde:
+        if agregacion != "dia":
+            raise ValueError(
+                f"agregacion {agregacion!r} pide un rango: sin fechas, `clima` devuelve la tendencia de la serie"
+            )
+        return clima_tendencia()
+    if agregacion == "dia":
         return clima_salto(desde, hasta)
-    return clima_tendencia()
+    return clima_agregado(desde, hasta, agregacion)
 
 
 # Una sola variable en memoria: una real son ~400.000 filas y ~290 MB (medido el 2026-11-27).
@@ -266,6 +369,10 @@ _serie_inumet: dict[str, tuple[tuple[str, int, int], list[dict], int]] = {}
 
 
 INUMET_VARIABLES = tuple(n for n, (_, _, horaria) in inumet.DATASETS.items() if horaria)
+
+
+# Solo la lluvia se acumula: la suma de las horas de una temperatura (641,2 °C en un día) no es un dato.
+SUMABLES_INUMET = ("precipitacion",)
 
 
 def _sello_archivo(ruta: Path) -> tuple[str, int, int]:
@@ -304,6 +411,42 @@ def observaciones_inumet(
     una fila por dia local. La agregacion no tiene valor por defecto: para la temperatura el dia es
     el `max` o el `min`, para la lluvia la `suma`, y elegir por quien llama es lo que esto no hace.
     """
+    if variable not in INUMET_VARIABLES:
+        raise ValueError(f"variable {variable!r} desconocida; las horarias son {', '.join(INUMET_VARIABLES)}")
+    if not estacion:
+        if desde or hasta or agregacion:
+            raise ValueError("observaciones_inumet: `desde`, `hasta` y `agregacion` piden tambien `estacion`.")
+    else:
+        if not (desde and hasta and agregacion):
+            raise ValueError(
+                "observaciones_inumet: con `estacion` van tambien `desde`, `hasta` (AAAA-MM-DD) y `agregacion` "
+                f"({', '.join(inumet.AGREGACIONES)}): no se adivina ninguna."
+            )
+        if agregacion not in inumet.AGREGACIONES:
+            raise ValueError(
+                f"agregacion {agregacion!r} desconocida; las declaradas son {', '.join(inumet.AGREGACIONES)}"
+            )
+        if agregacion == "suma" and variable not in SUMABLES_INUMET:
+            raise ValueError(
+                f"agregacion 'suma' no tiene sentido para {variable}: sumar las horas de una temperatura, una presión "
+                f"o una humedad da un número sin unidad física. Se suma solo {', '.join(SUMABLES_INUMET)}; para "
+                f"{variable}, max, min o promedio."
+            )
+        ini, fin = _fecha(desde, "desde"), _fecha(hasta, "hasta")
+        if fin < ini:
+            raise ValueError("hasta es anterior a desde")
+        if (fin - ini).days >= MAX_DIAS:
+            raise ValueError(f"rango demasiado largo: hasta {MAX_DIAS} dias por consulta")
+        buscado = _sin_tildes(estacion)
+        candidatas = [e for e in inumet.ESTACIONES if buscado in _sin_tildes(e)]
+        if len(candidatas) != 1:
+            raise ValueError(
+                f"estacion {estacion!r}: {len(candidatas)} coincidencias. Las siete son {', '.join(inumet.ESTACIONES)}."
+            )
+        nombre = candidatas[0]
+    # Medido el 2026-12-10: bajar el CSV (8 s la primera vez, 39,7 s en total para rechazar) antes de
+    # validar convertia un pedido imposible en una espera. Todo lo que se decide con los parametros se
+    # decide arriba; la red se toca solo con un pedido que puede responder.
     serie, ruta, sin_dato = _inumet(variable)
     base: ObservacionesInumet = {
         "variable": variable,
@@ -317,9 +460,13 @@ def observaciones_inumet(
         "fuente": FUENTE_INUMET,
         "bajado": cache.sello(ruta),
     }
+    if estacion:
+        ultima = inumet.resumen(serie)["estaciones"][nombre]["ultima"]
+        base["nota"] += (
+            f" La copia es una foto diaria, con datos hasta {ultima.isoformat()}: lo posterior no está y el último "
+            "día puede seguir incompleto."
+        )
     if not estacion:
-        if desde or hasta or agregacion:
-            raise ValueError("observaciones_inumet: `desde`, `hasta` y `agregacion` piden tambien `estacion`.")
         r = inumet.resumen(serie)
         return {
             **base,
@@ -337,25 +484,6 @@ def observaciones_inumet(
                 for nombre, d in r["estaciones"].items()
             ],
         }
-    if not (desde and hasta and agregacion):
-        raise ValueError(
-            "observaciones_inumet: con `estacion` van tambien `desde`, `hasta` (AAAA-MM-DD) y `agregacion` "
-            f"({', '.join(inumet.AGREGACIONES)}): no se adivina ninguna."
-        )
-    if agregacion not in inumet.AGREGACIONES:
-        raise ValueError(f"agregacion {agregacion!r} desconocida; las declaradas son {', '.join(inumet.AGREGACIONES)}")
-    ini, fin = _fecha(desde, "desde"), _fecha(hasta, "hasta")
-    if fin < ini:
-        raise ValueError("hasta es anterior a desde")
-    if (fin - ini).days >= MAX_DIAS:
-        raise ValueError(f"rango demasiado largo: hasta {MAX_DIAS} dias por consulta")
-    buscado = _sin_tildes(estacion)
-    candidatas = [e for e in inumet.ESTACIONES if buscado in _sin_tildes(e)]
-    if len(candidatas) != 1:
-        raise ValueError(
-            f"estacion {estacion!r}: {len(candidatas)} coincidencias. Las siete son {', '.join(inumet.ESTACIONES)}."
-        )
-    nombre = candidatas[0]
     series: list[SerieInumet] = []
     for columna in inumet.DATASETS[variable][1]:
         dias = [d for d in inumet.serie_diaria(serie, nombre, columna, agregacion) if ini <= d["fecha"] <= fin]
@@ -383,13 +511,15 @@ def observaciones_inumet(
 
 
 def estaciones_cercanas(lat: float, lon: float, cantidad: int = 5) -> EstacionesCercanas:
+    _coordenadas(lat, lon)
+    _cantidad(cantidad, 50)
     estaciones, ruta = cache.archivo(
         cache.directorio() / "salto_grande.xml",
         salto_grande.descargar_lista,
         salto_grande.leer_estaciones,
         cache.DIA,
     )
-    cerca = salto_grande.estaciones_cerca_de(estaciones, lat, lon)[: max(1, min(cantidad, 50))]
+    cerca = salto_grande.estaciones_cerca_de(estaciones, lat, lon)[:cantidad]
     return {
         "estaciones": [
             {
@@ -511,7 +641,7 @@ def _estacion(estacion: str) -> dict:
     parecidas = [e["nombre"] for e in estaciones if any(p in _sin_tildes(e["nombre"]) for p in buscado.split())]
     raise ValueError(
         f"estación {estacion!r} no existe. Parecidas: {parecidas[:10] or 'ninguna'}. "
-        "Para ver las cercanas a un punto, usar estaciones_cercanas."
+        "Para buscar una estación por un punto cercano, usar estaciones_cercanas si este servidor la publica."
     )
 
 
@@ -548,6 +678,11 @@ def nivel_rio(estacion: str = "Salto", desde: str = "", hasta: str = "", hoy: Op
             "H es la altura del río tal como la publica la CTM, una lectura cada 15 minutos; el servicio no "
             "declara la unidad. variacion_en_el_periodo es la media del último día menos la del primero. "
             "Q (caudal) es null cuando la estación no lo mide: la fuente usa -999 para 'sin dato'."
+            + (
+                " El último es el día en curso: su media y la variación son parciales."
+                if con_dato and str(con_dato[-1]["dia"]) == hoy_.isoformat()
+                else ""
+            )
         ),
         "fuente": FUENTE_CTM,
         "bajado": bajado,
@@ -575,22 +710,24 @@ def nivel_rio_comparado(
     if not 1 <= dias <= 31:
         raise ValueError("dias: de 1 a 31")
     fin = _fecha(hasta, "hasta") if hasta else hoy_
+    if fin > hoy_:
+        raise ValueError(f"hasta {fin} es posterior a hoy ({hoy_}): no hay lecturas del futuro")
     ini = fin - timedelta(days=dias - 1)
     e = _estacion(estacion)
 
-    def media(desde: date, hasta_: date) -> tuple[Optional[float], float]:
-        lecturas, _ = _lecturas(e, desde, hasta_, hoy)
+    def media(desde: date, hasta_: date) -> tuple[Optional[float], float, str]:
+        lecturas, bajado_ventana = _lecturas(e, desde, hasta_, hoy)
         valores = [f["H"] for f in lecturas if f["H"] is not None]
         esperadas = ((min(hasta_, hoy_) - desde).days + 1) * salto_grande.LECTURAS_POR_DIA
-        return (round(sum(valores) / len(valores), 3) if valores else None), len(valores) / esperadas
+        return (round(sum(valores) / len(valores), 3) if valores else None), len(valores) / esperadas, bajado_ventana
 
-    actual, cob_actual = media(ini, fin)
+    actual, cob_actual, bajado_actual = media(ini, fin)
     if actual is None:
         raise ValueError(f"la estación {e['nombre']} no tiene lecturas de altura entre {ini} y {fin}")
     anteriores, excluidos = [], []
     for anio in range(PRIMER_ANIO_RIO, fin.year):
         a_ini, a_fin = _misma_ventana(anio, ini, fin)
-        m, cob = media(a_ini, a_fin)
+        m, cob, _ = media(a_ini, a_fin)
         if m is None or cob < COBERTURA_MINIMA:
             excluidos.append(anio)
         else:
@@ -613,7 +750,9 @@ def nivel_rio_comparado(
             "lista en anios_excluidos. La primera consulta baja un mes por año y puede tardar; después queda en caché."
         ),
         "fuente": FUENTE_CTM,
-        "bajado": cache.sello(cache.directorio() / "salto_grande.xml"),
+        # La copia que trae la ventana actual: antes se citaba `salto_grande.xml`, la lista de
+        # estaciones, que no aporta ninguna lectura a esta respuesta.
+        "bajado": bajado_actual,
     }
 
 
@@ -626,6 +765,7 @@ class PuntoRioIna(TypedDict):
     max: float
     lecturas: int
     pocos_dias: NotRequired[bool]
+    completo: NotRequired[bool]
 
 
 class UmbralIna(TypedDict):
@@ -707,7 +847,7 @@ PRIMER_DIA_INA = date(1931, 1, 1)
 AGREGACIONES_INA = ("diaria", "mensual", "anual", "decadal")  # de la más fina a la más gruesa
 DIAS_DIARIO_INA = 400  # sin `agregacion`: hasta acá, un punto por día
 DIAS_MENSUAL_INA = 30 * 366  # y hasta acá, uno por mes; más largo, uno por año
-MAX_CARACTERES_INA = 90_000  # medido sobre el JSON indentado: pasado esto se rechaza, no se trunca
+MAX_CARACTERES_INA = 40_000  # medido sobre el JSON compacto que recibe el cliente: pasado esto se rechaza, no se trunca
 MAX_HUECOS = 50  # se listan los más largos; `dias_con_dato` cuenta todo
 
 
@@ -817,7 +957,18 @@ def _periodo_ina(dia: date, agregacion: str) -> str:
     return f"{decada}-{decada + 9}"
 
 
-def _resumir_ina(filas: list[dict], ini: date, fin: date, agregacion: str) -> tuple[list[PuntoRioIna], CoberturaIna]:
+def _limites_periodo_ina(clave: str, agregacion: str) -> tuple[date, date]:
+    """Primer y último día del período `clave` (mes `AAAA-MM`, año `AAAA` o década `AAAA-AAAA`)."""
+    if agregacion == "mensual":
+        primero = date(int(clave[:4]), int(clave[5:7]), 1)
+        return primero, (primero + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+    anio = int(clave[:4])
+    return date(anio, 1, 1), date(anio + (9 if agregacion == "decadal" else 0), 12, 31)
+
+
+def _resumir_ina(
+    filas: list[dict], ini: date, fin: date, agregacion: str, hoy: Optional[date] = None
+) -> tuple[list[PuntoRioIna], CoberturaIna]:
     """Los puntos y la cobertura del rango. La media de un período es la de sus medias diarias.
 
     `dias_por_periodo` va por mes cuando los puntos son diarios. Un período tiene `pocos_dias` si hay dato en
@@ -859,6 +1010,11 @@ def _resumir_ina(filas: list[dict], ini: date, fin: date, agregacion: str) -> tu
         }
         if agregacion != "diaria" and len(dias) < COBERTURA_MINIMA * pedidos[clave]:
             punto["pocos_dias"] = True
+        if agregacion != "diaria":
+            # Un período que el rango corta, o el que está en curso, no es el período: junio de 1992 pedido
+            # hasta el 15 da 23.829 m³/s y el mes entero 17.646. `pocos_dias` no lo marca (15 de 15 pedidos).
+            primero, ultimo = _limites_periodo_ina(clave, agregacion)
+            punto["completo"] = ini <= primero and ultimo <= fin and (hoy is None or ultimo < hoy)
         puntos.append(punto)
 
     cobertura: CoberturaIna = {
@@ -873,8 +1029,8 @@ def _resumir_ina(filas: list[dict], ini: date, fin: date, agregacion: str) -> tu
 
 
 def _tamano(respuesta: dict) -> int:
-    """Caracteres de la respuesta como la ve el cliente (JSON indentado)."""
-    return len(json.dumps(respuesta, ensure_ascii=False, indent=2))
+    """Caracteres de la respuesta como la ve el cliente: JSON compacto, como lo arma `servidor._compacta`."""
+    return len(json.dumps(respuesta, ensure_ascii=False, separators=(",", ":")))
 
 
 def nivel_rio_ina(
@@ -910,7 +1066,7 @@ def nivel_rio_ina(
     if not agregacion:
         dias = (fin - ini).days
         agregacion = "diaria" if dias <= DIAS_DIARIO_INA else "mensual" if dias <= DIAS_MENSUAL_INA else "anual"
-    puntos, cobertura = _resumir_ina(filas, ini, fin, agregacion)
+    puntos, cobertura = _resumir_ina(filas, ini, fin, agregacion, hoy_)
     ultima = max(filas, key=lambda f: f["instancia"])
     carga = max(f["carga"] for f in filas)
     atraso = (hoy_ - ultima["dia_local"]).days
@@ -927,6 +1083,12 @@ def nivel_rio_ina(
     sin_dato = cobertura["dias_pedidos"] - cobertura["dias_con_dato"]
     if sin_dato:
         advertencias.append(f"Hay {sin_dato} días sin dato en el rango: ver `cobertura.huecos`. No se rellenan.")
+    cortados = [p["periodo"] for p in puntos if p.get("completo") is False]
+    if cortados:
+        advertencias.append(
+            f"Períodos que el rango corta o que están en curso ({', '.join(cortados[:3])}"
+            f"{'…' if len(cortados) > 3 else ''}): `completo` es false y su media no es la del período entero."
+        )
     pocos = sum(1 for p in puntos if p.get("pocos_dias"))
     if pocos:
         advertencias.append(
@@ -966,7 +1128,7 @@ def nivel_rio_ina(
     tamano = _tamano(respuesta)
     if tamano > MAX_CARACTERES_INA:
         for otra in AGREGACIONES_INA[AGREGACIONES_INA.index(agregacion) + 1 :]:
-            p, c = _resumir_ina(filas, ini, fin, otra)
+            p, c = _resumir_ina(filas, ini, fin, otra, hoy_)
             if _tamano({**respuesta, "puntos": p, "cobertura": c}) <= MAX_CARACTERES_INA:
                 raise ValueError(
                     f"con agregacion={agregacion!r} la respuesta tendría {tamano} caracteres (tope "

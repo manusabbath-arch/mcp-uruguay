@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import difflib
 from typing import Optional
 
 # En Python < 3.12, pydantic no arma el esquema de un `typing.TypedDict`: el SDK se queda sin
@@ -11,7 +12,8 @@ from uydatos import censo, ideuy, limites
 from uydatos.errores import DatosInvalidos
 
 from mcp_uruguay import cache
-from mcp_uruguay.herramientas.comun import _sin_tildes
+from mcp_uruguay.herramientas.comun import _cantidad, _coordenadas, _nombre_propio, _sin_tildes
+from mcp_uruguay.herramientas.geografia import FUENTES_CAPAS, CuencaDelPunto, cuenca_del_punto
 
 FUENTE_IDE = "IDE.uy, API pública de direcciones (direcciones.ide.uy)"
 
@@ -51,6 +53,7 @@ class Ubicacion(cache.Procedencia, TypedDict):
     departamento: DepartamentoDelPunto
     localidad: LocalidadDelPunto
     direccion_mas_cercana: Optional[DireccionCercana]
+    cuenca: Optional[CuencaDelPunto]
     nota: str
     fuente: str
     bajado: str
@@ -154,38 +157,86 @@ def _poblacion_oficial(area: dict) -> tuple[Optional[int], str]:
         return None, _aviso_censo("localidades", e)
 
 
+# Las 19 capitales departamentales, (departamento, localidad) como los escribe la capa del INE. No se toma
+# el campo `capital` de la capa: marca 13 de 19 (medido el 08/12/2026: Artigas, Durazno, Maldonado, Melo,
+# Rivera y Tacuarembó vienen en false), y una capital no es un dato que haya que medir.
+CAPITALES = frozenset(
+    {
+        ("ARTIGAS", "ARTIGAS"),
+        ("CANELONES", "CANELONES"),
+        ("CERRO LARGO", "MELO"),
+        ("COLONIA", "COLONIA DEL SACRAMENTO"),
+        ("DURAZNO", "DURAZNO"),
+        ("FLORES", "TRINIDAD"),
+        ("FLORIDA", "FLORIDA"),
+        ("LAVALLEJA", "MINAS"),
+        ("MALDONADO", "MALDONADO"),
+        ("MONTEVIDEO", "MONTEVIDEO"),
+        ("PAYSANDU", "PAYSANDU"),
+        ("RIO NEGRO", "FRAY BENTOS"),
+        ("RIVERA", "RIVERA"),
+        ("ROCHA", "ROCHA"),
+        ("SALTO", "SALTO"),
+        ("SAN JOSE", "SAN JOSE DE MAYO"),
+        ("SORIANO", "MERCEDES"),
+        ("TACUAREMBO", "TACUAREMBO"),
+        ("TREINTA Y TRES", "TREINTA Y TRES"),
+    }
+)
+
+
+# Más allá de este borde el punto no es de Uruguay y "la localidad más cercana" a miles de km no informa nada:
+# se rechaza. 400 km cubren el Río de la Plata y las 200 millas de la zona económica exclusiva (370 km).
+MAX_KM_FUERA = 400
+
+
 def ubicar_punto(lat: float, lon: float) -> Ubicacion:
-    if not -90 <= lat <= 90 or not -180 <= lon <= 180:
-        raise ValueError(f"latitud {lat} / longitud {lon}: coordenadas imposibles (se esperan grados, lat primero)")
+    _coordenadas(lat, lon)
     deps, bajado = _capa("departamentos")
     locs, _ = _capa("localidades")
     dep = limites.ubicar(deps, lat, lon)
     if dep is None:
         cercano, km = limites.mas_cercana([d for d in deps if d["tipo"] == "departamento"], lat, lon)
+        if km > MAX_KM_FUERA:
+            cruzadas = -90 <= lon <= 90 and limites.ubicar(deps, lon, lat) is not None
+            raise ValueError(
+                f"latitud {lat} / longitud {lon}: el punto está fuera de Uruguay, a ~{km:.0f} km del departamento "
+                f"más cercano ({cercano['nombre']}), más lejos que el límite de {MAX_KM_FUERA} km."
+                + (
+                    f" ¿Latitud y longitud cruzadas? Con lat={lon} y lon={lat} el punto cae en Uruguay."
+                    if cruzadas
+                    else " En Uruguay la latitud va de -30 a -35 y la longitud de -53 a -58."
+                )
+            )
         departamento: DepartamentoDelPunto = {
             "nombre": None,
             "tipo": None,
             "asignado_a": None,
             "nota": f"El punto cae fuera de todo departamento (mar, río o fuera de Uruguay); el más cercano es "
-            f"{cercano['nombre']}, a ~{km:.1f} km.",
+            f"{_nombre_propio(cercano['nombre'])}, a ~{km:.1f} km.",
         }
     elif dep["tipo"] == "limite_contestado":
         departamento = {
-            "nombre": dep["nombre"],
+            "nombre": _nombre_propio(dep["nombre"]),
             "tipo": dep["tipo"],
-            "asignado_a": dep["departamento"],
+            "asignado_a": _nombre_propio(dep["departamento"]),
             "nota": "Zona en disputa con Brasil (Rincón de Artigas). El INE la asigna a Artigas.",
         }
     else:
-        departamento = {"nombre": dep["nombre"], "tipo": dep["tipo"], "asignado_a": None, "nota": ""}
+        departamento = {
+            "nombre": _nombre_propio(dep["nombre"]),
+            "tipo": dep["tipo"],
+            "asignado_a": None,
+            "nota": "",
+        }
     loc = limites.ubicar(locs, lat, lon)
     km_loc = 0.0
     if loc is None:
         loc, km_loc = limites.mas_cercana(locs, lat, lon)
     oficial, aviso_censo = _poblacion_oficial(loc)
     localidad: LocalidadDelPunto = {
-        "nombre": loc["nombre"],
-        "departamento": loc["departamento"],
+        "nombre": _nombre_propio(loc["nombre"]),
+        "departamento": _nombre_propio(loc["departamento"]),
         "adentro": km_loc == 0.0,
         "distancia_km": round(km_loc, 1),
         "poblacion_2023": loc["datos"].get("poblacion_2023"),
@@ -213,23 +264,53 @@ def ubicar_punto(lat: float, lon: float) -> Ubicacion:
         notas.append(f"IDE.uy no respondió para la dirección más cercana ({e}); departamento y localidad igual valen.")
     if dep is None:
         notas.append("El punto está fuera de todo departamento: en el mar, en un río limítrofe o fuera de Uruguay.")
-    fuente = FUENTE_LIMITES + "; " + FUENTE_IDE
+    cuenca = None
+    try:
+        cuenca = cuenca_del_punto(lat, lon)
+    except (OSError, DatosInvalidos) as e:
+        # El error crudo puede llevar rutas del servidor: se dice la clase del problema, no el texto.
+        motivo = "no cumple el formato esperado" if isinstance(e, DatosInvalidos) else "no se pudo acceder"
+        notas.append(f"La capa de cuencas {motivo}: cuenca queda sin dato; departamento y localidad igual valen.")
+    fuentes = [FUENTE_LIMITES]
     if not aviso_censo:
-        fuente = FUENTE_LIMITES + "; " + FUENTE_CENSO + "; " + FUENTE_IDE
+        fuentes.append(FUENTE_CENSO)
+    fuentes.append(FUENTE_IDE)
+    if cuenca:
+        fuentes.append(FUENTES_CAPAS["cuencas"])
     return {
         "lat": lat,
         "lon": lon,
         "departamento": departamento,
         "localidad": localidad,
         "direccion_mas_cercana": direccion,
+        "cuenca": cuenca,
         "nota": " ".join(notas),
-        "fuente": fuente,
+        "fuente": "; ".join(fuentes),
         "bajado": bajado,
     }
 
 
+def _parecidas(nombre: str, departamento: str, locs: list[dict]) -> list[str]:
+    """Los nombres que podrían ser el pedido: por palabra suelta y, si no alcanza, por parecido.
+
+    «Paisandu» es un dedazo de «Paysandú» y no comparte cinco letras con nada: la sugerencia tiene que
+    tolerar una letra de menos o cambiada. Con `departamento`, el parecido se busca solo ahí: sugerir
+    una ciudad de otro departamento es peor que no sugerir nada.
+    """
+    candidatas = [a for a in locs if not departamento or _sin_tildes(a["departamento"]) == departamento]
+    palabras = [p for p in nombre.split() if len(p) >= 4] or ([nombre] if nombre else [])
+    por_palabra = sorted(
+        {_nombre_propio(a["nombre"]) for a in candidatas if any(p[:5] in _sin_tildes(a["nombre"]) for p in palabras)}
+    )
+    if por_palabra or not nombre:
+        return por_palabra
+    nombres = {_sin_tildes(a["nombre"]): _nombre_propio(a["nombre"]) for a in candidatas}
+    return [nombres[c] for c in difflib.get_close_matches(nombre, list(nombres), n=10, cutoff=0.82)]
+
+
 def localidad(nombre: str = "", departamento: str = "", cantidad: int = 20) -> Localidades:
     """Sin nombre ni departamento, el país: el total, los 19 departamentos y las localidades más pobladas."""
+    _cantidad(cantidad, 100)
     locs, bajado = _capa("localidades")
     nom, dep = _sin_tildes(nombre), _sin_tildes(departamento)
     elegidas = [
@@ -238,8 +319,7 @@ def localidad(nombre: str = "", departamento: str = "", cantidad: int = 20) -> L
         if (not nom or _sin_tildes(a["nombre"]) == nom) and (not dep or _sin_tildes(a["departamento"]) == dep)
     ]
     if not elegidas:
-        palabras = [p for p in nom.split() if len(p) >= 4] or [nom[:5]]
-        parecidas = sorted({a["nombre"] for a in locs if any(p[:5] in _sin_tildes(a["nombre"]) for p in palabras)})
+        parecidas = _parecidas(nom, dep, locs)
         donde = f" en {departamento}" if departamento else ""
         raise ValueError(f"no hay una localidad {nombre!r}{donde}. Parecidas: {parecidas[:10] or 'ninguna'}")
     elegidas.sort(key=lambda a: -(a["datos"].get("poblacion_2023") or 0))
@@ -255,22 +335,22 @@ def localidad(nombre: str = "", departamento: str = "", cantidad: int = 20) -> L
     aviso_censo = "".join(avisos_censo)
     salida: list[DatosLocalidad] = [
         {
-            "nombre": a["nombre"],
-            "departamento": a["departamento"],
+            "nombre": _nombre_propio(a["nombre"]),
+            "departamento": _nombre_propio(a["departamento"]),
             "codigo": a["codigo"],
             "poblacion_2023": a["datos"].get("poblacion_2023"),
             "viviendas_2023": a["datos"].get("viviendas_2023"),
-            "capital": a["datos"].get("capital"),
+            "capital": (_sin_tildes(a["departamento"]), _sin_tildes(a["nombre"])) in CAPITALES,
             "poblacion_oficial_2023": oficial_loc.get(f"{a['codigo']:05d}") if isinstance(a["codigo"], int) else None,
             "centro_aproximado": {
                 "lat": round((a["bbox"][1] + a["bbox"][3]) / 2, 5),
                 "lon": round((a["bbox"][0] + a["bbox"][2]) / 2, 5),
             },
         }
-        for a in elegidas[: max(1, min(cantidad, 100))]
+        for a in elegidas[:cantidad]
     ]
     departamentos: list[PoblacionDepartamento] = [
-        {"departamento": nombre_dep, "poblacion_oficial_2023": oficial_dep.get(_sin_tildes(nombre_dep))}
+        {"departamento": _nombre_propio(nombre_dep), "poblacion_oficial_2023": oficial_dep.get(_sin_tildes(nombre_dep))}
         for nombre_dep in sorted({a["departamento"] for a in elegidas})
     ]
     # La suma de los departamentos es el total del país; la de las localidades no (hay gente sin localidad).
@@ -294,7 +374,8 @@ def localidad(nombre: str = "", departamento: str = "", cantidad: int = 20) -> L
             "filas sin localidad (situación de calle y hogares). 11 de las 652 localidades de la capa no "
             "están en el tabulado (medido el "
             "2026-11-21): ahí poblacion_oficial_2023 es null. Ordenadas de mayor a menor población. "
-            "centro_aproximado es el centro del rectángulo que la contiene, no un centroide." + aviso_censo
+            "centro_aproximado es el centro del rectángulo que la contiene, no un centroide. capital es la "
+            "capital departamental, según la lista de las 19 (la capa marca solo 13)." + aviso_censo
         ),
         "fuente": f"{FUENTE_LIMITES}; {FUENTE_CENSO}",
         "bajado": bajado,

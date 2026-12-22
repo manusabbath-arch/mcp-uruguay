@@ -44,6 +44,23 @@ def test_http_publica_solo_el_piloto_y_oculta_errores_locales(tmp_path, monkeypa
             "clima",
             "nivel_rio",
             "calidad_agua",
+            "validar_documento",
+            "feriados",
+            "semana",
+            "cotizacion",
+            "cotizacion_mensual",
+            "pesos_constantes",
+            "ajuste_alquiler",
+            "rios_del_pais",
+            "nivel_rio_comparado",
+            "nivel_rio_ina",
+            "estaciones_cercanas",
+            "observaciones_inumet",
+            "avisos_inumet",
+            "balance_hidrico",
+            "precio_hacienda",
+            "precio_tierra",
+            "remision_leche",
         }
         r = _rpc(cliente, "tools/call", {"name": "buscar_datasets_catalogo", "arguments": {"consulta": "Salto"}})
         assert r.json()["result"]["isError"]
@@ -153,8 +170,8 @@ class TestDiagnosticoRemoto:
         monkeypatch.setenv("MCP_URUGUAY_CACHE", str(tmp_path))
         (tmp_path / "bcu").mkdir()
         (tmp_path / "bcu" / "USD_2026-11.json").write_text("{}")
-        remoto = h.diagnostico(remoto=True)
-        local = h.diagnostico(remoto=False)
+        remoto = h.diagnostico(remoto=True, archivos=True)
+        local = h.diagnostico(remoto=False, archivos=True)
         assert remoto["archivos"] == local["archivos"]
         assert remoto["archivos"][0]["archivo"] == "bcu/USD_2026-11.json"
 
@@ -341,6 +358,31 @@ class TestVerificadorHost:
         assert respuesta.status_code == 200
 
 
+class TestSoloPost:
+    """El servidor no mantiene un flujo de eventos: GET y DELETE se contestan con 405."""
+
+    def _cliente(self, monkeypatch):
+        return TestClient(construir_app(servidor_piloto), base_url="http://127.0.0.1:8420")
+
+    @pytest.mark.parametrize("metodo", ["get", "delete", "put"])
+    def test_un_metodo_que_no_es_post_responde_405(self, monkeypatch, metodo):
+        with self._cliente(monkeypatch) as cliente:
+            respuesta = getattr(cliente, metodo)("/mcp", headers={"host": "127.0.0.1:8420"})
+        assert respuesta.status_code == 405
+        assert respuesta.headers["allow"] == "POST"
+        assert respuesta.json()["error"] == "metodo_no_permitido"
+
+    def test_la_ruta_de_salud_sigue_contestando_get(self, monkeypatch):
+        with self._cliente(monkeypatch) as cliente:
+            assert cliente.get("/health").status_code == 200
+
+    def test_un_post_sigue_llegando_al_servidor(self, monkeypatch):
+        cuerpo = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
+        with self._cliente(monkeypatch) as cliente:
+            respuesta = cliente.post("/mcp", json=cuerpo, headers={"host": "127.0.0.1:8420"})
+        assert respuesta.status_code == 200
+
+
 class TestEnvEnteros:
     """El arranque no muere con un traceback crudo: la variable malformada se nombra en el error."""
 
@@ -372,3 +414,23 @@ class TestEnvEnteros:
         monkeypatch.setenv("MCP_URUGUAY_HTTP_PORT", "ocho-mil")
         with pytest.raises(SystemExit, match="MCP_URUGUAY_HTTP_PORT"):
             ejecutar_remoto(servidor_piloto)  # corta antes de construir la app y de arrancar uvicorn
+
+
+@pytest.mark.anyio
+async def test_el_servidor_publico_se_presenta_como_mcp_uruguay():
+    """Claude mostraba el conector como «mcp-uruguay-salto», con el logo del sitio principal del dominio."""
+    from pathlib import Path
+
+    from mcp_uruguay.servidor import ICONOS, TITULO
+
+    for instancia in (servidor_piloto, servidor):
+        async with Client(instancia) as cliente:
+            info = cliente.server_info
+        assert (info.name, info.title) == ("mcp-uruguay", TITULO)
+        assert info.website_url == "https://github.com/manusabbath-arch/mcp-uruguay"
+        assert [icono.src for icono in info.icons] == [icono.src for icono in ICONOS]
+
+    raiz = Path(__file__).resolve().parents[1]
+    prefijo = "https://raw.githubusercontent.com/manusabbath-arch/mcp-uruguay/main/"
+    assert ICONOS[0].src.startswith(prefijo)
+    assert (raiz / ICONOS[0].src.removeprefix(prefijo)).is_file()

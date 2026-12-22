@@ -8,6 +8,14 @@ error de la herramienta."""
 
 from __future__ import annotations
 
+from mcp_uruguay.herramientas.agro import (  # noqa: F401
+    FUENTE_HACIENDA,
+    CategoriaHacienda,
+    MesHacienda,
+    PrecioHacienda,
+    precio_hacienda,
+)
+
 # Cada dominio vive en su módulo; esta fachada los reexporta con los nombres de siempre, así que
 # `servidor.py`, las guías y los tests siguen usando `herramientas.<nombre>` sin cambios.
 from mcp_uruguay.herramientas.agua import (  # noqa: F401
@@ -19,6 +27,32 @@ from mcp_uruguay.herramientas.agua import (  # noqa: F401
     ParametroNumerico,
     TrimestreAgua,
     calidad_agua,
+)
+from mcp_uruguay.herramientas.alquileres import (  # noqa: F401
+    FUENTE_IMPO,
+    FUENTE_IPC,
+    AjusteAlquiler,
+    ajuste_alquiler,
+)
+from mcp_uruguay.herramientas.ambiente import (  # noqa: F401
+    FUENTE_AVISOS,
+    FUENTE_DINAGUA,
+    AvisosInumet,
+    RiosDelPais,
+    avisos_inumet,
+    rios_del_pais,
+)
+from mcp_uruguay.herramientas.bps import (  # noqa: F401
+    FUENTE_BPS_OBSERVATORIO,
+    ArchivoBps,
+    IndicadorBps,
+    MenuBps,
+    NodoBps,
+    PanelBps,
+    PanelesBps,
+    bps_indicador,
+    bps_menu,
+    bps_paneles,
 )
 from mcp_uruguay.herramientas.combustibles import (  # noqa: F401
     FUENTE_ANCAP,
@@ -32,12 +66,33 @@ from mcp_uruguay.herramientas.combustibles import (  # noqa: F401
     combustible_ancap,
     ventas_combustible,
 )
+from mcp_uruguay.herramientas.comisiones import (  # noqa: F401
+    FUENTE_COMISIONES,
+    AgendaComisiones,
+    ComisionParlamentaria,
+    agenda_comisiones,
+    comision_parlamentaria,
+)
 from mcp_uruguay.herramientas.comun import (  # noqa: F401
     VariacionReal,
+)
+from mcp_uruguay.herramientas.diligencia import (  # noqa: F401
+    FUENTE_ADJUDICACIONES,
+    FUENTE_DILIGENCIA,
+    FUENTE_LLAMADOS,
+    AdjudicacionesRecientes,
+    DebidaDiligencia,
+    DetalleAdjudicacion,
+    LlamadosAbiertos,
+    adjudicacion,
+    adjudicaciones_recientes,
+    debida_diligencia,
+    llamados_abiertos,
 )
 from mcp_uruguay.herramientas.estado import (  # noqa: F401
     FUENTE_COMPRAS,
     FUENTE_ELECCIONES,
+    FUENTE_IMPO_NORMAS,
     FUENTE_PARLAMENTO,
     LEGISLATURA_ACTUAL,
     LEGISLATURAS_ASISTENCIA,
@@ -45,6 +100,7 @@ from mcp_uruguay.herramientas.estado import (  # noqa: F401
     MINIMO_ITEMS_AVISO,
     PRIMER_ANIO_COMPRAS,
     UMBRAL_AVISO_PCT,
+    ArticuloImpo,
     AsistenciaParlamentaria,
     ComprasEstado,
     FilaAsistencia,
@@ -52,6 +108,7 @@ from mcp_uruguay.herramientas.estado import (  # noqa: F401
     Ley,
     Leyes,
     MesasElectorales,
+    NormaImpo,
     OrganismoComprador,
     OrganismoPedidos,
     PedidoInforme,
@@ -66,9 +123,64 @@ from mcp_uruguay.herramientas.estado import (  # noqa: F401
     asistencia_parlamentaria,
     compras_estado,
     leyes,
+    norma_impo,
     pedidos_de_informes,
     proyectos_parlamento,
     resultados_electorales,
+)
+from mcp_uruguay.herramientas.fdi import (  # noqa: F401
+    FUENTE_FDI,
+    ProyectosFdi,
+    proyectos_fdi,
+)
+from mcp_uruguay.herramientas.geografia import (  # noqa: F401
+    FUENTES_CAPAS,
+    CapaGeografica,
+    CuencaDelPunto,
+    ElementoCapa,
+    capa_geografica,
+)
+from mcp_uruguay.herramientas.grilla import (  # noqa: F401
+    FUENTE_INIA_GRILLA,
+    BalanceHidrico,
+    CeldaGrilla,
+    MesBalance,
+    balance_hidrico,
+)
+from mcp_uruguay.herramientas.impuestos import (  # noqa: F401
+    FUENTE_BPS,
+    FUENTE_DGI,
+    FUENTE_DGI_TASAS,
+    FUENTE_DIEA,
+    PrecioTierra,
+    PuntoTasa,
+    TasaDgi,
+    TasasDgi,
+    ValorBps,
+    VencimientosDgi,
+    precio_tierra,
+    tasas_dgi,
+    valor_bps,
+    vencimientos_dgi,
+)
+from mcp_uruguay.herramientas.ine import (  # noqa: F401
+    FUENTE_DESEMPLEO_INE,
+    FUENTE_ICC_INE,
+    FUENTE_IMS_INE,
+    CostoConstruccion,
+    DesempleoIne,
+    IndiceSalarios,
+    PuntoDesempleo,
+    PuntoIndiceIne,
+    costo_construccion,
+    desempleo_ine,
+    indice_salarios,
+)
+from mcp_uruguay.herramientas.leche import (  # noqa: F401
+    FUENTE_INALE,
+    MesLeche,
+    RemisionLeche,
+    remision_leche,
 )
 from mcp_uruguay.herramientas.monedas import (  # noqa: F401
     FUENTE_BCU,
@@ -81,6 +193,7 @@ from mcp_uruguay.herramientas.monedas import (  # noqa: F401
     CotizacionMensual,
     IpcaBrasil,
     IpcArgentina,
+    IpcUruguay,
     MesBCU,
     Moneda,
     PesosConstantes,
@@ -88,9 +201,16 @@ from mcp_uruguay.herramientas.monedas import (  # noqa: F401
     cotizacion,
     cotizacion_mensual,
     ipc_argentina,
+    ipc_uruguay,
     ipca_brasil,
     pesos_constantes,
     variacion_real,
+)
+from mcp_uruguay.herramientas.montevideo import (  # noqa: F401
+    FUENTE_ESPACIOS,
+    Cercania,
+    EspacioCercano,
+    cercania,
 )
 from mcp_uruguay.herramientas.rio_y_clima import (  # noqa: F401
     ATRASO_AVISO_INA,
@@ -147,6 +267,7 @@ from mcp_uruguay.herramientas.sinred import (  # noqa: F401
     Feriados,
     FeriadoTyped,
     FilaIndicador,
+    FilasCatalogo,
     Geocodificacion,
     IndicadoresEncontrados,
     IndicadorSocial,
@@ -161,6 +282,7 @@ from mcp_uruguay.herramientas.sinred import (  # noqa: F401
     buscar_indicador_social,
     diagnostico,
     feriados,
+    filas_catalogo,
     geocodificar_direccion,
     indicador_social,
     paridad_combustibles,

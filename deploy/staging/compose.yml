@@ -31,6 +31,7 @@ services:
     # Only the proxy and staging probes share the app's loopback.
     network_mode: service:proxy
     environment:
+      MCP_URUGUAY_HTTP_PAQUETE: general
       MCP_URUGUAY_HTTP_HOST: 127.0.0.1
       MCP_URUGUAY_HTTP_PORT: "8420"
       MCP_URUGUAY_CACHE: /var/cache/mcp-uruguay

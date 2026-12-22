@@ -17,13 +17,25 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       - name: Etiqueta, pyproject y server.json dicen la misma versión
         run: |
           version=$(grep -m1 '^version = ' pyproject.toml | cut -d'"' -f2)
           test "v$version" = "${GITHUB_REF_NAME}" || { echo "etiqueta ${GITHUB_REF_NAME} != pyproject $version"; exit 1; }
           test "$(jq -r .version server.json)" = "$version" || { echo "server.json .version != $version"; exit 1; }
           test "$(jq -r '.packages[0].version' server.json)" = "$version" || { echo "server.json packages[0].version != $version"; exit 1; }
+          # El registro rechaza una descripción de más de 100 caracteres, y lo hace DESPUÉS de que PyPI
+          # ya tiene la versión: pasó en la 0.23.0 (422 «expected length <= 100») y la versión quedó en
+          # PyPI y no en el registro. Se mide acá, antes de construir nada.
+          largo=$(jq -r '.description | length' server.json)
+          test "$largo" -le 100 || { echo "server.json .description tiene $largo caracteres; el registro acepta hasta 100"; exit 1; }
+      - name: server.json no anuncia una URL remota de ejemplo
+        # `remotes` es la URL que el registro ofrece para usar el servidor sin instalar nada. Mientras no haya
+        # dominio, server.json trae un marcador en `.invalid`: publicarlo dejaría en el registro una URL muerta.
+        run: |
+          if jq -r '.remotes[]?.url' server.json | grep -q '\.invalid/'; then
+            echo "server.json .remotes tiene la URL de ejemplo: completar el dominio (docs/despliegue-docker.md)"; exit 1
+          fi
       - name: Tests
         run: |
           # La más vieja que se declara y la más nueva: en la 0.3.0 a 0.8.0 los tests pasaban en 3.13
@@ -47,6 +59,38 @@ jobs:
           for i in 1 2 3 4 5 6; do curl -sf "https://pypi.org/pypi/mcp-uruguay/${GITHUB_REF_NAME#v}/json" >/dev/null && break; sleep 20; done
           ./mcp-publisher login github-oidc
           ./mcp-publisher publish
+      - name: El registro publica esta versión como la última
+        # `mcp-publisher publish` puede terminar y no dejar la versión que se le pidió: en la 0.23.0
+        # falló con 422 y el registro se quedó en la 0.22.0. La Release existía, PyPI tenía la versión y
+        # nadie lo notó hasta la auditoría del 13/12/2026. El registro es lo que consumen los clientes
+        # MCP: si la versión no figura, el release no sirvió. Se consulta con reintentos y falla el
+        # trabajo, para que el rojo se vea donde se publica.
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          nombre="io.github.manusabbath-arch/mcp-uruguay"
+          ultima=false
+          for intento in 1 2 3 4 5 6 7 8; do
+            # `limit=100` trae todas las versiones en una página: la lista viene ordenada por texto de
+            # versión, no por fecha, y con el tope por defecto (30) la nueva puede quedar afuera.
+            respuesta=$(curl -sS --max-time 20 \
+              "https://registry.modelcontextprotocol.io/v0/servers?search=mcp-uruguay&limit=100") || respuesta=""
+            ultima=$(jq -r --arg n "$nombre" --arg v "$version" '
+              [ .servers[]?
+                | select(.server.name == $n and .server.version == $v)
+                | ._meta["io.modelcontextprotocol.registry/official"].isLatest ]
+              | first // false
+            ' <<<"$respuesta" 2>/dev/null)
+            if [ "$ultima" = "true" ]; then
+              echo "El registro publica $version como la última (intento $intento)."
+              exit 0
+            fi
+            echo "El registro todavía no publica $version como la última (intento $intento)."
+            sleep 15
+          done
+          echo "::error::El registro de MCP no publica $version como isLatest."
+          echo "Versiones que el registro sí tiene:"
+          jq -r '.servers[]? | "\(.server.version) isLatest=\(._meta["io.modelcontextprotocol.registry/official"].isLatest)"' <<<"$respuesta"
+          exit 1
 
   extension:
     # La extensión de Claude Desktop (.mcpb), adjunta a la Release. Va en su propio trabajo y no en el que

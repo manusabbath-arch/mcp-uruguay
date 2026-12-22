@@ -4,3 +4,8 @@ tests/fixtures/** -text
 # sha256 es lo que ata la cita al documento, y normalizar los finales de línea
 # cambiaría ese hash respecto del archivo que se bajó.
 evals/fuentes/** -text
+
+# Las páginas guardadas de la evaluación y los fixtures son datos de prueba, no código del proyecto:
+# sin esto, GitHub cuenta sus ~1,8 MB de HTML y muestra el repositorio como «HTML» en vez de Python.
+evals/fuentes/** linguist-vendored
+tests/fixtures/** linguist-vendored

@@ -1,6 +1,6 @@
 """Las Agent Skills se generan desde `guias.py`: no se editan a mano ni se separan de él.
 
-`scripts/generar_skills.py` es el único que escribe `skills/`. Si un prompt cambia y las skills no, estos
+`scripts/generar_skills.py` es el único que escribe `plugin/skills/`. Si un prompt cambia y las skills no, estos
 tests fallan: la receta que el cliente lee como prompt y la que lee como skill no pueden decir cosas distintas.
 """
 
@@ -18,7 +18,7 @@ from mcp_uruguay import guias
 from mcp_uruguay.servidor import servidor
 
 RAIZ = Path(__file__).resolve().parents[1]
-SKILLS = RAIZ / "skills"
+SKILLS = RAIZ / "plugin" / "skills"
 NOMBRE_VALIDO = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
 
@@ -137,7 +137,7 @@ def test_check_falla_con_finales_de_linea_de_windows(tmp_path, generador):
 
 def test_las_skills_no_viajan_en_el_paquete_mcpb():
     """Nada en el manifiesto las usa: dentro del paquete serían peso sin consumidor."""
-    assert "skills/" in (RAIZ / ".mcpbignore").read_text(encoding="utf-8").splitlines()
+    assert "plugin/" in (RAIZ / ".mcpbignore").read_text(encoding="utf-8").splitlines()
 
 
 def test_check_detecta_faltantes_y_sobrantes(tmp_path, generador):

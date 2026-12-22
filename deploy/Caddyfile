@@ -1,0 +1,7 @@
+# Caddy termina TLS (certificado automático de Let's Encrypt para DOMINIO) y reenvía al servidor,
+# que escucha solo en 127.0.0.1. Caddy agrega X-Forwarded-For con la IP real del cliente y conserva
+# el Host original: por eso DOMINIO también va en MCP_URUGUAY_HTTP_HOSTS_EXTRA (compose.yaml).
+{$DOMINIO} {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:{$PUERTO}
+}

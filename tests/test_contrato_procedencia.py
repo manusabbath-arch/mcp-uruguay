@@ -55,6 +55,124 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"puntos": [{"periodo": "2024-01", "valor": 1.0}, {"periodo": "2024-03", "valor": 2.0}], "bajado": BAJADO},
         ["ibge_ipca.json"],
     ),
+    "balance_hidrico": (
+        {"lat": -31.39, "lon": -57.96, "variable": "ibh", "anio": 2025},
+        {
+            "variable": "ibh",
+            "anio": 2025,
+            "unidad": "% (ETR/ETP x 100)",
+            "celda": {"lat": -31.3335, "lon": -58.0, "id": 54, "distancia_km": 7.34},
+            "meses": [
+                {"mes": "2025-01", "promedio": 31.77, "decadas": [30.4, 30.1, 34.5]},
+                {"mes": "2025-02", "promedio": 40.1, "decadas": [41.0, 39.2, 40.3]},
+            ],
+            "nota": "…",
+            "fuente": "INIA-GRAS",
+            "bajado": BAJADO,
+        },
+        ["inia_grilla/ibh_2025.csv"],
+    ),
+    "remision_leche": (
+        {"desde": "2025-10", "hasta": "2026-10"},
+        {
+            "meses": [
+                {"mes": "2025-10", "litros": 2.1e8, "solidos_kg": 1.6e7, "grasa": 0.039, "proteina": 0.036},
+                {"mes": "2026-10", "litros": 2.38e8, "solidos_kg": 1.86e7, "grasa": 0.0395, "proteina": 0.0362},
+            ],
+            "nota": "…",
+            "fuente": "INALE",
+            "bajado": BAJADO,
+        },
+        ["inale/remision.xls"],
+    ),
+    "costo_construccion": (
+        {"serie": "general", "desde": "2025-10", "hasta": "2026-10"},
+        {
+            "serie": "general",
+            "base": "Junio 2023 = 100",
+            "meses": [
+                {"mes": "2025-10", "indice": 113.5, "variacion_mensual": 0.4},
+                {"mes": "2026-10", "indice": 119.3, "variacion_mensual": 0.15},
+            ],
+            "factor": 1.05088,
+            "variacion_pct": 5.088,
+            "corregidos": {},
+            "nota": "…",
+            "fuente": "INE, ICCV",
+            "bajado": BAJADO,
+        },
+        ["ine/icc.xlsx"],
+    ),
+    "indice_salarios": (
+        {"desde": "2019-10", "hasta": "2026-10"},
+        {
+            "base": "Julio 2008 = 100",
+            "meses": [
+                {"mes": "2019-10", "indice": 327.9, "variacion_mensual": 0.6},
+                {"mes": "2026-10", "indice": 533.71, "variacion_mensual": 0.1},
+            ],
+            "factor": 1.62776,
+            "variacion_pct": 62.776,
+            "nota": "…",
+            "fuente": "INE, IMS",
+            "bajado": BAJADO,
+        },
+        ["ine/ims.xls"],
+    ),
+    "ipc_uruguay": (
+        {"desde": "2024-01", "hasta": "2024-03"},
+        {"puntos": [{"periodo": "2024-01", "valor": 1.0}, {"periodo": "2024-03", "valor": 2.0}], "bajado": BAJADO},
+        ["ine/ipc.xlsx"],
+    ),
+    "desempleo_ine": (
+        {"zona": "total_pais", "periodicidad": "mensual", "desde": "2024-01", "hasta": "2024-03"},
+        {"puntos": [{"periodo": "2024-01", "valor": 1.0}, {"periodo": "2024-03", "valor": 2.0}], "bajado": BAJADO},
+        ["ine/ech.xlsx"],
+    ),
+    "precio_hacienda": (
+        {"categoria": "novillo"},
+        {"meses": [{"mes": "2026-10"}, {"mes": "2026-11"}], "bajado": BAJADO},
+        ["inac/hacienda.xlsx"],
+    ),
+    "llamados_abiertos": (
+        {"inciso": 3},
+        {"llamados": [{"cierra": "2026-12-15T10:00"}, {"cierra": "2027-01-20T10:00"}], "bajado": BAJADO},
+        ["llamados/3.xml"],
+    ),
+    "adjudicaciones_recientes": (
+        {"organismo": "Intendencia de Maldonado"},
+        {"inciso": 88, "publicado_desde": "2026-11-14", "publicado_hasta": "2026-12-14", "bajado": BAJADO},
+        ["adjudicaciones/88_2026-11-14_2026-12-14.xml"],
+    ),
+    "adjudicacion": (
+        {"id": "1375153"},
+        {
+            "fecha": "2026-11-06",
+            "url": "https://www.comprasestatales.gub.uy/consultas/detalle/id/1375153",
+            "bajado": BAJADO,
+        },
+        ["adjudicaciones/detalle/1375153.html"],
+    ),
+    "proyectos_fdi": (
+        {"departamento": "Rivera"},
+        {"anio": 2026, "bajado": BAJADO},
+        ["fdi/33_2026.html"],
+    ),
+    "debida_diligencia": (
+        {"documento": "x"},
+        {"sanciones_consumidor": {"consultado": True, "copia_del": "resoluciones hasta 2025-12-01"}, "bajado": BAJADO},
+        ["sanciones/sanciones.csv"],
+    ),
+    "agenda_comisiones": (
+        {},
+        {"desde": "2026-12-13", "hasta": "2026-12-27", "citaciones": [], "bajado": BAJADO},
+        ["comisiones/citaciones.json"],
+    ),
+    "comision_parlamentaria": (
+        {"comision": "1", "camara": "senado"},
+        {"url": "https://parlamento.gub.uy/x", "actas": [{"fecha": "2026-12-08"}], "bajado": BAJADO},
+        ["comisiones/asuntos.json"],
+    ),
     "combustible_ancap": (
         {"producto": "SUPER 95 *"},
         {"producto": "SUPER 95 *", "precios": [{"mes": "2026-06"}, {"mes": "2026-07"}], "bajado": BAJADO},
@@ -100,6 +218,56 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"puntos": [{"periodo": "2026-11-01"}, {"periodo": "2026-11-30"}], "serie_id": 29, "bajado": BAJADO},
         ["ina/serie_29_2026-11-01_2026-11-30.csv"],
     ),
+    "precio_tierra": (
+        {"tipo": "arrendamientos", "departamento": "Soriano"},
+        {"tipo": "arrendamientos", "anios": [{"anio": 2024}, {"anio": 2025}], "bajado": BAJADO},
+        ["diea/arrendamientos.xlsx"],
+    ),
+    "valor_bps": (
+        {"indicador": "salario_minimo", "mes": "2026-11"},
+        {"mes": "2026-11", "vigente": {"vigencia": "2026-07"}, "bajado": BAJADO},
+        ["bps/valores_21.html"],
+    ),
+    "vencimientos_dgi": (
+        {"mes": "2026-12", "grupo": "cede"},
+        {"anio": 2026, "vencimiento": {"mes": "2026-12"}, "bajado": BAJADO},
+        ["dgi/vencimientos.html"],
+    ),
+    "bps_menu": (
+        {},
+        {"nodos": [{"id": 3}], "bajado": BAJADO},
+        ["bps_observatorio/menu.json"],
+    ),
+    "bps_paneles": (
+        {},
+        {"paneles": [{"id": 2}], "bajado": BAJADO},
+        ["bps_observatorio/paneles.json"],
+    ),
+    "bps_indicador": (
+        {"bloque": 2},
+        {"bloque": 2, "encontrado": True, "filas": [], "bajado": BAJADO},
+        ["bps_observatorio/bloque_2_1.json"],
+    ),
+    "tasas_dgi": (
+        {"serie": "mora"},
+        {"serie": "mora", "desde": "2026-01", "hasta": "2026-12", "puntos": [{"periodo": "2026-01", "tasa": 1.0}]},
+        ["dgi_tasas/mora.html"],
+    ),
+    "ajuste_alquiler": (
+        {"monto": 30000, "desde": "2025-11", "hasta": "2026-11"},
+        {"indice": "cra", "desde": "2025-11", "hasta": "2026-11", "bajado": BAJADO},
+        ["impo/valores.html"],
+    ),
+    "avisos_inumet": (
+        {},
+        {"avisos": [{"emitido": "2026-12-09"}], "bajado": BAJADO},
+        ["inumet_avisos/avisos.json"],
+    ),
+    "rios_del_pais": (
+        {"buscar": "paso de los toros"},
+        {"variable": "nivel", "ventana": {"desde": "2026-12-04", "hasta": "2026-12-09"}, "bajado": BAJADO},
+        ["dinagua/datos.json"],
+    ),
     "calidad_agua": (
         {"localidad": "Salto"},
         {"trimestres": [{"trimestre": "2023-T1"}, {"trimestre": "2023-T4"}], "bajado": BAJADO},
@@ -114,6 +282,16 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"lat": -31.4, "lon": -57.9},
         {"departamento": "Salto", "bajado": BAJADO},
         ["limites/departamentos.geojson"],
+    ),
+    "cercania": (
+        {"lat": -34.9058, "lon": -56.1913, "capa": "cultura"},
+        {"capa": "cultura", "resultados": [], "bajado": BAJADO},
+        ["montevideo/espacios_culturales.csv"],
+    ),
+    "capa_geografica": (
+        {"capa": "playas"},
+        {"capa": "playas", "resultados": [], "bajado": BAJADO},
+        ["capas/playas.geojson"],
     ),
     "localidad": (
         {"nombre": "Salto"},
@@ -139,6 +317,11 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"desde": "2025-01-01"},
         {"leyes": [{"fecha": "2025-02-01"}, {"fecha": "2025-09-30"}], "bajado": BAJADO},
         ["parlamento/leyes.csv"],
+    ),
+    "norma_impo": (
+        {"anio": 2019, "numero": "19850"},
+        {"tipo": "Ley", "numero": "19850", "anio": 2019, "articulos": []},
+        ["impo_normas/leyes-19850-2019.json"],
     ),
     "pedidos_de_informes": (
         {"desde": "2025-01-01"},
@@ -174,6 +357,11 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
     ),
     "buscar_datasets_catalogo": ({"consulta": "agua"}, {"datasets": [], "total": 0, "pagina": 1}, []),
     "recursos_catalogo": ({"dataset": "ancap-precio-combustible-pe"}, {"dataset": "x", "recursos": []}, []),
+    "filas_catalogo": (
+        {"recurso": "f800fc53-556b-4d1c-8bd6-28b41f9cf146"},
+        {"recurso": "f800fc53-556b-4d1c-8bd6-28b41f9cf146", "total": 0, "campos": [], "filas": []},
+        [],
+    ),
     "diagnostico": ({}, {"archivos": []}, []),
 }
 
@@ -208,7 +396,33 @@ async def test_las_muestras_cubren_las_herramientas_registradas():
     async with Client(servidor) as c:
         registradas = {t.name for t in (await c.list_tools()).tools}
     assert registradas == set(MUESTRAS) == set(contrato.ESPECIFICACIONES)
-    assert len(registradas) == 33
+    assert len(registradas) == 61
+
+
+# Medido el 2026-12-10: la carpeta de cache de estas seis herramientas no esta en `contrato._clasificar`, asi que
+# su respuesta trae un bloque «fuente no reconocida» con la copia real. Ya estaban asi en main cuando se
+# sumo `cercania`. `xfail(strict)`: al arreglar una, el test avisa y hay que sacarla de aca.
+SIN_RECONOCER_PENDIENTES: set[str] = set()
+# Vacío desde el 2026-12-13: se clasificaron `impo/`, `inumet_avisos/`, `diea/`, `dinagua/`, `bps/` y
+# `dgi/`. No agregar entradas para tapar un caso nuevo: la respuesta publicaría «fuente no reconocida»
+# en lugar de la fuente, que es justo lo que este servidor promete no hacer.
+
+
+@pytest.mark.parametrize(
+    "nombre",
+    [
+        pytest.param(n, marks=pytest.mark.xfail(strict=True, reason="carpeta de cache sin clasificar"))
+        if n in SIN_RECONOCER_PENDIENTES
+        else n
+        for n in sorted(MUESTRAS)
+    ],
+)
+def test_ninguna_copia_de_una_muestra_queda_sin_reconocer(nombre):
+    """Una carpeta de la cache que `_clasificar` no conoce sale en la respuesta como «fuente no reconocida».
+    Medido el 2026-12-10 por stdio con `cercania`: el bloque de su copia salia asi y ningun test lo vio."""
+    argumentos, resultado, archivos = MUESTRAS[nombre]
+    entradas = contrato.completar(nombre, resultado, argumentos, [_copia(a) for a in archivos])
+    assert [e["archivo"] for e in entradas if e["fuente"] == contrato.FUENTE_NO_RECONOCIDA] == []
 
 
 @pytest.mark.parametrize("nombre", sorted(MUESTRAS))
@@ -333,16 +547,34 @@ async def test_el_cliente_ve_los_campos_nuevos_de_una_herramienta_con_copia(monk
     assert e["descargado"] == e["bajado"] == cache.sello(tmp_path / "ancap.csv")
 
 
-async def test_todos_los_esquemas_declaran_la_procedencia_completa():
-    """El SDK descarta las claves que el esquema de salida no declara: sin esto no llegarían al cliente."""
+@pytest.mark.parametrize("variable", ["ibh", "anr", "pad"])
+async def test_la_licencia_de_las_tres_grillas_llega_al_cliente(variable, monkeypatch):
+    from mcp_uruguay import herramientas as h
+
+    argumentos, muestra, _ = MUESTRAS["balance_hidrico"]
+    resultado = {**muestra, "variable": variable}
+    monkeypatch.setattr(h, "balance_hidrico", lambda *args: resultado)
+    async with Client(servidor) as cliente:
+        respuesta = await cliente.call_tool("balance_hidrico", {**argumentos, "variable": variable})
+    assert not respuesta.is_error
+    datos = respuesta.structured_content
+    assert {k: v for k, v in datos.items() if k != "procedencia"} == resultado
+    assert datos["procedencia"]
+    for entrada in datos["procedencia"]:
+        assert entrada["licencia"] == "Licencia de DAG de Uruguay (odc-uy)"
+        assert "licencia" not in entrada["faltantes"]
+
+
+async def test_todos_los_esquemas_declaran_la_procedencia():
+    """El SDK descarta las claves de primer nivel que el esquema de salida no declara: `procedencia` tiene que
+    estar en los 33. Sus campos no se declaran uno por uno —el esquema la publica como lista de objetos para
+    que `tools/list` no repita la definición en cada herramienta (`servidor._resumir_procedencia`)— y llegan
+    igual: lo prueban `test_el_cliente_ve_los_campos_nuevos_de_una_herramienta_con_copia` y
+    `test_las_herramientas_sin_red_traen_procedencia_en_la_respuesta_real`."""
     async with Client(servidor) as c:
         esquemas = {t.name: t.output_schema or {} for t in (await c.list_tools()).tools}
     assert set(esquemas) == set(MUESTRAS)
     for nombre, esquema in esquemas.items():
         propiedades = esquema.get("properties", {})
         assert "procedencia" in propiedades, f"{nombre}: el esquema no declara procedencia"
-        definiciones = esquema.get("$defs", {})
-        item = propiedades["procedencia"]["items"]
-        item = definiciones[item["$ref"].rsplit("/", 1)[-1]] if "$ref" in item else item
-        for campo in ("fuente", *CAMPOS, "faltantes"):
-            assert campo in item["properties"], f"{nombre}: el esquema de procedencia no declara {campo}"
+        assert propiedades["procedencia"].get("type") == "array", f"{nombre}: procedencia no es una lista"

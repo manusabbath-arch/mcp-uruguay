@@ -22,6 +22,7 @@ config = json.loads(
 app, proxy = (config["services"][name] for name in ("app", "proxy"))
 assert app["network_mode"] == "service:proxy"
 assert app["environment"]["MCP_URUGUAY_HTTP_HOST"] == "127.0.0.1"
+assert app["environment"]["MCP_URUGUAY_HTTP_PAQUETE"] == "general"
 assert app["environment"]["MCP_URUGUAY_CACHE"] == "/var/cache/mcp-uruguay"
 assert config["networks"]["offline"]["internal"] is True
 for service in (app, proxy):

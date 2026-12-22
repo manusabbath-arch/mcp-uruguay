@@ -47,7 +47,9 @@ class TestCombustibleAncap:
     def test_sin_producto_lista_los_nombres_tal_cual(self, ancap):
         r = h.combustible_ancap()
         assert r["productos"] == ["GLP", "Gasoil 10-S", "Gasoil 50-S", "Gasolina Premium 97", "Gasolina Super 95"]
-        assert r["nota"] == "Pasar uno de estos nombres, tal cual, en `producto`."
+        assert r["nota"] == (
+            "Un nombre de la lista, o el de la calle (nafta, súper, diesel, supergás) cuando coincide con uno solo."
+        )
         assert r["fuente"] == h.FUENTE_ANCAP and r["bajado"]
 
     def test_el_log_apilado_deja_una_fila_por_mes(self, ancap):
@@ -77,16 +79,59 @@ class TestCombustibleAncap:
 
     def test_producto_desconocido_sugiere_los_parecidos(self, ancap):
         with pytest.raises(
-            ValueError, match=r"producto 'gasoil 50' no existe\. Parecidos: \['Gasoil 10-S', 'Gasoil 50-S'\]"
+            ValueError, match=r"producto 'gasoil 99' no existe\. Parecidos: \['Gasoil 10-S', 'Gasoil 50-S'\]"
         ):
-            h.combustible_ancap("gasoil 50")
+            h.combustible_ancap("gasoil 99")
+
+    def test_el_nombre_incompleto_resuelve_cuando_coincide_uno_solo(self, ancap):
+        """«gasoil 50» es como se escribe el producto, sin el sufijo con guion del archivo."""
+        assert h.combustible_ancap("gasoil 50")["producto"] == "Gasoil 50-S"
+        assert h.combustible_ancap("gasoil 10")["producto"] == "Gasoil 10-S"
 
     def test_producto_sin_parecidos_lista_los_que_hay(self, ancap):
         with pytest.raises(
             ValueError,
             match=r"Parecidos: \['GLP', 'Gasoil 10-S', 'Gasoil 50-S', 'Gasolina Premium 97', 'Gasolina Super 95'\]",
         ):
-            h.combustible_ancap("Nafta")
+            h.combustible_ancap("Queroseno")
+
+    def test_el_nombre_de_la_calle_resuelve_cuando_coincide_uno_solo(self, ancap):
+        """Medido el 2026-12-10: nadie pregunta por «Gasolina Super 95». La nota del archivo no cambia
+        el número; solo pide un nombre que el archivo tenga."""
+        assert h.combustible_ancap("súper")["producto"] == "Gasolina Super 95"
+        assert h.combustible_ancap("nafta super")["producto"] == "Gasolina Super 95"
+        assert h.combustible_ancap("glp")["producto"] == "GLP"
+        assert h.combustible_ancap("supergás")["producto"] == "GLP"
+
+    def test_el_nombre_de_la_calle_no_elige_entre_dos(self, ancap):
+        """«Nafta» son dos productos y «gasoil» también: se rechaza con los dos, no se adivina."""
+        with pytest.raises(
+            ValueError, match=r"producto 'nafta': 2 coinciden y no se elige uno\. Los nombres son \['Gasolina"
+        ):
+            h.combustible_ancap("nafta")
+        with pytest.raises(
+            ValueError, match=r"producto 'gasoil': 2 coinciden y no se elige uno\. Los nombres son \['Gasoil 10-S'"
+        ):
+            h.combustible_ancap("gasoil")
+
+    def test_el_ultimo_mes_es_el_ultimo_con_precio(self, ancap):
+        """Medido el 2026-12-10: GLP tiene marzo en S/C y el error decía que el último mes era marzo.
+        Un mes publicado sin precio no es un mes con precio."""
+        with pytest.raises(
+            ValueError, match=r"sin precio publicado para 2026-04\. El último mes con precio es 2026-02"
+        ):
+            h.combustible_ancap("GLP", 2026, 4)
+
+    def test_un_producto_sin_precios_lo_dice_sin_inventar_un_mes(self, cache_temporal):
+        cache_temporal.mkdir(parents=True, exist_ok=True)
+        (cache_temporal / "ancap.csv").write_text(
+            "Año;Mes;Producto;Unidad;Valor\n2026;3;GASOIL 50-S *;S/C;S/C\n2026;4;GASOIL 50-S *;S/C;S/C\n",
+            encoding="utf-8-sig",
+        )
+        with pytest.raises(
+            ValueError, match=r"sin precio publicado para 2026-05\. Ningún mes de la serie tiene precio"
+        ):
+            h.combustible_ancap("GASOIL 50-S *", 2026, 5)
 
 
 class TestVentasCombustible:
@@ -150,8 +195,12 @@ class TestVentasCombustible:
         with pytest.raises(ValueError, match=r"desde: '2025-13' no es un mes AAAA-MM"):
             h.ventas_combustible("gas oil", desde="2025-13")
 
-    def test_un_periodo_sin_ventas(self, ventas):
-        with pytest.raises(ValueError, match="no hay ventas de 'GASOLINA SUPER' en ese período"):
+    def test_un_periodo_sin_ventas_dice_el_ultimo_mes_con_ventas(self, ventas):
+        """Informe de uso 0.24: un rechazo por período tiene que decir hasta cuándo hay datos."""
+        with pytest.raises(
+            ValueError,
+            match=r"no hay ventas de 'GASOLINA SUPER' en ese período\. El último mes con ventas es 2025-02",
+        ):
             h.ventas_combustible("gasolina super", desde="2026-05")
 
     def test_una_linea_en_dos_unidades_no_se_suma(self, cache_temporal):

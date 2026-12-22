@@ -47,13 +47,36 @@ def _tareas() -> list[tuple[str, Callable[[], object]]]:
             for eleccion in elecciones.ELECCIONES
         ],
         ("ubicar_punto", lambda: h.ubicar_punto(-31.39, -57.96)),
+        # `ubicar_punto` responde sin cuenca si sus capas fallan: se piden aparte para que el informe lo diga.
+        ("capa_geografica", lambda: h.capa_geografica("cuencas_1")),
+        ("capa_geografica", lambda: h.capa_geografica("cuencas_3")),
     ]
 
 
+def _mes_corrido(mes: str, meses: int) -> str:
+    """El mes `AAAA-MM` que está `meses` antes (negativo) o después del dado."""
+    anio, m = (int(parte) for parte in mes.split("-"))
+    total = anio * 12 + (m - 1) + meses
+    return f"{total // 12:04d}-{total % 12 + 1:02d}"
+
+
 def tareas_piloto() -> list[tuple[str, Callable[[], object]]]:
-    """Llena la cache que usan las tres herramientas de datos del piloto."""
+    """Llena la caché de las herramientas del piloto que salen a la red.
+
+    Las tres locales (`validar_documento`, `feriados`, `semana`) no tienen nada que calentar.
+    `ajuste_alquiler` tampoco está: el CRA exige un `desde` exactamente doce meses antes del último
+    mes publicado, y fijarlo acá lo dejaría viejo al mes siguiente. Su primera consulta paga la
+    descarga, que son 258 KB y 190 ms medidos con la caché vacía.
+    """
+    hoy = cache.hoy()
+    mes = f"{hoy:%Y-%m}"
+    anterior = _mes_corrido(mes, -1)
+    un_anio_antes = _mes_corrido(anterior, -12)
     return [(nombre, tarea) for nombre, tarea in _tareas() if nombre in {"clima", "calidad_agua"}] + [
-        ("nivel_rio", lambda: h.nivel_rio("Salto"))
+        ("nivel_rio", lambda: h.nivel_rio("Salto")),
+        ("cotizacion", lambda: h.cotizacion("USD", str(hoy), hacia_atras=True)),
+        ("cotizacion_mensual", lambda: h.cotizacion_mensual("USD", anterior, mes)),
+        ("pesos_constantes", lambda: h.pesos_constantes({un_anio_antes: 1000}, anterior)),
     ]
 
 

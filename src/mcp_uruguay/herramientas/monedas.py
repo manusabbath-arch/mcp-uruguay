@@ -9,11 +9,12 @@ from typing import Literal, Optional
 # En Python < 3.12, pydantic no arma el esquema de un `typing.TypedDict`: el SDK se queda sin
 # esquema de salida y la respuesta sin `structuredContent`. Medido en el CI de 3.10 y 3.11.
 from typing_extensions import NotRequired, TypedDict
-from uydatos import bcu, ibge, indec
+from uydatos import bcu, ibge, indec, ine_ipc
 from uydatos import feriados as _feriados
 
 from mcp_uruguay import cache
-from mcp_uruguay.herramientas.comun import VariacionReal, _fecha, _mes
+from mcp_uruguay.herramientas.alquileres import FUENTE_IPC
+from mcp_uruguay.herramientas.comun import VariacionReal, _fecha, _mes, _orden, _pide_ultimo
 
 Moneda = Literal["USD", "UI", "ARS", "BRL"]
 
@@ -34,7 +35,7 @@ SERIES_DOLAR: dict[str, tuple[int, str]] = {
 }
 
 
-# `bcu.descargar` rejects codes that `bcu.MONEDAS` does not declare, and uydatos 0.21 only declares
+# `bcu.descargar` rejects codes that `bcu.MONEDAS` does not declare, and uydatos (up to 0.22) only declares
 # the billete. Declare the other two here until uydatos does; `setdefault` keeps its names if it does.
 for _codigo_serie, _nombre_serie in SERIES_DOLAR.values():
     bcu.MONEDAS.setdefault(_codigo_serie, _nombre_serie)
@@ -90,8 +91,9 @@ class PesosConstantes(cache.Procedencia, TypedDict):
     """La respuesta de `pesos_constantes()`."""
 
     base: str
+    indice: str
     montos_en_pesos_de_la_base: dict[str, float]
-    ui_promedio_usada: dict[str, float]
+    indice_usado: dict[str, float]
     metodo: str
     fuente: str
     bajado: str
@@ -130,36 +132,19 @@ class IpcaBrasil(cache.Procedencia, TypedDict):
     aviso: NotRequired[str]
 
 
+class IpcUruguay(cache.Procedencia, TypedDict):
+    """La respuesta de `ipc_uruguay()`."""
+
+    serie: str
+    puntos: list[PuntoIndice]
+    nota: str
+    fuente: str
+    bajado: str
+    copia_vencida: NotRequired[bool]
+    aviso: NotRequired[str]
+
+
 MAX_MESES = 240
-
-
-def _finito(valor: float, campo: str) -> float:
-    """Rechaza un número que no es finito (NaN o infinito). El JSON no los transporta, pero una
-    llamada directa o una serie corrupta sí: ``null`` en la respuesta no es un error visible."""
-    if not math.isfinite(valor):
-        raise ValueError(f"{campo}: {valor!r} no es un monto finito")
-    return valor
-
-
-def _resultado_finito(valor: float, campo: str) -> float:
-    """Rechaza un resultado que se desbordó a infinito o quedó en NaN pese a una entrada finita.
-
-    ``monto * UI(base)`` puede superar el máximo float aunque el monto entre bien: convertir ese
-    ``inf`` en ``null`` (o dejarlo pasar) da una respuesta de éxito sin cifra. El rechazo lo convierte
-    el decorador del servidor en un error de herramienta con este motivo.
-    """
-    if not math.isfinite(valor):
-        raise ValueError(f"{campo}: el resultado no es representable como número finito ({valor!r})")
-    return valor
-
-
-def _pct(cociente: float, campo: str) -> float:
-    """`(cociente - 1) * 100` redondeado a cuatro decimales, después de comprobar que el porcentaje
-    cabe en un float. El cociente puede ser finito y aun así desbordar al multiplicarlo por 100
-    (`(1e307 - 1) * 100 = inf`): se rechaza antes de redondear, que convertiría el `inf` en `None`."""
-    porcentaje = (cociente - 1) * 100
-    _resultado_finito(porcentaje, campo)
-    return round(porcentaje, 4)
 
 
 def _fin_de_mes(d: date) -> date:
@@ -211,6 +196,9 @@ def cotizacion(
 ) -> Cotizacion:
     dia = _fecha(fecha, "fecha")
     codigo = _codigo(moneda, serie_dolar)
+    hoy_ = hoy or cache.hoy()
+    if dia > hoy_:
+        raise ValueError(f"fecha {dia} es posterior a hoy ({hoy_}): el BCU no publica el futuro")
     desde = dia - timedelta(days=bcu.MAX_DIAS_ATRAS) if hacia_atras else dia
     serie, bajado = cache.bcu_serie(codigo, desde, dia, hoy=hoy)
     valor = bcu.cotizacion_del_dia(serie, dia, hacia_atras=hacia_atras)
@@ -246,6 +234,7 @@ def cotizacion_mensual(
     serie_dolar: SerieDolar = "billete",
 ) -> CotizacionMensual:
     ini, fin = _mes(desde, "desde"), _fin_de_mes(_mes(hasta, "hasta"))
+    _orden(ini, fin)
     if (fin.year - ini.year) * 12 + fin.month - ini.month >= MAX_MESES:
         raise ValueError(f"rango demasiado largo: hasta {MAX_MESES} meses por consulta")
     codigo = _codigo(moneda, serie_dolar)
@@ -258,66 +247,234 @@ def cotizacion_mensual(
         "moneda": moneda,
         "nombre_bcu": bcu.MONEDAS[codigo],
         "meses": meses,
-        "nota": "Promedio simple de los días publicados; `dias` dice cuántos. El mes en curso es parcial.",
+        "nota": "Promedio simple de los días publicados; `dias` dice cuántos. El mes en curso es parcial."
+        + (
+            f" `hasta` {hasta} es posterior a hoy: la respuesta llega a {meses[-1]['mes']}."
+            if meses and fin > _fin_de_mes(hoy)
+            else ""
+        ),
         "fuente": FUENTE_BCU,
         "bajado": bajado,
     }
 
 
-def pesos_constantes(montos: dict[str, float], base: str, hoy: Optional[date] = None) -> PesosConstantes:
+def _ui_promedio(meses: list[date], hoy: Optional[date]) -> tuple[dict[str, float], str]:
+    """La UI promedio de cada mes pedido, bajando solo esos meses.
+
+    Comparar enero de 2020 con octubre de 2026 pedía el rango entero: 82 archivos mensuales bajados y
+    citados en la procedencia (~14 KB) para usar dos. `bajado` es el de la copia que aportó el
+    promedio más nuevo de los que entraron en el resultado, no el de la más vieja.
+    """
+    ui: dict[str, float] = {}
+    sello_de_mes: dict[str, str] = {}
+    for mes in sorted(set(meses)):
+        serie, bajado = cache.bcu_serie(MONEDAS["UI"], mes, _fin_de_mes(mes), hoy=hoy)
+        promedios = {f["mes"]: f["promedio"] for f in bcu.promedio_mensual(serie)}
+        ui.update(promedios)
+        if bajado:
+            sello_de_mes[f"{mes:%Y-%m}"] = bajado
+    # La copia que contiene el promedio más nuevo del resultado; si no hay ninguno, la leída más nueva.
+    bajado_final = (
+        sello_de_mes[max(ui)] if ui and max(ui) in sello_de_mes else max(sello_de_mes.values()) if sello_de_mes else ""
+    )
+    return ui, bajado_final
+
+
+def _finito(valor: float, campo: str) -> float:
+    """Rechaza un número que no es finito (NaN o infinito). El JSON no los transporta, pero una
+    llamada directa o una serie corrupta sí: ``null`` en la respuesta no es un error visible."""
+    if not math.isfinite(valor):
+        raise ValueError(f"{campo}: {valor!r} no es un monto finito")
+    return valor
+
+
+def _resultado_finito(valor: float, campo: str) -> float:
+    """Rechaza un resultado que se desbordó a infinito o quedó en NaN pese a una entrada finita.
+
+    ``monto * UI(base)`` puede superar el máximo float aunque el monto entre bien: convertir ese
+    ``inf`` en ``null`` (o dejarlo pasar) da una respuesta de éxito sin cifra. El rechazo lo convierte
+    el decorador del servidor en un error de herramienta con este motivo.
+    """
+    if not math.isfinite(valor):
+        raise ValueError(f"{campo}: el resultado no es representable como número finito ({valor!r})")
+    return valor
+
+
+def _pct(cociente: float, campo: str) -> float:
+    """`(cociente - 1) * 100` redondeado a cuatro decimales, después de comprobar que el porcentaje
+    cabe en un float. El cociente puede ser finito y aun así desbordar al multiplicarlo por 100
+    (`(1e307 - 1) * 100 = inf`): se rechaza antes de redondear, que convertiría el `inf` en `None`."""
+    porcentaje = (cociente - 1) * 100
+    _resultado_finito(porcentaje, campo)
+    return round(porcentaje, 4)
+
+
+def _ipc_ine() -> tuple[dict[str, float], str]:
+    """El IPC del total del país del INE como {AAAA-MM: índice}, el mismo archivo que lee `ajuste_alquiler`."""
+    datos, ruta = cache.archivo(
+        cache.directorio() / "ine" / "ipc.xlsx", ine_ipc.descargar, ine_ipc.leer, cache.DIA, url=ine_ipc.URL
+    )
+    return datos["indice"], cache.sello(ruta)
+
+
+Deflactor = Literal["UI", "IPC"]
+
+
+def _ultimo_mes(indice: str, hoy: Optional[date]) -> str:
+    """El último mes con valor publicado de ese índice: el que se usa cuando se pide «ultimo».
+
+    La UI se publica día a día y el mes en curso puede no tener ninguno: se miran los últimos 62 días
+    (el mes en curso y los dos anteriores) y se toma el más nuevo con promedio. Las series del IPC se
+    leen enteras, así que ahí el último es el máximo de la serie.
+    """
+    if indice == "UI":
+        hoy_ = hoy or cache.hoy()
+        serie, _ = cache.bcu_serie(MONEDAS["UI"], hoy_ - timedelta(days=62), hoy_, hoy=hoy_)
+        meses = [f["mes"] for f in bcu.promedio_mensual(serie)]
+        if not meses:
+            raise ValueError(
+                f"sin UI publicada entre {hoy_ - timedelta(days=62)} y {hoy_}: el BCU no devolvió ningún día"
+            )
+        return max(meses)
+    valores, _, _ = _indice_mensual(indice, [], hoy)
+    if not valores:
+        raise ValueError(f"{indice}: la serie llegó vacía")
+    return max(valores)
+
+
+def pesos_constantes(
+    montos: dict[str, float], base: str, hoy: Optional[date] = None, indice: Deflactor = "UI"
+) -> PesosConstantes:
+    if indice not in ("UI", "IPC"):
+        raise ValueError(f"indice {indice!r}: se espera UI (Unidad Indexada del BCU) o IPC (INE)")
     if not montos:
         raise ValueError("montos vacío: se espera {'AAAA-MM': pesos corrientes}")
+    pedido_ultimo = _pide_ultimo(base)
+    if pedido_ultimo:
+        base = _ultimo_mes(indice, hoy)
     for mes, monto in montos.items():
+        _mes(mes, "montos")
         _finito(monto, f"monto de {mes}")
-    meses = [_mes(m, "montos") for m in montos] + [_mes(base, "base")]
-    serie, bajado = cache.bcu_serie(MONEDAS["UI"], min(meses), _fin_de_mes(max(meses)), hoy=hoy)
-    ui = {f["mes"]: f["promedio"] for f in bcu.promedio_mensual(serie)}
-    convertidos = bcu.a_pesos_de(montos, base, ui)
-    # `a_pesos_de` hace `monto * UI(base) / UI(mes)`: el producto intermedio puede desbordar aunque
-    # el monto entre finito. Se rechaza el resultado completo, sin tope nuevo: si cabe en float, pasa.
+    meses = sorted({*montos, base})
+    _mes(base, "base")
+    if indice == "UI":
+        valores, bajado = _ui_promedio([_mes(m, "montos") for m in meses], hoy)
+        convertidos = bcu.a_pesos_de(montos, base, valores)
+        metodo = "monto x UI(base) / UI(mes), con la UI promedio de cada mes."
+        fuente = FUENTE_BCU + " (Unidad Indexada, código 9800)"
+    else:
+        valores, bajado = _ipc_ine()
+        faltan = [m for m in meses if m not in valores]
+        if faltan:
+            raise ValueError(
+                f"sin IPC para {faltan}: el INE no publicó el IPC de ese mes (la serie va de {min(valores)} a "
+                f"{max(valores)}). Para el mes en curso, la Unidad Indexada con `indice` UI"
+            )
+        convertidos = {m: v * valores[base] / valores[m] for m, v in montos.items()}
+        metodo = "monto x IPC(base) / IPC(mes), con el IPC del total del país del INE (base octubre 2022 = 100)."
+        fuente = FUENTE_IPC
+    if pedido_ultimo:
+        metodo = f"{metodo} La base se pidió como «ultimo» y se usó {base}, el último mes publicado."
     for mes, valor in convertidos.items():
         _resultado_finito(valor, f"conversión de {mes}")
     return {
         "base": base,
+        "indice": indice,
         "montos_en_pesos_de_la_base": {m: round(v, 2) for m, v in convertidos.items()},
-        "ui_promedio_usada": {m: ui[m] for m in sorted({*montos, base})},
-        "metodo": "monto x UI(base) / UI(mes), con la UI promedio de cada mes.",
-        "fuente": FUENTE_BCU + " (Unidad Indexada, código 9800)",
+        "indice_usado": {m: valores[m] for m in meses},
+        "metodo": metodo,
+        "fuente": fuente,
         "bajado": bajado,
     }
 
 
 def _recortar(serie: list[dict], desde: str, hasta: str) -> list[dict]:
-    _mes(desde, "desde"), _mes(hasta, "hasta")
     return [p for p in serie if desde <= p["periodo"] <= hasta]
 
 
+def _fuera_de_serie(serie: list[dict], desde: str, hasta: str) -> str:
+    """El agregado a la nota cuando el rango pedido sale de lo publicado, por cualquiera de los extremos."""
+    periodos = [p["periodo"] for p in serie]
+    if not periodos:
+        return ""
+    primero, ultimo = min(periodos), max(periodos)
+    antes = f" La serie publicada arranca en {primero}: lo anterior no está." if desde < primero else ""
+    return antes + (f" La serie publicada llega a {ultimo}: lo posterior no está." if hasta > ultimo else "")
+
+
+def _validar_rango_mensual(desde: str, hasta: str) -> None:
+    _orden(_mes(desde, "desde"), _mes(hasta, "hasta"))
+
+
 def ipc_argentina(desde: str, hasta: str) -> IpcArgentina:
+    _validar_rango_mensual(desde, hasta)
     serie, ruta = cache.archivo(cache.directorio() / "indec_ipc.json", indec.descargar, indec.leer, cache.DIA)
     puntos = _recortar(serie, desde, hasta)
     return {
         "serie": "IPC nacional de Argentina, base diciembre 2016 = 100",
         "puntos": puntos,
-        "nota": "Es un índice, no una inflación. La variación entre dos meses es índice(b)/índice(a) - 1.",
+        "nota": "Es un índice, no una inflación. La variación entre dos meses es índice(b)/índice(a) - 1."
+        + _fuera_de_serie(serie, desde, hasta),
         "fuente": FUENTE_INDEC,
         "bajado": cache.sello(ruta),
     }
 
 
 def ipca_brasil(desde: str, hasta: str) -> IpcaBrasil:
+    _validar_rango_mensual(desde, hasta)
     serie, ruta = cache.archivo(cache.directorio() / "ibge_ipca.json", ibge.descargar, ibge.leer, cache.DIA)
     puntos = _recortar(serie, desde, hasta)
     return {
         "serie": "IPCA de Brasil, número-índice, base diciembre 1993 = 100",
         "puntos": puntos,
-        "nota": "Es un índice, no una inflación. La variación entre dos meses es índice(b)/índice(a) - 1.",
+        "nota": "Es un índice, no una inflación. La variación entre dos meses es índice(b)/índice(a) - 1."
+        + _fuera_de_serie(serie, desde, hasta),
         "fuente": FUENTE_IBGE,
         "bajado": cache.sello(ruta),
     }
 
 
+def ipc_uruguay(desde: str = "", hasta: str = "") -> IpcUruguay:
+    """El IPC del total del país del INE, como índice mensual (base octubre 2022 = 100).
+
+    Sin fechas devuelve el último mes publicado; con las dos, el rango inclusivo. Un solo extremo,
+    un rango invertido o un rango sin ningún mes publicado se rechazan con el motivo."""
+    inicio, fin = desde.strip(), hasta.strip()
+    if bool(inicio) != bool(fin):
+        vacio = "desde" if not inicio else "hasta"
+        raise ValueError(f"{vacio} vacío: se piden los dos meses AAAA-MM o ninguno (para el último publicado)")
+    if inicio:
+        desde_mes, hasta_mes = _mes(inicio, "desde"), _mes(fin, "hasta")
+        _orden(desde_mes, hasta_mes)
+        inicio, fin = desde_mes.strftime("%Y-%m"), hasta_mes.strftime("%Y-%m")
+    serie, bajado = _ipc_ine()
+    if not serie:
+        raise ValueError("IPC del INE: la planilla llegó sin ningún mes")
+    cobertura = f"{min(serie)} a {max(serie)}"
+    if not inicio:
+        ultimo = max(serie)
+        puntos = [{"periodo": ultimo, "valor": serie[ultimo]}]
+    else:
+        puntos = [{"periodo": mes, "valor": serie[mes]} for mes in sorted(serie) if inicio <= mes <= fin]
+        if not puntos:
+            raise ValueError(
+                f"sin IPC del INE entre {inicio} y {fin}: la planilla va de {cobertura}. No se estiman meses."
+            )
+    return {
+        "serie": "IPC del total del país, base octubre 2022 = 100",
+        "puntos": puntos,
+        "nota": (
+            "Es un índice, no una inflación: la variación entre dos meses es índice(b)/índice(a) - 1, y no es "
+            f"una variación publicada por el INE. La planilla va de {cobertura}; un mes que falta no se interpola."
+        ),
+        "fuente": FUENTE_IPC,
+        "bajado": bajado,
+    }
+
+
 INDICES = {
     "UI": ("pesos uruguayos", "Unidad Indexada promedio del mes, BCU"),
+    "IPC": ("pesos uruguayos", "IPC del total del país (INE), base octubre 2022 = 100"),
     "IPC_AR": ("pesos argentinos", "IPC nacional de Argentina, INDEC"),
     "IPCA_BR": ("reales", "IPCA de Brasil, IBGE"),
 }
@@ -325,9 +482,11 @@ INDICES = {
 
 def _indice_mensual(indice: str, meses: list[str], hoy: Optional[date]) -> tuple[dict[str, float], str, str]:
     if indice == "UI":
-        fechas = [_mes(m, "mes") for m in meses]
-        serie, bajado = cache.bcu_serie(MONEDAS["UI"], min(fechas), _fin_de_mes(max(fechas)), hoy=hoy)
-        return {f["mes"]: f["promedio"] for f in bcu.promedio_mensual(serie)}, bajado, FUENTE_BCU
+        ui, bajado = _ui_promedio([_mes(m, "mes") for m in meses], hoy)
+        return ui, bajado, FUENTE_BCU
+    if indice == "IPC":
+        serie, bajado = _ipc_ine()
+        return serie, bajado, FUENTE_IPC
     if indice == "IPC_AR":
         serie, ruta = cache.archivo(cache.directorio() / "indec_ipc.json", indec.descargar, indec.leer, cache.DIA)
         return {p_["periodo"]: p_["valor"] for p_ in serie}, cache.sello(ruta), FUENTE_INDEC
@@ -342,16 +501,24 @@ def variacion_real(
     mes_inicial: str,
     monto_final: float,
     mes_final: str,
-    indice: Literal["UI", "IPC_AR", "IPCA_BR"] = "UI",
+    indice: Literal["UI", "IPC", "IPC_AR", "IPCA_BR"] = "UI",
     hoy: Optional[date] = None,
 ) -> VariacionReal:
-    if monto_inicial == 0:
-        raise ValueError("monto_inicial es cero: la variación no está definida")
     _finito(monto_inicial, "monto_inicial")
     _finito(monto_final, "monto_final")
+    if monto_inicial <= 0:
+        raise ValueError(
+            f"monto_inicial {monto_inicial}: tiene que ser positivo. Con cero la variación no está definida y con un "
+            "negativo el porcentaje cambia de signo y no se puede leer como suba o baja."
+        )
+    if monto_final < 0:
+        raise ValueError(f"monto_final {monto_final}: no puede ser negativo (cero sí: es una caída del 100%)")
     if indice not in INDICES:
         raise ValueError(f"indice {indice!r}: {', '.join(INDICES)}")
-    _mes(mes_inicial, "mes_inicial"), _mes(mes_final, "mes_final")
+    pedido_ultimo = _pide_ultimo(mes_final)
+    if pedido_ultimo:
+        mes_final = _ultimo_mes(indice, hoy)
+    _orden(_mes(mes_inicial, "mes_inicial"), _mes(mes_final, "mes_final"), ("mes_inicial", "mes_final"))
     valores, bajado, fuente = _indice_mensual(indice, [mes_inicial, mes_final], hoy)
     faltan = [m for m in (mes_inicial, mes_final) if m not in valores]
     if faltan:
@@ -362,8 +529,6 @@ def variacion_real(
     factor = valores[mes_final] / valores[mes_inicial]
     nominal = monto_final / monto_inicial
     moneda, descripcion = INDICES[indice]
-    # Los cocientes pueden desbordar con montos finitos (1e308 / 1e-308 = inf): se rechaza el caso
-    # completo antes de redondear, para no devolver `null` donde el esquema exige un número.
     _resultado_finito(factor, "inflación del período")
     _resultado_finito(nominal, "variación nominal")
     real = nominal / factor
@@ -381,6 +546,11 @@ def variacion_real(
             "real = (final / inicial) / (índice final / índice inicial) - 1. monto_inicial_en_moneda_final es lo "
             f"que valdría el monto inicial en {moneda} de {mes_final}. Con la UI, el mes en curso usa los días "
             "publicados hasta hoy."
+            + (
+                f" El mes final se pidió como «ultimo» y se usó {mes_final}, el último publicado de ese índice."
+                if pedido_ultimo
+                else ""
+            )
         ),
         "fuente": fuente,
         "bajado": bajado,

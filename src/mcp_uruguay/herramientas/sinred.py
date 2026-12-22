@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+import time
+import unicodedata
 from datetime import timedelta
 from pathlib import Path
 from typing import Literal, Optional, Union
@@ -11,17 +14,28 @@ from typing import Literal, Optional, Union
 # En Python < 3.12, pydantic no arma el esquema de un `typing.TypedDict`: el SDK se queda sin
 # esquema de salida y la respuesta sin `structuredContent`. Medido en el CI de 3.10 y 3.11.
 from typing_extensions import NotRequired, TypedDict
-from uydatos import catalogo, ideuy, observatorio, rut, semanas, ursea
+from uydatos import catalogo, ideuy, observatorio, red, rut, semanas, ursea
 from uydatos import feriados as _feriados
 
-from mcp_uruguay import cache
-from mcp_uruguay.herramientas.comun import _fecha, _mes, _sin_tildes
+from mcp_uruguay import __version__, cache
+from mcp_uruguay.herramientas.comun import _cantidad, _fecha, _mes, _sin_tildes
 from mcp_uruguay.herramientas.territorio import FUENTE_IDE
 
 FUENTE_OBSERVATORIO = "MIDES, Observatorio Social: página de cada indicador en www.gub.uy/ministerio-desarrollo-social"
 
 
 FUENTE_URSEA = "URSEA (PPI y componentes) y ANCAP (precio ex planta), catálogo de datos abiertos"
+
+
+class DocumentoValidado(TypedDict):
+    numero: str
+    normalizado: Optional[str]
+    estado: str
+    valido: bool
+
+
+#: Validar es cálculo local: el tope es para que la respuesta no sea enorme, no por costo de red.
+MAX_DOCUMENTOS = 1000
 
 
 class Validacion(cache.Procedencia, TypedDict):
@@ -32,6 +46,9 @@ class Validacion(cache.Procedencia, TypedDict):
     estado: str
     valido: bool
     nota: str
+    lista: NotRequired[list[DocumentoValidado]]
+    validos: NotRequired[int]
+    invalidos: NotRequired[int]
 
 
 # Antes de `SemanaTyped`: en Python 3.10 pydantic no resuelve una referencia hacia adelante y la
@@ -89,6 +106,17 @@ class RecursosCatalogo(cache.Procedencia, TypedDict):
 
     dataset: str
     recursos: list[Recurso]
+    fuente: str
+
+
+class FilasCatalogo(cache.Procedencia, TypedDict):
+    """La respuesta de `filas_catalogo()`."""
+
+    recurso: str
+    total: int
+    campos: list[str]
+    filas: list[dict[str, str]]
+    nota: str
     fuente: str
 
 
@@ -184,27 +212,95 @@ class ArchivoCache(TypedDict):
     bytes: int
 
 
-class Diagnostico(cache.Procedencia, TypedDict):
-    """La respuesta de `diagnostico()`."""
+class FuenteCache(TypedDict):
+    """El estado de la caché de una fuente, agrupado.
 
-    directorio: str
-    archivos: list[ArchivoCache]
+    `ultimo_dato` solo se llena cuando el disco lo dice sin salir a la red y sin adivinar: hoy,
+    el mes del BCU, que va en el nombre del archivo. En el resto va `null` con el motivo, porque la
+    fecha de la copia no es la fecha del dato: el archivo de precios de ANCAP puede ser de hoy y
+    terminar dos meses antes.
+    """
+
+    fuente: str
+    archivos: int
+    ultima_copia: str
+    dias_desde_la_copia: int
+    bytes: int
+    ultimo_dato: Optional[str]
     nota: str
 
 
-def validar_documento(numero: str, tipo: Literal["rut", "ci"]) -> Validacion:
+class Diagnostico(cache.Procedencia, TypedDict):
+    """La respuesta de `diagnostico()`."""
+
+    version: str
+    directorio: str
+    copias: int
+    fuentes: list[FuenteCache]
+    archivos: NotRequired[list[ArchivoCache]]
+    version_publicada: NotRequired[Optional[str]]
+    actualizada: NotRequired[bool]
+    nota: str
+
+
+def validar_documento(
+    numero: str = "", tipo: Literal["rut", "ci"] = "rut", numeros: Optional[list[str]] = None
+) -> Validacion:
+    if numeros is not None:
+        if numero.strip():
+            raise ValueError("numero o numeros, no los dos: numeros es la lista")
+        if not 1 <= len(numeros) <= MAX_DOCUMENTOS:
+            raise ValueError(f"numeros: de 1 a {MAX_DOCUMENTOS} por llamada ({len(numeros)} pedidos)")
+        lista: list[DocumentoValidado] = []
+        for n in numeros:
+            r = _validar_uno(str(n), tipo)
+            lista.append(
+                {"numero": str(n), "normalizado": r["normalizado"], "estado": r["estado"], "valido": r["valido"]}
+            )
+        validos = sum(x["valido"] for x in lista)
+        return {
+            "tipo": tipo,
+            "normalizado": None,
+            "estado": "lista",
+            "valido": validos == len(lista),
+            "nota": "Una fila por número, en el orden pedido; `valido` arriba es «todos válidos». "
+            "Validez aritmética del dígito verificador, no inscripción ante DGI ni existencia de la persona.",
+            "lista": lista,
+            "validos": validos,
+            "invalidos": len(lista) - validos,
+        }
+    return _validar_uno(numero, tipo)
+
+
+def _validar_uno(numero: str, tipo: str) -> Validacion:
+    # Los dígitos de ancho completo (U+FF10 a U+FF19) son `isdigit()` para Python, así que el
+    # verificador los aceptaba y `normalizado` devolvía una cadena que no se puede copiar: ocho
+    # ceros de ancho completo salían válidos (informe de fallas, 08/12/2026). NFKC los lleva a ASCII.
+    numero = unicodedata.normalize("NFKC", numero)
     if tipo == "rut":
         estado, digitos = rut.validar_rut(numero)
     elif tipo == "ci":
         estado, digitos = rut.validar_ci(numero)
     else:
         raise ValueError("tipo: 'rut' o 'ci'")
+    if digitos is not None and set(digitos) == {"0"}:
+        # El lector rechaza los ceros de un número más corto que el ancho ('00', '0.0'), no el
+        # ancho exacto: ocho ceros son aritméticamente válidos y no son la cédula de nadie.
+        estado, digitos = "vacio_o_cero", None
+    nota = "Validez aritmética del dígito verificador, no inscripción ante DGI ni existencia de la persona."
+    if digitos is None:
+        formato = (
+            "un RUT son 12 dígitos (ej. 21 123456 001 9)"
+            if tipo == "rut"
+            else "una cédula son 7 u 8 dígitos con el verificador al final (ej. 1.234.567-2)"
+        )
+        nota = f"No se pudo leer un número ({estado}): {formato}; se aceptan puntos, guiones y espacios. " + nota
     return {
         "tipo": tipo,
         "normalizado": digitos,
         "estado": estado,
         "valido": estado in ("valido", "dv_ok_estructura_rara"),
-        "nota": "Validez aritmética del dígito verificador, no inscripción ante DGI ni existencia de la persona.",
+        "nota": nota,
     }
 
 
@@ -368,6 +464,32 @@ def recursos_catalogo(dataset: str) -> RecursosCatalogo:
     }
 
 
+def filas_catalogo(
+    recurso: str, limite: int = 100, desde: int = 0, filtros: Optional[dict[str, str]] = None
+) -> FilasCatalogo:
+    recurso = recurso.strip()
+    if not recurso:
+        raise ValueError("Indica el id del recurso (sale de recursos_catalogo).")
+    if not 1 <= limite <= 500:
+        raise ValueError("Indica un limite entre 1 y 500.")
+    if desde < 0:
+        raise ValueError("Indica desde 0 o más.")
+    resultado = catalogo.datastore_search(recurso, limite=limite, desde=desde, filtros=filtros)
+    return {
+        "recurso": recurso,
+        "total": resultado["total"],
+        "campos": resultado["campos"],
+        "filas": resultado["filas"],
+        "nota": (
+            "Filas del datastore del catálogo, no del archivo original: CKAN las cargó de un archivo y "
+            "puede no estar al día. Todos los valores vuelven como texto; `total` cuenta la fila de "
+            "encabezado, así que quedan las filas de dato menos una. `filtros` compara valores exactos "
+            "como texto. No todos los recursos del catálogo están cargados en el datastore."
+        ),
+        "fuente": f"catalogodatos.gub.uy, datastore_search?resource_id={recurso}",
+    }
+
+
 _NOTA_OBSERVATORIO = (
     "Indicadores del Observatorio Social del MIDES, leídos de su página viva (la copia del catálogo de "
     "datos abiertos quedó en 2019). Los valores van en la `unidad` de la ficha; `None` es «sin dato», "
@@ -441,14 +563,84 @@ def _marcar_ilegible(slug: str) -> None:
     _guardar_marca(slug, cache.hoy().isoformat())
 
 
+#: Palabras que no discriminan en el título de un indicador. El buscador del observatorio exige que
+#: aparezcan todas, así que cada «de los» que se cuela deja la frase entera en cero.
+_VACIAS_SOCIAL = frozenset(
+    {
+        "de",
+        "del",
+        "la",
+        "las",
+        "el",
+        "los",
+        "en",
+        "por",
+        "para",
+        "con",
+        "que",
+        "un",
+        "una",
+        "al",
+        "y",
+        "o",
+        "sin",
+        "su",
+        "sus",
+        "lo",
+        "se",
+        "es",
+        "son",
+        "mi",
+        "me",
+    }
+)
+
+#: La palabra que usa quien pregunta y la que usa el título del MIDES. Chica a propósito: cada par es
+#: una decisión sobre qué mide el indicador, y una equivalencia de más devuelve el dato de otra cosa.
+_SINONIMOS = {
+    "gente": "personas",
+    "escolar": "educativ",
+    "escuela": "educativ",
+    "colegio": "educativ",
+    "desocupado": "desempleo",
+    "desocupados": "desempleo",
+    "desempleado": "desempleo",
+}
+
+
+def _palabras_social(texto: str) -> list[str]:
+    """Las palabras que discriminan en el nombre de un indicador, con el nombre que la gente le da.
+
+    El buscador del observatorio exige que aparezcan **todas**: un «de los» de más deja la frase entera
+    en cero (medido el 2026-12-10: «ingresos de los hogares» no encontraba nada y sí existía).
+    """
+    palabras = [_SINONIMOS.get(p, p) for p in (_sin_tildes(x).lower() for x in re.findall(r"\w+", texto))]
+    return [p for p in palabras if len(p) > 2 and p not in _VACIAS_SOCIAL]
+
+
 def buscar_indicador_social(texto: str, cantidad: int = 20) -> IndicadoresEncontrados:
+    _cantidad(cantidad, 100)
     slugs, ruta = _indice_observatorio()
     ilegibles = _ilegibles()
-    todos = observatorio.buscar(slugs, texto, cantidad=len(slugs))
+    palabras = _palabras_social(texto)
+    if not palabras:
+        raise ValueError(
+            f"{texto!r}: hace falta al menos una palabra de tres letras o más que no sea de relleno "
+            "(de, la, los, para...)"
+        )
+    todos = observatorio.buscar(slugs, " ".join(palabras), cantidad=len(slugs))
+    suelta = False
+    if not todos and len(palabras) > 1:
+        # Ningún indicador tiene todas las palabras: se busca por separado y se ordena por cuántas
+        # tiene cada uno. Devuelve nombres, no números: equivocarse de candidato se ve y se corrige.
+        claves = [p[:4] for p in palabras]
+        todos = [s for s in slugs if any(c in s for c in claves)]
+        todos.sort(key=lambda s: (-sum(c in s for c in claves), len(s), s))
+        suelta = bool(todos)
     encontrados = [s for s in todos if s not in ilegibles]
     descartados = len(todos) - len(encontrados)
     return {
-        "indicadores": encontrados[: max(1, min(cantidad, 100))],
+        "indicadores": encontrados[:cantidad],
         "encontrados": len(encontrados),
         "total": len(slugs),
         "descartados_ilegibles": descartados,
@@ -456,6 +648,12 @@ def buscar_indicador_social(texto: str, cantidad: int = 20) -> IndicadoresEncont
             "Pasar uno de estos nombres, tal cual, a indicador_social. Los nombres salen del título, sin "
             "tildes: 'segun-departamento' abre por departamento, 'segun-sexo' por sexo, y 'total-pais' "
             "es del país entero. Los más cortos primero."
+            + (
+                " Ningún indicador tiene todas las palabras: se buscó por separado, de la que más coincide "
+                "a la que menos."
+                if suelta
+                else ""
+            )
             + ("" if encontrados else " Sin resultados: probar con menos palabras o con su raíz.")
             + (
                 f" Se omitieron {descartados} indicadores cuya última lectura fue rechazada. "
@@ -596,14 +794,16 @@ def paridad_combustibles(producto: str = "", desde: str = "", hasta: str = "") -
         raise ValueError(f"producto {producto!r}: se comparan {list(ursea.COMPARABLES)} (el GLP no: $/l contra $/kg)")
     d = _mes(desde, "desde") if desde else None
     h_ = _mes(hasta, "hasta") if hasta else None
+    comparada = ursea.comparar(ppi, ex, elegido)
     serie = [
         s
-        for s in ursea.comparar(ppi, ex, elegido)
+        for s in comparada
         if (d is None or s["mes"] >= f"{d.year}-{d.month:02d}")
         and (h_ is None or s["mes"] <= f"{h_.year}-{h_.month:02d}")
     ]
     if not serie:
-        raise ValueError(f"no hay meses comparables de {elegido} en ese período")
+        cierre = f". El último mes comparable es {comparada[-1]['mes']}" if comparada else ""
+        raise ValueError(f"no hay meses comparables de {elegido} en ese período" + cierre)
     componentes, _ = _archivo_ursea("componentes", ursea.leer_componentes)
     propias = [c for c in componentes if c["producto"] == _COMPONENTES_DE[elegido]]
     desglose: dict = {}
@@ -627,36 +827,123 @@ def paridad_combustibles(producto: str = "", desde: str = "", hasta: str = "") -
     }
 
 
-def diagnostico(remoto: bool = False) -> Diagnostico:
-    """Que copia de cada fuente esta en disco, de cuando es, y si esta vencida.
+#: Los archivos sueltos de la caché (los que no viven en una carpeta) y a qué fuente pertenecen.
+FUENTE_DE_ARCHIVO_SUELTO = {
+    "ancap.csv": "ancap",
+    "ancap_ventas.csv": "ancap",
+    "indec_ipc.json": "ipc_argentina",
+    "ibge_ipca.json": "ipca_brasil",
+    "salto_grande.xml": "salto_grande",
+}
+
+#: Un mes cerrado del BCU va en el nombre: `1001_2024-01.xml` (codigo de moneda, año-mes).
+_MES_BCU = re.compile(r"^\d+_(\d{4}-\d{2})\.xml$")
+
+#: La nota de cada fuente. `ultimo_dato` se llena solo donde el nombre del archivo lo dice; el
+#: resto no se deduce: la fecha de la copia no es la fecha del dato.
+_NOTA_CON_ULTIMO_DATO = (
+    "`ultimo_dato` sale del nombre del archivo; el mes en curso puede estar incompleto. "
+    "`ultima_copia` es cuando se bajó, que no es lo mismo."
+)
+_NOTA_SIN_ULTIMO_DATO = (
+    "El disco no dice hasta qué fecha llega el dato: pedir la serie y mirar `dias_de_atraso`, "
+    "`cobertura` o la fecha del último punto en la respuesta."
+)
+
+
+def _fuente_de(relativa: Path) -> str:
+    """La fuente a la que pertenece un archivo de la caché: la carpeta, o el mapa de sueltos."""
+    if len(relativa.parts) == 1:
+        return FUENTE_DE_ARCHIVO_SUELTO.get(relativa.parts[0], "otros")
+    return relativa.parts[0]
+
+
+def _dias_desde(ruta: Path) -> int:
+    """Días enteros desde que se bajó el archivo, con la hora del sistema (basta para avisar)."""
+    return max(0, int((time.time() - ruta.stat().st_mtime) // 86400))
+
+
+def _fuentes(d: Path, archivos: list[ArchivoCache]) -> list[FuenteCache]:
+    """Agrupa los archivos por fuente y calcula lo que se pueda afirmar sin salir a la red."""
+    por_fuente: dict[str, list[tuple[Path, ArchivoCache]]] = {}
+    for dato in archivos:
+        por_fuente.setdefault(_fuente_de(Path(dato["archivo"])), []).append((d / dato["archivo"], dato))
+    fuentes: list[FuenteCache] = []
+    for fuente, copias in sorted(por_fuente.items()):
+        reciente, dato = max(copias, key=lambda par: par[0].stat().st_mtime)
+        meses = [m.group(1) for ruta, _ in copias if fuente == "bcu" and (m := _MES_BCU.match(ruta.name))]
+        ultimo = max(meses) if meses else None
+        fuentes.append(
+            {
+                "fuente": fuente,
+                "archivos": len(copias),
+                "ultima_copia": dato["bajado"],
+                "dias_desde_la_copia": _dias_desde(reciente),
+                "bytes": sum(a["bytes"] for _, a in copias),
+                "ultimo_dato": ultimo,
+                "nota": _NOTA_CON_ULTIMO_DATO if ultimo else _NOTA_SIN_ULTIMO_DATO,
+            }
+        )
+    return fuentes
+
+
+#: Dónde se publica la versión nueva. Es la única consulta que `diagnostico` hace y solo si se pide.
+URL_PYPI = "https://pypi.org/pypi/mcp-uruguay/json"
+
+
+def _version_publicada() -> tuple[Optional[str], str]:
+    """La última versión en PyPI y, si no se pudo, el motivo. **Sale a la red.**"""
+    try:
+        cuerpo = red.pedir(URL_PYPI, timeout=10)
+        version = str(((json.loads(cuerpo.decode("utf-8")) or {}).get("info") or {}).get("version") or "")
+    except Exception as e:  # noqa: BLE001 - una consulta de cortesía no puede tumbar el diagnóstico
+        return None, f"PyPI no respondió ({e})"
+    if not version:
+        return None, "PyPI respondió sin `info.version`"
+    return version, ""
+
+
+def diagnostico(remoto: bool = False, archivos: bool = False, consultar_version: bool = False) -> Diagnostico:
+    """Que copia de cada fuente esta en disco, de cuando es, y hasta que fecha llega el dato.
 
     Es la primera pregunta cuando un numero no cierra: no todos los archivos se refrescan igual (un
-    mes cerrado del BCU no cambia nunca, el IPC se vuelve a pedir cada dia). **No sale a la red.**
+    mes cerrado del BCU no cambia nunca, el IPC se vuelve a pedir cada dia). `fuentes` agrupa por
+    origen; `ultimo_dato` solo se llena cuando el disco lo dice sin adivinar. **No sale a la red**,
+    salvo `consultar_version=True`, que le pregunta a PyPI cual es la ultima publicada: es la unica
+    forma de saber si la copia que responde quedo vieja, y por eso va apagada.
+
+    La lista de archivos va solo con `archivos=True`: cada fuente ya trae cuantos tiene, `copias` los
+    cuenta todos, y la lista entera son decenas de miles de caracteres que no hacen falta para saber
+    que esta al dia.
 
     `remoto=True` (servidor en modo HTTP, M8) oculta `directorio`: en stdio/local el llamador es el
     mismo usuario de la maquina y la ruta ayuda a depurar; en remoto expondria el username del
     servidor a cualquier cliente de internet sin ninguna ganancia a cambio.
     """
     d = cache.directorio()
-    archivos = []
+    en_disco: list[ArchivoCache] = []
     for ruta in sorted(d.rglob("*")):
         relativa = ruta.relative_to(d)
         if not ruta.is_file() or cache.es_temporal(relativa):
             continue
-        archivos.append(
+        en_disco.append(
             {
                 "archivo": str(relativa).replace("\\", "/"),
                 "bajado": cache.sello(ruta),
                 "bytes": ruta.stat().st_size,
             }
         )
-    return {
+    respuesta: Diagnostico = {
+        "version": __version__,
         "directorio": "(oculto en modo remoto: ver nota)" if remoto else str(d),
-        "archivos": archivos,
+        "copias": len(en_disco),
+        "fuentes": _fuentes(d, en_disco),
         "nota": (
             "`bajado` es cuando se obtuvo la copia que se esta usando, en hora local. "
             "Si una fuente no aparece, todavia no se pidio en esta maquina: no es un error. "
-            "Los archivos `.nuevo` y las carpetas `.nuevo-*` son descargas en curso y se omiten."
+            f"`copias` cuenta los archivos en disco{'' if archivos else '; la lista va solo con `archivos=true`'}. "
+            "Los archivos `.nuevo` y las carpetas `.nuevo-*` son descargas en curso y se omiten. "
+            "`version` es la del servidor que responde."
             + (
                 " `directorio` se oculta en modo remoto (M8): expondria el nombre de usuario del "
                 "servidor sin ninguna ganancia para quien pregunta."
@@ -665,3 +952,18 @@ def diagnostico(remoto: bool = False) -> Diagnostico:
             )
         ),
     }
+    if archivos:
+        respuesta["archivos"] = en_disco
+    if consultar_version:
+        publicada, motivo = _version_publicada()
+        respuesta["version_publicada"] = publicada
+        if publicada:
+            respuesta["actualizada"] = publicada == __version__
+            respuesta["nota"] += f" PyPI publica {publicada}: " + (
+                "es la misma que responde."
+                if publicada == __version__
+                else "hay una version nueva; actualizar el paquete y reiniciar el cliente."
+            )
+        else:
+            respuesta["nota"] += f" No se pudo consultar PyPI: {motivo}."
+    return respuesta

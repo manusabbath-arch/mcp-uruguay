@@ -58,13 +58,55 @@ que devuelve el servidor.
 | `sin` | solo el modelo |
 | `con` | las herramientas del servidor |
 | `guiado` | las herramientas, las instrucciones del servidor en el prompt de sistema y `leer_recurso` para sus recursos |
+| `nucleo` | como `con`, pero sobre la superficie `nucleo` (`sup.NUCLEO` más `buscar_herramientas` y `usar_herramienta`) |
+| `guiado_nucleo` | como `guiado`, sobre la superficie `nucleo` y con sus propias instrucciones: lo que instala el `.mcpb` |
 
 `guiado` imita a un cliente que muestra las instrucciones y deja leer recursos; cuánto de eso hace un
 cliente real depende de cada uno. Cada intento guarda `recursos_leidos`, y `leer_recurso` cuenta en
 `llamadas`. **Los 5 prompts no se evalúan**: los elige el usuario, no el modelo.
 
 Contra `con`, `guiado` mide las dos cosas juntas. Para medir un cambio en las instrucciones o en un
-recurso, correr `guiado` antes y después del cambio.
+recurso, correr `guiado` antes y después del cambio. `nucleo` contra `con` mide el costo de la superficie
+chica; la columna de elección cuenta la herramienta que viaja dentro de `usar_herramienta`, no solo la
+llamada visible.
+
+## Correrlo con el CLI de Claude Code
+
+Cuando no hay clave de la API pero sí una sesión de Claude Code, `claude_code.py` corre el mismo banco
+por el CLI:
+
+```sh
+uv run --no-project python evals/claude_code.py --superficie completa,nucleo --conjunto desarrollo
+```
+
+Monta el servidor con `--strict-mcp-config`, deja el CLI **sin herramientas propias** (`--tools ""`,
+así no puede buscar en la web), le agrega `SISTEMA` con `--append-system-prompt` y lee el
+`stream-json`: qué herramienta llamó, la que viaja dentro de `usar_herramienta`, tokens y costo.
+
+**No es comparable con `con`/`sin`**: acá el ciclo lo maneja Claude Code, con su sistema de ~45.000
+tokens y su búsqueda nativa de herramientas. Mide cómo responde el servidor tal como lo instala un
+cliente real, no cuánto aporta el servidor frente a no tenerlo. Lo que el CLI informa como costo es a
+precio de lista; contra la suscripción se gasta cuota, y el script imprime la ventana de cinco horas.
+
+### El brazo del vecino del INE
+
+`--brazo ine` (o `ambos`) monta `https://mcp.cambio-uruguay.com/mcp/ine` por HTTP como **otro
+servidor**, con el nombre `ine`, sus instrucciones y sus cinco herramientas tal como las publica. No
+se disfraza de superficie de `mcp-uruguay` ni se le inyecta `MCP_URUGUAY_SUPERFICIE`; sus llamadas
+llegan como `mcp__ine__<herramienta>` y se guardan con el nombre completo en `nombres_originales`.
+La fila del brazo externo no puntúa la elección contra las herramientas locales: el vecino tiene las
+suyas y compararlas mediría otra cosa.
+
+```sh
+uv run --no-project python evals/claude_code.py --brazo ine --archivo evals/ine_comparacion.json
+```
+
+`evals/ine_comparacion.json` es un banco de desarrollo con cinco preguntas: dos del IPC (que el
+servidor local ya responde con `ipc_uruguay`) y tres de desempleo (que todavía no tiene herramienta
+local). Los valores esperados se leyeron de las celdas del XLSX oficial, guardado en `evals/fuentes/`
+con su `sha256`, no de la salida de ninguno de los dos servidores. **Antes de una corrida pagada**:
+correr una sola pregunta en los dos brazos, leer los tokens, las llamadas y el costo reales, pronosticar
+el resto y pedir aprobación de motor, modelo, repeticiones y tope. No hay gasto automático ni cron.
 
 ## Antes de publicar un resultado
 
@@ -166,6 +208,204 @@ que el script activa:
 La caché debería bajarlo, porque las herramientas se repiten idénticas. Lo que vale es medirlo: correr
 una pregunta con `--id` y mirar los tokens del detalle.
 
+## Comparar servidores con Ollama
+
+`evals/comparar.py` acepta `--motor {anthropic,ollama}` (por defecto `anthropic`)
+y `--modelo`. El adaptador Ollama usa solo la biblioteca estándar, no importa `anthropic`
+ni necesita `ANTHROPIC_API_KEY`. Se conecta a `OLLAMA_HOST` (por defecto
+`http://localhost:11434`) mediante `/api/chat`; los modelos `:cloud` pasan por ese
+mismo endpoint local y su autenticación la administra Ollama.
+
+```sh
+ollama list  # copiar el nombre exacto del modelo instalado
+/tmp/cmp-venv/bin/python -I evals/comparar.py --motor ollama --modelo deepseek-v4-flash:cloud --listar --brazo mcp-uruguay
+/tmp/cmp-venv/bin/python -I evals/comparar.py --motor ollama --modelo deepseek-v4-flash:cloud --brazo sin --brazo mcp-uruguay --id ipca-brasil-2024 --conjunto todos
+```
+
+Resultados con otro modelo: sirven para comparar brazos entre sí, no son comparables con los de Claude.
+El JSON guarda `motor` y `modelo` y la tabla los muestra en su encabezado.
+Con Ollama, `costo_usd` es 0 por convención del comparador y `--tope-usd` no corta
+la corrida: esto no afirma que el servicio cloud no tenga costo o límites.
+`--esfuerzo` es propio de Anthropic y no se traduce a Ollama; `max_tokens` limita
+la generación mediante `num_predict`. Las llamadas con argumentos que no sean un
+objeto JSON y los nombres de herramienta inexistentes vuelven al modelo como
+errores de herramienta y se cuentan, sin abortar el ciclo.
+
+`--timeout-pregunta SEGUNDOS` (300 por defecto, positivo y finito) limita el ciclo
+completo de cada pregunta: modelo, herramientas MCP y lectura de recursos. El
+timeout cancela esa pregunta y sigue con la siguiente en la misma sesión. Se guarda
+como `clase: error`, `motivo: timeout`, `motivo_fin: timeout`, con la etapa en
+`timeout_en`, tiempo y uso ya observado; no se cuenta como abstención ni se cambia
+el verificador. El resumen informa los timeouts por separado y los excluye del
+denominador de aciertos. Tokens de respuestas que no llegaron no son observables.
+El adaptador Ollama limita cada operación HTTP a 180 segundos; el nuevo plazo
+total también cubre las herramientas, que antes no tenían un límite del comparador.
+`--timeout-conexion SEGUNDOS` (30 por defecto, positivo y finito) limita por su
+cuenta el arranque del servidor stdio, su inicialización y su `list_tools` en
+`--listar` y en cada brazo: un servidor que se cuelga ahí deja el brazo con
+`conectado: false`, la etapa en el estado y la comparación sigue con los demás.
+La cancelación del plazo es real: el adaptador corre la petición sobre
+`http.client` con la conexión registrada y, al vencer el plazo de la pregunta,
+cierra el socket (`shutdown`) para despertar el hilo bloqueado; la cancelación
+vuelve típica y rápidamente en vez de esperar el timeout del servidor. Si un
+cierre le pega al hilo en fase de conexión (no de lectura), la espera queda
+acotada igualmente. La cancelación local no garantiza que el servidor remoto
+interrumpa su trabajo.
+
+Ollama reintenta solo lo pasajero: HTTP 5xx, conexiones reiniciadas y 429 cuyo
+cuerpo no dice que la cuota se agotó, hasta cinco intentos por petición, con
+esperas de 5, 15, 45 y 90 segundos. Respeta `Retry-After` (segundos o fecha HTTP)
+cuando exige una espera mayor; el plazo de la pregunta incluye estas esperas. Un
+429 (o una respuesta de error) con texto de cuota agotada (`usage limit`,
+`weekly limit`, `quota exceeded`, `try again at`) **no se reintenta**: levanta un
+`LimiteUso`, el motor queda detenido (las llamadas siguientes fallan sin salir a
+la red), se guarda la fila `error_motor` con el motivo y el `limite_reinicio`
+extraído del texto, el JSON marca `cortado_por_limite_uso` con `limite_uso`
+(motivo y reinicio) y la corrida sale con código 3 distinto; más tarde se reanuda
+con `--reanudar`. `reintentos_429` registra las esperas iniciadas por 429 pasajero
+y `textos_herramientas` conserva las respuestas del servidor.
+
+Cada intento terminado se agrega y sincroniza a disco en un `.jsonl` junto al
+JSON final, que conserva su estructura. Para continuar una corrida interrumpida,
+repetir sus filtros, modelo y repeticiones agregando `--reanudar RUTA.jsonl`:
+omite las combinaciones brazo/pregunta/intento ya guardadas, incluso errores, y
+genera el JSON completo junto al parcial. La reanudación conserva el gasto estimado
+de las filas anteriores para el tope. Antes de la primera fila, la corrida escribe
+`<resultado>-manifiesto.json` con el experimento (motor, modelo, esfuerzo, panel,
+instrucciones, timeouts), el hash del prompt de sistema, del conjunto de preguntas
+cargadas y de las definiciones de brazos, y las versiones declaradas; `--reanudar`
+lo valida: si algo cambió (prompt, cuestiones, definición de un brazo, esfuerzo,
+panel o instrucciones), rechaza el parcial (código 2) y pide una corrida nueva sin
+`--reanudar`. Sin manifiesto, tampoco reanuda. Si la última línea del parcial
+quedó truncada por una caída, se recupera el prefijo válido: la línea dañada se
+conserva en `<parcial>.cola-danada.txt`, se reporta en stderr y en el campo
+`cola_danada` del JSON, y el parcial queda truncado al prefijo para que la
+reanudación siguiente sea limpia. Corrupción en una línea interior: rechazo con el
+número de línea. Los parciales ilegibles, con intentos duplicados o con filtros
+incompatibles siguen rechazándose como antes.
+
+### Motor Codex (prototipo con suscripción ChatGPT)
+
+Usa el inicio de sesión propio de `codex exec`, sin extraer credenciales ni exigir
+una clave API. Requiere una versión que admita `--ignore-user-config`, `--ignore-rules`
+y `--ephemeral` (probado con 0.173.0), y un `--modelo` aceptado por la cuenta:
+
+```sh
+/tmp/cmp-venv/bin/python evals/comparar.py --motor codex --modelo gpt-5.6-luna \
+  --brazo sin --brazo mcp-uruguay --id ipca-brasil-2024 --conjunto todos
+```
+
+Solo admite brazos `sin` y `stdio`; inyecta `mcp_servers.brazo.command/args/env_vars`
+mediante `-c`, sin modificar la configuración del usuario. No admite `--instrucciones`.
+Cada pregunta inicia un proceso efímero en un directorio temporal vacío con el
+prompt de sistema del panel como `model_instructions_file` y la pregunta intacta en stdin.
+Se solicitan por configuración las desactivaciones de shell/unified exec, búsqueda web,
+navegador, imágenes, aplicaciones, subagentes, hooks y plugins; el sandbox es `read-only`,
+con aprobaciones `never`. No todos esos interruptores garantizan que el catálogo del
+modelo retire la herramienta: por eso se auditan los eventos del humo. El host de
+code-mode permanece activo porque algunos modelos lo requieren también para usar MCP.
+El sandbox no es una garantía de aislamiento del proceso MCP: ese servidor necesita
+red para obtener datos. Tampoco reemplaza una frontera de seguridad del sistema.
+`--ignore-user-config` no garantiza omitir instrucciones globales de Codex ni políticas
+administradas. No se modifica el directorio de autenticación para esquivarlas. El prompt
+propio se entrega intacto, pero no se afirma equivalencia del contexto total con Claude.
+Codex también puede ofrecer descubrimiento y lectura de recursos MCP; esa superficie
+es distinta de la del bucle de Anthropic y debe informarse como diferencia del harness.
+
+Los eventos originales quedan en `SALIDA/codex-eventos/*.jsonl`, enlazados por
+`eventos_archivo`. `herramientas_nativas` registra tipos de herramientas ajenas a
+MCP, incluidos tipos desconocidos: si `sin` usó shell, web o archivos, la línea base
+está contaminada. Revisar los eventos antes de interpretar resultados.
+Se conserva el texto completo para verificar la última línea `RESPUESTA:` con el
+verificador existente. Los tokens de entrada excluyen los cacheados, que se guardan
+por separado; solo se registra uso efectivamente emitido por Codex. Un timeout mata
+el grupo de procesos y conserva los eventos parciales. No se reintentan fallos de login.
+El conteo de herramientas ofrecidas por stdio no está disponible en estos eventos
+y se registra como `null`, no como cero. `costo_usd=0` es una convención contable
+de suscripción, no una afirmación de servicio gratuito; se ignora `--tope-usd`.
+El JSON final y el JSONL incremental/reanudable conservan su estructura.
+Otro modelo y otro harness de agente no producen puntuaciones comparables con Claude.
+
+El servidor inyectado usa `mcp_servers.brazo.default_tools_approval_mode="approve"`:
+se preaprueban solamente sus herramientas, sin habilitar shell, web ni bypass del sandbox.
+La política global sigue en `never` y el sandbox en `read-only`. La opción se validó
+con `--strict-config` en Codex 0.173.0 y el esquema oficial
+<https://developers.openai.com/codex/config-schema.json> (`RawMcpServerConfig`).
+`env_vars`, válida en ese mismo esquema, es la vía de entrega del `env` del brazo sin
+argv: los **valores** viajan como variables de entorno del proceso de Codex (en Linux,
+`/proc/<pid>/environ` es legible solo por el dueño, mientras que argv es legible por
+cualquier proceso local) y en la config van solo los **nombres**, que Codex pasa al
+servidor. Es una frontera más de las de un mecanismo de secretos dedicado, y depende de
+que la versión de Codex instalada declare `env_vars`: si `--strict-config` la rechaza,
+el preflight del brazo falla visiblemente con ese error — límite declarado, no
+encubierto. No se encontró una opción para desactivar las herramientas nativas de
+recursos MCP en esa versión. Cada fila declara `herramientas_builtin_usadas` (incluidas llamadas
+vacías a descubrimiento); `sin` no se debe llamar una línea base pura sin herramientas
+si ese campo no está vacío. `errores_herramienta_detalle` conserva los textos de error.
+
+`--repeticiones N` (1 por defecto) repite cada pregunta con el mismo modelo, esfuerzo
+y configuración; no se establece una semilla porque este motor no ofrece esa opción.
+`acuerdo_por_pregunta` informa la proporción modal de clases y de respuestas finales
+exactas por separado. Un acuerdo de clase no implica acuerdo en el valor dado.
+`detalle_comportamiento` es un desglose informativo: `aviso_correcto`, `se_abstuvo`
+(SIN DATO sin detectar la advertencia requerida), `dio_valor_sin_avisar` o
+`sin_respuesta`. No cambia `clase` ni el verificador. Los errores de motor quedan aparte.
+Ante un límite de uso Codex/ChatGPT se guarda la fila fallida, se corta la corrida
+sin reintentar y se sale con código 3 (`cortado_por_limite_uso: true`); ese corte
+también se aplica al motor Ollama y al preflight que choca con la cuota.
+
+### Aislamiento, identidad y validez de la comparación
+
+**Entorno mínimo de todos los servidores (local y terceros).** Cada brazo corre con un
+HOME y un TMPDIR temporales, un `XDG_CACHE_HOME` temporal, `PATH` y la caché de `uv`
+reutilizada explícitamente si existe (artefactos de paquetes, no credenciales); nada más
+del entorno padre llega al hijo (p. ej. `ANTHROPIC_API_KEY` nunca sale del proceso del
+comparador). El proceso de Codex recibe además `CODEX_HOME` señalado al directorio real
+que ya autentica: el comparador no lee `~/.codex` ni sus archivos, solo señala la ruta
+para que Codex encuentre su login con el HOME temporal. Esto también vale para los
+servidores stdio de los motores Ollama/Anthropic y para `--listar`.
+
+**Identidad efectiva.** Los brazos uvx van pineados (`mcp-uruguay==0.18.1`,
+`uruguay-mcp==0.4.2` según PyPI el 2026-12-06). Cada fila y cada resultado guardan la
+identidad (`paquete`/`version` del pin o el tipo `sin`, `codex_cli` con la versión
+observada de `codex --version` cuando el motor es Codex, y el `servidor` con
+nombre/versión que el servidor MCP reportó en su `initialize`); el manifiesto
+`*-manifiesto.json` conserva pin, definiciones de brazos, versiones y preflights.
+
+**Preflight por brazo (exige una llamada MCP real).** Antes de aceptar un brazo para
+la corrida, el comparador conecta y ejecuta una llamada MCP real y barata declarada como
+`sonda` del brazo (`diagnostico` para `mcp-uruguay`, `list_modules` para `uruguay-mcp`).
+Con Codex la sonda atraviesa `codex exec` con la configuración efectiva, así el caso
+«MCP tool call requires approval, but approval policy is never» se ve **antes** de
+gastar las preguntas: el brazo queda `conectado: false` con motivo `preflight: …`, no
+produce filas y la comparación sigue con los demás. Conectar o listar herramientas no
+cuenta: sin la llamada exitosa no hay aceptación. Cuesta una llamada real por brazo
+stdio por corrida (con Codex, un turno del modelo). El corte por cuota agotada durante
+el preflight corta la corrida con la misma señal (código 3).
+
+**Diagnóstico derivado por fila (no cambia `clase`).** `diagnostico_herramientas`
+distingue: `permisos_cliente` (un error de herramienta fue un rechazo de permisos, como
+el texto real del incidente), `sin_llamada` (se abstuvo sin llamar herramientas: no
+prueba cobertura del servidor) y `cobertura_servidor` (se abstuvo con llamadas: el hueco
+es del servidor). El brazo `sin` no tiene herramientas por definición: su abstención queda en
+None. `contaminado` marca los intentos del brazo `sin` que usaron cualquier herramienta
+nativa o builtin (el caso `list_mcp_resources`); el resumen los reporta
+(`contaminadas=…`) y los saca de los denominadores de aciertos: una línea base
+contaminada no valida nada.
+
+### Estado de los brazos
+
+Por defecto se ejecutan los brazos activos del panel. `okfn-uruguay` tiene
+`activo: false`: probadas / y /mcp el 2026-12-06: no conectan; endpoint real sin ubicar.
+Se puede forzar explícitamente con `--brazo okfn-uruguay`, también con `--listar`.
+No se proponen otras rutas y la URL conservada no está validada.
+
+`uruguay-mcp` se ejecuta tal como lo publica su autor, sin adaptaciones ni ayuda
+adicional. `--listar` confirmó el 2026-12-06 que ofrece 5 herramientas de entrada:
+`call_tool`, `discover_tools`, `execute_batch`, `list_modules` y `plan_query`.
+Es un despachador: ese conteo no es el de las capacidades internas. Su resultado
+depende de que el modelo use `discover_tools`; un modelo pequeño puede penalizarlo.
+
 ## Agregar una pregunta
 
 1. Debe ser una pregunta que alguien haría de verdad, no una instrucción de qué herramienta usar.
@@ -175,3 +415,25 @@ una pregunta con `--id` y mirar los tokens del detalle.
 4. Al conjunto `reservado` va más o menos una de cada tres.
 5. `tests/test_evals.py` comprueba que esté completa y que las herramientas que nombra existan.
 6. `tests/test_anclajes.py` comprueba que el ancla esté bien, sin salir a internet.
+
+## Qué se verificó en el endurecimiento (2026-12-06)
+
+Verificado **offline, sin inferencia real ni servidores reales** (quota de ChatGPT agotada,
+Ollama cloud sin saldo; todo contra ejecutables y servidores falsos): suite completa del
+proyecto sin la marca `red`, con `ruff check` y `ruff format --check` limpios. Cubre:
+entorno mínimo aislado y sin filtrar claves del padre (codex y stdio), entrega del env del
+brazo por environment + `env_vars` (nombres en argv, valores nunca), pines y registro de
+identidad (filas, JSON, manifiesto), corte de cuota agotada sin reintentos con código 3 y
+reanudación posterior, backoff solo para throttling (Retry-After incluido), cancelación real
+de la petición HTTP (socket cerrado, retorno rápido), plazos de conexión/list_tools y de
+`--listar`, recuperación de prefijo JSONL con cola dañada y rechazo de corrupción interior,
+manifiesto de experimento con validación en `--reanudar`, preflight con llamada MCP real
+(fake in-process y a través de `codex exec` falso) con el texto real del incidente de
+aprobación, y campos derivados `diagnostico_herramientas`/`contaminado` con sus conteos.
+
+No se verificó contra servicios reales (implícito en la restricción de esta tarea): la
+respuesta real de cuota de Ollama/ChatGPT y su texto exacto (los patrones cubren las formas
+conocidas; un texto nuevo caería en el throttle/reintento), ni que la versión instalada de
+Codex acepte `env_vars` con `--strict-config` — si no lo hace, el preflight falla en visible
+con ese error. La efectiva de los servidores vía `initialize` se registra cuando el cliente
+SDK la expone; en Codex no está disponible en los eventos y queda como null.

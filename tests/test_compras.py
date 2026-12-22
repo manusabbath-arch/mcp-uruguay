@@ -6,7 +6,7 @@ import json
 import zipfile
 
 import pytest
-from conftest import BcuFalso
+from conftest import BcuFalso, xml_bcu
 from uydatos import bcu
 
 from mcp_uruguay import herramientas as h
@@ -70,6 +70,7 @@ class TestComprasEstado:
         assert r["adjudicaciones"] == 3 and r["excluidas_por_estado"] == {"cancelled": 1}
         assert r["total_pesos"] == pytest.approx(300 + 10000 + 1000 * 40.0)
         assert r["sin_moneda"] == 77.0 and r["sin_convertir"] == {}
+        assert "publicación" in r["nota"]
 
     def test_el_registro_imposible_se_ve_y_se_avisa(self, compras_2025, monkeypatch):
         monkeypatch.setattr(estado, "MINIMO_ITEMS_AVISO", 3)  # la constante se lee en el módulo donde vive
@@ -238,3 +239,174 @@ class TestCoherencia:
             z.writestr("2025/a-03-2025.json", json.dumps({"releases": adjs}))
         with pytest.raises(ValueError, match="parecidos: Intendencia de Salto,"):
             h.compras_estado(2025, organismo="Intendencia Salto")
+
+
+def _item_cat(descripcion, cantidad, precio, catalogo, moneda="UYU"):
+    it = _item(descripcion, cantidad, precio, moneda)
+    it["classification"]["id"] = catalogo
+    return it
+
+
+@pytest.fixture
+def compras_rubro(cache_temporal, monkeypatch):
+    """El caso del informe: «neumáticos» trae una retroexcavadora cuyo nombre dice neumático."""
+    monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+    carpeta = cache_temporal / "compras"
+    carpeta.mkdir(parents=True)
+    releases = [
+        _adj(
+            1,
+            IM,
+            [
+                _item_cat("NEUMATICOS 195/65 R15", 4, 100000, "7570"),
+                _item_cat("ARRENDAMIENTO DE RETROMARTILLO NEUMATICO", 1, 2625000, "15017"),
+                _item_cat("NEUMATICO SIN CATALOGO", 2, 50000, "0"),
+            ],
+        ),
+    ]
+    with zipfile.ZipFile(carpeta / "2025.zip", "w") as z:
+        z.writestr("2025/a-03-2025.json", json.dumps({"releases": releases}))
+    return carpeta
+
+
+class TestRubro:
+    """Informe de uso 0.24: con `buscar=neumaticos`, una retroexcavadora entraba al total."""
+
+    def test_el_rubro_deja_solo_los_items_de_su_codigo(self, compras_rubro):
+        r = h.compras_estado(2025, buscar="neumatic", rubro="7570")
+        assert r["rubro"] == "7570"
+        assert r["items"] == 1 and r["total_pesos"] == pytest.approx(400000.0)
+        assert r["mayores_items"][0]["catalogo"] == "7570"
+        assert "ARRENDAMIENTO" not in r["mayores_items"][0]["descripcion"]
+
+    def test_sin_rubro_entra_la_retroexcavadora(self, compras_rubro):
+        r = h.compras_estado(2025, buscar="neumatic")
+        assert r["items"] == 3
+        assert r["total_pesos"] == pytest.approx(400000 + 2625000 + 100000)
+
+    def test_el_codigo_es_un_prefijo(self, compras_rubro):
+        """Los catálogos cuelgan de un árbol: 757 es la familia de neumáticos y 7570 un hijo."""
+        assert h.compras_estado(2025, buscar="neumatic", rubro="757")["items"] == 1
+
+    def test_los_items_sin_catalogo_quedan_afuera_y_se_dice(self, compras_rubro):
+        """Un ítem sin código no se puede afirmar que sea del rubro: se excluye y se cuenta."""
+        r = h.compras_estado(2025, buscar="neumatic", rubro="757")
+        assert "1 de los ítems" in r["nota"] and "quedaron afuera" in r["nota"]
+
+    def test_un_rubro_que_no_existe_lista_los_que_hay(self, compras_rubro):
+        with pytest.raises(ValueError, match=r"7570 .*15017|15017 .*7570"):
+            h.compras_estado(2025, buscar="neumatic", rubro="9999")
+
+    def test_el_rubro_va_con_digitos(self, compras_rubro):
+        with pytest.raises(ValueError, match="catálogo|digitos|dígitos"):
+            h.compras_estado(2025, buscar="neumatic", rubro="neumaticos")
+
+
+class TestFechaDeAdjudicacionImposible:
+    """La ARCE trae `awards[].date` = 1970-01-01 en algunas filas: pedirle al BCU ese mes rompía el año entero."""
+
+    @pytest.mark.parametrize("moneda", ["UYU", "USD"])
+    def test_se_convierte_con_la_fecha_del_registro(self, cache_temporal, monkeypatch, moneda):
+        falso = BcuFalso(valor=lambda d: 40.0)
+        monkeypatch.setattr(bcu, "descargar", falso)
+        carpeta = cache_temporal / "compras"
+        carpeta.mkdir(parents=True)
+        rota = _adj(1, IM, [_item("FECHA ROTA", 1, 10, moneda)])
+        rota["awards"][0]["date"] = "1970-01-01T00:00:00Z"
+        adjs = [rota, _adj(2, IM, [_item("AMBULANCIA", 1, 1000, "USD")])]
+        with zipfile.ZipFile(carpeta / "2025.zip", "w") as z:
+            z.writestr("2025/a-03-2025.json", json.dumps({"releases": adjs}))
+        r = h.compras_estado(2025)
+        assert r["total_pesos"] == pytest.approx((10 if moneda == "UYU" else 400) + 40000)
+        assert not [m for m in falso.bajadas if m < "2002"]
+
+    def test_solo_se_piden_al_bcu_los_meses_que_usa_un_item_en_otra_moneda(self, cache_temporal, monkeypatch):
+        """Una compra en pesos de hace años no puede arrastrar la serie del BCU por todo el intervalo."""
+        falso = BcuFalso(valor=lambda d: 40.0)
+        monkeypatch.setattr(bcu, "descargar", falso)
+        carpeta = cache_temporal / "compras"
+        carpeta.mkdir(parents=True)
+        vieja = _adj(1, IM, [_item("REGULARIZACION", 1, 10)])
+        vieja["awards"][0]["date"] = "2014-04-15T00:00:00Z"
+        usd = [_adj(2, IM, [_item("A", 1, 1000, "USD")]), _adj(3, IM, [_item("B", 1, 1, "USD")])]
+        usd[1]["awards"][0]["date"] = "2021-05-25T00:00:00Z"
+        with zipfile.ZipFile(carpeta / "2025.zip", "w") as z:
+            z.writestr("2025/a-03-2025.json", json.dumps({"releases": [vieja, *usd]}))
+        r = h.compras_estado(2025)
+        assert r["total_pesos"] == pytest.approx(10 + 40000 + 40)
+        assert sorted(falso.bajadas) == ["2021-05", "2025-03"]
+
+    @pytest.mark.parametrize(("dia", "meses"), [("05", ["2025-03"]), ("01", ["2025-02", "2025-03"])])
+    def test_el_mes_anterior_se_pide_solo_si_hace_falta(self, cache_temporal, monkeypatch, dia, meses):
+        """El 01/03/2025 fue sábado: la cotización está en febrero. El 05/03 tiene la suya en marzo."""
+        falso = BcuFalso(valor=lambda d: 40.0)
+        monkeypatch.setattr(bcu, "descargar", falso)
+        carpeta = cache_temporal / "compras"
+        carpeta.mkdir(parents=True)
+        adj = _adj(1, IM, [_item("A", 1, 1000, "USD")], fecha=f"2025-03-{dia}T10:00:00Z")
+        with zipfile.ZipFile(carpeta / "2025.zip", "w") as z:
+            z.writestr("2025/a-03-2025.json", json.dumps({"releases": [adj]}))
+        assert h.compras_estado(2025)["total_pesos"] == pytest.approx(40000)
+        assert sorted(falso.bajadas) == meses
+
+
+class BcuQueRechaza(BcuFalso):
+    """Como `BcuFalso`, pero en los meses de `rechazados` contesta lo que contestó el BCU en el issue #41:
+    status 0, codigoerror 100 («No existe cotización para la fecha indicada»)."""
+
+    def __init__(self, rechazados: set[str], **kw):
+        super().__init__(**kw)
+        self.rechazados = rechazados
+
+    def __call__(self, moneda, desde, hasta, destino):
+        if desde not in self.rechazados:
+            return super().__call__(moneda, desde, hasta, destino)
+        self.bajadas.append(desde)
+        p = destino / f"{moneda}_{desde}.xml"
+        p.write_text(xml_bcu([], status=0, codigo=100), encoding="utf-8")
+        return [p]
+
+
+class TestMesQueElBcuRechaza:
+    """Issue #41: un solo mes que el BCU rechaza no puede tumbar el año entero."""
+
+    def _zip(self, cache_temporal, releases):
+        carpeta = cache_temporal / "compras"
+        carpeta.mkdir(parents=True)
+        with zipfile.ZipFile(carpeta / "2025.zip", "w") as z:
+            z.writestr("2025/a-03-2025.json", json.dumps({"releases": releases}))
+
+    def test_los_items_de_ese_mes_quedan_sin_convertir_y_el_resto_se_suma(self, cache_temporal, monkeypatch):
+        monkeypatch.setattr(bcu, "descargar", BcuQueRechaza({"2021-05"}))
+        francos = _adj(1, IM, [_item("REPUESTO", 2, 50, "CHF")])
+        francos["awards"][0]["date"] = "2021-05-25T00:00:00Z"
+        self._zip(
+            cache_temporal,
+            [francos, _adj(2, IM, [_item("AMBULANCIA", 1, 1000, "USD")]), _adj(3, IM, [_item("GUANTES", 1, 10)])],
+        )
+        r = h.compras_estado(2025)
+        assert r["total_pesos"] == pytest.approx(40000 + 10)
+        assert r["sin_convertir"] == {"CHF": 100.0}
+        assert "CHF" in r["aviso"] and "2021-05" in r["aviso"] and "sin_convertir" in r["aviso"]
+        assert [o["adjudicaciones"] for o in r["organismos"]] == [2]  # el ítem en francos no suma al organismo
+
+    def test_tampoco_tumba_el_año_si_el_rechazado_es_el_mes_anterior(self, cache_temporal, monkeypatch):
+        """El 01/03/2025 fue sábado: hay que mirar febrero, y si el BCU rechaza febrero el ítem no se convierte."""
+        monkeypatch.setattr(bcu, "descargar", BcuQueRechaza({"2025-02"}))
+        sabado = _adj(1, IM, [_item("A", 1, 1000, "USD")], fecha="2025-03-01T10:00:00Z")
+        self._zip(cache_temporal, [sabado, _adj(2, IM, [_item("B", 1, 5, "USD")], fecha="2025-03-05T10:00:00Z")])
+        r = h.compras_estado(2025)
+        assert r["total_pesos"] == pytest.approx(5 * 40.0)
+        assert r["sin_convertir"] == {"USD": 1000.0}
+        assert "2025-02" in r["aviso"]
+
+    def test_un_fallo_de_red_sigue_subiendo(self, cache_temporal, monkeypatch):
+        """Sin red no hay año que contar: se avisa con el error, no con un total al que le falta la moneda."""
+
+        def sin_red(*a, **kw):
+            raise OSError("sin red")
+
+        monkeypatch.setattr(bcu, "descargar", sin_red)
+        self._zip(cache_temporal, [_adj(1, IM, [_item("A", 1, 1000, "USD")])])
+        with pytest.raises(OSError, match="sin red"):
+            h.compras_estado(2025)

@@ -2,20 +2,41 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
-from datetime import date
+import hashlib
+from collections import Counter, defaultdict
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Iterable, Optional
 
 # En Python < 3.12, pydantic no arma el esquema de un `typing.TypedDict`: el SDK se queda sin
 # esquema de salida y la respuesta sin `structuredContent`. Medido en el CI de 3.10 y 3.11.
 from typing_extensions import NotRequired, TypedDict
-from uydatos import bcu, compras, elecciones, parlamento
+from uydatos import bcu, compras, elecciones, impo_normas, parlamento
 
 from mcp_uruguay import cache
-from mcp_uruguay.herramientas.comun import _fecha, _sin_tildes
+from mcp_uruguay.herramientas.comun import _cantidad, _fecha, _nombre_propio, _orden, _sin_tildes
 
 FUENTE_COMPRAS = "ARCE, compras del Estado en OCDS (dataset arce-datos-historicos-de-compras)"
+
+#: La nota de `compras_estado`. Vive acá y no dentro del `return` para poder probarla: la fecha con
+#: la que se convierte no es evidente, y las dos fechas del archivo no son lo mismo.
+NOTA_COMPRAS = (
+    "El año es el del archivo de publicación: trae adjudicaciones fechadas antes y no las publicadas después. "
+    "Adjudicaciones activas del año (los llamados, las anulaciones y las adjudicaciones canceladas, "
+    "fallidas o pendientes no son gasto). Importe = cantidad × precio unitario; cada moneda (dólar y real "
+    "billete) se lleva a pesos con la cotización del BCU del día de la adjudicación cuando el archivo "
+    "trae esa fecha (`awards[].date`); si no la trae o es anterior a 2002 (hay filas con "
+    "01/01/1970), con la del registro publicado, que puede ser "
+    "posterior (medido: 21/01/2025 adjudicada, 27/02/2025 publicada; 3,1 % de diferencia en el "
+    "importe). sin_moneda son "
+    "ítems sin moneda declarada, que no se suman. `aviso` salta cuando, entre al menos 20 ítems, uno solo "
+    "pasa del 20% del total. La modalidad (compra directa, licitación…) sale del llamado; unas dos de "
+    "cada tres adjudicaciones no lo tienen en el archivo y van en sin_modalidad, nunca como compra "
+    "directa. Con `buscar`, precios_unitarios agrupa por catálogo, unidad y moneda (nunca mezcla una caja con "
+    "una unidad), excluye con motivo los precios 0, sin moneda o sin unidad, y señala con su ocid los "
+    "precios a más de diez veces de la mediana, sin borrarlos. No se devuelven nombres de proveedores: "
+    "pueden ser personas físicas."
+)
 
 
 FUENTE_PARLAMENTO = "Parlamento del Uruguay, datos abiertos en catalogodatos.gub.uy"
@@ -41,6 +62,17 @@ class VotosOpcion(TypedDict):
     pct_sobre_emitidos: Optional[float]
 
 
+class DepartamentoElectoral(TypedDict):
+    """Los totales de un departamento, en la misma forma que el país: para armar la tabla de los 19."""
+
+    departamento: str
+    habilitados: int
+    emitidos: int
+    participacion_pct: Optional[float]
+    partidos: list[VotosPartido]
+    opciones: list[VotosOpcion]
+
+
 class ResultadoElectoral(cache.Procedencia, TypedDict):
     """La respuesta de `resultados_electorales()`."""
 
@@ -55,6 +87,7 @@ class ResultadoElectoral(cache.Procedencia, TypedDict):
     observados_escrutados: int
     partidos: list[VotosPartido]
     opciones: list[VotosOpcion]
+    por_departamento: NotRequired[list[DepartamentoElectoral]]
     nota: str
     fuente: str
     bajado: str
@@ -109,9 +142,54 @@ def _archivo_electoral(eleccion: str, archivo: str) -> tuple[list[dict], str]:
     return _elecciones[clave], cache.sello(ruta)
 
 
-def resultados_electorales(eleccion: str, departamento: str = "") -> ResultadoElectoral:
+def _por_departamento(mesas: list[dict], desglose: list[dict], nivel: str) -> list[DepartamentoElectoral]:
+    """Los 19 totales en una sola llamada: cada uno en la misma forma que el país.
+
+    Medido el 2026-12-10 con el informe de uso 0.24: armar la tabla del balotaje costaba una llamada por
+    departamento. Las mesas de observados entran al departamento que declaran, igual que en el total del
+    país: la suma de los departamentos cierra con el país.
+    """
+    codigos = sorted({m["codigo_departamento"] for m in mesas} & set(elecciones.DEPARTAMENTOS))
+    salida: list[DepartamentoElectoral] = []
+    for codigo in codigos:
+        uno = elecciones.resumen(mesas, codigo)
+        emitidos = uno["emitidos"]
+        salida.append(
+            {
+                "departamento": _nombre_propio(elecciones.DEPARTAMENTOS[codigo]),
+                "habilitados": uno["habilitados"],
+                "emitidos": emitidos,
+                "participacion_pct": uno["participacion_pct"],
+                "partidos": [
+                    {
+                        "lema": p["lema"],
+                        "votos": p["votos"],
+                        "pct_sobre_emitidos": round(100 * p["votos"] / emitidos, 2) if emitidos else None,
+                    }
+                    for p in elecciones.votos_por_lema(desglose, nivel, codigo)
+                ],
+                "opciones": [
+                    {
+                        "opcion": k,
+                        "votos": v,
+                        "pct_sobre_emitidos": round(100 * v / emitidos, 2) if emitidos else None,
+                    }
+                    for k, v in sorted(uno["opciones"].items(), key=lambda kv: -kv[1])
+                ],
+            }
+        )
+    salida.sort(key=lambda d: d["departamento"])
+    return salida
+
+
+def resultados_electorales(eleccion: str, departamento: str = "", por_departamento: bool = False) -> ResultadoElectoral:
     if eleccion not in elecciones.ELECCIONES:
         raise ValueError(f"elección {eleccion!r}: las disponibles son {', '.join(elecciones.ELECCIONES)}")
+    if por_departamento and departamento:
+        raise ValueError(
+            "por_departamento es para todo el país: pedido con departamento, el desglose ya es el de uno solo. "
+            "Sacar uno de los dos."
+        )
     mesas, bajado = _archivo_electoral(eleccion, "totales")
     try:
         r = elecciones.resumen(mesas, departamento)
@@ -123,9 +201,10 @@ def resultados_electorales(eleccion: str, departamento: str = "") -> ResultadoEl
         return round(100 * v / emitidos, 2) if emitidos else None
 
     partidos: list[VotosPartido] = []
+    desglose: list[dict] = []
+    nivel = "departamental" if eleccion.startswith("departamentales") else "nacional"
     if "desglose" in elecciones.ELECCIONES[eleccion]["archivos"]:
         desglose, _ = _archivo_electoral(eleccion, "desglose")
-        nivel = "departamental" if eleccion.startswith("departamentales") else "nacional"
         partidos = [
             {"lema": p["lema"], "votos": p["votos"], "pct_sobre_emitidos": pct(p["votos"])}
             for p in elecciones.votos_por_lema(desglose, nivel, departamento)
@@ -134,9 +213,9 @@ def resultados_electorales(eleccion: str, departamento: str = "") -> ResultadoEl
         {"opcion": k, "votos": v, "pct_sobre_emitidos": pct(v)}
         for k, v in sorted(r["opciones"].items(), key=lambda kv: -kv[1])
     ]
-    return {
+    respuesta: ResultadoElectoral = {
         "eleccion": eleccion,
-        "departamento": elecciones._sin_tildes(departamento) if departamento else None,
+        "departamento": _nombre_propio(elecciones._sin_tildes(departamento)) if departamento else None,
         "mesas": {"comunes": r["mesas_comunes"], "de_observados": r["mesas_de_observados"]},
         "habilitados": r["habilitados"],
         "emitidos": emitidos,
@@ -153,11 +232,22 @@ def resultados_electorales(eleccion: str, departamento: str = "") -> ResultadoEl
             "votos por hoja más votos al lema. Los porcentajes son sobre los votos emitidos, observados incluidos. "
             "La cifra difundida la noche de la elección es el escrutinio primario, sin observados, y por eso "
             "difiere en unas décimas: al citar un porcentaje, decir que es del escrutinio definitivo con "
-            "observados. En las nacionales, opciones son los plebiscitos."
+            "observados. En las nacionales, opciones son los plebiscitos. `opciones` son columnas de la Corte con su "
+            "nombre original y cambian según la elección; `partidos` vacío es que no publica desglose, no que no hubo "
+            "votos."
+            + (
+                " `por_departamento` reparte esas mismas mesas por el departamento que declaran: la suma de los "
+                "19 cierra con el país, y cada porcentaje es sobre los emitidos de ese departamento."
+                if por_departamento
+                else ""
+            )
         ),
         "fuente": FUENTE_ELECCIONES,
         "bajado": bajado,
     }
+    if por_departamento:
+        respuesta["por_departamento"] = _por_departamento(mesas, desglose, nivel)
+    return respuesta
 
 
 class OrganismoComprador(TypedDict):
@@ -199,6 +289,7 @@ class ItemMayor(TypedDict):
     ocid: str
     organismo: str
     descripcion: str
+    catalogo: str
     cantidad: float
     precio_unitario: float
     moneda: str
@@ -213,6 +304,7 @@ class ComprasEstado(cache.Procedencia, TypedDict):
     organismo: Optional[str]
     buscar: Optional[str]
     modalidad: Optional[str]
+    rubro: Optional[str]
     adjudicaciones: int
     items: int
     total_pesos: float
@@ -307,6 +399,12 @@ def _compactar_adjudicaciones(adjudicaciones: Iterable[dict]) -> list[dict]:
             {
                 "ocid": a["ocid"],
                 "fecha": fechas.setdefault(a["fecha"], a["fecha"]),
+                # La del award, si el lector la trae (uydatos >= 0.21.4): convertir con ella es lo
+                # correcto, porque es el día del precio. Con lectores anteriores queda en None y se
+                # usa `fecha`, que es la del registro publicado.
+                "fecha_adjudicacion": fechas.setdefault(a["fecha_adjudicacion"], a["fecha_adjudicacion"])
+                if a.get("fecha_adjudicacion")
+                else None,
                 "comprador": comp,
                 "proveedor": None if a["proveedor"] is None else _PROVEEDOR_OMITIDO,
                 "estado": texto(a["estado"]),
@@ -326,6 +424,23 @@ def _compactar_adjudicaciones(adjudicaciones: Iterable[dict]) -> list[dict]:
             }
         )
     return out
+
+
+def _fecha_cotizacion(a: dict) -> date:
+    """La fecha con la que se convierte un importe: la de adjudicación si el archivo la trae.
+
+    `fecha` es la del registro publicado y `fecha_adjudicacion` la del award, que es el día del
+    precio. No siempre coinciden: medido el 09/12/2026, cinco ambulancias del Ejército se adjudicaron
+    el 21/01/2025 y su registro se publicó el 27/02/2025; con una fecha u otra el importe cambia
+    3,1 %. Con lectores de `uydatos` que no exponen `fecha_adjudicacion`, queda `fecha`.
+
+    También queda `fecha` si la de adjudicación es anterior al primer archivo: la ARCE trae filas con
+    01/01/1970 (medido el 10/12/2026 en 2023, 2024 y 2025) y el BCU no cotiza ese día.
+    """
+    adjudicada = a.get("fecha_adjudicacion")
+    if adjudicada and adjudicada.year >= PRIMER_ANIO_COMPRAS:
+        return adjudicada
+    return a["fecha"]
 
 
 def _compras(anio: int) -> tuple[list[dict], str]:
@@ -366,6 +481,15 @@ def _exigir_comprador(adjs: list[dict], organismo: str, org: str, anio: int) -> 
     )
 
 
+def _calza_rubro(item: dict, rubro: str) -> bool:
+    """El catálogo de la ARCE empieza con el código: `757` es la familia y `7570` un hijo.
+
+    Un ítem con `catalogo` vacío o `0` no declara clasificación: no se puede afirmar que sea del rubro.
+    """
+    catalogo = str(item.get("catalogo") or "").strip()
+    return bool(catalogo) and catalogo not in ("0",) and catalogo.startswith(rubro)
+
+
 def compras_estado(
     anio: int,
     organismo: str = "",
@@ -373,10 +497,17 @@ def compras_estado(
     cantidad: int = 10,
     hoy: Optional[date] = None,
     modalidad: str = "",
+    rubro: str = "",
 ) -> ComprasEstado:
+    _cantidad(cantidad, 50)
     hoy_ = hoy or cache.hoy()
-    if not PRIMER_ANIO_COMPRAS <= anio <= hoy_.year:
-        raise ValueError(f"año {anio}: la ARCE publica de {PRIMER_ANIO_COMPRAS} a {hoy_.year}")
+    if anio > hoy_.year:
+        raise ValueError(
+            f"año {anio}: es futuro. La ARCE publica un archivo por año desde {PRIMER_ANIO_COMPRAS}; el del año en "
+            "curso aparece recién cuando se publica, y si falta, el error lista los que hay."
+        )
+    if anio < PRIMER_ANIO_COMPRAS:
+        raise ValueError(f"año {anio}: la ARCE publica desde {PRIMER_ANIO_COMPRAS}")
     adjs, bajado = _compras(anio)
     mod = _sin_tildes(modalidad)
     if mod:
@@ -389,6 +520,38 @@ def compras_estado(
     org, txt = _sin_tildes(organismo), _sin_tildes(buscar)
     if org:
         _exigir_comprador(adjs, organismo, org, anio)
+    sin_catalogo = 0
+    if rubro:
+        rubro = rubro.strip()
+        if not rubro.isdigit():
+            raise ValueError(
+                f"rubro {rubro!r}: va el código del catálogo de la ARCE, que son dígitos (por ejemplo 7570 para "
+                "neumáticos). Con `buscar` a secas se busca en el nombre del ítem, y ese nombre trae maquinaria "
+                "«con neumáticos»."
+            )
+        del_rubro = [a for a in adjs if any(_calza_rubro(i, rubro) for i in a["items"])]
+        if not del_rubro:
+            codigos = Counter(
+                i["catalogo"]
+                for a in adjs
+                for i in a["items"]
+                if str(i.get("catalogo") or "").strip() not in ("", "0")
+                and (not txt or txt in _sin_tildes(i["descripcion"]))
+            )
+            hay = ", ".join(f"{c} ({n})" for c, n in codigos.most_common(5))
+            raise ValueError(
+                f"rubro {rubro!r}: ningún ítem de {anio} con «{buscar or 'todo'}» tiene un catálogo que empiece así. "
+                + (f"Los códigos que hay: {hay}" if hay else "La ARCE no trae catálogo para esa búsqueda.")
+            )
+        sin_catalogo = sum(
+            1
+            for a in del_rubro
+            for i in a["items"]
+            if not _calza_rubro(i, rubro)
+            and str(i.get("catalogo") or "").strip() in ("", "0")
+            and (not txt or txt in _sin_tildes(i["descripcion"]))
+        )
+        adjs = [{**a, "items": [i for i in a["items"] if _calza_rubro(i, rubro)]} for a in del_rubro]
     base = compras.resumen(adjs, organismo, buscar, modalidad)
 
     elegidos = []  # (adjudicacion, item) activos que pasan los filtros
@@ -404,15 +567,36 @@ def compras_estado(
             if i["moneda"] and (not txt or txt in _sin_tildes(i["descripcion"])):
                 elegidos.append((a, comp, i))
 
-    monedas = {i["moneda"] for _, _, i in elegidos if i["moneda"] != "UYU"}
+    # Solo los meses que usa algún ítem en otra moneda: el archivo trae adjudicaciones de muchos años
+    # antes, y un mes que el lector del BCU rechaza dentro del intervalo tumbaba la consulta entera.
+    necesarios: set[tuple[int, date]] = set()
+    for a, _, i in elegidos:
+        codigo = compras.BCU_POR_MONEDA.get(i["moneda"])
+        if i["moneda"] != "UYU" and codigo:
+            necesarios.add((codigo, min(_fecha_cotizacion(a), hoy_)))
     series: dict[int, dict] = {}
-    if monedas and elegidos:
-        desde = min(a["fecha"] for a, _, _ in elegidos)
-        hasta = min(max(a["fecha"] for a, _, _ in elegidos), hoy_)
-        for m in monedas:
-            codigo = compras.BCU_POR_MONEDA.get(m)
-            if codigo:
-                series[codigo], _ = cache.bcu_serie(codigo, desde, hasta, hoy=hoy_)
+    pedidos: set[tuple[int, date]] = set()
+    rechazados: set[tuple[int, date]] = set()  # meses que el BCU contestó con error (issue #41)
+
+    def pedir(codigo: int, dia: date) -> None:
+        mes = dia.replace(day=1)
+        if (codigo, mes) not in pedidos:
+            pedidos.add((codigo, mes))
+            fin_de_mes = (mes + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+            try:
+                dias, _ = cache.bcu_serie(codigo, mes, fin_de_mes, hoy=hoy_)
+            except bcu.BcuInvalido:
+                # El BCU contestó, pero sin cotización usable para ese mes («No existe cotización para la
+                # fecha indicada»): sus ítems quedan en `sin_convertir` y el aviso lo dice. Un fallo de red
+                # no entra acá: sin conexión no hay año que contar y el error sube.
+                dias = {}
+                rechazados.add((codigo, mes))
+            series.setdefault(codigo, {}).update(dias)
+
+    for codigo, dia in sorted(necesarios):
+        pedir(codigo, dia)
+        if bcu.cotizacion_del_dia(series[codigo], dia, hacia_atras=True) is None:
+            pedir(codigo, dia - timedelta(days=bcu.MAX_DIAS_ATRAS))  # `hacia_atras` cruza de mes
 
     def cotizar(codigo: int, fecha: date) -> Optional[float]:
         serie = series.get(codigo)
@@ -422,7 +606,7 @@ def compras_estado(
     por_org: dict[str, dict] = {}
     con_pesos = []
     for a, comp, i in elegidos:
-        c = compras.convertir({i["moneda"]: i["importe"]}, a["fecha"], cotizar)
+        c = compras.convertir({i["moneda"]: i["importe"]}, _fecha_cotizacion(a), cotizar)
         for m, v in c["sin_convertir"].items():
             sin_convertir[m] = round(sin_convertir.get(m, 0.0) + v, 2)
         if c["sin_convertir"]:
@@ -442,6 +626,7 @@ def compras_estado(
             "ocid": a["ocid"],
             "organismo": comp["nombre"],
             "descripcion": i["descripcion"],
+            "catalogo": i["catalogo"],
             "cantidad": i["cantidad"],
             "precio_unitario": i["precio_unitario"],
             "moneda": i["moneda"],
@@ -458,6 +643,14 @@ def compras_estado(
             "En estos archivos hay registros con cantidad × precio imposibles; revisar los mayores ítems antes "
             "de citar el total."
         )
+    if rechazados:
+        iso = {c: m for m, c in compras.BCU_POR_MONEDA.items()}
+        meses = ", ".join(f"{iso.get(c, c)} {m:%Y-%m}" for c, m in sorted(rechazados))
+        sin_bcu = (
+            f"El BCU no dio cotización para {meses}: los ítems que se convertían con esos meses quedan en "
+            "`sin_convertir` y no se suman al total en pesos."
+        )
+        aviso = f"{aviso} Además: {sin_bcu}" if aviso else sin_bcu
     if mod and base["sin_modalidad"]:
         todas = compras.resumen(adjs, organismo, buscar)["adjudicaciones"]  # sin filtrar por modalidad
         piso = (
@@ -473,7 +666,7 @@ def compras_estado(
             "pesos": round(o["pesos"], 2),
             "sin_modalidad": len(o["sin_modalidad"]),  # sobre los mismos ocids que `adjudicaciones`
         }
-        for o in sorted(por_org.values(), key=lambda o: -o["pesos"])[: max(1, min(cantidad, 50))]
+        for o in sorted(por_org.values(), key=lambda o: -o["pesos"])[:cantidad]
     ]
     precios: dict = {"grupos": [], "excluidos": {}}
     if txt:
@@ -494,6 +687,7 @@ def compras_estado(
         "organismo": organismo or None,
         "buscar": buscar or None,
         "modalidad": modalidad or None,
+        "rubro": rubro or None,
         "adjudicaciones": base["adjudicaciones"],
         "items": base["items"],
         "total_pesos": round(total, 2),
@@ -508,17 +702,12 @@ def compras_estado(
         "precios_unitarios": precios["grupos"][:GRUPOS_DE_PRECIOS],
         "precios_excluidos": precios["excluidos"],
         "aviso": aviso,
-        "nota": (
-            "Adjudicaciones activas del año (los llamados, las anulaciones y las adjudicaciones canceladas, "
-            "fallidas o pendientes no son gasto). Importe = cantidad × precio unitario; cada moneda se lleva a "
-            "pesos con la cotización del BCU del día de la adjudicación (dólar y real billete). sin_moneda son "
-            "ítems sin moneda declarada, que no se suman. `aviso` salta cuando, entre al menos 20 ítems, uno solo "
-            "pasa del 20% del total. La modalidad (compra directa, licitación…) sale del llamado; unas dos de "
-            "cada tres adjudicaciones no lo tienen en el archivo y van en sin_modalidad, nunca como compra "
-            "directa. Con `buscar`, precios_unitarios agrupa por catálogo, unidad y moneda (nunca mezcla una caja con "
-            "una unidad), excluye con motivo los precios 0, sin moneda o sin unidad, y señala con su ocid los "
-            "precios a más de diez veces de la mediana, sin borrarlos. No se devuelven nombres de proveedores: "
-            "pueden ser personas físicas."
+        "nota": NOTA_COMPRAS
+        + (
+            f" `rubro` filtra por el código del catálogo de la ARCE (por prefijo), no por el nombre del ítem: "
+            f"{sin_catalogo} de los ítems de esta búsqueda no traen catálogo y quedaron afuera."
+            if rubro
+            else ""
         ),
         "fuente": FUENTE_COMPRAS,
         "bajado": bajado,
@@ -684,14 +873,14 @@ def asistencia_parlamentaria(
 ) -> AsistenciaParlamentaria:
     if camara not in ("senado", "diputados"):
         raise ValueError("camara: senado o diputados")
+    _cantidad(cantidad, 50)
+    _cantidad(minimo_citaciones, 10_000, "minimo_citaciones", minimo=0)
     if legislatura not in LEGISLATURAS_ASISTENCIA:
         primera = LEGISLATURAS_ASISTENCIA.start
         raise ValueError(f"legislatura {legislatura}: hay asistencias de la {primera} a la {LEGISLATURA_ACTUAL}")
     ruta = _archivo_parlamento(f"asistencias-{camara}", legislatura)
     try:
-        r = parlamento.resumen_asistencias(
-            parlamento.leer_asistencias(ruta), max(0, minimo_citaciones), nombre, max(1, min(cantidad, 50))
-        )
+        r = parlamento.resumen_asistencias(parlamento.leer_asistencias(ruta), minimo_citaciones, nombre, cantidad)
     except parlamento.ParlamentoInvalido as e:
         raise ValueError(str(e)) from None
     campos = ("menor_asistencia", "mayor_asistencia", "encontrados")
@@ -727,6 +916,7 @@ _NOTA_PEDIDOS = (
 def pedidos_de_informes(
     organismo: str = "", presentados_hasta: str = "", tema: str = "", cantidad: int = 20
 ) -> PedidosDeInformes:
+    _cantidad(cantidad, 100, minimo=0)
     ruta = _archivo_parlamento("pedidos-informes")
     ruta_nomina = _archivo_parlamento("nomina")
     try:
@@ -747,7 +937,7 @@ def pedidos_de_informes(
         elegidos = [p for p in elegidos if clave in _sin_tildes(p["organismo"])]
     if hasta:
         elegidos = [p for p in elegidos if p["fecha"] <= hasta]
-    muestra = sorted(elegidos, key=lambda p: p["fecha"], reverse=True)[: max(0, min(cantidad, 100))]
+    muestra = sorted(elegidos, key=lambda p: p["fecha"], reverse=True)[:cantidad]
     return {
         **r,
         "pedidos": [{**p, "fecha": p["fecha"].isoformat()} for p in muestra] if (organismo or tema) else [],
@@ -760,6 +950,9 @@ def pedidos_de_informes(
 def leyes(
     buscar: str = "", desde: str = "", hasta: str = "", numero: Optional[int] = None, cantidad: int = 20
 ) -> Leyes:
+    _cantidad(cantidad, 100)
+    if desde and hasta:
+        _orden(_fecha(desde, "desde"), _fecha(hasta, "hasta"))
     ruta = _archivo_parlamento("leyes")
     try:
         datos = parlamento.leer_leyes(ruta)
@@ -789,7 +982,7 @@ def leyes(
                 "cantidad_que_cita": x["cantidad_que_cita"],
                 "cantidad_que_la_citan": x["cantidad_que_la_citan"],
             }
-            for x in elegidas[: max(1, min(cantidad, 100))]
+            for x in elegidas[:cantidad]
         ],
         "duplicadas_descartadas": datos["duplicadas"],
         "sin_numero_descartadas": len(datos["sin_numero"]),
@@ -802,9 +995,100 @@ def leyes(
     }
 
 
+# --- normas de IMPO en texto oficial -------------------------------------------------------------------
+
+FUENTE_IMPO_NORMAS = "IMPO, Banco de Datos Jurídico Normativo (datos abiertos), impo.com.uy/bases"
+
+#: La concordancia de una norma se revisa: una semana alcanza para ver un «Documento Actualizado».
+TTL_IMPO = 7 * cache.DIA
+
+_NOTA_NORMA = (
+    "El texto es el que IMPO publica en esa ficha; la concordancia puede actualizarse y `leyenda` dice si "
+    "es un documento actualizado. No resuelve vigencia ni reformas. Buscar por texto o por fecha sigue en "
+    "`leyes`, que enlaza a IMPO: esta herramienta trae el articulado oficial de una norma concreta."
+)
+
+
+class ArticuloImpo(TypedDict):
+    numero: str
+    titulo: str
+    texto: str
+    notas: str
+    url: Optional[str]
+
+
+class NormaImpo(cache.Procedencia, TypedDict):
+    """La respuesta de `norma_impo()`."""
+
+    tipo: str
+    numero: str
+    anio: int
+    nombre: str
+    leyenda: str
+    promulgacion: Optional[str]
+    publicacion: Optional[str]
+    firmantes: Optional[str]
+    diario_oficial: Optional[str]
+    articulos: list[ArticuloImpo]
+    nota: str
+    fuente: str
+    bajado: str
+    copia_vencida: NotRequired[bool]
+    aviso: NotRequired[str]
+
+
+#: La página con que IMPO contesta por una norma que **no publica**, medida el 13/12/2026: 4.450
+#: bytes, la misma para dos números inexistentes distintos. Se reconoce por sus bytes exactos y no
+#: por el título: si IMPO cambia la página, la ausencia deja de reconocerse y la respuesta vuelve a
+#: rechazarse como «llegó HTML» —nunca al revés, una página parecida no se informa como ausencia.
+_PAGINA_SIN_NORMA = "3fb221a81095ee915808d29c31fb2b07a7e7426646fa546c7dca773de6bf3f27"
+
+
+def _impo_no_publica(ruta: Path) -> Optional[str]:
+    """El motivo si el archivo es la página con que IMPO contesta por una norma que no publica.
+
+    Medido el 13/12/2026: `/bases/leyes/19999-2020?json=true` y su vecino `19999-2980` devolvieron
+    **200 con la misma página de ingreso del sitio** (4.450 bytes, sha256 `3fb221a8…`), no un JSON:
+    la fuente no tiene esa norma. Solo esos bytes cuentan como prueba: un corte, un mantenimiento o
+    una página parecida se rechazan como siempre. El 404 de `decretos` no entra acá: `red.bajar` lo
+    convierte en un error sin cuerpo que citar.
+    """
+    try:
+        crudo = ruta.read_bytes()
+    except OSError:
+        return None
+    if hashlib.sha256(crudo).hexdigest() != _PAGINA_SIN_NORMA:
+        return None
+    return "el sitio contestó su página de ingreso en lugar de la norma (200 sin JSON)"
+
+
+def norma_impo(anio: int, numero: str, tipo: str = "leyes") -> NormaImpo:
+    if not isinstance(anio, int) or not 1830 <= anio <= 2100:
+        raise ValueError(f"anio {anio!r}: se espera un entero entre 1830 y 2100")
+    numero = str(numero).strip()
+    if not numero.isdigit():
+        raise ValueError(f"numero {numero!r}: se espera solo dígitos, sin puntos ni guiones")
+    try:
+        datos, ruta = cache.archivo(
+            cache.directorio() / "impo_normas" / f"{tipo}-{numero}-{anio}.json",
+            lambda destino: impo_normas.descargar(destino, tipo, anio, numero),
+            impo_normas.leer,
+            TTL_IMPO,
+            url=f"{impo_normas.URL}/{tipo}/{numero}-{anio}?json=true",
+            ausencia=_impo_no_publica,
+        )
+    except cache.SinDatos as e:
+        # La fuente contestó que no la publica: es una ausencia, no una caída. Dentro del `ttl` no
+        # se vuelve a pedir y se cita la copia que la prueba.
+        fecha = f" (copia del {e.bajado})" if e.bajado else ""
+        raise ValueError(f"IMPO no publica {tipo} {numero}/{anio}: {e.motivo}{fecha}") from None
+    return {**datos, "nota": _NOTA_NORMA, "fuente": FUENTE_IMPO_NORMAS, "bajado": cache.sello(ruta)}
+
+
 def proyectos_parlamento(
     buscar: str = "", legislatura: Optional[int] = None, tipo: str = "", cantidad: int = 20
 ) -> ProyectosParlamento:
+    _cantidad(cantidad, 100)
     if legislatura is not None and legislatura not in LEGISLATURAS_PROYECTOS:
         raise ValueError(
             f"legislatura {legislatura}: hay proyectos de la {LEGISLATURAS_PROYECTOS.start} a la {LEGISLATURA_ACTUAL}"
@@ -812,10 +1096,10 @@ def proyectos_parlamento(
     legs = [legislatura] if legislatura is not None else list(LEGISLATURAS_PROYECTOS)
     txt, tip = _sin_tildes(buscar), _sin_tildes(tipo)
     por_asunto: dict[int, Proyecto] = {}
-    sellos = []
+    sello_de_leg: dict[int, str] = {}
     for leg in legs:
         ruta = _archivo_parlamento("proyectos", leg)
-        sellos.append(cache.sello(ruta))
+        sello_de_leg[leg] = cache.sello(ruta)
         try:
             filas = parlamento.leer_proyectos(ruta)
         except parlamento.ParlamentoInvalido as e:
@@ -836,14 +1120,19 @@ def proyectos_parlamento(
                 "legislaturas": [leg],
             }
     proyectos = sorted(por_asunto.values(), key=lambda p: p["fecha"], reverse=True)
+    # La copia que trae el proyecto más nuevo de la respuesta; sin proyectos, la leída más nueva.
+    if proyectos:
+        bajado = sello_de_leg[max(proyectos[0]["legislaturas"])]
+    else:
+        bajado = max(sello_de_leg.values()) if sello_de_leg else ""
     return {
         "total": len(proyectos),
-        "proyectos": proyectos[: max(1, min(cantidad, 100))],
+        "proyectos": proyectos[:cantidad],
         "nota": (
             "Proyectos entrados al Parlamento desde 1985 (legislatura 42). Un mismo asunto puede aparecer en dos "
             "legislaturas (311 casos medidos): se cuenta una vez y legislaturas dice en cuáles está. Que un proyecto "
             "haya entrado no dice si se aprobó: para eso, leyes."
         ),
         "fuente": FUENTE_PARLAMENTO,
-        "bajado": min(sellos) if sellos else "",
+        "bajado": bajado,
     }

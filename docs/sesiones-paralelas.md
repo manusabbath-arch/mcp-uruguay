@@ -46,6 +46,9 @@ Después de commitear la tarea en su propio worktree:
 `verificar` exige un árbol limpio, ejecuta los mismos comandos de lint, formato y tests sin red
 usados por el proyecto y guarda un recibo local en el directorio Git del worktree. Una corrida
 fallida borra el recibo anterior. Si `HEAD` o `main` cambian durante las pruebas, no genera recibo.
+
+Cada comando de la verificación tiene un plazo de 30 minutos. Se ajusta con `SESIONES_PLAZO`, en
+segundos: con el plazo anterior de 10 la suite, que ya tarda cerca de 15, terminaba como fallo.
 Un commit posterior, incluso de documentación, obliga a verificar de nuevo.
 
 `integrar` adquiere el bloqueo común, exige ese recibo vigente y ambos árboles limpios y hace
@@ -54,6 +57,50 @@ sobrescribe archivos locales ignorados que `git status` no muestra; los ignorado
 impiden integrar. No rebasea, no hace stash, no aborta operaciones ajenas,
 no borra ramas ni worktrees y no hace push. Los tests de este coordinador entran en el `pytest`
 habitual y, por lo tanto, en el CI existente.
+
+## Cierre de una sesión
+
+`integrar` deja la rama y el worktree en su lugar: cerrar la sesión es un paso aparte. Se corre
+desde cualquier árbol del repo; el propio árbol de integración nunca se retira.
+
+    uv run --no-project python scripts/sesiones.py sesiones
+    uv run --no-project python scripts/sesiones.py cerrar             # informa, no toca nada
+    uv run --no-project python scripts/sesiones.py cerrar --de-verdad # retira
+
+`sesiones` clasifica cada worktree en una columna y no escribe nada:
+
+| estado | qué significa | ¿se retira? |
+|---|---|---|
+| `integrada` | árbol limpio y su rama ya es ancestro de `main` | sí, con `--de-verdad` |
+| `redundante` | ningún commit aporta un parche que falte: está en `main` con otro SHA | no: lo decide una persona |
+| `pendiente` | hay al menos un commit cuyo parche no está en `main` | no |
+| `sucia` | hay cambios sin commit | no |
+| `en uso` | algún proceso tiene ahí su directorio de trabajo: puede ser otra sesión | no |
+| `detached` | HEAD sin rama | no |
+| `bloqueada` | `git worktree lock` | no |
+| `desaparecida` | el directorio ya no existe; `prune` suelta el registro | — |
+| `actual` / `integracion` | el árbol desde el que se ejecuta o el de `main` | no |
+
+`cerrar --de-verdad` toma el bloqueo común, poda registros huérfanos, **vuelve a clasificar** con el
+bloqueo tomado, y recién entonces retira cada `integrada` con `git worktree remove` sin `--force` y
+borra su rama. Las dos comprobaciones son independientes: si Git ve algo que la clasificación no vio,
+se detiene. `redundante` no se retira automáticamente porque el mismo parche no prueba que no quede
+una decisión abierta; `git cherry` no reemplaza la revisión humana.
+
+Un worktree integrado puede seguir en uso por otra sesión: si algún proceso tiene ahí su directorio
+de trabajo, queda `en uso` y no se retira. El directorio de trabajo de otros procesos se lee de
+`/proc` en Linux y de `lsof` en macOS; Windows no lo informa y delega en el rechazo de Git al borrar.
+
+### Lo ignorado no está en main
+
+`main` prueba lo **versionado**, no lo que Git ignora: `.venv/`, cachés y también `evals/resultados/`,
+que guarda corridas pagas. `git worktree remove` borra esas rutas sin preguntar. Por eso una sesión
+`integrada` con rutas ignoradas queda **retenida** y la lista las muestra en la última columna:
+
+    cerrar --de-verdad --con-ignorados   # acepta perderlas, con la lista a la vista
+
+Sin `--con-ignorados` no se retira: la decisión de perder algo que no está en main es de una persona,
+no del script. Un venv o una caché se regeneran; una corrida de `evals/resultados/` no.
 
 ## Hook de commit: instalación y prueba
 

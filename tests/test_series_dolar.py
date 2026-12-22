@@ -85,3 +85,5 @@ async def test_por_mcp_la_serie_viaja_y_la_desconocida_lista_las_validas():
     assert bien.structured_content["procedencia"][0]["archivo"] == "bcu/2224_2026-09.xml"
     texto = mal.content[0].text
     assert mal.is_error and all(s in texto for s, _, _ in SERIES)
+    # The reason is the server's own, in Spanish, not the validator's.
+    assert "las válidas son" in texto and "validation error" not in texto

@@ -218,7 +218,7 @@ def _resumen_trimestre(filas: list[dict]) -> TrimestreAgua:
 
 def calidad_agua(localidad: str = "", parametro: str = "", desde: str = "", hasta: str = "") -> CalidadAgua:
     rutas = [_archivo_ose(area) for area in ose.ARCHIVOS]
-    bajado = min(cache.sello(r) for r in rutas)
+    bajado = max(cache.sello(r) for r in rutas)  # la copia que aportó el dato más nuevo; ver abajo
     localidades = _localidades_ose(rutas)
     if not localidad:
         return {
@@ -249,12 +249,19 @@ def calidad_agua(localidad: str = "", parametro: str = "", desde: str = "", hast
         raise ValueError(f"desde {desde} es posterior a hasta {hasta}")
 
     filas = []
+    ultimo_de_cada: list[tuple[tuple[int, int], str]] = []  # (trimestre más nuevo del archivo, su sello)
     for r in rutas:
         try:
-            filas += ose.leer(r, localidades=[nombre])
+            del_archivo = ose.leer(r, localidades=[nombre])
         except ose.OseInvalido as e:
             if "ninguna fila" not in str(e):  # una localidad puede estar en un solo archivo
                 raise
+            continue
+        if del_archivo:
+            filas += del_archivo
+            ultimo_de_cada.append((max((f["anio"], f["trimestre"]) for f in del_archivo), cache.sello(r)))
+    if ultimo_de_cada:  # el archivo que trae el análisis más nuevo de esta localidad, no el más viejo del trío
+        bajado = max(ultimo_de_cada)[1]
     filas = [
         f for f in filas if ini <= (f["anio"], f["trimestre"]) <= fin and (not parametro or f["parametro"] == parametro)
     ]

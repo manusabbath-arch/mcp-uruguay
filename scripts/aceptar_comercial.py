@@ -1,0 +1,131 @@
+"""Aceptación explícita de un endpoint comercial; guarda evidencia, no publica ni despliega.
+
+    uv run --extra remoto python scripts/aceptar_comercial.py --url http://127.0.0.1:8420 \
+        --casos casos.json --salida evidencia.json
+
+Los cinco casos deben contener funcion y argumentos. Se llama a cada uno por MCP y JSON.
+La procedencia puede ser de caché: un resultado exitoso no prueba disponibilidad del proveedor.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import time
+from pathlib import Path
+from urllib.parse import urlencode, urlsplit
+from urllib.request import Request, urlopen
+
+from mcp_uruguay.comercial import HERRAMIENTAS
+
+
+def ejecutar(url: str, casos: list[dict], *, intervalo: float = 2.0, timeout: float = 180.0) -> dict:
+    partes = urlsplit(url)
+    if partes.scheme not in {"http", "https"} or not partes.hostname or partes.username or partes.password:
+        raise ValueError("Se requiere una URL HTTP(S) explícita, sin credenciales.")
+    if partes.query or partes.fragment or partes.path not in {"", "/"}:
+        raise ValueError("La URL debe ser la raíz del servicio, sin query ni fragmento.")
+    if partes.scheme == "http" and partes.hostname not in {"127.0.0.1", "localhost", "::1"}:
+        raise ValueError("Fuera de loopback se requiere HTTPS.")
+    if not isinstance(casos, list) or not all(isinstance(c, dict) for c in casos):
+        raise ValueError("Los casos deben ser una lista de objetos JSON.")
+    if len(casos) != len(HERRAMIENTAS) or {c.get("funcion") for c in casos} != HERRAMIENTAS:
+        raise ValueError("Los casos deben incluir exactamente una vez cada una de las cinco funciones comerciales.")
+    if any(not isinstance(c.get("argumentos"), dict) for c in casos):
+        raise ValueError("Cada caso debe declarar argumentos como objeto JSON.")
+    if not (math.isfinite(intervalo) and intervalo >= 0 and math.isfinite(timeout) and timeout > 0):
+        raise ValueError("Intervalo no negativo y timeout positivo finito.")
+    base = url.rstrip("/")
+    ultima = None
+
+    def pedir(ruta, payload=None):
+        nonlocal ultima
+        if ultima is not None:
+            time.sleep(max(0.0, intervalo - (time.monotonic() - ultima)))
+        ultima = time.monotonic()
+        request = Request(base + ruta, headers={"Accept": "application/json, text/event-stream"})
+        if payload is not None:
+            request.data = json.dumps(payload).encode("utf-8")
+            request.add_header("Content-Type", "application/json")
+        with urlopen(request, timeout=timeout) as respuesta:
+            return json.load(respuesta)
+
+    def rpc(metodo, params=None):
+        respuesta = pedir("/mcp", {"jsonrpc": "2.0", "id": 1, "method": metodo, "params": params or {}})
+        if "error" in respuesta:
+            raise ValueError("El servidor devolvió un error MCP; no se presume su causa.")
+        return respuesta["result"]
+
+    informe = {
+        "url": base,
+        "alcance": "endpoint suministrado, no disponibilidad directa del proveedor",
+        "casos": [],
+        "completo": False,
+    }
+    try:
+        nombres = {t["name"] for t in rpc("tools/list")["tools"]}
+        if nombres != HERRAMIENTAS:
+            raise ValueError("El endpoint MCP no expone exactamente el paquete comercial.")
+        for caso in casos:
+            nombre, argumentos = caso["funcion"], caso["argumentos"]
+            registro = {"funcion": nombre, "argumentos": argumentos, "ok": False}
+            informe["casos"].append(registro)
+            try:
+                mcp = rpc("tools/call", {"name": nombre, "arguments": argumentos})
+                registro["mcp"] = mcp
+                if mcp.get("isError") or mcp.get("structuredContent") is None:
+                    raise ValueError(
+                        "La herramienta rechazó la consulta; revisar evidencia, no asumir un defecto local."
+                    )
+                datos = pedir(f"/v1/{nombre}?" + urlencode(argumentos))
+                registro["json"] = datos
+                if datos != mcp["structuredContent"]:
+                    raise ValueError(
+                        "Los transportes devolvieron resultados diferentes; puede haber cambiado la fuente."
+                    )
+                if not datos.get("procedencia") or not datos.get("fuente") or not datos.get("bajado"):
+                    raise ValueError("Falta procedencia, fuente o descarga en la respuesta.")
+                registro["copia_vencida"] = bool(datos.get("copia_vencida"))
+                registro["ok"] = True
+            except Exception as error:
+                registro["error"] = str(error)
+        informe["origen"] = pedir("/v1/origen.json")
+        informe["estado"] = pedir("/v1/estado-datos.json")
+        if set(informe["origen"]) != HERRAMIENTAS:
+            raise ValueError("Las notas de origen no cubren exactamente las cinco funciones.")
+        if {f["funcion"] for f in informe["estado"]["funciones"]} != HERRAMIENTAS:
+            raise ValueError("El estado no cubre exactamente las cinco funciones.")
+        informe["completo"] = len(informe["casos"]) == 5 and all(c["ok"] for c in informe["casos"])
+    except Exception as error:
+        informe["error"] = str(error)
+    return informe
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--url", required=True, help="raíz del endpoint autorizado; anónimo, sin credenciales en URL")
+    ap.add_argument(
+        "--casos", required=True, type=Path, help="JSON con exactamente cinco casos y argumentos explícitos"
+    )
+    ap.add_argument("--salida", required=True, type=Path, help="archivo nuevo para respuestas completas y procedencia")
+    ap.add_argument("--intervalo", type=float, default=2.0, help="segundos mínimos entre pedidos (default: 2)")
+    ap.add_argument("--timeout", type=float, default=180.0, help="plazo por pedido en segundos (default: 180)")
+    args = ap.parse_args()
+    if args.salida.exists():
+        ap.error("La salida ya existe; no se sobrescribe evidencia previa.")
+    if not args.salida.parent.is_dir():
+        ap.error("La carpeta de salida no existe; elegir una carpeta explícita antes de consultar.")
+    try:
+        casos = json.loads(args.casos.read_text(encoding="utf-8"))
+        informe = ejecutar(args.url, casos, intervalo=args.intervalo, timeout=args.timeout)
+    except (OSError, ValueError, TypeError) as error:
+        ap.error(str(error))
+    with args.salida.open("x", encoding="utf-8") as archivo:
+        json.dump(informe, archivo, ensure_ascii=False, indent=2)
+    print("ACEPTACION", "OK" if informe["completo"] else "INCOMPLETA", args.salida)
+    return 0 if informe["completo"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

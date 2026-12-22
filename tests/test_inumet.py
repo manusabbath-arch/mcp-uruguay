@@ -157,9 +157,11 @@ def test_ocho_dias_sin_lluvia_no_son_un_sensor_trabado(cache_temporal):
     assert c["pruebas"] == ["rango", "sin_dato"] and c["marcas"] == {"ok": 8, "rango": 0, "sin_dato": 0}
 
 
-def test_una_combinacion_sin_cotas_medidas_no_trae_calidad(temperatura):
-    """La suma de temperaturas horarias no es una temperatura: sin cotas medidas no se inventa una prueba."""
-    r = h.observaciones_inumet("temperatura", "Salto G3", "2026-01-01", "2026-01-02", "suma")
+def test_una_combinacion_sin_cotas_medidas_no_trae_calidad(cache_temporal):
+    """La lluvia horaria máxima no tiene cotas medidas: sin cotas no se inventa una prueba. (La suma de
+    temperaturas, que servía de ejemplo, ahora se rechaza: no es una temperatura.)"""
+    _dias_completos("precipitacion", "precip_horario", [0.5, 1.0], cache_temporal)
+    r = h.observaciones_inumet("precipitacion", "Salto G3", "2026-01-01", "2026-01-02", "max")
     assert "calidad" not in r["series"][0]
 
 
@@ -195,6 +197,37 @@ def test_la_segunda_llamada_no_vuelve_a_leer_el_archivo(temperatura, monkeypatch
     assert len(lecturas) == 1
     assert [c["archivo"] for c in leidas] == ["inumet/inumet_temperatura.csv"]
     assert r["lineas_sin_dato"] == 2
+
+
+@pytest.mark.parametrize(
+    "args, error",
+    [
+        pytest.param(("temperatura", "Salto", "2026-01-01", "2026-01-01", "suma"), "suma", id="suma-de-temperatura"),
+        pytest.param(("temperatura", "Salto", "2026-01-01", "2026-01-01", "mediana"), "agregacion", id="agregacion"),
+        pytest.param(("temperatura", "Salto", "2026-01-02", "2026-01-01", "max"), "hasta es anterior", id="rango"),
+        pytest.param(("temperatura", "Tacuarembo", "2026-01-01", "2026-01-01", "max"), "coincidencias", id="estacion"),
+        pytest.param(("temperatura", "Salto", "2024-01-01", "2026-01-01", "max"), "demasiado largo", id="rango-largo"),
+    ],
+)
+def test_un_pedido_imposible_se_rechaza_sin_salir_a_la_red(args, error, monkeypatch):
+    """Medido el 2026-12-10: sumar temperaturas tardaba 39,7 s porque bajaba el CSV antes de
+    validar. Todos estos rechazos se deciden con los parámetros y la lista de estaciones."""
+    from uydatos import inumet
+
+    def no_bajar(*a, **k):
+        raise AssertionError("validar un pedido imposible no puede salir a la red")
+
+    monkeypatch.setattr(inumet, "descargar", no_bajar)
+    with pytest.raises(ValueError, match=error):
+        h.observaciones_inumet(*args)
+
+
+def test_sin_estacion_tampoco_se_baja_para_rechazar(monkeypatch):
+    from uydatos import inumet
+
+    monkeypatch.setattr(inumet, "descargar", lambda *a, **k: pytest.fail("no debe salir a la red"))
+    with pytest.raises(ValueError, match="estacion"):
+        h.observaciones_inumet("temperatura", desde="2026-01-01")
 
 
 def test_solo_una_variable_queda_en_memoria(temperatura):

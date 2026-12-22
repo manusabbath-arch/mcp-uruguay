@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from datetime import date
-from typing import Union
+from typing import Optional, Union
 
 # En Python < 3.12, pydantic no arma el esquema de un `typing.TypedDict`: el SDK se queda sin
 # esquema de salida y la respuesta sin `structuredContent`. Medido en el CI de 3.10 y 3.11.
@@ -28,6 +29,27 @@ def _mes(texto: str, campo: str) -> date:
         raise ValueError(f"{campo}: {texto!r} no es un mes AAAA-MM") from None
 
 
+def _orden(desde: date, hasta: date, campos: tuple[str, str] = ("desde", "hasta")) -> None:
+    """Un rango invertido se rechaza: filtrarlo devolvería una lista vacía que parece «no hay datos»."""
+    if desde > hasta:
+        raise ValueError(f"{campos[0]} {desde} es posterior a {campos[1]} {hasta}: el rango está invertido")
+
+
+def _cantidad(valor: int, maximo: int, campo: str = "cantidad", minimo: int = 1) -> int:
+    """Una cantidad fuera de rango se rechaza con el rango, en vez de cambiarla en silencio."""
+    if not minimo <= valor <= maximo:
+        raise ValueError(f"{campo} {valor}: tiene que ir de {minimo} a {maximo}")
+    return valor
+
+
+def _coordenadas(lat: float, lon: float) -> None:
+    if not -90 <= lat <= 90 or not -180 <= lon <= 180:
+        raise ValueError(
+            f"latitud {lat} / longitud {lon}: coordenadas imposibles (se esperan grados decimales, latitud "
+            "entre -90 y 90 primero; Uruguay está cerca de -33, -56)"
+        )
+
+
 class VariacionReal(cache.Procedencia, TypedDict):
     """La respuesta de `variacion_real()`. `indice` trae el valor de cada mes y su descripción."""
 
@@ -44,5 +66,77 @@ class VariacionReal(cache.Procedencia, TypedDict):
     aviso: NotRequired[str]
 
 
+def _sin_archivo(motivo: object) -> str:
+    """El motivo de un lector sin el nombre del archivo con que empieza: en la caché es un temporal
+    (`.x.html.aed45719.nuevo`), que no le dice nada a quien pregunta y no se expone."""
+    texto = str(motivo)
+    cabeza, sep, resto = texto.partition(": ")
+    return resto if sep and re.search(r"\.(html|xml|csv|json|xlsx?)(\.|$)", cabeza) else texto
+
+
 def _sin_tildes(texto: str) -> str:
     return unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode().upper().strip()
+
+
+#: Lo que se escribe cuando el mes no se sabe: el que la fuente tenga publicado.
+ULTIMO = ("ultimo", "último")
+
+#: Las partículas que van en minúscula dentro de un nombre propio del interior.
+_PARTICULAS = frozenset({"de", "del", "la", "las", "los", "y"})
+
+
+def _pide_ultimo(periodo: str) -> bool:
+    """«ultimo» (con o sin tilde) es el mes final que no se sabe: lo resuelve cada herramienta."""
+    return periodo.strip().lower() in ULTIMO
+
+
+def _nombre_propio(texto: str) -> str:
+    """Un nombre de lugar como se escribe, no como lo guarda la capa.
+
+    Las capas del INE traen `PAYSANDU` y `SAN JOSE DE MAYO` en mayúsculas: un nombre propio no se lee así.
+    Solo se cambia la caja, no las tildes, que la fuente no tiene y no se adivinan.
+    """
+    palabras = texto.strip().split()
+    return " ".join(
+        palabra.lower() if i and palabra.lower() in _PARTICULAS else palabra.capitalize()
+        for i, palabra in enumerate(palabras)
+    )
+
+
+#: Veinte años de meses en una consulta: alcanza para un ajuste y para mirar una serie larga.
+MAX_MESES_RANGO = 240
+#: Doce meses más el actual: lo que se mira de una serie mensual cuando no se piden fechas.
+MESES_POR_DEFECTO = 13
+
+
+def _rango_meses(desde: str, hasta: str) -> Optional[tuple[str, str]]:
+    """Los dos extremos (AAAA-MM), o `None` si no se piden fechas: se piden los dos o ninguno."""
+    inicio, fin = desde.strip(), hasta.strip()
+    if bool(inicio) != bool(fin):
+        vacio = "desde" if not inicio else "hasta"
+        raise ValueError(f"{vacio} vacío: se piden los dos extremos o ninguno (para los últimos meses)")
+    if not inicio:
+        return None
+    d, h = _mes(inicio, "desde"), _mes(fin, "hasta")
+    _orden(d, h)
+    cuantos = (h.year - d.year) * 12 + h.month - d.month + 1
+    if cuantos > MAX_MESES_RANGO:
+        raise ValueError(f"{cuantos} meses: hasta {MAX_MESES_RANGO} por consulta")
+    return d.strftime("%Y-%m"), h.strftime("%Y-%m")
+
+
+def _meses_elegidos(serie: dict, rango: Optional[tuple[str, str]], nombre: str) -> list[str]:
+    """Los meses pedidos de una serie mensual, o los últimos por defecto.
+
+    Un extremo fuera de la serie se rechaza en vez de recortarlo: devolver 2023-06 cuando se pidió
+    1976 haría pasar una serie corta por la larga.
+    """
+    meses = sorted(serie)
+    if rango is None:
+        return meses[-MESES_POR_DEFECTO:]
+    desde, hasta = rango
+    if desde < meses[0] or hasta > meses[-1]:
+        raise ValueError(
+            f"la serie {nombre} va de {meses[0]} a {meses[-1]}: fuera de ese rango la fuente no publica y no se estima"
+        )
+    return [m for m in meses if desde <= m <= hasta]

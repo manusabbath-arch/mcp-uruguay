@@ -87,7 +87,7 @@ class TestPesosConstantes:
         monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: ui[d.month], hasta=HOY))
         r = h.pesos_constantes({"2026-08": 100.0}, "2026-09", hoy=HOY)
         assert r["montos_en_pesos_de_la_base"] == {"2026-08": 105.0}
-        assert r["ui_promedio_usada"] == {"2026-08": 6.0, "2026-09": 6.3}
+        assert r["indice_usado"] == {"2026-08": 6.0, "2026-09": 6.3}
 
     def test_vacio(self):
         with pytest.raises(ValueError, match="vacío"):
@@ -120,9 +120,11 @@ class TestAncap:
     def test_un_mes(self):
         assert h.combustible_ancap("SUPER 95 *", 2026, 7)["precios"][0]["precio"] == 75.10
 
-    def test_producto_inexistente_sugiere_parecidos(self):
-        with pytest.raises(ValueError, match="GASOIL 50-S"):
-            h.combustible_ancap("gasoil")
+    def test_el_nombre_comun_resuelve_y_el_desconocido_sugiere(self):
+        assert h.combustible_ancap("gasoil")["producto"] == "GASOIL 50-S *"
+        assert h.combustible_ancap("nafta")["producto"] == "SUPER 95 *"
+        with pytest.raises(ValueError, match="Parecidos: .*GASOIL 50-S"):
+            h.combustible_ancap("gasoil 90")
 
 
 class TestSinRed:
@@ -131,6 +133,36 @@ class TestSinRed:
         r = h.validar_documento("1.234.567-3", "ci")
         assert (r["valido"], r["estado"]) == (False, "dv_no_valida")
         assert "DGI" in r["nota"]
+
+    def test_una_cedula_de_puros_ceros_no_es_valida(self):
+        """Los ceros cierran el verificador y no son la cédula de nadie (informe de fallas, 08/12/2026)."""
+        r = h.validar_documento("0" * 8, "ci")  # armado: el literal lo caza la guarda de privacidad
+        assert (r["valido"], r["estado"], r["normalizado"]) == (False, "vacio_o_cero", None)
+        assert h.validar_documento("000000000000", "rut")["valido"] is False
+
+    def test_los_digitos_de_ancho_completo_se_normalizan_a_ascii(self):
+        """Antes, ocho ceros de ancho completo salían válidos y `normalizado` traía esos caracteres."""
+        r = h.validar_documento("\uff11.234.567-2", "ci")
+        assert (r["normalizado"], r["valido"]) == ("12345672", True)
+        ancho = h.validar_documento("\uff10" * 8, "ci")
+        assert (ancho["valido"], ancho["estado"]) == (False, "vacio_o_cero")
+
+    def test_una_lista_en_una_llamada(self):
+        """Validar 397 RUT costaba 397 llamadas (auditoría, 14/12/2026). Es cálculo local, sin datos de nadie."""
+        r = h.validar_documento(numeros=["1.234.567-2", "1.234.567-3", "abc"], tipo="ci")
+        assert [x["valido"] for x in r["lista"]] == [True, False, False]
+        assert [x["numero"] for x in r["lista"]] == ["1.234.567-2", "1.234.567-3", "abc"]
+        assert (r["validos"], r["invalidos"], r["valido"]) == (1, 2, False)
+
+    def test_numero_y_lista_a_la_vez_o_una_lista_vacia_se_rechaza(self):
+        with pytest.raises(ValueError):
+            h.validar_documento("1.234.567-2", "ci", numeros=["1.234.567-2"])
+        with pytest.raises(ValueError):
+            h.validar_documento(numeros=[], tipo="ci")
+        # Sin lista, un número vacío sigue siendo un resultado de dominio y no un error.
+        assert h.validar_documento("", "ci")["valido"] is False
+        with pytest.raises(ValueError, match="1000"):
+            h.validar_documento(numeros=["1"] * 1001, tipo="ci")
 
     def test_semana(self):
         r = h.semana("2027-01-01")
@@ -256,6 +288,43 @@ class TestIndicadorSocial:
     def test_buscar_devuelve_nombres_y_el_total(self):
         r = h.buscar_indicador_social("empleo departamento")
         assert r["indicadores"] == ["tasa-empleo-segun-departamento-total-pais"] and r["total"] == 2
+
+    def test_una_frase_entera_ignora_las_palabras_que_no_discriminan(self, monkeypatch):
+        """Informe de uso 0.24: «ingresos de los hogares» daba cero porque el «de los» tenía que estar
+        en el nombre del indicador, y no está."""
+        from uydatos import observatorio
+
+        monkeypatch.setattr(
+            observatorio,
+            "indice",
+            lambda: ["promedio-ingresos-del-hogar-total-pais", "tasa-empleo-total-pais"],
+        )
+        r = h.buscar_indicador_social("ingresos de los hogares")
+        assert r["indicadores"] == ["promedio-ingresos-del-hogar-total-pais"]
+        assert "por separado" not in r["nota"]
+
+    def test_la_palabra_de_la_calle_encuentra_el_indicador(self, monkeypatch):
+        from uydatos import observatorio
+
+        monkeypatch.setattr(
+            observatorio,
+            "indice",
+            lambda: ["tasa-neta-asistencia-segun-subsistema-educativo-total-pais", "tasa-empleo-total-pais"],
+        )
+        r = h.buscar_indicador_social("asistencia escolar")
+        assert r["indicadores"] == ["tasa-neta-asistencia-segun-subsistema-educativo-total-pais"]
+
+    def test_si_ninguno_tiene_todas_las_palabras_busca_por_separado(self, monkeypatch):
+        from uydatos import observatorio
+
+        monkeypatch.setattr(
+            observatorio,
+            "indice",
+            lambda: ["poblacion-trabajadora-total-pais", "cantidad-personas-total-pais"],
+        )
+        r = h.buscar_indicador_social("gente trabajando")
+        assert set(r["indicadores"]) == {"poblacion-trabajadora-total-pais", "cantidad-personas-total-pais"}
+        assert "se buscó por separado" in r["nota"]
 
     def test_lee_la_ficha_la_tabla_y_los_avisos(self):
         r = h.indicador_social("tasa-empleo-segun-departamento-total-pais")

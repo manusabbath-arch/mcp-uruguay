@@ -40,8 +40,10 @@ PREGUNTAS = AQUI / "preguntas.json"
 MODELO = "claude-opus-5-5"
 MAX_TURNOS = 15
 #: sin = solo el modelo; con = las herramientas; guiado = además las instrucciones y los recursos.
-MODOS = ("con", "sin", "guiado", "sin_catalogo")
+#: `nucleo` y `guiado_nucleo` repiten los dos últimos sobre la superficie chica (lo que instala el .mcpb).
+MODOS = ("con", "sin", "guiado", "sin_catalogo", "nucleo", "guiado_nucleo")
 LECTOR = "leer_recurso"  # no es una herramienta del servidor: la agrega el modo guiado
+USAR = "usar_herramienta"  # en la superficie `nucleo`, la vía al resto del catálogo
 
 #: Plazo de una llamada a la API, en segundos. El SDK por defecto espera 600: en una evaluación eso
 #: no es una respuesta lenta, es una corrida colgada que nadie mira hasta que pasa la hora. Con
@@ -128,6 +130,33 @@ def verificar(pregunta: dict, texto: str) -> dict:
             "valor": v,
         }
     raise ValueError(f"{pregunta['id']}: tipo desconocido {tipo!r}")
+
+
+def _esperadas(pregunta: dict) -> list[str]:
+    """Las herramientas que la pregunta espera: `herramientas_esperadas` o la `herramienta` suelta.
+
+    `preguntas.json` declara una lista y el banco del observatorio, una sola clave. Antes la métrica
+    leía únicamente la clave suelta, así que en el banco principal la elección quedaba siempre en None.
+    """
+    if pregunta.get("herramientas_esperadas"):
+        return list(pregunta["herramientas_esperadas"])
+    return [pregunta["herramienta"]] if pregunta.get("herramienta") else []
+
+
+def eleccion(pregunta: dict, llamadas: list[str]) -> dict:
+    """La elección de herramientas frente a lo esperado.
+
+    Cuenta como correcta solo si llamó a todas las esperadas: una pregunta que necesita dos datos no
+    se responde bien con uno. `herramientas_acertadas` guarda la fracción, para distinguir quien llamó
+    una de dos de quien no llamó ninguna.
+    """
+    esperadas = _esperadas(pregunta)
+    acertadas = [h for h in esperadas if h in llamadas]
+    return {
+        "herramienta_correcta": len(acertadas) == len(esperadas) if esperadas else None,
+        "herramientas_esperadas": esperadas,
+        "herramientas_acertadas": len(acertadas),
+    }
 
 
 def cargar(conjunto: str = "todos", ids: Optional[list[str]] = None, archivo: Optional[Path] = None) -> list[dict]:
@@ -250,6 +279,10 @@ async def _llamar(cliente, **parametros):
             with anyio.fail_after(TIMEOUT_LLAMADA):
                 return await cliente.messages.create(**parametros)
         except Exception as e:  # el SDK lanza varios tipos: de estado, de conexión y de plazo
+            # La cuota agotada no es un fallo más: no se reintenta ni se convierte en `error_429`,
+            # porque el motor comparador la necesita para cortar la corrida (S1).
+            if getattr(e, "es_limite_uso", False):
+                raise
             ultimo = e
             if not _es_reintentable(e):
                 break
@@ -282,6 +315,7 @@ async def preguntar(
     mensajes: list[dict] = [{"role": "user", "content": pregunta}]
     m = {
         "llamadas": [],
+        "usadas": [],
         "argumentos": [],
         "recursos_leidos": [],
         "errores_herramienta": 0,
@@ -332,6 +366,9 @@ async def preguntar(
                 continue
             m["llamadas"].append(b.name)
             m["argumentos"].append({"herramienta": b.name, "argumentos": b.input})
+            # En `nucleo` el catálogo se alcanza por `usar_herramienta`: la elegida de verdad es la de adentro.
+            if b.name == USAR and isinstance(b.input.get("nombre"), str):
+                m["usadas"].append(b.input["nombre"])
             try:
                 if b.name not in ofrecidas:
                     raise ValueError("herramienta no ofrecida en este modo")
@@ -359,12 +396,16 @@ async def preguntar(
 
 async def correr(cliente, preguntas: list[dict], modos: list[str], *, modelo=MODELO, esfuerzo="medium", repeticiones=1):
     """Cada pregunta, en cada modo, `repeticiones` veces. Devuelve una fila por intento."""
+    from contextlib import AsyncExitStack
+
     from mcp import Client
 
-    from mcp_uruguay.servidor import servidor
+    from mcp_uruguay.servidor import construir_servidor, servidor
 
     filas = []
-    async with Client(servidor) as sesion:
+    # La sesión `nucleo` se abre solo si se pide: listarla cuesta poco, pero no es gratis abrirla de más.
+    async with AsyncExitStack() as pila:
+        sesion = await pila.enter_async_context(Client(servidor))
         herramientas = await herramientas_de(sesion)
         # Lo que recibe el agente en cada modo.
         servidor_en = {
@@ -381,6 +422,17 @@ async def correr(cliente, preguntas: list[dict], modos: list[str], *, modelo=MOD
                 "herramientas": [*herramientas, await lector_de_recursos(sesion)],
                 "instrucciones": sesion.instructions,
             }
+        if {"nucleo", "guiado_nucleo"} & set(modos):
+            chica = await pila.enter_async_context(Client(construir_servidor("nucleo")))
+            del_nucleo = await herramientas_de(chica)
+            servidor_en["nucleo"] = {"sesion": chica, "herramientas": del_nucleo}
+            if "guiado_nucleo" in modos:
+                # Lo que instala el .mcpb: la superficie chica con sus propias instrucciones.
+                servidor_en["guiado_nucleo"] = {
+                    "sesion": chica,
+                    "herramientas": [*del_nucleo, await lector_de_recursos(chica)],
+                    "instrucciones": chica.instructions,
+                }
         for p in preguntas:
             for modo in modos:
                 for n in range(repeticiones):
@@ -407,7 +459,7 @@ async def correr(cliente, preguntas: list[dict], modos: list[str], *, modelo=MOD
                             "tipo": p["tipo"],
                             "modo": modo,
                             "categoria": p.get("categoria"),
-                            "herramienta_correcta": (p["herramienta"] in m["llamadas"] if "herramienta" in p else None),
+                            **eleccion(p, [*m["llamadas"], *m["usadas"]]),
                             "intento": n + 1,
                             **v,
                             **m,
@@ -438,8 +490,9 @@ def resumen_observatorio(filas: list[dict]) -> str:
 def resumen(filas: list[dict]) -> str:
     """La tabla para el README: acierto por modo y tipo, llamadas y tokens."""
     lineas = [
-        "| modo | tipo | aciertos | llamadas promedio | errores de herramienta | tokens promedio |",
-        "|---|---|---:|---:|---:|---:|",
+        "| modo | tipo | aciertos | llamadas promedio | errores de herramienta | tokens promedio "
+        "| herramienta esperada |",
+        "|---|---|---:|---:|---:|---:|---:|",
     ]
     for modo in sorted({f["modo"] for f in filas}):
         for tipo in ["numero", "texto", "comportamiento", "todas"]:
@@ -452,7 +505,17 @@ def resumen(filas: list[dict]) -> str:
             tokens = sum(f["tokens_entrada"] + f["tokens_salida"] for f in g) / len(g)
             nombre = f"**{tipo}**" if tipo == "todas" else tipo
             aciertos = f"{ok}/{len(g)} ({100 * ok / len(g):.0f}%)"
-            lineas.append(f"| {modo} | {nombre} | {aciertos} | {llamadas:.1f} | {errores} | {tokens:,.0f} |")
+            # Las preguntas sin herramientas declaradas no entran en la nota de elección.
+            con_esperadas = [f for f in g if f.get("herramientas_esperadas")]
+            elegidas = (
+                f"{sum(f['herramientas_acertadas'] for f in con_esperadas)}/"
+                f"{sum(len(f['herramientas_esperadas']) for f in con_esperadas)}"
+                if con_esperadas
+                else "-"
+            )
+            lineas.append(
+                f"| {modo} | {nombre} | {aciertos} | {llamadas:.1f} | {errores} | {tokens:,.0f} | {elegidas} |"
+            )
     return "\n".join(lineas) + "\n"
 
 
@@ -470,7 +533,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     ap.add_argument(
         "--modo",
         default="con,sin",
-        help="separados por coma: con, sin (con y sin el servidor) o guiado (además instrucciones y recursos)",
+        help=(
+            "separados por coma: con, sin (con y sin el servidor), guiado (además instrucciones y recursos) "
+            "o nucleo y guiado_nucleo (los dos últimos sobre la superficie chica)"
+        ),
     )
     ap.add_argument("--conjunto", default="desarrollo", choices=["desarrollo", "reservado", "todos"])
     ap.add_argument("--archivo", type=Path, help="banco de preguntas aparte del conjunto habitual")

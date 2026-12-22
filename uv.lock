@@ -393,7 +393,7 @@ wheels = [
 
 [[package]]
 name = "mcp-uruguay"
-version = "0.19.0"
+version = "0.30.0"
 source = { editable = "." }
 dependencies = [
     { name = "mcp" },
@@ -424,7 +424,7 @@ requires-dist = [
     { name = "truststore", specifier = ">=0.10" },
     { name = "typing-extensions", specifier = ">=4.7" },
     { name = "uvicorn", marker = "extra == 'remoto'", specifier = ">=0.54" },
-    { name = "uydatos", extras = ["hojas"], specifier = ">=0.21.1,<0.22" },
+    { name = "uydatos", extras = ["hojas"], specifier = ">=0.22.14,<0.23" },
 ]
 provides-extras = ["remoto", "test"]
 
@@ -1158,11 +1158,11 @@ wheels = [
 
 [[package]]
 name = "uydatos"
-version = "0.21.1"
+version = "0.22.14"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/14/7c/badcc32fc2aad3d8edf108b847982627f06244b5f5c86bfae113a122630f/uydatos-0.21.1.tar.gz", hash = "sha256:78711d29787d1d396cadfe1cd4615b6c2579f28060b59607f052a75f1a30dc27", size = 199369, upload-time = "2026-12-05T04:42:17.153099Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/06/d3/156b985b9a37a4547811cf98b0f15f22de9dd9bd3d80455575a2462932b6/uydatos-0.22.14.tar.gz", hash = "sha256:53b12304b0430c759de77206e8520f9baeb10ff7abf99b2bc51a43d27a89a1d6", size = 380466, upload-time = "2026-12-14T22:46:23.297Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/98/cb/aee78be385c3eb069192b60038a14cddce3616e183be30c5a09c05af1aff/uydatos-0.21.1-py3-none-any.whl", hash = "sha256:a43a0edba5973f02942bfd6fc4e3f34a0f73cdf7435ee68eb037cfb63688f7cf", size = 157044, upload-time = "2026-12-05T04:42:16.219885Z" },
+    { url = "https://files.pythonhosted.org/packages/6e/8a/8d03b57b7c05643664ba3ba725c32b6afc2fb58d10bc4ec5a73f7fd521c9/uydatos-0.22.14-py3-none-any.whl", hash = "sha256:08213c22ff695cb27e75ca0b04c293e2144fd81b8464ee83f579bc43f76e5ba0", size = 276163, upload-time = "2026-12-14T22:46:22.073Z" },
 ]
 
 [package.optional-dependencies]
