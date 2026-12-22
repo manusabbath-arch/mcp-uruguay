@@ -13,10 +13,10 @@ Entrega local: `ask-on-risk`; estimación inicial ~320 líneas de implementació
 
 ## Tasks
 
-- T1 · S1,S5 · inline · parcial: refs, ZIP y wheel comprobados; suite base en curso.
-- T2 · S2,S5 · inline · parcial: contrato loopback comprobado; proxy Docker no ejercitado.
-- T3 · S3,S5 · inline · parcial: perfil y runbook implementados; configuración validada, build de imagen pendiente.
-- T4 · S4,S5 · inline · en curso: validación independiente; Docker no dispone de las bases verificadas.
+- T1 · S1,S5 · inline · completado: SHA y ZIP reconciliados, suite base y recibo del candidato 808e3cf verificados.
+- T2 · S2,S5 · inline · completado: contrato real por Nginx; Host/Origin, XFF, 413 y 429 comprobados en Docker.
+- T3 · S3,S5 · inline · completado: perfil, build offline con lock y digest de bases, controles runtime, reinicio y rollback comprobados.
+- T4 · S4,S5 · inline · parcial: todos los checks locales del SDK y Docker pasaron; queda Inspector (G1) pendiente de autorización para npm.
 
 ## Log
 
@@ -31,3 +31,8 @@ Entrega local: `ask-on-risk`; estimación inicial ~320 líneas de implementació
 - **L9**: La verificación independiente no encontró bloqueantes estáticos. Confirmó que el modelo de Compose rechaza variables de imagen ausentes, que los seis archivos de aplicación/manifiesto/sonda comparados no cambiaron y que siguen pendientes build y pruebas reales de Docker. Se conservó el chequeo estático como `deploy/staging/check_config.py`. Se confirmó localmente el código de salida 15 de Compose sin referencias.
 - **L10**: 74 tests focalizados y 2 subtests pasaron. En el sandbox base, `TestClient` quedó esperando en el arranque y se cancelaron las corridas afectadas; dos tests representativos pasaron al repetirlos en un namespace que solo tenía loopback. La suite base completa se repite en un snapshot del SHA exacto, no en una copia con cambios.
 - **L11**: El wheel candidato fue reproducible en dos compilaciones offline, SHA-256 `4fcb38cf8fc80f629adcb3d0ffe12087cd537ac95e57bfe0ddd0cd79b0bc87e7` con timestamp de la base. Solo cambiaron METADATA/RECORD respecto al wheel inicial. Dependencias compatibles en entorno separado. Aún no hay ID/digest Docker.
+- **L12**: El candidato 808e3cf obtuvo el recibo de verificación (684 tests, 26 deselected, 2 subtests) y Gentle AI operó el cierre exacto de la revisión aprobada: acknowledged/burned. No se desplegó.
+- **L13**: Usuario: «si te autorizo a descargar las imagenes y dependencias y completar todas las pruebas locales, sin tocar el VPS. podes avanzar segun mejor recomiendes». Descargas limitadas a imágenes oficiales en Docker Hub y wheels de PyPI con hashes del lock; sin credenciales ni fuentes de datos reales.
+- **L14**: Se construyeron dos imágenes offline (candidato 808e3cf ID sha256:b9b12d8e5611904f32674dc0fa4bc2de91eafd81ea3d43a0f53585dd58a5b9eb; anterior 0d46886 ID sha256:6ba0db56694fd637a55f4ec6329255f54648dd7f5e2b87b9bc638f6807729fcc). Wheel reproducible SHA-256 964b39e7b5bd032b0ac082b51f29b6ac7646ab1b6f38a2d6c7e96849e165f89b. Staging real vía Nginx en red interna, sin puertos publicados; UID/GID, límites y filesystem corroborados. Sonda MCP cinco tools y 288 observaciones sintéticas; stdio 33 herramientas; Host 421, Origin válido/no válido, 413, 429 Retry-After y XFF comprobados. Primer problema de Retry-After fue casing del harness, corregido sin tocar aplicación.
+- **L15**: Normal: 10 llamadas cacheadas con intervalos de 2,1 s, p95 0,097 s. Estrés: 20 de 20 correctas sin OOM ni corrupción; p95 11,17 s con ráfaga temporal 30, no SLA. Reinicio, rollback a imagen anterior y retorno al candidato conservaron tres huellas y la sonda fue verde. Proyecto de prueba detenido; volumen conservado.
+- **L16**: Main local avanzó por trabajo ajeno a 61095100bd16c3d3415e83eabcc0dc4a0e1b12d2. No rebasar/integrar; el candidato aprobado y probado es 808e3cf desde el main original. Pendiente G1 Inspector (no instalado ni cache npm local; autorización previa no incluye ese registry). No se cambió código de aplicación, proxy ni lock después de la revisión.
