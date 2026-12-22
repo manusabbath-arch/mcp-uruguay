@@ -27,6 +27,8 @@ def _tareas() -> list[tuple[str, Callable[[], object]]]:
     # El año anterior: la tabla de compras del año en curso todavía no existe en la fuente.
     anio = cache.hoy().year - 1
     return [
+        # OSE primero: el paquete agua/agro lo puede servir desde disco aunque otra fuente demore.
+        ("calidad_agua", lambda: h.calidad_agua("Salto")),
         ("clima", lambda: h.clima()),
         ("compras_estado", lambda: h.compras_estado(anio, cantidad=1)),
         ("combustible_ancap", lambda: h.combustible_ancap()),
@@ -35,7 +37,6 @@ def _tareas() -> list[tuple[str, Callable[[], object]]]:
         ("ipc_argentina", lambda: h.ipc_argentina(f"{anio}-01", f"{anio}-12")),
         ("ipca_brasil", lambda: h.ipca_brasil(f"{anio}-01", f"{anio}-12")),
         ("localidad", lambda: h.localidad(departamento="Salto", cantidad=1)),
-        ("calidad_agua", lambda: h.calidad_agua("Salto")),
         ("nivel_rio_ina", lambda: h.nivel_rio_ina("Concordia", "H")),
         ("leyes", lambda: h.leyes(cantidad=1)),
         ("proyectos_parlamento", lambda: h.proyectos_parlamento(cantidad=1)),

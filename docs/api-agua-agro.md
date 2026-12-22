@@ -16,6 +16,10 @@ curl --fail 'http://127.0.0.1:8420/v1/estaciones_cercanas?lat=-31.39&lon=-57.96&
 ```
 
 El primer pedido de datos puede salir a la fuente y tardar. OpenAPI no consulta fuentes.
+Para llenar la caché antes de atender consultas, `uv run mcp-uruguay --precalentar-piloto`
+procesa primero los archivos de calidad de agua de OSE. Ejecutar el comando con la misma
+configuración de `MCP_URUGUAY_CACHE` que el servidor; no es un calentamiento automático al arrancar.
+
 `GET /v1/openapi.json` (OpenAPI 3.1) se genera desde los esquemas de entrada y salida MCP, con los valores
 predeterminados, parámetros obligatorios y enumeraciones. Las descripciones en inglés y los ejemplos
 de parámetros pertenecen solo a la capa HTTP; no modifican el catálogo MCP en español.
