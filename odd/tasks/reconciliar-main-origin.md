@@ -10,9 +10,9 @@ Rama `codex/reconcile-origin-main`, base local `efe239ef4b7a1dd0a0019221a3da57f0
 
 ## Tasks
 - T1 · S1,S4 · inline · completado: fetch anónimo verificó origin/main 280d51e.
-- T2 · S2,S4 · exploración delegada + resolución inline · completado: merge y adaptación de las dos superficies; riesgo 2,3,4,5.
-- T3 · S2–S4 · inline + pruebas/verificador independiente · en curso: pruebas de contrato, suite canónica e instalación offline.
-- T4 · S2–S4 · inline · pendiente: evaluación y revisión nativa si aplica, integración local solo tras recibo exacto vigente.
+- T2 · S2,S4 · exploración delegada + resolución inline · completado (c1e9905): merge y adaptación de las dos superficies; riesgo 2,3,4,5.
+- T3 · S2–S4 · inline + pruebas/verificador independiente · completado (2d7ba9d): 511 pruebas de unión, instalación offline y suite canónica; corrección nativa con 52 focalizadas y suite de 1880.
+- T4 · S2–S4 · inline · revisión nativa completada (2d7ba9d), integración local pendiente del recibo del cierre documental.
 
 ## Log
 - **L1**: «si te autorizo a realizar el git fetch por HTTPS sin credenciales, reconciliar el main y completar las verificaciones necesarias segun mejor recomiendes, sin hacer push, tocar el VPS ni desplegar.»
@@ -21,3 +21,8 @@ Rama `codex/reconcile-origin-main`, base local `efe239ef4b7a1dd0a0019221a3da57f0
 
 - **L4**: Se combinaron los cuatro conflictos sin elegir un lado completo: imports y registros comerciales, sobre JSON remoto y Link de éxito comercial, documentación de 23/5 y guías general, changelog local sin publicar. RED de sonda reprodujo rechazo del catálogo real de 23; se agregó que_puedo_consultar a lista exacta manteniendo detección de duplicados.
 - **L5**: Pruebas de unión detectaron fixtures locales previos al contrato de décadas numeradas y procedencia agrupada. Se conservaron las aserciones de licencias, hashes, valor redondeado y no alteración de cifras; actualizado manifiesto de 23, exclusión de guía en comercial y error estructurado sin Link de éxito. 511 tests focalizados pasan, comprobador -O pasa; normalización Ruff 0.17.8 ejecutada antes de congelar.
+
+- **L6**: Candidato c1e9905: suite canónica 1872 pasaron, 28 deseleccionados, 2 subtests; paquete 0.32.0 instalado no editable, stdio 68 herramientas, general 23 y comercial 5. Verificador independiente repitió 511 focalizadas, catálogos 5→23→5 y errores tipados. main siguió en efe239e.
+- **L7**: Usuario confirmó granted y uso de su sesión Codex exclusivamente para este candidato. Cuatro revisores detectaron dos bloqueos: R1-001 redirección fuera del endpoint autorizado, R3-001 falso éxito ante metadatos incompletos. Plan aceptado de 180 líneas (máximo 200). RED seis falsos éxitos, corrección 2d7ba9d de 173 líneas en script, pruebas y documentación. 52 focalizadas pasan. Verificador independiente reprodujo ambos bloqueos en base y validó 20 probes incluyendo cinco códigos de redirección y campos nulos legítimos.
+- **L8**: Suite de corrección 1880 pasaron, 28 deseleccionados, 2 subtests, 211,95 s; lint y formato pasan, recibo exacto 2d7ba9d/efe239e. Validador nativo dirigido aprobó los dos bloqueos y la confirmación exacta devolvió authority burned. Avisos no bloqueantes conservados aparte, no reabrir revisión.
+- **L9**: Este registro es cierre documental, no cambia código ni tests. Renovar recibo para HEAD final; integrar únicamente mediante coordinador si main no avanzó. La integración sigue siendo local, sin push, VPS ni despliegue.
