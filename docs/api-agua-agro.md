@@ -37,6 +37,23 @@ La respuesta de cada consulta es el objeto
 JSON de `structuredContent` de MCP, sin el envoltorio JSON-RPC: conserva `fuente`, `bajado`,
 `procedencia`, los nulos y las advertencias de copia vencida. No se recalculan cifras en el transporte.
 
+## Atribución estándar en HTTP
+
+Toda respuesta 200 de `/v1` agrega en el nivel superior estos campos derivados; no reemplazan `fuente`,
+`bajado` ni `procedencia` y el contrato MCP no cambia. Se refieren a la **fuente principal**, definida
+como la primera entrada de `procedencia`; las demás fuentes y sus fechas siguen en la lista completa.
+
+| Campo | Origen en la respuesta | Si falta o no está verificado |
+| --- | --- | --- |
+| `attribution` | `procedencia[0].fuente`; si no hay bloque, `fuente` | `null`; nunca se infiere otro titular |
+| `licence_url` | Enlace oficial de `dag-uy` u `odc-uy` solo si `procedencia[0].licencia` coincide con una licencia verificada | `null`; no se publica una licencia para datos «No verificada» |
+| `source_url` | `procedencia[0].url` | `null` si no hay URL o si el manifiesto reúne archivos de URLs distintas |
+| `observed_at_ms` | `bajado` de la respuesta convertido a milisegundos Unix | `null` si falta `bajado` o no tiene zona horaria |
+
+Ejemplo: para OSE, `attribution` es «OSE, calidad de agua, datos abiertos de OSE», `licence_url`
+apunta a la Licencia de Datos Abiertos – Uruguay y `observed_at_ms` coincide con `bajado`. El campo
+`source_url` puede ser `null` cuando la respuesta combina varios archivos descargados de URLs distintas.
+
 Las rutas son `GET /v1/<nombre>` para los trece nombres de la tabla. Los parámetros van en la query,
 con los mismos nombres que MCP. Los números deben ser finitos y los enteros no aceptan decimales.
 Los argumentos desconocidos o repetidos se rechazan: no se ignoran ni se elige silenciosamente uno.

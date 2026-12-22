@@ -10,6 +10,7 @@ pytest.importorskip("starlette")
 from starlette.testclient import TestClient  # noqa: E402
 
 from mcp_uruguay import herramientas as h  # noqa: E402
+from mcp_uruguay.api import _atribucion  # noqa: E402
 from mcp_uruguay.remoto import construir_app  # noqa: E402
 from mcp_uruguay.servidor import servidor_piloto  # noqa: E402
 
@@ -72,7 +73,9 @@ def test_openapi_trece_operaciones_y_esquemas_mcp(cliente):
             assert p["required"] == (p["name"] in esquema.get("required", []))
             assert p["schema"] == esquema["properties"][p["name"]]
         salida = operacion["responses"]["200"]["content"]["application/json"]["schema"]
-        clave = salida["$ref"].rsplit("/", 1)[1]
+        ref = next(parte["$ref"] for parte in salida["allOf"] if "$ref" in parte)
+        clave = ref.rsplit("/", 1)[1]
+        assert {"attribution", "licence_url", "source_url", "observed_at_ms"} <= set(salida["allOf"][1]["required"])
         original = copy.deepcopy(documento["components"]["schemas"][clave])
 
         def deslocalizar(nodo):
@@ -172,9 +175,80 @@ def test_get_devuelve_el_mismo_json_y_procedencia_que_mcp(cliente, monkeypatch):
     assert not esperado.get("isError")
     respuesta = cliente.get("/v1/avisos_inumet")
     assert respuesta.status_code == 200
-    assert respuesta.json() == esperado["structuredContent"]
+    assert respuesta.json() == {
+        **esperado["structuredContent"],
+        "attribution": "INUMET, avisos meteorológicos vigentes, sitio web",
+        "licence_url": None,
+        "source_url": esperado["structuredContent"]["procedencia"][0]["url"],
+        "observed_at_ms": 1797174000000,
+    }
     assert respuesta.json()["procedencia"]
     assert respuesta.headers["content-type"].startswith("application/json")
+
+
+@pytest.mark.parametrize(
+    "nombre,query",
+    [
+        ("calidad_agua", "localidad=Salto"),
+        ("rios_del_pais", "buscar=salto"),
+        ("nivel_rio", ""),
+        ("nivel_rio_comparado", ""),
+        ("nivel_rio_ina", ""),
+        ("estaciones_cercanas", "lat=-31&lon=-57"),
+        ("clima", ""),
+        ("observaciones_inumet", "variable=temperatura"),
+        ("avisos_inumet", ""),
+        ("balance_hidrico", "lat=-31&lon=-57"),
+        ("precio_hacienda", ""),
+        ("precio_tierra", ""),
+        ("remision_leche", ""),
+    ],
+)
+def test_las_trece_operaciones_exponen_atribucion_http(cliente, monkeypatch, nombre, query):
+    from mcp.types import CallToolResult
+
+    async def respuesta_falsa(nombre, argumentos):
+        return CallToolResult(
+            content=[],
+            structured_content={
+                "fuente": "Fixture",
+                "bajado": "2026-12-13T12:00:00-03:00",
+                "procedencia": [
+                    {
+                        "fuente": "Organismo, conjunto",
+                        "url": "https://example.org/datos",
+                        "licencia": None,
+                    }
+                ],
+            },
+        )
+
+    monkeypatch.setattr(servidor_piloto, "call_tool", respuesta_falsa)
+    datos = cliente.get(f"/v1/{nombre}?{query}").json()
+    assert datos["attribution"] == "Organismo, conjunto"
+    assert datos["licence_url"] is None
+    assert datos["source_url"] == "https://example.org/datos"
+    assert datos["observed_at_ms"] == 1797174000000
+    assert datos["procedencia"][0]["fuente"] == "Organismo, conjunto"
+
+
+def test_atribucion_solo_enlaza_licencias_verificadas():
+    from mcp_uruguay.contrato import LICENCIAS_VERIFICADAS
+
+    datos = {
+        "bajado": "2026-12-13T12:00:00-03:00",
+        "procedencia": [
+            {
+                "fuente": "OSE, calidad de agua",
+                "url": "https://datos.ose.com.uy/dataset/calidad-de-agua",
+                "licencia": LICENCIAS_VERIFICADAS["dag-uy"],
+            }
+        ],
+    }
+    assert _atribucion(datos)["licence_url"].startswith("https://www.gub.uy/")
+    datos["procedencia"][0]["licencia"] = "Licencia sin verificar"
+    assert _atribucion(datos)["licence_url"] is None
+    assert _atribucion({**datos, "bajado": None})["observed_at_ms"] is None
 
 
 @pytest.mark.parametrize(

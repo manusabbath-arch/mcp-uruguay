@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import os
+from datetime import datetime
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
@@ -15,6 +16,7 @@ from starlette.routing import Route
 
 from mcp_uruguay import __version__, errores
 from mcp_uruguay.api_documentacion import DETALLE, OPERACIONES, PARAMETROS, PROCEDENCIA
+from mcp_uruguay.contrato import LICENCIAS_VERIFICADAS
 from mcp_uruguay.superficie import AGUA_AGRO
 
 _TEMAS = {
@@ -30,6 +32,33 @@ _TEMAS = {
     "Agriculture": ("balance_hidrico", "precio_hacienda", "precio_tierra", "remision_leche"),
 }
 _TEMA_POR_OPERACION = {nombre: tema for tema, nombres in _TEMAS.items() for nombre in nombres}
+_URL_LICENCIA_ABIERTA = (
+    "https://www.gub.uy/agencia-gobierno-electronico-sociedad-informacion-conocimiento/sites/"
+    "agencia-gobierno-electronico-sociedad-informacion-conocimiento/files/documentos/publicaciones/"
+    "licencia_de_datos_abiertos_0.pdf"
+)
+_URL_LICENCIA_POR_NOMBRE = {
+    LICENCIAS_VERIFICADAS["dag-uy"]: _URL_LICENCIA_ABIERTA,
+    LICENCIAS_VERIFICADAS["odc-uy"]: _URL_LICENCIA_ABIERTA,
+}
+_PROPIEDADES_ATRIBUCION_HTTP = {
+    "attribution": {
+        "type": ["string", "null"],
+        "description": "Required attribution from the primary procedencia entry; never invents a licence.",
+    },
+    "licence_url": {
+        "type": ["string", "null"],
+        "description": "Official licence URL when the primary source licence is verified; otherwise null.",
+    },
+    "source_url": {
+        "type": ["string", "null"],
+        "description": "Upstream URL from the primary procedencia entry, or null when unavailable.",
+    },
+    "observed_at_ms": {
+        "type": ["integer", "null"],
+        "description": "Top-level bajado as Unix epoch milliseconds, or null when unavailable.",
+    },
+}
 
 
 def _json(contenido: Any, estado: int = 200) -> JSONResponse:
@@ -41,6 +70,34 @@ def _error(estado: int, codigo: str, mensaje: str, *, sobre: dict[str, Any] | No
     datos.setdefault("error", codigo)
     datos.setdefault("mensaje", mensaje)
     return _json(datos, estado)
+
+
+def _atribucion(resultado: dict[str, Any]) -> dict[str, Any]:
+    """Resume la fuente principal para clientes HTTP; el detalle queda en procedencia."""
+    bloques = resultado.get("procedencia")
+    principal = bloques[0] if isinstance(bloques, list) and bloques and isinstance(bloques[0], dict) else {}
+    attribution = principal.get("fuente") or resultado.get("fuente")
+    if not isinstance(attribution, str) or not attribution:
+        attribution = None
+    url = principal.get("url")
+    source_url = url if isinstance(url, str) and url else None
+    licence_url = _URL_LICENCIA_POR_NOMBRE.get(principal.get("licencia"))
+    observed_at_ms = None
+    bajado = resultado.get("bajado")
+    if isinstance(bajado, str):
+        try:
+            fecha = datetime.fromisoformat(bajado)
+        except ValueError:
+            pass
+        else:
+            if fecha.tzinfo is not None:
+                observed_at_ms = int(fecha.timestamp() * 1000)
+    return {
+        "attribution": attribution,
+        "licence_url": licence_url,
+        "source_url": source_url,
+        "observed_at_ms": observed_at_ms,
+    }
 
 
 def _referencias(nodo: Any, raiz: str) -> Any:
@@ -85,9 +142,23 @@ def _openapi(fichas: dict[str, Tool]) -> dict[str, Any]:
         esquemas[salida] = _referencias(ficha.output_schema, f"#/components/schemas/{salida}")
         respuestas: dict[str, Any] = {
             "200": {
-                "description": "Result with source provenance, without the JSON-RPC envelope.",
+                "description": (
+                    "HTTP result with full procedencia and top-level attribution fields derived from its "
+                    "primary (first) source entry; the JSON-RPC envelope is omitted."
+                ),
                 "content": {
-                    "application/json": {"schema": {"$ref": f"#/components/schemas/{salida}"}},
+                    "application/json": {
+                        "schema": {
+                            "allOf": [
+                                {"$ref": f"#/components/schemas/{salida}"},
+                                {
+                                    "type": "object",
+                                    "required": list(_PROPIEDADES_ATRIBUCION_HTTP),
+                                    "properties": _PROPIEDADES_ATRIBUCION_HTTP,
+                                },
+                            ]
+                        }
+                    },
                 },
             },
         }
@@ -222,7 +293,7 @@ class APIAguaAgro:
                     fuente=nombre,
                 )
                 return _error(400, "consulta_rechazada", sobre["mensaje"], sobre=sobre)
-            return _json(resultado.structured_content)
+            return _json({**resultado.structured_content, **_atribucion(resultado.structured_content)})
         except UnexpectedToolError:
             return _error(500, "error_interno", "La consulta no pudo completarse por un error interno.")
         except ToolError as e:
