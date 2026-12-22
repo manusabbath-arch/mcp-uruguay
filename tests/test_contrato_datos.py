@@ -149,7 +149,45 @@ MUESTRAS: dict[str, tuple[dict, dict]] = {
         {},
         {"meses": [{"mes": "2026-10", "litros": 1.0, "solidos_kg": 2.0, "grasa": 0.03, "proteina": 0.03}]},
     ),
+    "tasas_dgi": (
+        {"serie": "mora"},
+        {
+            "serie": "mora",
+            "unidad": "% mensual",
+            "desde": "2026-01",
+            "hasta": "2026-02",
+            "puntos": [{"periodo": "2026-01", "tasa": 1.0}, {"periodo": "2026-02", "tasa": 1.0}],
+        },
+    ),
+    "valor_bps": (
+        {"indicador": "bpc", "mes": "2026-11", "desde": "2025-01"},
+        {
+            "indicador": "bpc",
+            "nombre": "BPC",
+            "mes": "2026-11",
+            "vigente": {"vigencia": "2026-01", "valor": 6864.0, "moneda": "$"},
+            "serie": [
+                {"vigencia": "2025-01", "valor": 6576.0, "moneda": "$"},
+                {"vigencia": "2026-01", "valor": 6864.0, "moneda": "$"},
+            ],
+        },
+    ),
+    "variacion_real": (
+        {"monto_inicial": 100, "mes_inicial": "2025-01", "monto_final": 110, "mes_final": "2025-10", "indice": "UI"},
+        {
+            "variacion_nominal_pct": 10.0,
+            "inflacion_del_periodo_pct": 4.0,
+            "variacion_real_pct": 5.77,
+            "monto_inicial_en_moneda_final": 104.0,
+            "moneda": "UYU",
+            "indice": {"2025-01": 6.2, "2025-10": 6.45, "descripcion": "UI promedio del mes"},
+        },
+    ),
     # Sin valores numéricos que describir: el contrato lo dice en `sin_valores`.
+    "vencimientos_dgi": (
+        {"mes": "2026-12", "grupo": "no_cede"},
+        {"anio": 2026, "vencimiento": {"grupo": "no_cede", "mes": "2026-12", "fecha": "2026-12-21"}},
+    ),
     "validar_documento": ({"tipo": "ci", "numero": "1"}, {"valido": False}),
     "semana": ({"fecha": "2026-12-18"}, {"desde": "2026-12-14", "hasta": "2026-12-20"}),
     "que_puedo_consultar": ({"perfil": "contador"}, {"perfil": "contador"}),
@@ -160,6 +198,7 @@ MUESTRAS: dict[str, tuple[dict, dict]] = {
 }
 
 SIN_VALORES = {
+    "vencimientos_dgi",
     "validar_documento",
     "semana",
     "que_puedo_consultar",
@@ -341,6 +380,17 @@ def test_balance_hidrico_lo_publica_inia_gras():
     argumentos, resultado = MUESTRAS["balance_hidrico"]
     (serie,) = cd.describir("balance_hidrico", resultado, argumentos, [])["series"]
     assert serie["calculo"] is None and "modelo" in serie["serie"]
+
+
+def test_variacion_real_usa_los_meses_de_la_respuesta_y_la_fuente_del_indice():
+    argumentos, resultado = MUESTRAS["variacion_real"]
+    series = {s["serie"]: s for s in cd.describir("variacion_real", resultado, argumentos, [])["series"]}
+    assert series["índice del mes inicial"]["periodo"] == "2025-01"
+    assert series["índice del mes final"]["periodo"] == "2025-10"
+    assert series["variación real"]["periodo"] == "2025-01/2025-10"
+    assert series["monto inicial en moneda del mes final"]["unidad_en"] == "moneda"
+    ipc = cd.describir("variacion_real", resultado, {**argumentos, "indice": "IPC_AR"}, [])["series"][0]
+    assert ipc["unidad"] is None and "unidad" in ipc["faltantes"]
 
 
 def test_ajuste_alquiler_describe_el_factor_y_la_moneda_de_ur():
