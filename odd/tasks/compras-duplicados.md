@@ -11,7 +11,7 @@ S5 (user decision, L8). "Sí, ese criterio": the share-of-total rule only warns;
 
 ## Tasks
 T1 | S1, S4 duplicate cases | inline (no writer trigger) | done | Risk: item 3 (new output fields; total_depurado now also drops copies) | RED: 7 KeyError; GREEN: 168 passed on 3.10 (compras, budget, surface, portada)
-T2 | S3, S5, S4 UTE cases | inline | pending
+T2 | S3, S5, S4 UTE cases | inline (no writer trigger) | done, branch agente/registros-imposibles off T1 | Risk: item 3 (total_depurado changes meaning per S5) | RED: 4 failing + 2 pinned; GREEN: 197 passed on 3.10
 T3 | S2, S4 Belén case and Salto total | inline | pending
 
 ## Log
@@ -28,3 +28,7 @@ L10. Budget caps raised and recorded: definitions 62.483 (+111), tools/list 179.
 L11. Open for T2: `senales` concentration still counts duplicate copies (out of C1 scope as written).
 L12. sesiones.py verificar: run 1 on 823d1fc failed only test_skills (skill not regenerated) -> fixed in d2d9cb9. Run 2 on d2d9cb9: 1799 passed, 5 snapshot tests in test_sprint4 failed (MemoryError) and 1 error in test_sesiones; the same 6 pass in isolation (6 passed) and passed in run 1. Disk C: at 100% (1,1 GB free). No receipt yet; integration blocked until a clean full run.
 L13. 2026-12-22: freed disk (uv cache cleared, C: 3,4 GB free). Run 3 of sesiones.py verificar on 7bbf852 stopped before tests: uvx could not install ruff 0.17.8 (os error 32 removing the fresh ruff-0.17.8.data dir). Reproduced 4 times plus link modes copy/symlink/hardlink; the same dir deletes fine minutes later (transient lock, Defender real-time on). Environmental, not T1. No receipt; integration still blocked.
+L14. T1 full verification passed with scratch UV_CACHE_DIR: 1806 passed, 14 skipped; receipt for 2ddab78 on main 280d51e. Not integrated (user decision).
+L15. User (2026-12-22): "Mientras tanto seguí con T2". T2 in worktree registros-imposibles, branched from T1 so T1's tree stayed still during verification.
+L16. T2 rule, measured on UYU items: impossible = peso item > 10 x rest of its buyer's peso year, buyer > 20 peso items, computed on the whole year (independent of filters). Catalog medians cannot catch the plan's cases (both UTE items have n=0 in their catalog+unit group). Marks 1210976 (UTE, 16,7x) and 1251613 (DNT balanza, 130,5x) in 2025, 1154329 (UTE, 17,9x) in 2024; threshold 5 would add Facultad de Ciencias ultra-freezer (5,8x). Belén = 0,16x of Salto's rest, not marked. First version compared same currency for USD too and marked DINAMIGE US$120k building (false positive) and UTE 1041719 software US$294M (ambiguous): restricted to peso items, pinned by a dollar test.
+L17. Real data after T2: Salto 2025 depurado 297.145.719 (unchanged); 2025 national depurado 174.130.328.388 (2 impossible); 2024 national 214.307.070.129 (1). The 20% rule now only warns (item_dominante kept). Caps: definitions 62.585, tools/list 179.670, nucleo 39.069 (3.10). Ruff via uvx still fails on the default uv cache (os error 32) and runs with the scratch cache.

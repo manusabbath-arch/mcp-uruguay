@@ -90,9 +90,12 @@ async def test_el_nucleo_pesa_mucho_menos_que_la_superficie_completa():
 
     22/12/2026: **38.966** en 3.10 (38.934 en 3.13) con `posibles_duplicados` en `compras_estado`, que está en
     el núcleo: la lista de copias, su conteo y su importe. Sumaba dos veces lo que la ARCE publicó dos veces.
+
+    22/12/2026: **39.069** en 3.10 (+103) con el criterio nuevo de `total_depurado` en la descripción de
+    `compras_estado`: saca registros imposibles y no cualquier ítem que pase el 20 %.
     """
     completa, nucleo = await _tamano(construir_servidor("completa")), await _tamano(construir_servidor("nucleo"))
-    assert nucleo <= 38_966, nucleo
+    assert nucleo <= 39_069, nucleo
     assert nucleo < completa * 0.45, (nucleo, completa)
 
 

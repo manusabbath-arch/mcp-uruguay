@@ -81,7 +81,9 @@ from mcp_uruguay.servidor import servidor
 # lista de 397 RUT eran 397 llamadas, y las sanciones decían «buscá por razón social» sin parámetro para hacerlo.
 # 2026-12-22: 62.483 (+111) con `posibles_duplicados` en la descripción de `compras_estado`: sumaba dos veces
 # las compras que la ARCE publicó dos veces ($50,6 millones en Salto 2025).
-TOPE_CARACTERES = 62_483
+# 2026-12-22: 62.585 (+102) con los registros imposibles en la descripción de `compras_estado`: el 20 % pasó
+# a solo avisar y `total_depurado` saca otra cosa, y quien lo cita tiene que saber qué.
+TOPE_CARACTERES = 62_585
 TOPE_HERRAMIENTAS = 68
 
 
@@ -160,7 +162,8 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: en las 63, manifiesto de procedencia, `cita` y campos de frescura en la salida.
 #: 2026-12-22: 179.567 (+690) con `posibles_duplicados`, `posibles_duplicados_total` e `importe_duplicado_pesos`
 #: en la salida de `compras_estado`: las compras publicadas dos veces se sumaban dos veces.
-TOPE_LISTA_COMPLETA = 179_567
+#: 2026-12-22: 179.670 (+103) con el criterio nuevo de `total_depurado` en la descripción de `compras_estado`.
+TOPE_LISTA_COMPLETA = 179_670
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

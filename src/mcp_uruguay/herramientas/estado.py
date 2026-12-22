@@ -32,8 +32,11 @@ NOTA_COMPRAS = (
     "posterior (medido: 21/01/2025 adjudicada, 27/02/2025 publicada; 3,1 % de diferencia en el "
     "importe). sin_moneda son "
     "ítems sin moneda declarada, que no se suman. `aviso` salta cuando, entre al menos 20 ítems, uno solo "
-    "pasa del 20% del total. `total_depurado` es ese total sin los ítems que solos pasan ese umbral "
-    "(`total_pesos` los incluye): con pocos ítems no se depura nada. También saca las copias que la ARCE "
+    "pasa del 20% del total; es un aviso, no un descuento: una obra grande también pesa. `total_depurado` "
+    "es el total sin los registros imposibles (`total_pesos` los incluye): un ítem en pesos que vale más de "
+    "diez veces todo lo demás que su comprador adjudicó en pesos ese año, si tiene más de 20 ítems en pesos; "
+    "la marca mira el año entero del comprador, no la consulta, y no se aplica a ítems en otras monedas. "
+    "También saca las copias que la ARCE "
     "publicó con otro ocid: misma huella de comprador, proveedor, fecha de adjudicación e ítems "
     "(catálogo, cantidad, precio y moneda). Se conserva la de ocid menor y las demás van en "
     "`posibles_duplicados` con el ocid del que son copia; no se borran, porque dos compras legítimas "
@@ -497,6 +500,15 @@ UMBRAL_AVISO_PCT = 20.0
 MINIMO_ITEMS_AVISO = 20  # con pocos ítems, que uno sea mucho del total es lo esperable
 
 
+#: Un registro imposible vale más que esto por el resto del año de su comprador, en la misma moneda.
+#: Medido el 2026-12-22 en los archivos de la ARCE: marca 1210976 (UTE, 16,7 veces) y 1251613 (DNT, 130,5)
+#: en 2025, y 1154329 (UTE, 17,9) en 2024. Con 5 entraba un ultracongelador de Facultad de Ciencias (5,8),
+#: que es una compra posible; la obra del acceso a Belén es 0,16 veces el resto de Salto.
+VECES_EL_RESTO = 10.0
+#: Con pocos ítems el resto del año no sirve de referencia: una sola obra puede ser todo lo que se compró.
+MINIMO_ITEMS_COMPRADOR = 20
+
+
 #: Con menos procesos que esto, un porcentaje de concentración o de sin_modalidad es una anécdota: se
 #: devuelve igual, porque la cifra existe, pero no dispara aviso.
 MINIMO_PROCESOS_SENALES = 20
@@ -671,6 +683,44 @@ def _copias_sobrantes(adjudicaciones: list[dict]) -> dict[int, str]:
     return sobrantes
 
 
+_imposibles_memo: dict[str, object] = {}
+
+
+def _registros_imposibles(adjudicaciones: list[dict]) -> dict[int, float]:
+    """Los ítems activos que valen más de `VECES_EL_RESTO` veces el resto del año de su comprador.
+
+    `id(ítem)` → cuántas veces el resto. El resto es lo que el mismo comprador adjudicó en pesos el año
+    entero, sin ese ítem, y solo cuenta si tiene más de `MINIMO_ITEMS_COMPRADOR` ítems en pesos. Los ítems
+    en otra moneda no se marcan: comparados con el resto en su moneda dan falsos positivos (medido el
+    2026-12-22: un edificio de US$ 120.000 de Minería y Geología contra US$ 11.326 en dólares, con
+    $9,6 millones en pesos ese año), y convertir el año entero pediría al BCU decenas de meses.
+    No usa la mediana del catálogo: los dos registros de UTE del plan del 21/12/2026 no tienen ningún
+    otro precio en su catálogo y unidad. Se recuerda para la lista del año en memoria, como las copias.
+    """
+    if _imposibles_memo.get("de") is adjudicaciones:
+        return _imposibles_memo["imposibles"]  # type: ignore[return-value]
+    suma: dict[tuple[str, str], float] = defaultdict(float)
+    cuantos: Counter = Counter()
+    activos = []
+    for a in adjudicaciones:
+        if a["estado"] != "active":
+            continue
+        comprador = a["comprador"]["nombre"] if a["comprador"] else ""
+        for i in a["items"]:
+            if i["moneda"] == "UYU":
+                clave = (comprador, "UYU")
+                suma[clave] += i["importe"]
+                cuantos[clave] += 1
+                activos.append((clave, i))
+    imposibles: dict[int, float] = {}
+    for clave, i in activos:
+        resto = suma[clave] - i["importe"]
+        if cuantos[clave] > MINIMO_ITEMS_COMPRADOR and resto > 0 and i["importe"] > VECES_EL_RESTO * resto:
+            imposibles[id(i)] = i["importe"] / resto
+    _imposibles_memo.update({"de": adjudicaciones, "imposibles": imposibles})
+    return imposibles
+
+
 def _fecha_cotizacion(a: dict) -> date:
     """La fecha con la que se convierte un importe: la de adjudicación si el archivo la trae.
 
@@ -822,6 +872,7 @@ def compras_estado(
     adjs, bajado = _adjudicaciones_del_anio(anio, hoy_)
     todos = adjs  # el año entero, para la mediana del grupo: los filtros de abajo no la cambian
     sobrante_de = _copias_sobrantes(todos)  # la huella mira el año entero y los ítems completos
+    veces_el_resto = _registros_imposibles(todos)  # también: la marca no depende de los filtros
     mod = _sin_tildes(modalidad)
     if mod:
         conocidas = sorted({a["modalidad"] for a in adjs if a.get("modalidad")})
@@ -1091,9 +1142,10 @@ def compras_estado(
         }
         for p, a, comp, i in con_pesos[:5]
     ]
-    # El total sin los ítems que solos pasan el umbral del aviso. No corrige los demás registros
-    # dudosos: con grupos de uno o dos precios no hay mediana que los delate.
-    # Una copia sobrante ya sale por duplicada: no se la resta otra vez como dominante.
+    # El 20 % avisa y no descuenta: una obra grande de una intendencia también pesa. El total depurado
+    # saca los registros imposibles y las copias; una copia sobrante ya sale por duplicada y no se
+    # resta otra vez.
+    imposibles = [x for x in con_pesos if id(x[3]) in veces_el_resto and id(x[1]) not in sobrante_de]
     dominantes = (
         [x for x in con_pesos if id(x[1]) not in sobrante_de and total and 100 * x[0] / total > UMBRAL_AVISO_PCT]
         if len(con_pesos) >= MINIMO_ITEMS_AVISO
@@ -1103,8 +1155,27 @@ def compras_estado(
     for d in duplicados:
         d["importe_pesos"] = round(d["importe_pesos"], 2)
     importe_duplicado = sum(d["importe_pesos"] for d in duplicados)
-    total_depurado = total - sum(p for p, _, _, _ in dominantes) - importe_duplicado
+    total_depurado = total - sum(p for p, _, _, _ in imposibles) - importe_duplicado
     avisos: list[AvisoEstructurado] = []
+    for p, a, comp, i in imposibles:
+        veces = round(veces_el_resto[id(i)], 1)
+        avisos.append(
+            {
+                "codigo": "registro_imposible",
+                "alcance": "total",
+                "motivo": (
+                    f"{i['descripcion'][:60]} ({a['ocid']}) vale {veces} veces todo lo demás que "
+                    f"{comp['nombre']} adjudicó en el año: queda en `total_pesos` y fuera de `total_depurado`."
+                ),
+                "evidencia": {
+                    "ocid": a["ocid"],
+                    "organismo": comp["nombre"],
+                    "descripcion": i["descripcion"],
+                    "importe_pesos": round(p, 2),
+                    "veces_el_resto": veces,
+                },
+            }
+        )
     for p, a, _, i in dominantes:
         pct = round(100 * p / total, 2)
         avisos.append(
@@ -1134,8 +1205,15 @@ def compras_estado(
             f"Atención: {cuantos}, y el mayor es el {mayores[0]['pct_del_total']}% "
             f"({mayores[0]['descripcion'][:60]}, {mayores[0]['cantidad']} × {mayores[0]['precio_unitario']}). "
             "En estos archivos hay registros con cantidad × precio imposibles; revisar los mayores ítems antes "
-            "de citar el total. `total_depurado` los excluye; no corrige los que no llegan a ese umbral."
+            "de citar el total. `total_depurado` no lo descuenta por pesar mucho: solo saca los registros "
+            "imposibles y las copias."
         )
+    if imposibles:
+        texto_imp = (
+            f"{len(imposibles)} ítem(s) valen más de {VECES_EL_RESTO:g} veces el resto del año de su comprador "
+            f"(el mayor, {imposibles[0][1]['ocid']}): `total_depurado` no los cuenta."
+        )
+        aviso = f"{aviso} Además: {texto_imp}" if aviso else texto_imp
     if duplicados:
         mayor = duplicados[0]
         texto_dup = (
@@ -1333,7 +1411,7 @@ def compras_estado(
         "items": base["items"],
         "total_pesos": round(total, 2),
         "total_depurado": round(total_depurado, 2),
-        "items_depurados": len(dominantes),
+        "items_depurados": len(imposibles),
         "posibles_duplicados": duplicados[:cantidad],
         "posibles_duplicados_total": len(duplicados),
         "importe_duplicado_pesos": round(importe_duplicado, 2),

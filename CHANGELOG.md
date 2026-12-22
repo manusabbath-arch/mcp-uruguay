@@ -11,6 +11,15 @@
   la misma huella. Campos nuevos: `posibles_duplicados` (recortado con `cantidad`),
   `posibles_duplicados_total` e `importe_duplicado_pesos`, y el aviso `posibles_duplicados`.
 
+- **`total_depurado` cambia de criterio: saca registros imposibles, no ítems grandes.** Hasta ahora restaba
+  cualquier ítem que solo pasara el 20 % de la consulta, y así una obra real de una intendencia salía del
+  total. Ahora ese 20 % solo avisa (`item_dominante`), y lo que sale es el ítem en pesos que vale más de diez
+  veces todo lo demás que su comprador adjudicó en pesos ese año, si tiene más de 20 ítems en pesos. Va con
+  el aviso `registro_imposible` (ocid, organismo, importe y `veces_el_resto`), y `items_depurados` los
+  cuenta. Medido en los archivos de la ARCE: en 2025 marca 1210976 de UTE ($70.906 millones, 16,7 veces el
+  resto) y 1251613 de la DNT ($1.353 millones, 130,5 veces); en 2024, 1154329 de UTE (17,9 veces). Los ítems
+  en otras monedas no se marcan.
+
 ## 0.32.0 - 2026-12-21
 
 - **Contrato de datos v1.0** (`CONTRATO.md`). Las 23 herramientas del remoto devuelven `contrato_datos`:
