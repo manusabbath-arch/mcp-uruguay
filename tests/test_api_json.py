@@ -158,6 +158,35 @@ def test_openapi_documenta_todos_los_parametros(cliente):
             Draft202012Validator(param["schema"]).validate(param["example"])
 
 
+def test_ejemplos_http_versionados_validan_contra_esquema_y_estan_en_openapi(cliente):
+    import json
+    from pathlib import Path
+
+    from jsonschema import Draft202012Validator
+    from referencing import Registry, Resource
+    from referencing.jsonschema import DRAFT202012
+
+    from mcp_uruguay import api
+
+    documento = cliente.get("/v1/openapi.json").json()
+    directorio = Path(api.__file__).with_name("ejemplos_v1")
+    archivos = sorted(directorio.glob("*.json"))
+    assert archivos
+    registro = Registry().with_resource(
+        "urn:openapi", Resource.from_contents(documento, default_specification=DRAFT202012)
+    )
+    for archivo in archivos:
+        nombre = archivo.stem
+        ejemplo = json.loads(archivo.read_text(encoding="utf-8"))
+        assert ejemplo["bajado"], nombre
+        ruta = f"/v1/{nombre}"
+        assert ruta in documento["paths"], nombre
+        schema = {"$ref": f"urn:openapi#/paths/~1v1~1{nombre}/get/responses/200/content/application~1json/schema"}
+        Draft202012Validator(schema, registry=registro).validate(ejemplo)
+        publicado = documento["paths"][ruta]["get"]["responses"]["200"]["content"]["application/json"]
+        assert publicado["example"] == ejemplo
+
+
 def test_get_devuelve_el_mismo_json_y_procedencia_que_mcp(cliente, monkeypatch):
     monkeypatch.setattr(
         h,

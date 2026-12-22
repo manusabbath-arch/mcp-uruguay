@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import math
 import os
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
@@ -32,6 +34,7 @@ _TEMAS = {
     "Agriculture": ("balance_hidrico", "precio_hacienda", "precio_tierra", "remision_leche"),
 }
 _TEMA_POR_OPERACION = {nombre: tema for tema, nombres in _TEMAS.items() for nombre in nombres}
+_DIRECTORIO_EJEMPLOS = Path(__file__).with_name("ejemplos_v1")
 _URL_LICENCIA_ABIERTA = (
     "https://www.gub.uy/agencia-gobierno-electronico-sociedad-informacion-conocimiento/sites/"
     "agencia-gobierno-electronico-sociedad-informacion-conocimiento/files/documentos/publicaciones/"
@@ -100,6 +103,16 @@ def _atribucion(resultado: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _ejemplo(nombre: str) -> dict[str, Any] | None:
+    ruta = _DIRECTORIO_EJEMPLOS / f"{nombre}.json"
+    if not ruta.is_file():
+        return None
+    ejemplo = json.loads(ruta.read_text(encoding="utf-8"))
+    if not isinstance(ejemplo, dict) or not ejemplo.get("bajado"):
+        raise ValueError(f"El ejemplo versionado de {nombre} debe ser un objeto con bajado")
+    return ejemplo
+
+
 def _referencias(nodo: Any, raiz: str) -> Any:
     """Ancla los $defs locales al componente propio, sin colisiones entre herramientas."""
     if isinstance(nodo, dict):
@@ -140,26 +153,28 @@ def _openapi(fichas: dict[str, Tool]) -> dict[str, Any]:
         esquema = _referencias(ficha.input_schema, f"#/components/schemas/{entrada}")
         esquemas[entrada] = esquema
         esquemas[salida] = _referencias(ficha.output_schema, f"#/components/schemas/{salida}")
+        contenido_200: dict[str, Any] = {
+            "schema": {
+                "allOf": [
+                    {"$ref": f"#/components/schemas/{salida}"},
+                    {
+                        "type": "object",
+                        "required": list(_PROPIEDADES_ATRIBUCION_HTTP),
+                        "properties": _PROPIEDADES_ATRIBUCION_HTTP,
+                    },
+                ]
+            }
+        }
+        ejemplo = _ejemplo(nombre)
+        if ejemplo is not None:
+            contenido_200["example"] = ejemplo
         respuestas: dict[str, Any] = {
             "200": {
                 "description": (
                     "HTTP result with full procedencia and top-level attribution fields derived from its "
                     "primary (first) source entry; the JSON-RPC envelope is omitted."
                 ),
-                "content": {
-                    "application/json": {
-                        "schema": {
-                            "allOf": [
-                                {"$ref": f"#/components/schemas/{salida}"},
-                                {
-                                    "type": "object",
-                                    "required": list(_PROPIEDADES_ATRIBUCION_HTTP),
-                                    "properties": _PROPIEDADES_ATRIBUCION_HTTP,
-                                },
-                            ]
-                        }
-                    },
-                },
+                "content": {"application/json": contenido_200},
             },
         }
         for estado, motivo in {

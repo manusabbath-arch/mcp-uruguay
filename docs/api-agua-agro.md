@@ -54,6 +54,25 @@ Ejemplo: para OSE, `attribution` es «OSE, calidad de agua, datos abiertos de OS
 apunta a la Licencia de Datos Abiertos – Uruguay y `observed_at_ms` coincide con `bajado`. El campo
 `source_url` puede ser `null` cuando la respuesta combina varios archivos descargados de URLs distintas.
 
+## Ejemplos de respuesta grabados
+
+OpenAPI publica `example` en la respuesta 200 para las operaciones con una respuesta real versionada en
+`src/mcp_uruguay/ejemplos_v1/<nombre>.json`. Cada ejemplo conserva `bajado`, `procedencia`, nulos, notas
+y atribución; no se recorta ni se corrige. Un test valida cada archivo contra el esquema HTTP y exige
+que el mismo objeto aparezca en `openapi.json`. Al momento hay un ejemplo: `calidad_agua` (Salto,
+turbidez, 2025-T1 a 2025-T4), grabado el 2026-12-21 UTC.
+
+Para regrabar uno con el servidor local levantado y acceso a la fuente:
+
+```sh
+python scripts/ejemplos_v1.py calidad_agua --base http://127.0.0.1:8420
+python -m pytest -q tests/test_api_json.py
+```
+
+El script arma la consulta con los `example` de OpenAPI. Si los ejemplos de una operación combinan
+parámetros excluyentes, indicar cuáles quitar (`--quitar localidad`) o reemplazar
+(`--parametro localidad=Salto`). Si la fuente no devuelve HTTP 200 con `bajado`, no escribe el archivo.
+
 Las rutas son `GET /v1/<nombre>` para los trece nombres de la tabla. Los parámetros van en la query,
 con los mismos nombres que MCP. Los números deben ser finitos y los enteros no aceptan decimales.
 Los argumentos desconocidos o repetidos se rechazan: no se ignoran ni se elige silenciosamente uno.
