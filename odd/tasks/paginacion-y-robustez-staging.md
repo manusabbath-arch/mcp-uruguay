@@ -13,10 +13,10 @@ Rama `codex/piloto-remoto-offline`; base de trabajo `9c28da7ac51849a60ab8b51da78
 
 ## Tasks
 
-- T1 · S1,S6 · inline · completado: corregido el reloj y mtime del fixture; 32 tests de diligencia pasan.
-- T2 · S2–S4,S6 · inline · completado: cinco fallos RED reproducidos, comprobación explícita incluso -O, catálogo único y diagnósticos estables; 43 tests focalizados GREEN.
-- T3 · S5,S6 · inline · completado: receta y helper offline, guard de red y de volumen vacío, 288 observaciones por Nginx, rechazo de segunda siembra sin cambiar huellas.
-- T4 · S1–S6 · inline + verificación independiente · pendiente: suite canónica, revisión aplicable y evidencias. Riesgo ítems 2 y 5 (comprobación operativa) y 3 si cambia contrato compartido.
+- T1 · S1,S6 · inline · completado (055439e): corregido el reloj y mtime del fixture; 32 tests de diligencia pasan.
+- T2 · S2–S4,S6 · inline · completado (4a4e573): cinco fallos RED reproducidos, comprobación explícita incluso -O, catálogo único y diagnósticos estables; 43 tests focalizados GREEN.
+- T3 · S5,S6 · inline · completado (4a4e573): receta y helper offline, guard de red y de volumen vacío, 288 observaciones por Nginx, rechazo de segunda siembra sin cambiar huellas.
+- T4 · S1–S6 · inline + verificación independiente · completado (candidato 4a4e573): suite canónica y revisión aprobada, confirmación nativa consumida; evidencias conservadas. Riesgo ítems 2 y 5 (comprobación operativa) y 3 si cambia contrato compartido.
 
 ## Log
 
@@ -26,3 +26,7 @@ Rama `codex/piloto-remoto-offline`; base de trabajo `9c28da7ac51849a60ab8b51da78
 - **L4**: RED de staging: checker optimizado aceptaba puertos publicados; lista duplicada aceptada, dos errores CLI indistinguibles y sembrador inexistente (5 fallos). GREEN: checks explícitos, lista bruta + conjunto exacto, códigos catalog_mismatch/fixture_coverage_mismatch y errores inesperados sin detalle. Comprobador válida configuración tanto normal como -O. Sembrador sintético rechaza una caché que no está vacía y bloquea sockets en el proceso CLI. 43 tests focalizados pasan; sin cambios de código de aplicación.
 - **L5**: Primera evaluación nativa del commit 055439e no clasificó por archivos untracked de la unidad de staging aún en curso; el proveedor no emitió un juicio utilizable. Se volverá a evaluar el slice limpio.
 - **L6**: Docker real interno, imagen 0.30.0 fae6de9 ya probada, volumen dedicado vacío. Receta exacta produjo 288 observaciones y sonda 22 herramientas/288; segunda siembra rechazada, dos hashes XML idénticos. Override local comercial solo para catálogo provocó exit 1 y código catalog_mismatch del SDK real. Proyecto detenido, volumen de prueba conservado. No fuentes reales ni VPS.
+
+- **L7**: Candidato exacto 4a4e573: verificador independiente reprodujo el RED de base, confirmó S1–S6 y obtuvo 43 tests focalizados GREEN. Suite canónica aislada: Ruff check/formato pasan; 1617 tests pasan, 27 deseleccionados, 2 subtests pasan en 193,18 s. Recibo emitido para ese HEAD y main 61095100.
+- **L8**: Usuario confirmó granted y autorizó uso de su sesión Codex exclusivamente para los cuatro revisores sin VPS ni despliegue. Evaluación high por cambio ejecutable (ítem 2); revisión nativa del candidato 4a4e573 aprobada por las cuatro lentes, sin bloqueantes ni transición de corrección, y confirmación exacta devolvió authority burned. Cuatro avisos no bloqueantes para trabajo posterior: aclarar responsabilidad de seleccionar volumen dedicado; clasificar cobertura malformada; prueba subprocess del guard; creación exclusiva para siembras concurrentes. No reabrir ni alterar el candidato aprobado por estos avisos.
+- **L9**: Cierre documental posterior no cambia aplicación, scripts ni tests. El protocolo requiere renovar el recibo para este HEAD documental antes de cualquier integración, que sigue sin autorización.
