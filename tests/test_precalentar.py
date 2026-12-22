@@ -80,6 +80,7 @@ def test_precalienta_las_elecciones_y_las_capas_que_tardan_mas_de_50_segundos_en
     from uydatos import elecciones
 
     nombres = [n for n, _ in precalentar._tareas()]
+    assert nombres[0] == "calidad_agua"
     assert nombres.count("resultados_electorales") == len(elecciones.ELECCIONES)
     assert "ubicar_punto" in nombres
 
@@ -97,13 +98,13 @@ def test_precalentar_piloto_ejecuta_las_seis_tareas_sin_salir_a_la_red(monkeypat
         servidor.main()
     assert salida.value.code == 0
     assert [n for n, _ in llamadas] == [
-        "clima",
         "calidad_agua",
+        "clima",
         "nivel_rio",
         "cotizacion",
         "cotizacion_mensual",
         "pesos_constantes",
     ]
-    assert llamadas[0] == ("clima", ())
-    assert llamadas[1] == ("calidad_agua", ("Salto",))
+    assert llamadas[0] == ("calidad_agua", ("Salto",))
+    assert llamadas[1] == ("clima", ())
     assert llamadas[2] == ("nivel_rio", ("Salto",))
