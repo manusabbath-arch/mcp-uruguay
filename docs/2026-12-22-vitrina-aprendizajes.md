@@ -63,22 +63,25 @@ Fecha: 2026-12-22. Revisión de la página publicada en `https://mcp.cuantocuest
 
 - `uv run --extra test --extra remoto pytest -q tests/test_vitrina.py tests/test_docs.py tests/test_version.py`
   → 9 tests pasan.
-- Llamadas reales a `https://mcp.cuantocuestauruguay.com/mcp` el 22/12/2026: `tools/list` → 22;
-  `ajuste_alquiler`, `cotizacion`, `clima`, `pesos_constantes` con los valores usados en las
-  tarjetas y el rechazo citado. La instancia publicada ese día corre una versión anterior a la
-  del repositorio: la página quedó alineada con las 68 herramientas y las 27 públicas de `main`,
-  y la instancia puede seguir en 22 hasta el próximo despliegue del servidor.
+- Llamadas reales a `https://mcp.cuantocuestauruguay.com/mcp` el 22/12/2026: antes del despliegue,
+  `tools/list` → 22; después de desplegar la 0.32.0, `tools/list` → 27 (con `que_puedo_consultar`,
+  `variacion_real`, `valor_bps`, `vencimientos_dgi` y `tasas_dgi`), y `ajuste_alquiler`,
+  `cotizacion`, `clima`, `pesos_constantes`, `nivel_rio` y `feriados` devuelven lo esperado junto
+  con el rechazo citado. La página quedó alineada con las 68 herramientas y las 27 públicas de
+  `main`, y la instancia pública ya sirve esas 27.
 - Verificado en Chrome sin interfaz a 1440 px y 390 px, y en modo oscuro: sin desborde
   horizontal, sin errores de los scripts (`node --check`), filtros de oficio y búsqueda
   funcionando.
-- Publicada el 22/12/2026 con la versión de 61 herramientas: el sha256 de
-  `https://mcp.cuantocuestauruguay.com/` coincidía con `docs/vitrina.html`; `/health` respondía
-  `{"estado":"ok"}`, `tools/list` daba 22 y una llamada (`feriados`, 2026) devolvía 20 feriados
-  sin error. La imagen social dio 404 porque nginx solo enrutaba `/` e `/index.html`; se agregó
-  `location = /social-1280x640.png` (respaldo del sitio en
-  `/var/www/vitrina/index.html.bak.20261222T220359Z` y de la configuración en
-  `/etc/nginx/sites-available/mcp-uruguay.bak.20261222T220512Z`). La versión de 68 herramientas
-  todavía no fue desplegada.
+- Despliegue del 22/12/2026: el servidor 0.32.0 se instaló desde `f1a86b5` en
+  `/opt/mcp-uruguay-0.32.0` (systemd, con rollback en
+  `/root/10-version-y-aislamiento.conf.bak-0.29.0`) y la vitrina se publicó en dos pasos: primero
+  la versión de 61 herramientas (sha256 `d84a2015…`), y después la de 68 herramientas y 27
+  públicas (sha256 `88543c37…`, que coincide con `docs/vitrina.html`; respaldo en
+  `/var/www/vitrina/index.html.bak.20261222T225638Z`). `/health` responde
+  `{"estado":"ok","version":"0.32.0","schema_version":"1.0"}` y `tools/list` da 27. La imagen
+  social dio 404 el primer día porque nginx solo enrutaba `/` e `/index.html`; se agregó
+  `location = /social-1280x640.png` (respaldo de la configuración en
+  `/etc/nginx/sites-available/mcp-uruguay.bak.20261222T220512Z`).
 - Al portar la vitrina a `origin/main` (0.32.0), `README.md`, `README.en.md` y
   `docs/superficie.md` ya decían 68 herramientas y 179.000 caracteres; sólo el docstring de
   `src/mcp_uruguay/superficie.py` seguía en 39 y 96.000 y se actualizó en el mismo commit.
