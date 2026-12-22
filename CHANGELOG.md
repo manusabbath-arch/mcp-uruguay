@@ -9,7 +9,8 @@
   2024. La Intendencia de Salto 2025 pasa de $347,8 millones a $297,1 millones depurados. Es una marca y no
   un borrado: el archivo no trae el número de resolución, y dos compras legítimas idénticas del mismo día dan
   la misma huella. Campos nuevos: `posibles_duplicados` (recortado con `cantidad`),
-  `posibles_duplicados_total` e `importe_duplicado_pesos`, y el aviso `posibles_duplicados`.
+  `posibles_duplicados_total` e `importe_duplicado_pesos`, y el aviso `posibles_duplicados`. Una copia se
+  descuenta solo si su original también entra en la consulta: con `modalidad` pueden tener distinta.
 
 - **`total_depurado` cambia de criterio: saca registros imposibles, no ítems grandes.** Hasta ahora restaba
   cualquier ítem que solo pasara el 20 % de la consulta, y así una obra real de una intendencia salía del

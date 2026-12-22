@@ -1189,3 +1189,40 @@ class TestItemRepartido:
             ("62", 700.0, 1),
             ("62", 650.0, 1),
         ]
+
+
+class TestRevisionIndependiente:
+    """Lo que encontró la revisión independiente de c9da154."""
+
+    def test_con_modalidad_la_copia_cuyo_original_queda_afuera_no_se_descuenta(self, cache_temporal, monkeypatch):
+        """La modalidad sale del llamado de cada ocid: la copia y su original pueden tener distinta. Si el
+        original no entra en la consulta, la copia es la única vez que esa compra aparece."""
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+        obra = [_item("OBRA VIAL", 1, 1000)]
+        dia = "2025-08-13T00:00:00Z"
+        adjs = [
+            _adj(10, SALTO, obra, proveedor=EMPRESA, fecha_adjudicacion=dia),
+            _adj(11, SALTO, obra, proveedor=EMPRESA, fecha_adjudicacion=dia),
+        ]
+        _zip_de(cache_temporal / "compras", adjs, llamados=[_llamado(11, "Compra Directa")])
+        r = h.compras_estado(2025, modalidad="Compra Directa")
+        assert r["total_pesos"] == pytest.approx(1000)
+        assert r["total_depurado"] == pytest.approx(1000)
+        assert r["posibles_duplicados"] == [] and r["posibles_duplicados_total"] == 0
+        assert r["importe_duplicado_pesos"] == 0.0
+        sin_filtro = h.compras_estado(2025)
+        assert sin_filtro["total_depurado"] == pytest.approx(1000)
+        assert sin_filtro["posibles_duplicados_total"] == 1
+
+    def test_al_cambiar_de_anio_los_memos_no_retienen_el_anterior(self, cache_temporal, monkeypatch):
+        """Se guarda un solo año en memoria: las marcas del año anterior no pueden retener su lista."""
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+        carpeta = _zip_de(cache_temporal / "compras", [_adj(1, IM, [_item("X", 1, 100)])])
+        anterior = [_adj(2, IM, [_item("Y", 1, 50)], fecha="2024-03-05T10:00:00Z")]
+        with zipfile.ZipFile(carpeta / "2024.zip", "w") as z:
+            z.writestr("2024/a-03-2024.json", json.dumps({"releases": anterior}))
+        h.compras_estado(2025)
+        estado._compras(2024)  # lo que hace otra herramienta de compras al pedir otro año
+        vivo = next(iter(estado._compras_memo.values()))
+        for memo in (estado._sobrantes_memo, estado._imposibles_memo):
+            assert memo.get("de") is None or memo["de"] is vivo

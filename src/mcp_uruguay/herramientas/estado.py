@@ -42,7 +42,7 @@ NOTA_COMPRAS = (
     "`posibles_duplicados` con el ocid del que son copia; no se borran, porque dos compras legítimas "
     "idénticas del mismo día dan la misma huella. En `mayores_items`, `veces_la_mediana` "
     "compara el precio con la mediana del mismo catálogo, unidad y moneda del año, si el grupo tiene al menos "
-    "cinco precios; el total depurado no corrige los registros imposibles que no llegan a ese umbral. La modalidad "
+    "cinco precios; un precio atípico se marca y no sale del total depurado. La modalidad "
     "(compra directa, licitación…) sale del llamado; unas dos de "
     "cada tres adjudicaciones no lo tienen en el archivo y van en sin_modalidad, nunca como compra "
     "directa. Con `buscar`, precios_unitarios agrupa por catálogo, unidad y moneda (nunca mezcla una caja con "
@@ -751,6 +751,8 @@ def _compras(anio: int) -> tuple[list[dict], str]:
     clave = (str(ruta), estado_zip.st_mtime_ns, estado_zip.st_size)
     if clave not in _compras_memo:
         _compras_memo.clear()
+        _sobrantes_memo.clear()  # las marcas guardan la lista del año: sin esto quedarían dos años en memoria
+        _imposibles_memo.clear()
         _compras_memo[clave] = _compactar_adjudicaciones(compras.iterar_adjudicaciones(ruta))
     cache.anotar_lectura(ruta)  # también cuando sale del memo: sigue siendo el respaldo
     return _compras_memo[clave], cache.sello(ruta)
@@ -975,6 +977,7 @@ def compras_estado(
     total, sin_convertir = 0.0, {}
     por_org: dict[str, dict] = {}
     copias: dict[str, PosibleDuplicado] = {}
+    contados: set[str] = set()  # los ocid que suman al total de esta consulta
     con_pesos = []
     # Las señales usan la misma base (organismo y texto) sin el filtro de modalidad, y solo cuentan lo que
     # se pudo convertir a pesos. El denominador de la concentración es ese importe, no el total pedido:
@@ -1017,6 +1020,7 @@ def compras_estado(
         if not pedida:
             continue
         total += c["pesos"]
+        contados.add(a["ocid"])
         if id(a) in sobrante_de:
             copia = copias.setdefault(
                 a["ocid"],
@@ -1165,9 +1169,17 @@ def compras_estado(
     # El 20 % avisa y no descuenta: una obra grande de una intendencia también pesa. El total depurado
     # saca los registros imposibles y las copias; una copia sobrante ya sale por duplicada y no se
     # resta otra vez.
-    imposibles = [x for x in con_pesos if id(x[3]) in veces_el_resto and id(x[1]) not in sobrante_de]
+    # Una copia solo se descuenta si su original también suma en esta consulta. La modalidad sale del
+    # llamado de cada ocid y la copia puede tener otra (198 de las 1.918 copias de 2025, medido el
+    # 2026-12-22): sin su original, descontarla dejaría la compra contada cero veces.
+    copias = {ocid: d for ocid, d in copias.items() if d["igual_a"] in contados}
+
+    def es_copia(a: dict) -> bool:
+        return id(a) in sobrante_de and a["ocid"] in copias
+
+    imposibles = [x for x in con_pesos if id(x[3]) in veces_el_resto and not es_copia(x[1])]
     dominantes = (
-        [x for x in por_item if id(x[1]) not in sobrante_de and total and 100 * x[0] / total > UMBRAL_AVISO_PCT]
+        [x for x in por_item if not es_copia(x[1]) and total and 100 * x[0] / total > UMBRAL_AVISO_PCT]
         if len(con_pesos) >= MINIMO_ITEMS_AVISO
         else []
     )
