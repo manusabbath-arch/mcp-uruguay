@@ -75,6 +75,10 @@ nueva del banco y no se compara contra resultados de la anterior.
 
 El esfuerzo se envía explícito en los tres.
 
+El evaluador es `evals/eleccion.py`, con tests en `tests/test_eleccion.py`. Sin `--correr` no llama a
+la API: informa cuántos pedidos haría. `--correr --piloto` hace una pregunta por modelo. Una fila
+cuyo pedido falla, es rechazado o se corta por tokens queda sin veredicto y se informa aparte.
+
 ## Medidas
 
 Principal, por modelo: proporción de escenarios con herramienta en los que la primera llamada es una de
@@ -115,6 +119,9 @@ está medido.
 | `claude-opus-5-6` | 4 / 20 | 18 | 2,50 |
 | Total | | 28 | 4 |
 
+La superficie elegida mide 27.449 caracteres de definiciones (26 herramientas, medido con
+`evals/eleccion.py` sin llamar a la API), bastante menos que la cota usada arriba.
+
 Precios de lista consultados el 2026-12-23 (tabla con fecha 2026-12-10). Se vuelven a leer antes de correr.
 
 Antes de la corrida completa, como pide `evals/README.md`:
@@ -138,5 +145,4 @@ del código, `sha256` del banco, versión del paquete instalado y fecha.
 ## Pendiente antes de correr
 
 - Revisar los 40 escenarios ya redactados y congelar el banco: quien lo congela anota la fecha arriba.
-- Escribir el evaluador de una sola llamada, o un modo de `evals/evaluar.py` que corte en la primera.
 - Crear la credencial dedicada y fijar el límite en la consola del proveedor.
