@@ -31,8 +31,10 @@ devuelve `list_tools` del paquete instalado. Los esquemas de salida no viajan.
 
 ## Banco
 
-Archivo nuevo, `evals/eleccion.json`, con el formato de `evals/observatorio.json` (`id`, `conjunto`,
-`pregunta`, `idioma`, `herramientas_esperadas`). Conjunto `desarrollo`. No se tocan ni se reutilizan
+Archivo nuevo, `evals/eleccion.json`, con los campos de `evals/observatorio.json` que aplican (`id`,
+`conjunto`, `pregunta`, `idioma`, `herramientas_esperadas`) más `escenario`, `estrato`,
+`argumentos_fijados` y, en el estrato sin herramienta, `motivo`. Conjunto `desarrollo`. Las 26
+herramientas del modo remoto son la esperada de al menos un escenario. No se tocan ni se reutilizan
 las preguntas reservadas.
 
 No se reutiliza `evals/observatorio.json` como banco: tiene 60 preguntas pero cubre 10 herramientas, 20
@@ -129,12 +131,12 @@ del código, `sha256` del banco, versión del paquete instalado y fecha.
 | Campo | Valor |
 |---|---|
 | SHA del código | pendiente |
-| `sha256` de `evals/eleccion.json` | pendiente |
+| `sha256` de `evals/eleccion.json` | `d65b820fc39d0e93a3f2a3c7d8a67b7252d76c0bfff9edf0cfdb837a5d791c8b` (redactado el 2026-12-23, sin congelar) |
 | Fecha de congelado | pendiente |
 | Fecha de la corrida | pendiente |
 
 ## Pendiente antes de correr
 
-- Redactar los 40 escenarios y congelar el banco.
+- Revisar los 40 escenarios ya redactados y congelar el banco: quien lo congela anota la fecha arriba.
 - Escribir el evaluador de una sola llamada, o un modo de `evals/evaluar.py` que corte en la primera.
 - Crear la credencial dedicada y fijar el límite en la consola del proveedor.
