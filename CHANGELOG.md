@@ -29,6 +29,11 @@
   veces «Rubros Globales 2025» de $763 millones). Campo nuevo `proveedores` en cada mayor ítem y en la evidencia de `item_dominante`.
   El total no cambia.
 
+- **Las copias ya no tapan un registro imposible ni inflan el aviso del 20 %.** Una copia de
+  `posibles_duplicados` no suma al resto del comprador: un registro imposible publicado dos veces valía una
+  vez el resto y no se marcaba. Y si un ítem repartido tiene una fila que es copia, el aviso del 20 % pesa
+  solo las otras. Con los archivos de la ARCE de 2024 y 2025 no cambia ninguna marca ni ningún total.
+
 - **El kit del contador, en la URL pública.** `vencimientos_dgi`, `tasas_dgi`, `valor_bps` y `variacion_real`
   pasan al remoto (27 herramientas): el perfil contador de `que_puedo_consultar` respondía 3 de sus 11
   herramientas en la URL pública y ahora 10 (falta `ipc_uruguay`). Cada consulta baja una página de la DGI o

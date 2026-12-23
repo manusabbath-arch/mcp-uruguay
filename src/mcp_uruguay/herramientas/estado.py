@@ -698,9 +698,14 @@ def _registros_imposibles(adjudicaciones: list[dict]) -> dict[int, float]:
     $9,6 millones en pesos ese año), y convertir el año entero pediría al BCU decenas de meses.
     No usa la mediana del catálogo: los dos registros de UTE del plan del 21/12/2026 no tienen ningún
     otro precio en su catálogo y unidad. Se recuerda para la lista del año en memoria, como las copias.
+
+    Las copias de `_copias_sobrantes` no suman al resto ni cuentan para el mínimo: un registro imposible
+    publicado dos veces valdría una vez el resto y se taparía solo. Igual se miden, con el resto sin
+    copias, para que una copia cuyo original queda afuera de la consulta también se marque.
     """
     if _imposibles_memo.get("de") is adjudicaciones:
         return _imposibles_memo["imposibles"]  # type: ignore[return-value]
+    copias = _copias_sobrantes(adjudicaciones)
     suma: dict[tuple[str, str], float] = defaultdict(float)
     cuantos: Counter = Counter()
     activos = []
@@ -711,12 +716,13 @@ def _registros_imposibles(adjudicaciones: list[dict]) -> dict[int, float]:
         for i in a["items"]:
             if i["moneda"] == "UYU":
                 clave = (comprador, "UYU")
-                suma[clave] += i["importe"]
-                cuantos[clave] += 1
-                activos.append((clave, i))
+                if id(a) not in copias:
+                    suma[clave] += i["importe"]
+                    cuantos[clave] += 1
+                activos.append((clave, i, id(a) in copias))
     imposibles: dict[int, float] = {}
-    for clave, i in activos:
-        resto = suma[clave] - i["importe"]
+    for clave, i, es_copia in activos:
+        resto = suma[clave] - (0.0 if es_copia else i["importe"])
         if cuantos[clave] > MINIMO_ITEMS_COMPRADOR and resto > 0 and i["importe"] > VECES_EL_RESTO * resto:
             imposibles[id(i)] = i["importe"] / resto
     _imposibles_memo.update({"de": adjudicaciones, "imposibles": imposibles})
@@ -1045,13 +1051,17 @@ def compras_estado(
     # proveedor, $763 millones cada una, y juntas inventaban un ítem del doble. Una fila sin proveedor
     # tampoco se junta. El total no cambia: es la misma plata sumada de otra forma.
     grupos: dict[tuple, list[list]] = defaultdict(list)
+    filas_del_grupo: dict[int, list[tuple[float, dict]]] = {}  # id(grupo) → (pesos, adjudicación) de cada fila
     for p, a, comp, i in con_pesos:
         k = (a["ocid"], i.get("catalogo"), i["descripcion"], i.get("unidad"), i["precio_unitario"], i["moneda"])
         prov = a.get("proveedor_clave")
         g = next((g for g in grupos[k] if prov and g[4] and prov not in g[4]), None) if prov else None
         if g is None:
-            grupos[k].append([p, a, comp, dict(i), {prov} - {None}])
+            g = [p, a, comp, dict(i), {prov} - {None}]
+            grupos[k].append(g)
+            filas_del_grupo[id(g)] = [(p, a)]
         else:
+            filas_del_grupo[id(g)].append((p, a))
             g[0] += p
             g[3]["cantidad"] += i["cantidad"]
             g[4].add(prov)
@@ -1181,8 +1191,14 @@ def compras_estado(
         return id(a) in sobrante_de and a["ocid"] in copias
 
     imposibles = [x for x in con_pesos if id(x[3]) in veces_el_resto and not es_copia(x[1])]
+    # Un ítem repartido puede tener filas que son copias y filas que no: el 20 % pesa solo las que no.
+    sin_copias = []
+    for g in por_item:
+        propias = [(p, a) for p, a in filas_del_grupo[id(g)] if not es_copia(a)]
+        if propias:
+            sin_copias.append([sum(p for p, _ in propias), propias[0][1], *g[2:]])
     dominantes = (
-        [x for x in por_item if not es_copia(x[1]) and total and 100 * x[0] / total > UMBRAL_AVISO_PCT]
+        [x for x in sin_copias if total and 100 * x[0] / total > UMBRAL_AVISO_PCT]
         if len(con_pesos) >= MINIMO_ITEMS_AVISO
         else []
     )

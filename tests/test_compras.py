@@ -1249,3 +1249,47 @@ class TestFilasDelMismoProveedor:
     def test_el_item_repartido_entre_dos_proveedores_se_sigue_juntando(self, compras_repartida):
         mayor = h.compras_estado(2025)["mayores_items"][0]
         assert (mayor["cantidad"], mayor["importe_pesos"], mayor["proveedores"]) == (1.0, 1400.0, 2)
+
+
+class TestCopiasEnImposiblesYAvisos:
+    """Hallazgos N2 y N4 de la revisión independiente de c9da154."""
+
+    def test_un_registro_imposible_publicado_dos_veces_se_sigue_marcando(self, cache_temporal, monkeypatch):
+        """La copia no cuenta en el resto del comprador: si contara, cada mitad valdría una vez el resto
+        y el registro imposible se taparía solo."""
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+        dia = "2025-08-13T00:00:00Z"
+        adjs = [_adj(n, UTE, [_item("ENERGIA", 1, 1000)], proveedor=(f"R/U{n}", "E")) for n in range(1, 26)]
+        alambrado = [_item("ALAMBRADO", 1, 1_000_000)]
+        adjs += [_adj(n, UTE, alambrado, proveedor=EMPRESA, fecha_adjudicacion=dia) for n in (100, 101)]
+        _zip_de(cache_temporal / "compras", adjs)
+        r = h.compras_estado(2025)
+        assert r["total_pesos"] == pytest.approx(25_000 + 2_000_000)
+        assert [d["ocid"][-3:] for d in r["posibles_duplicados"]] == ["101"]
+        imposibles = [a for a in r["avisos"] if a["codigo"] == "registro_imposible"]
+        assert [a["evidencia"]["ocid"][-3:] for a in imposibles] == ["100"]
+        assert imposibles[0]["evidencia"]["veces_el_resto"] == 40.0
+        assert r["items_depurados"] == 1
+        assert r["total_depurado"] == pytest.approx(25_000)
+
+    def test_la_parte_copiada_de_un_item_repartido_no_cuenta_para_el_20(self, cache_temporal, monkeypatch):
+        """La fila de la empresa A en el ocid 60 es copia de la del 59. Sin ella la obra pesa 1.260 de 6.540
+        (19,3 %) y no avisa; sumada a la copia pasaba al 21,4 %."""
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+        dia = "2025-08-13T00:00:00Z"
+        a = ("R/211111110011", "EMPRESA A")
+        adjs = [_adj(n, SALTO, [_item("PAPEL", 1, 200)], proveedor=(f"R/S{n}", "E")) for n in range(1, 26)]
+        adjs.append(_adj(59, SALTO, [_item("ACCESO", 0.1, 1400)], proveedor=a, fecha_adjudicacion=dia))
+        adjs.append(_adj(60, SALTO, [_item("ACCESO", 0.1, 1400)], proveedor=a, fecha_adjudicacion=dia))
+        adjs.append(_adj(60, SALTO, [_item("ACCESO", 0.9, 1400)], proveedor=("R/212222220012", "EMPRESA B")))
+        _zip_de(cache_temporal / "compras", adjs)
+        r = h.compras_estado(2025)
+        assert r["total_pesos"] == pytest.approx(6540)
+        assert [d["ocid"][-2:] for d in r["posibles_duplicados"]] == ["60"]
+        assert r["total_depurado"] == pytest.approx(6400)
+        assert "item_dominante" not in [x["codigo"] for x in r["avisos"]]
+        mayor = r["mayores_items"][0]
+        assert (mayor["ocid"][-2:], mayor["importe_pesos"], mayor["proveedores"]) == ("60", 1400.0, 2)
+
+    def test_el_item_repartido_sin_copias_sigue_avisando(self, compras_repartida):
+        assert "item_dominante" in [x["codigo"] for x in h.compras_estado(2025)["avisos"]]
