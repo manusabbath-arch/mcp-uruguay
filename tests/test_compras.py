@@ -35,21 +35,23 @@ def _adj(
     estado="active",
     fecha="2025-03-05T10:00:00Z",
     proveedor=("R/210000000019", "PERSONA FISICA"),
+    fecha_adjudicacion=None,
 ):
+    award = {
+        "id": "R/210000000019",
+        "status": estado,
+        "items": items,
+        "suppliers": [] if proveedor is None else [{"id": proveedor[0], "name": proveedor[1]}],
+    }
+    if fecha_adjudicacion:
+        award["date"] = fecha_adjudicacion
     return {
         "tag": ["award"],
         "ocid": f"ocds-yfs5dr-{ocid}",
         "date": fecha,
         "buyer": {"id": comprador[0], "name": comprador[1]},
         "parties": [],
-        "awards": [
-            {
-                "id": "R/210000000019",
-                "status": estado,
-                "items": items,
-                "suppliers": [] if proveedor is None else [{"id": proveedor[0], "name": proveedor[1]}],
-            }
-        ],
+        "awards": [award],
     }
 
 
@@ -95,14 +97,15 @@ class TestComprasEstado:
         r2 = h.compras_estado(2025, buscar="guantes")
         assert r2["aviso"] == "" and r2["total_pesos"] == 300.0
 
-    def test_el_total_depurado_saca_el_item_que_domina(self, compras_2025, monkeypatch):
-        """`total_pesos` no se toca: se agrega un total sin los ítems que solos pasan el 20 %."""
+    def test_el_item_que_pasa_el_20_solo_avisa(self, compras_2025, monkeypatch):
+        """Pesar mucho en la consulta no prueba un error: una obra grande de una intendencia también pesa.
+        El 20 % avisa y no depura; UTE tiene un solo ítem en este archivo, sin resto con que compararlo."""
         monkeypatch.setattr(estado, "MINIMO_ITEMS_AVISO", 3)
         r = h.compras_estado(2025)
         assert r["total_pesos"] == pytest.approx(850000 * 461611 + 300 + 10000 + 40000)
-        assert r["total_depurado"] == pytest.approx(300 + 10000 + 40000)
-        assert r["items_depurados"] == 1
-        assert "depurado" in r["aviso"]
+        assert r["total_depurado"] == r["total_pesos"]
+        assert r["items_depurados"] == 0
+        assert "un solo ítem" in r["aviso"] and "no lo descuenta" in r["aviso"]
 
     def test_con_pocos_items_no_se_depura(self, compras_2025):
         """Con pocos ítems, que uno sea mucho del total es lo esperable: no se toca el total."""
@@ -996,3 +999,297 @@ def test_dos_cache_con_el_mismo_mtime_no_se_mezclan(tmp_path, monkeypatch):
 
     monkeypatch.setenv("MCP_URUGUAY_CACHE", str(tmp_path / "b"))
     assert h.compras_estado(2025)["total_pesos"] == 200.0
+
+
+SALTO = ("80-1", "Intendencia de Salto")
+CETP = ("25-4", "Consejo de Educación Técnico-Profesional")
+EMPRESA = ("R/211111110011", "EMPRESA VIAL")
+
+
+@pytest.fixture
+def compras_duplicadas(cache_temporal, monkeypatch):
+    """Salto publica una obra dos veces (10 y 11); el CETP, una compra chica tres veces (20, 21 y 22).
+
+    12 repite los ítems otro día, 13 con otro proveedor y 14 es otra compra: ninguno es copia de nada.
+    Total en pesos 4.650; las copias sobrantes son 11 (1.000), 21 y 22 (50 cada una).
+    """
+    monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+    obra = [_item("OBRA VIAL", 1, 1000)]
+    dia = "2025-08-13T00:00:00Z"
+    adjs = [
+        _adj(10, SALTO, obra, proveedor=EMPRESA, fecha_adjudicacion=dia),
+        _adj(11, SALTO, obra, proveedor=EMPRESA, fecha_adjudicacion=dia, fecha="2025-09-01T10:00:00Z"),
+        _adj(12, SALTO, obra, proveedor=EMPRESA, fecha_adjudicacion="2025-08-14T00:00:00Z"),
+        _adj(13, SALTO, obra, proveedor=("R/219999990019", "OTRA EMPRESA"), fecha_adjudicacion=dia),
+        _adj(14, SALTO, [_item("BALASTO", 1, 500)], proveedor=EMPRESA, fecha_adjudicacion=dia),
+    ]
+    adjs += [
+        _adj(n, CETP, [_item("TONER", 1, 50)], proveedor=EMPRESA, fecha_adjudicacion="2024-12-20T00:00:00Z")
+        for n in (20, 21, 22)
+    ]
+    return _zip_de(cache_temporal / "compras", adjs)
+
+
+class TestPosiblesDuplicados:
+    def test_las_copias_sobrantes_salen_del_total_depurado_y_no_del_total(self, compras_duplicadas):
+        r = h.compras_estado(2025)
+        assert r["total_pesos"] == pytest.approx(4650)
+        assert r["total_depurado"] == pytest.approx(4650 - 1000 - 50 - 50)
+        assert r["importe_duplicado_pesos"] == pytest.approx(1100)
+        assert r["posibles_duplicados_total"] == 3
+
+    def test_cada_copia_dice_de_que_ocid_es_copia_y_cuanto_pesa(self, compras_duplicadas):
+        r = h.compras_estado(2025)
+        assert r["posibles_duplicados"] == [
+            {"ocid": "ocds-yfs5dr-11", "igual_a": "ocds-yfs5dr-10", "organismo": SALTO[1], "importe_pesos": 1000.0},
+            {"ocid": "ocds-yfs5dr-21", "igual_a": "ocds-yfs5dr-20", "organismo": CETP[1], "importe_pesos": 50.0},
+            {"ocid": "ocds-yfs5dr-22", "igual_a": "ocds-yfs5dr-20", "organismo": CETP[1], "importe_pesos": 50.0},
+        ]
+
+    def test_otro_dia_otro_proveedor_u_otros_items_no_son_copia(self, compras_duplicadas):
+        ocids = {d["ocid"] for d in h.compras_estado(2025)["posibles_duplicados"]}
+        assert not ocids & {"ocds-yfs5dr-12", "ocds-yfs5dr-13", "ocds-yfs5dr-14"}
+
+    def test_se_avisa_con_codigo_y_evidencia(self, compras_duplicadas):
+        avisos = [a for a in h.compras_estado(2025)["avisos"] if a["codigo"] == "posibles_duplicados"]
+        assert len(avisos) == 1
+        assert avisos[0]["alcance"] == "total"
+        assert avisos[0]["evidencia"]["copias"] == 3
+        assert avisos[0]["evidencia"]["importe_pesos"] == pytest.approx(1100)
+        assert avisos[0]["evidencia"]["ocid"] == "ocds-yfs5dr-11"
+        assert "mismo comprador, proveedor, fecha e ítems): $1.100 " in avisos[0]["motivo"]
+
+    def test_por_organismo_solo_cuenta_las_copias_de_ese_organismo(self, compras_duplicadas):
+        r = h.compras_estado(2025, organismo="Intendencia de Salto")
+        assert r["total_pesos"] == pytest.approx(4500)
+        assert r["total_depurado"] == pytest.approx(3500)
+        assert [d["ocid"] for d in r["posibles_duplicados"]] == ["ocds-yfs5dr-11"]
+
+    def test_con_busqueda_la_copia_resta_solo_lo_que_se_busco(self, compras_duplicadas):
+        r = h.compras_estado(2025, buscar="balasto")
+        assert r["total_depurado"] == r["total_pesos"] == 500.0
+        assert r["posibles_duplicados"] == [] and r["posibles_duplicados_total"] == 0
+        assert not [a for a in r["avisos"] if a["codigo"] == "posibles_duplicados"]
+
+    def test_cantidad_recorta_la_lista_y_no_el_conteo(self, compras_duplicadas):
+        r = h.compras_estado(2025, cantidad=1)
+        assert len(r["posibles_duplicados"]) == 1 and r["posibles_duplicados_total"] == 3
+        assert r["importe_duplicado_pesos"] == pytest.approx(1100)
+
+
+@pytest.fixture
+def compras_imposible(cache_temporal, monkeypatch):
+    """UTE: 25 compras de 1.000 y un alambrado de 850.000 × 461.611 (15.695 veces el resto de su año).
+    IM: 25 de 100 y una obra de 2.000, que pasa el 20 % de la IM pero no es diez veces su resto.
+    INAU: dos compras de 10 y una de 1.000: con tres ítems no hay resto que sirva de referencia.
+    Cada compra repetida tiene otro proveedor: si no, serían copias para `posibles_duplicados`."""
+    monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+    inau = ("70", "Instituto del Niño y Adolescente del Uruguay")
+    adjs = [_adj(n, UTE, [_item("ENERGIA", 1, 1000)], proveedor=(f"R/U{n}", "E")) for n in range(1, 26)]
+    adjs.append(_adj(100, UTE, [_item("ALAMBRADO", 850000, 461611)]))
+    adjs += [_adj(200 + n, IM, [_item("PAPEL", 1, 100)], proveedor=(f"R/M{n}", "E")) for n in range(1, 26)]
+    adjs.append(_adj(300, IM, [_item("OBRA", 1, 2000)]))
+    adjs += [_adj(400 + n, inau, [_item("TONER", 1, 10)], proveedor=(f"R/I{n}", "E")) for n in (1, 2)]
+    adjs.append(_adj(403, inau, [_item("REFORMA", 1, 1000)]))
+    return _zip_de(cache_temporal / "compras", adjs)
+
+
+class TestRegistrosImposibles:
+    def test_el_registro_que_supera_diez_veces_el_resto_del_comprador_sale_del_depurado(self, compras_imposible):
+        r = h.compras_estado(2025)
+        resto = 25 * 1000 + 25 * 100 + 2000 + 20 + 1000
+        assert r["total_pesos"] == pytest.approx(850000 * 461611 + resto)
+        assert r["total_depurado"] == pytest.approx(resto)
+        assert r["items_depurados"] == 1
+
+    def test_se_avisa_con_ocid_y_cuantas_veces_el_resto(self, compras_imposible):
+        avisos = [a for a in h.compras_estado(2025)["avisos"] if a["codigo"] == "registro_imposible"]
+        assert len(avisos) == 1
+        e = avisos[0]["evidencia"]
+        assert e["ocid"] == "ocds-yfs5dr-100" and e["descripcion"] == "ALAMBRADO"
+        assert e["veces_el_resto"] == pytest.approx(850000 * 461611 / 25000, rel=1e-4)
+        assert e["organismo"] == UTE[1]
+
+    def test_una_obra_grande_pero_posible_no_se_descuenta(self, compras_imposible):
+        r = h.compras_estado(2025, organismo="Intendencia de Montevideo")
+        assert r["total_depurado"] == r["total_pesos"] == pytest.approx(25 * 100 + 2000)
+        assert [a["codigo"] for a in r["avisos"]].count("item_dominante") == 1
+        assert "registro_imposible" not in [a["codigo"] for a in r["avisos"]]
+
+    def test_con_pocos_items_del_comprador_no_hay_referencia(self, compras_imposible):
+        r = h.compras_estado(2025, organismo="Instituto del Niño y Adolescente del Uruguay")
+        assert r["total_depurado"] == r["total_pesos"] == pytest.approx(1020)
+        assert r["items_depurados"] == 0
+
+    def test_la_marca_no_depende_del_filtro(self, compras_imposible):
+        """El resto es el año entero del comprador: buscar el ítem solo no lo vuelve posible."""
+        r = h.compras_estado(2025, buscar="alambrado")
+        assert r["total_depurado"] == 0.0 and r["items_depurados"] == 1
+
+    def test_un_item_en_dolares_no_se_marca(self, cache_temporal, monkeypatch):
+        """Comparado con el resto en dólares, un edificio de US$ 120.000 parecía imposible."""
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+        minas = ("44", "Dirección Nacional de Minería y Geología")
+        adjs = [_adj(n, minas, [_item("TONER", 1, 500, "USD")], proveedor=(f"R/D{n}", "E")) for n in range(1, 22)]
+        adjs.append(_adj(50, minas, [_item("EDIFICIO PARA DEPOSITO", 1, 120000, "USD")]))
+        _zip_de(cache_temporal / "compras", adjs)
+        r = h.compras_estado(2025)
+        assert r["total_depurado"] == r["total_pesos"] and r["items_depurados"] == 0
+
+
+@pytest.fixture
+def compras_repartida(cache_temporal, monkeypatch):
+    """Salto: 25 compras chicas de 100 y una obra repartida entre dos empresas, 0,5 × 1.400 cada una.
+
+    Cada fila es el 17,9 % de 3.900 y no pasa el 20 %; la obra entera es el 35,9 %. El mismo ítem en otro
+    ocid (61) y otro precio en el mismo ocid (62) no se juntan con ella.
+    """
+    monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+    adjs = [_adj(n, SALTO, [_item("PAPEL", 1, 100)], proveedor=(f"R/S{n}", "E")) for n in range(1, 26)]
+    obra = [_item("ACCESO A BELEN", 0.5, 1400)]
+    adjs.append(_adj(60, SALTO, obra, proveedor=("R/211111110011", "EMPRESA A")))
+    adjs.append(_adj(60, SALTO, obra, proveedor=("R/212222220012", "EMPRESA B")))
+    return _zip_de(cache_temporal / "compras", adjs)
+
+
+class TestItemRepartido:
+    def test_la_obra_repartida_es_un_solo_item_con_dos_proveedores(self, compras_repartida):
+        mayor = h.compras_estado(2025)["mayores_items"][0]
+        assert mayor["ocid"] == "ocds-yfs5dr-60" and mayor["descripcion"] == "ACCESO A BELEN"
+        assert mayor["cantidad"] == 1.0 and mayor["importe_pesos"] == 1400.0
+        assert mayor["pct_del_total"] == pytest.approx(35.9, abs=0.01)
+        assert mayor["proveedores"] == 2
+
+    def test_junta_pasa_el_20_y_avisa(self, compras_repartida):
+        r = h.compras_estado(2025)
+        avisos = [a for a in r["avisos"] if a["codigo"] == "item_dominante"]
+        assert len(avisos) == 1
+        assert avisos[0]["evidencia"]["ocid"] == "ocds-yfs5dr-60"
+        assert avisos[0]["evidencia"]["proveedores"] == 2
+        assert "un solo ítem" in r["aviso"]
+
+    def test_el_total_no_cambia(self, compras_repartida):
+        r = h.compras_estado(2025)
+        assert r["total_pesos"] == r["total_depurado"] == pytest.approx(3900)
+        assert r["items"] == 27
+
+    def test_otro_ocid_u_otro_precio_no_se_juntan(self, cache_temporal, monkeypatch):
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+        adjs = [
+            _adj(60, SALTO, [_item("ACCESO A BELEN", 0.5, 1400)], proveedor=("R/A", "A")),
+            _adj(61, SALTO, [_item("ACCESO A BELEN", 0.5, 1400)], proveedor=("R/B", "B")),
+            _adj(62, SALTO, [_item("ACCESO A BELEN", 0.5, 1400)], proveedor=("R/C", "C")),
+            _adj(62, SALTO, [_item("ACCESO A BELEN", 0.5, 1300)], proveedor=("R/D", "D")),
+        ]
+        _zip_de(cache_temporal / "compras", adjs)
+        mayores = h.compras_estado(2025)["mayores_items"]
+        assert [(m["ocid"][-2:], m["importe_pesos"], m["proveedores"]) for m in mayores] == [
+            ("60", 700.0, 1),
+            ("61", 700.0, 1),
+            ("62", 700.0, 1),
+            ("62", 650.0, 1),
+        ]
+
+
+class TestRevisionIndependiente:
+    """Lo que encontró la revisión independiente de c9da154."""
+
+    def test_con_modalidad_la_copia_cuyo_original_queda_afuera_no_se_descuenta(self, cache_temporal, monkeypatch):
+        """La modalidad sale del llamado de cada ocid: la copia y su original pueden tener distinta. Si el
+        original no entra en la consulta, la copia es la única vez que esa compra aparece."""
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+        obra = [_item("OBRA VIAL", 1, 1000)]
+        dia = "2025-08-13T00:00:00Z"
+        adjs = [
+            _adj(10, SALTO, obra, proveedor=EMPRESA, fecha_adjudicacion=dia),
+            _adj(11, SALTO, obra, proveedor=EMPRESA, fecha_adjudicacion=dia),
+        ]
+        _zip_de(cache_temporal / "compras", adjs, llamados=[_llamado(11, "Compra Directa")])
+        r = h.compras_estado(2025, modalidad="Compra Directa")
+        assert r["total_pesos"] == pytest.approx(1000)
+        assert r["total_depurado"] == pytest.approx(1000)
+        assert r["posibles_duplicados"] == [] and r["posibles_duplicados_total"] == 0
+        assert r["importe_duplicado_pesos"] == 0.0
+        sin_filtro = h.compras_estado(2025)
+        assert sin_filtro["total_depurado"] == pytest.approx(1000)
+        assert sin_filtro["posibles_duplicados_total"] == 1
+
+    def test_al_cambiar_de_anio_los_memos_no_retienen_el_anterior(self, cache_temporal, monkeypatch):
+        """Se guarda un solo año en memoria: las marcas del año anterior no pueden retener su lista."""
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+        carpeta = _zip_de(cache_temporal / "compras", [_adj(1, IM, [_item("X", 1, 100)])])
+        anterior = [_adj(2, IM, [_item("Y", 1, 50)], fecha="2024-03-05T10:00:00Z")]
+        with zipfile.ZipFile(carpeta / "2024.zip", "w") as z:
+            z.writestr("2024/a-03-2024.json", json.dumps({"releases": anterior}))
+        h.compras_estado(2025)
+        estado._compras(2024)  # lo que hace otra herramienta de compras al pedir otro año
+        vivo = next(iter(estado._compras_memo.values()))
+        for memo in (estado._sobrantes_memo, estado._imposibles_memo):
+            assert memo.get("de") is None or memo["de"] is vivo
+
+
+class TestFilasDelMismoProveedor:
+    def test_filas_repetidas_del_mismo_proveedor_no_se_juntan(self, cache_temporal, monkeypatch):
+        """OSE i410825 (2024) trae dos veces «Rubros Globales 2025» del mismo proveedor, $763 millones cada
+        una. No es un ítem repartido: juntarlas inventaba un ítem del doble que podía disparar el 20 %."""
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+        adjs = [_adj(n, SALTO, [_item("PAPEL", 1, 100)], proveedor=(f"R/S{n}", "E")) for n in range(1, 26)]
+        rubro = _item("RUBROS GLOBALES 2025", 1, 700)
+        adjs.append(_adj(70, SALTO, [rubro, dict(rubro)], proveedor=EMPRESA))
+        _zip_de(cache_temporal / "compras", adjs)
+        r = h.compras_estado(2025)
+        filas = [(m["ocid"][-2:], m["cantidad"], m["importe_pesos"], m["proveedores"]) for m in r["mayores_items"][:2]]
+        assert filas == [
+            ("70", 1.0, 700.0, 1),
+            ("70", 1.0, 700.0, 1),
+        ]
+        assert "item_dominante" not in [a["codigo"] for a in r["avisos"]]
+        assert r["total_pesos"] == pytest.approx(3900)
+
+    def test_el_item_repartido_entre_dos_proveedores_se_sigue_juntando(self, compras_repartida):
+        mayor = h.compras_estado(2025)["mayores_items"][0]
+        assert (mayor["cantidad"], mayor["importe_pesos"], mayor["proveedores"]) == (1.0, 1400.0, 2)
+
+
+class TestCopiasEnImposiblesYAvisos:
+    """Hallazgos N2 y N4 de la revisión independiente de c9da154."""
+
+    def test_un_registro_imposible_publicado_dos_veces_se_sigue_marcando(self, cache_temporal, monkeypatch):
+        """La copia no cuenta en el resto del comprador: si contara, cada mitad valdría una vez el resto
+        y el registro imposible se taparía solo."""
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+        dia = "2025-08-13T00:00:00Z"
+        adjs = [_adj(n, UTE, [_item("ENERGIA", 1, 1000)], proveedor=(f"R/U{n}", "E")) for n in range(1, 26)]
+        alambrado = [_item("ALAMBRADO", 1, 1_000_000)]
+        adjs += [_adj(n, UTE, alambrado, proveedor=EMPRESA, fecha_adjudicacion=dia) for n in (100, 101)]
+        _zip_de(cache_temporal / "compras", adjs)
+        r = h.compras_estado(2025)
+        assert r["total_pesos"] == pytest.approx(25_000 + 2_000_000)
+        assert [d["ocid"][-3:] for d in r["posibles_duplicados"]] == ["101"]
+        imposibles = [a for a in r["avisos"] if a["codigo"] == "registro_imposible"]
+        assert [a["evidencia"]["ocid"][-3:] for a in imposibles] == ["100"]
+        assert imposibles[0]["evidencia"]["veces_el_resto"] == 40.0
+        assert r["items_depurados"] == 1
+        assert r["total_depurado"] == pytest.approx(25_000)
+
+    def test_la_parte_copiada_de_un_item_repartido_no_cuenta_para_el_20(self, cache_temporal, monkeypatch):
+        """La fila de la empresa A en el ocid 60 es copia de la del 59. Sin ella la obra pesa 1.260 de 6.540
+        (19,3 %) y no avisa; sumada a la copia pasaba al 21,4 %."""
+        monkeypatch.setattr(bcu, "descargar", BcuFalso(valor=lambda d: 40.0))
+        dia = "2025-08-13T00:00:00Z"
+        a = ("R/211111110011", "EMPRESA A")
+        adjs = [_adj(n, SALTO, [_item("PAPEL", 1, 200)], proveedor=(f"R/S{n}", "E")) for n in range(1, 26)]
+        adjs.append(_adj(59, SALTO, [_item("ACCESO", 0.1, 1400)], proveedor=a, fecha_adjudicacion=dia))
+        adjs.append(_adj(60, SALTO, [_item("ACCESO", 0.1, 1400)], proveedor=a, fecha_adjudicacion=dia))
+        adjs.append(_adj(60, SALTO, [_item("ACCESO", 0.9, 1400)], proveedor=("R/212222220012", "EMPRESA B")))
+        _zip_de(cache_temporal / "compras", adjs)
+        r = h.compras_estado(2025)
+        assert r["total_pesos"] == pytest.approx(6540)
+        assert [d["ocid"][-2:] for d in r["posibles_duplicados"]] == ["60"]
+        assert r["total_depurado"] == pytest.approx(6400)
+        assert "item_dominante" not in [x["codigo"] for x in r["avisos"]]
+        mayor = r["mayores_items"][0]
+        assert (mayor["ocid"][-2:], mayor["importe_pesos"], mayor["proveedores"]) == ("60", 1400.0, 2)
+
+    def test_el_item_repartido_sin_copias_sigue_avisando(self, compras_repartida):
+        assert "item_dominante" in [x["codigo"] for x in h.compras_estado(2025)["avisos"]]

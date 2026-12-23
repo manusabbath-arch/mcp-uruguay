@@ -1,6 +1,6 @@
 """Qué herramientas ve el cliente: la superficie del servidor, y cómo se encuentra una que no se ve.
 
-Cada herramienta que el servidor publica va en el `tools/list` de cada sesión: 39 pesan unos 96.000
+Cada herramienta que el servidor publica va en el `tools/list` de cada sesión: las 68 pesan unos 179.000
 caracteres. Los clientes con búsqueda propia (Claude Code, OpenCode) difieren esas definiciones solos; los
 simples y los modelos chicos no. Por eso hay tres superficies, elegidas con `MCP_URUGUAY_SUPERFICIE`:
 

@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datos públicos de Uruguay, con fuente · mcp-uruguay y uydatos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<meta name="description" content="Datos públicos de Uruguay y la región para agentes de IA y para Python: BCU, INE, ANCAP, INIA, INUMET, río Uruguay, OSE, compras del Estado, elecciones y Parlamento. Cada cifra con su fuente y su fecha.">
+<meta property="og:title" content="Datos públicos de Uruguay, con fuente">
+<meta property="og:description" content="Un servidor MCP con 68 herramientas y una librería Python con 46 lectores estrictos. Rechazan en vez de inventar.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mcp.cuantocuestauruguay.com/">
+<meta property="og:image" content="https://mcp.cuantocuestauruguay.com/social-1280x640.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:locale" content="es_UY">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1418" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mcp.cuantocuestauruguay.com/">
+<meta name="robots" content="index, follow">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#fbfaf7; --surface:#ffffff; --ink:#14202b; --muted:#56636f; --line:#e3e1db;
+  --accent:#1f6fb2; --accent-soft:#e8f1f9; --on-accent:#ffffff;
+  --sun:#e2a516; --sun-ink:#14202b; --sun-soft:#f7e3a1; --easy-text:#14202b;
+  --ok:#1d7a4a; --warn:#a4521b;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0f1418;--surface:#161d23;--ink:#e8ecef;--muted:#9aa7b2;--line:#27313a;--accent:#6fb3ea;--accent-soft:#16283a;--on-accent:#0f1418;--sun:#e2a516;--sun-ink:#14202b;--sun-soft:#3a3010;--easy-text:#e8ecef;--ok:#5cc28f;--warn:#e39a62}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans)}
+a{color:var(--accent)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+header.top{border-bottom:1px solid var(--line);background:var(--surface)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;height:56px}
+.brand{font-weight:700;text-decoration:none;color:var(--ink);display:flex;align-items:center;gap:8px;white-space:nowrap}
+.sol{width:18px;height:18px;border-radius:50%;background:var(--sun);box-shadow:0 0 0 3px color-mix(in srgb,var(--sun) 30%,transparent);flex:none}
+nav a{color:var(--muted);text-decoration:none;margin-left:18px;font-size:15px;white-space:nowrap}
+nav a:hover{color:var(--ink)}
+.hero{padding:64px 20px 40px}
+.kicker{color:var(--accent);font-weight:600;letter-spacing:.02em;font-size:14px;text-transform:uppercase}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.1;margin:10px 0 16px;letter-spacing:-.02em}
+.lead{font-size:19px;color:var(--muted);max-width:700px;margin:0}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:10px;font-weight:600;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:var(--surface);cursor:pointer;font-size:15px}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.btn.ink{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.line{background:transparent;color:var(--ink);border-color:var(--ink)}
+.btn.easy{background:var(--sun);color:var(--sun-ink);border-color:var(--sun)}
+.btn:hover{filter:brightness(1.05)}
+.facts{display:flex;flex-wrap:wrap;gap:28px;margin-top:36px;color:var(--muted);font-size:15px}
+.facts b{display:block;color:var(--ink);font-size:24px}
+section{padding:48px 0;border-top:1px solid var(--line)}
+h2{font-size:28px;margin:0 0 8px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 28px;max-width:720px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+@media (max-width:820px){.grid2,.grid3{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
+.card h3{margin:0 0 6px;font-size:19px}
+.card p{margin:0 0 12px;color:var(--muted)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);margin-bottom:10px}
+.chat{display:flex;flex-direction:column;gap:10px}
+.q{align-self:flex-end;background:var(--accent);color:var(--on-accent);padding:10px 14px;border-radius:14px 14px 4px 14px;max-width:92%}
+.a{background:var(--bg);border:1px solid var(--line);padding:12px 14px;border-radius:14px 14px 14px 4px}
+.a .num{font-size:22px;font-weight:700}
+.call{font:13px/1.5 var(--mono);color:var(--muted);word-break:break-word}
+.why{font-size:14px;color:var(--muted);margin-top:6px}
+.src{font-size:12px;color:var(--muted);margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
+pre,code{font-family:var(--mono)}
+pre{background:#0f1720;color:#e6edf3;padding:14px 16px;border-radius:10px;overflow:auto;font-size:13.5px;line-height:1.55;margin:0}
+.codebox{position:relative}
+.copy{position:absolute;top:8px;right:8px;font:600 12px var(--sans);background:#26323d;color:#e6edf3;border:0;border-radius:6px;padding:5px 9px;cursor:pointer}
+.copy:hover{background:#33424f}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tab{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 14px;border-radius:99px;cursor:pointer;font-size:14px;font-weight:600}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab.easy{border-color:var(--sun);background:var(--sun-soft);color:var(--easy-text)}
+.tab.easy[aria-selected="true"]{background:var(--sun);color:var(--sun-ink);border-color:var(--sun)}
+.panel{display:none}
+.panel.on{display:block}
+.panel p{color:var(--muted);margin:0 0 12px}
+.steps{margin:12px 0 0;padding-left:20px;color:var(--muted)}
+.tools{columns:2;column-gap:28px}
+@media (max-width:820px){.tools{columns:1}}
+.tg{break-inside:avoid;margin-bottom:22px}
+.tg h3{font-size:16px;margin:0 0 8px}
+.tg ul{list-style:none;margin:0;padding:0}
+.tg li{padding:5px 0;border-bottom:1px solid var(--line);font-size:15px}
+.tg li code{font-size:13px;color:var(--accent)}
+.tg li span{color:var(--muted)}
+.rule{margin:0 0 14px}
+.rule b{color:var(--ink)}
+.note{font-size:14px;color:var(--muted)}
+footer{padding:36px 0 60px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+footer a{color:var(--muted)}
+.uses .card h3{font-size:17px}
+.prompt{font-style:italic;color:var(--ink)}
+
+html{scroll-padding-top:64px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:#fff;padding:8px 12px;z-index:20;border-radius:6px}
+.skip:focus{left:8px}
+header.top{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(10px)}
+nav a:focus,.btn:focus,.tab:focus,.chip:focus,.copy:focus,.search:focus,button.card:focus{
+  outline:2px solid var(--accent);outline-offset:2px}
+.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:36px;align-items:end;padding:48px 20px 32px}
+@media (max-width:860px){.hero{grid-template-columns:1fr;padding-top:36px}}
+.hero .lead{max-width:40em}
+.cta .linkish{align-self:center;font-size:14px;font-weight:600;color:var(--accent);text-decoration:none}
+.cta .linkish:hover{text-decoration:underline}
+.receipt{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.receipt .q{align-self:stretch;max-width:none;margin-bottom:10px}
+.receipt .src{font-size:12px;color:var(--muted);margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
+.facts b{font-size:20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:8px 12px;font:600 13px var(--sans);color:var(--ink);cursor:pointer;min-height:40px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.card{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
+button.card:hover{border-color:var(--accent)}
+.search{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:16px var(--sans);background:var(--surface);color:var(--ink);margin:0 0 18px}
+.tg.hid,.tools li.hid{display:none}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;font-size:14px;display:none;z-index:30}
+.toast.on{display:block}
+.tab{min-height:40px}
+.ticket-easy{margin-top:22px;background:var(--sun-soft);border:2px solid var(--sun);border-radius:14px;padding:14px 16px;color:var(--easy-text)}
+.ticket-easy .lab{font:600 12px var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--easy-text);margin:0 0 6px}
+.ticket-easy .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ticket-easy code.url{font:15px/1.4 var(--mono);color:var(--easy-text);word-break:break-all}
+.ticket-easy .copy-inline{position:static;background:var(--sun);color:var(--sun-ink);border:0;border-radius:8px;padding:8px 12px;font:600 14px var(--sans);cursor:pointer;min-height:40px}
+.easy-panel{background:var(--sun-soft);border:2px solid var(--sun);border-radius:14px;padding:16px}
+.easy-panel p{color:var(--easy-text)}
+.easy-panel .note{color:var(--muted)}
+.easy-panel .steps{color:var(--easy-text)}
+.easy-panel .steps code{overflow-wrap:anywhere}
+.easy-panel a{color:var(--easy-text);text-decoration:underline}
+nav a.easy-nav{color:var(--sun-ink);background:var(--sun);padding:6px 12px;border-radius:99px;margin-left:12px;font-weight:600}
+.hero{align-items:start}
+.hero .receipt{margin-top:34px}
+.cta .linkish{padding:8px 0}
+.ticket-easy code.url{word-break:normal;overflow-wrap:anywhere}
+.ticket-easy .copy-inline{min-height:44px}
+.ticket-easy .status{color:var(--easy-text);font-size:13px}
+@media (min-width:861px){.hero .facts{justify-content:space-between;gap:16px}}
+.status{margin:8px 0 0;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.status i{width:8px;height:8px;border-radius:50%;background:var(--line);border:1px solid var(--muted);flex:none}
+.status.ok i{background:var(--ok);border-color:var(--ok)}
+.status.err i{background:var(--warn);border-color:var(--warn)}
+.rechazo{margin-top:18px}
+.rechazo pre{font-size:12.5px}
+.rechazo .note{margin:6px 0 0}
+.pub{display:inline-block;font:600 10px/1.4 var(--sans);letter-spacing:.05em;color:var(--ok);border:1px solid currentColor;border-radius:4px;padding:0 4px;margin-left:2px;vertical-align:1px;text-transform:uppercase}
+.tg li span.pub{color:var(--ok)}
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 18px}
+.search{margin:0 0 12px}
+.filters .chip{min-height:44px}
+.tab{min-height:44px}
+.chip{min-height:44px}
+.nw{white-space:nowrap}
+@media (max-width:720px){
+  header.top .wrap{height:auto;flex-wrap:wrap;padding-top:8px;row-gap:2px}
+  header.top nav{display:flex;gap:16px;width:100%;overflow-x:auto;padding:0 0 8px;scrollbar-width:none}
+  header.top nav::-webkit-scrollbar{display:none}
+  nav a{margin-left:0;font-size:14px;padding:9px 0}
+  nav a.easy-nav{margin-left:0;padding:8px 12px;font-size:13px}
+  html{scroll-padding-top:100px}
+  .hero{padding-top:28px}
+  .hero .receipt{margin-top:8px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+
+<script>
+/* Medición con PostHog. ENTORNO cambia a "produccion" cuando la página se publique. */
+window.VITRINA = { ENTORNO: "produccion" };
+!function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+posthog.init("phc_Cs57CGVQvpSCK4ZBimytrW5TFW6CmDNEKTCETobP82eb", {
+  api_host: "https://us.i.posthog.com",
+  person_profiles: "identified_only",
+  persistence: "memory",          /* sin cookies ni almacenamiento: no hace falta aviso de cookies */
+  autocapture: false,             /* solo los eventos que nombramos abajo */
+  capture_pageview: true,
+  capture_pageleave: true,
+  disable_session_recording: true
+});
+posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTORNO });
+</script>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><span class="sol" aria-hidden="true"></span>Datos de Uruguay, con fuente</a>
+    <nav>
+      <a class="opt" href="#preguntas">Ejemplos</a>
+      <a class="opt" href="#catalogo">Catálogo</a>
+      <a class="opt" href="#herramientas">Qué responde</a>
+      <a href="#instalar" class="easy-nav">Sin instalar</a>
+    </nav>
+  </div>
+</header>
+
+<main id="contenido">
+<div class="hero wrap">
+  <div>
+    <div class="kicker">mcp-uruguay · uydatos</div>
+    <h1>Un número de Uruguay, con la fuente y la fecha. Si no cierra, no se inventa.</h1>
+    <p class="lead">Dos proyectos abiertos leen BCU, INE, ANCAP, el río y las compras del Estado. Cada cifra trae <code>fuente</code>, <code>bajado</code> y el sha256 de la copia. El camino fácil es pegar la URL: no hay cuenta ni programa que instalar.</p>
+    <div class="ticket-easy">
+      <p class="lab">Sin instalar · 27 herramientas</p>
+      <div class="row">
+        <code class="url">https://mcp.<wbr>cuantocuestauruguay.com<wbr>/mcp</code>
+        <button type="button" class="copy-inline" data-copy="https://mcp.cuantocuestauruguay.com/mcp" data-install="remota_url">Copiar URL</button>
+      </div>
+      <p class="status" id="salud" role="status" aria-live="polite"><i aria-hidden="true"></i>Instancia pública</p>
+    </div>
+    <div class="cta">
+      <a class="btn line" href="#instalar" data-ev="cta_instalar">Cómo pegarla en Claude</a>
+      <a class="linkish" href="#preguntas" data-ev="cta_ejemplos">Ver preguntas de prueba</a>
+      <a class="linkish" href="#python" data-ev="cta_python">Usar desde Python</a>
+    </div>
+    <div class="facts">
+      <div><b>68</b>herramientas en total</div>
+      <div><b>20+</b>organismos</div>
+      <div><b>0</b>cuentas ni claves</div>
+      <div><b>MIT</b>solo lectura</div>
+    </div>
+  </div>
+  <aside class="receipt card chat" aria-label="Recibo de una consulta">
+    <div class="q">¿Cuánto equivalen 1.000 pesos de enero de 2020 en pesos de noviembre de 2026?</div>
+    <div class="a">
+      <div class="num">$ 1.534,80</div>
+      <div class="call">pesos_constantes({"2020-01": 1000}, base="2026-11")</div>
+      <div class="why">Unidad Indexada promedio (4,367629 → 6,703450). Con el IPC daría 1.514,04: hay que pedir el índice.</div>
+      <div class="src">Fuente: Banco Central del Uruguay · probado el 9/12/2026</div>
+    </div>
+  </aside>
+</div>
+
+<section id="preguntas">
+  <div class="wrap">
+    <h2>Preguntas reales, por oficio</h2>
+    <p class="sub">Se probaron contra las fuentes reales, y cada tarjeta dice cuándo. Clic copia el prompt para pegarlo en tu IA.</p>
+    <div class="chips" role="group" aria-label="Oficio">
+      <button type="button" class="chip" data-job="todos" aria-pressed="true">Todos</button>
+      <button type="button" class="chip" data-job="periodismo" aria-pressed="false">Periodismo</button>
+      <button type="button" class="chip" data-job="escribania" aria-pressed="false">Escribanía</button>
+      <button type="button" class="chip" data-job="pyme" aria-pressed="false">Pyme</button>
+      <button type="button" class="chip" data-job="agro" aria-pressed="false">Litoral / agro</button>
+    </div>
+    <div class="grid2" id="qs">
+      <button type="button" class="card chat" data-job="pyme" data-copy="¿Cuánto queda un alquiler de $ 20.000 ajustado por IPC de diciembre de 2025 a noviembre de 2026?">
+        <div class="q">¿Cuánto queda un alquiler de $ 20.000 ajustado por IPC de diciembre de 2025 a noviembre de 2026?</div>
+        <div class="a">
+          <div class="num">$ 21.027,72</div>
+          <div class="call">ajuste_alquiler(monto=20000, desde="2025-12", hasta="2026-11", indice="ipc")</div>
+          <div class="why">Factor 1,051386 (+5,14 %): IPC de noviembre de 2026 sobre el de diciembre de 2025. Usa los meses que le pedís; no elige el índice del contrato.</div>
+          <div class="src">Fuente: INE, IPC del total del país · probado el 22/12/2026 · <span class="nw">clic para copiar</span></div>
+        </div>
+      </button>
+      <button type="button" class="card chat" data-job="periodismo" data-copy="¿ANCAP vende el gasoil más caro o más barato de lo que costaría importarlo?">
+        <div class="q">¿ANCAP vende el gasoil más caro o más barato de lo que costaría importarlo?</div>
+        <div class="a">
+          <div class="num">−12,4 %</div>
+          <div class="call">paridad_combustibles()</div>
+          <div class="why">En agosto de 2026, el Gasoil 50-S salió de planta a $ 34,92 el litro contra una paridad de importación de $ 39,85. Compara sin impuestos contra sin impuestos, y el precio de paridad de cada ventana rige el mes siguiente.</div>
+          <div class="src">Fuente: URSEA y ANCAP · probado el 11/10/2026 · <span class="nw">clic para copiar</span></div>
+        </div>
+      </button>
+      <button type="button" class="card chat" data-job="periodismo" data-copy="¿Cuánto adjudicó el Estado en guantes en 2025 y a qué precio unitario?">
+        <div class="q">¿Cuánto adjudicó el Estado en guantes en 2025 y a qué precio unitario?</div>
+        <div class="a">
+          <div class="num">794 adjudicaciones</div>
+          <div class="call">compras_estado(anio=2025, buscar="guantes")</div>
+          <div class="why">Los guantes de nitrilo comprados por unidad tienen mediana de 1,09 en 49 organismos. No compara una caja con una unidad ni supone la modalidad que el archivo no trae.</div>
+          <div class="src">Fuente: ARCE, compras públicas (OCDS) · probado el 9/12/2026 · desde la versión 0.25.0 · <span class="nw">clic para copiar</span></div>
+        </div>
+      </button>
+      <button type="button" class="card chat" data-job="agro" data-copy="¿Cómo viene el río en Salto?">
+        <div class="q">¿Cómo viene el río en Salto?</div>
+        <div class="a">
+          <div class="num">Media diaria + fecha de carga</div>
+          <div class="call">nivel_rio(estacion="Salto")</div>
+          <div class="why">Devuelve los últimos días y cuánto subió o bajó. El servicio no declara la unidad de la altura, así que no se le inventa una.</div>
+          <div class="src">Fuente: Comisión Técnica Mixta de Salto Grande · probado el 9/12/2026 · <span class="nw">clic para copiar</span></div>
+        </div>
+      </button>
+
+      <button type="button" class="card chat" data-job="escribania" data-copy="¿Cuántos pesos son USD 85.000 al 4 de octubre de 2026?">
+        <div class="q">¿Cuántos pesos son USD 85.000 al 4 de octubre de 2026?</div>
+        <div class="a">
+          <div class="num">$ 3.429.070</div>
+          <div class="call">cotizacion(moneda="USD", fecha="2026-10-04", hacia_atras=true)</div>
+          <div class="why">Ese día fue domingo: usó la cotización del viernes 2 (40,342 $/USD) y lo dice en la respuesta. Qué cotización corresponde para un fin fiscal no lo decide; la UI del 4 fue 6,6532.</div>
+          <div class="src">Fuente: Banco Central del Uruguay · probado el 22/12/2026 · <span class="nw">clic para copiar</span></div>
+        </div>
+      </button>
+      <button type="button" class="card chat" data-job="agro" data-copy="¿Cuánto llovió en Salto en 2025?">
+        <div class="q">¿Cuánto llovió en Salto en 2025?</div>
+        <div class="a">
+          <div class="num">1.444,3 mm</div>
+          <div class="call">clima(desde="2025", hasta="2025", agregacion="anio")</div>
+          <div class="why">Estación INIA Salto Grande, 365 días con dato. La lluvia suma y la temperatura promedia (máx. 26,0 °C, mín. 12,5 °C): la respuesta no mezcla las dos.</div>
+          <div class="src">Fuente: INIA, Unidad GRAS · probado el 22/12/2026 · <span class="nw">clic para copiar</span></div>
+        </div>
+      </button>
+    </div>
+  </div>
+</section>
+
+<section id="por-que">
+  <div class="wrap grid2">
+    <div>
+      <h2>Por qué estas cifras se pueden citar</h2>
+      <p class="sub">Un agente que recibe un número plausible pero falso lo repite. Uno que recibe un error con motivo puede decirlo.</p>
+      <p class="rule"><b>Rechaza en vez de arreglar.</b> Cada lector conoce las trampas de su fuente: columnas invertidas, separadores decimales que cambian por localidad, series con meses de atraso. Ante algo raro, devuelve el motivo.</p>
+      <p class="rule"><b>Cada respuesta dice de dónde y de cuándo.</b> Con <code>fuente</code>, <code>bajado</code> y una <code>procedencia</code> con el sha256 de la copia leída: el número se verifica contra los bytes, no contra la palabra del servidor.</p>
+      <p class="rule"><b>La exactitud se mide.</b> Preguntas con respuesta oficial y trampas donde lo correcto es avisar, más una revisión semanal de cada fuente contra una línea de base.</p>
+      <p class="rule"><b>Dice qué no se puede afirmar.</b> Cada número viaja con su unidad, el período que cubre y una nota de límite. El agente puede citar el límite en vez de completarlo por su cuenta.</p>
+      <div class="codebox rechazo"><pre>pesos_constantes({"2020-01": 1000}, base="2030-01")
+→ "2030-01-01 es posterior a hoy (2026-12-22):
+   el BCU no publica el futuro"</pre></div>
+      <p class="note">Un rechazo real, del 22/12/2026: el pedido no se completa y el motivo es la respuesta.</p>
+      <p class="note">Proyecto independiente: no es de Agesic ni de ningún organismo. Si una cifra no coincide con la del organismo, vale la del organismo y acá hay un error para <a href="https://github.com/manusabbath-arch/mcp-uruguay/issues/new" data-out="reportar_error">reportar</a>.</p>
+    </div>
+    <div class="codebox">
+<pre>"procedencia": [{
+  "fuente": "Banco Central del Uruguay (BCU), cotizaciones",
+  "periodo": "2026-10-02",
+  "descargado": "2026-10-09T20:45-03:00",
+  "licencia": null,
+  "faltantes": {
+    "licencia": "la fuente no declara una licencia
+                 en lo que este servidor lee;
+                 no se supone ninguna"
+  },
+  "archivo": "bcu/2225_2026-10.xml",
+  "sha256": "9f2c…",
+  "bytes": 41233
+}]</pre>
+      <p class="note">Lo que no se conoce es <code>null</code>, con su motivo en <code>faltantes</code>. Nunca una cadena vacía ni una licencia supuesta.</p>
+    </div>
+  </div>
+</section>
+
+<section id="catalogo">
+  <div class="wrap">
+    <h2>El catálogo dice una cosa; el archivo dice otra</h2>
+    <p class="sub">El catálogo nacional de datos abiertos es la ficha de cada dataset: título, organismo, formato declarado y enlace. La ficha puede estar mal. Estos son dos casos medidos, y lo que hace el lector cuando la encuentra.</p>
+    <div class="grid2">
+      <div class="card">
+        <span class="tag">Formato declarado</span>
+        <h3>23 de 24 recursos «XLS» son XLSX</h3>
+        <p>Un lector que confíe en el metadato abre el motor equivocado y falla —o peor, devuelve vacío sin decir nada—. <code>uydatos.hojas</code> decide por la firma del archivo, no por lo que declara el catálogo.</p>
+        <div class="src">Medido en <code>uydatos/fuentes.py</code>, sobre 24 recursos del catálogo</div>
+      </div>
+      <div class="card">
+        <span class="tag">Copia congelada</span>
+        <h3>El Observatorio Social quedó en 2019; la página viva llega a 2024</h3>
+        <p>La copia del catálogo no está vacía: está vieja. Publicarla sin avisar daría una serie que termina cinco años antes que la oficial. <code>uydatos.observatorio</code> lee la página viva del MIDES y no la copia.</p>
+        <div class="src">Medido en <code>uydatos/fuentes.py</code> y en el lector del Observatorio</div>
+      </div>
+    </div>
+    <p class="note">Es la misma regla que en los números: ante una diferencia entre el metadato y el archivo, vale el archivo. Y si no se puede saber, se dice que no se sabe.</p>
+  </div>
+</section>
+
+<section id="evals">
+  <div class="wrap">
+    <h2>¿Mejora las respuestas? Lo medimos</h2>
+    <p class="sub">Ocho casos fijados antes de correr, tres repeticiones cada uno, con y sin el plugin. Las dos ramas con búsqueda web: comparar contra un Claude que nadie usa no dice nada.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>24 de 24 contra 16 de 24</h3>
+        <p>Con el plugin, Claude respondió bien los 24 casos; sin él, 16. La diferencia media (<code>Δ</code>) fue <b>+0,33</b>, con un criterio escrito de antemano que pedía 0,20 para decir «ayuda».</p>
+        <p>En la mitad de los casos no hubo diferencia: la búsqueda web alcanza para un dato que la prensa repite. Donde sí la hubo, el error fue real.</p>
+      </div>
+      <div class="card">
+        <h3>El caso que más dice</h3>
+        <p>Preguntado por la población de la ciudad de Salto, sin el plugin Claude respondió <b>114.084</b>: la cifra del visualizador del INE que cita Wikipedia. La población oficial es <b>112.527</b>.</p>
+        <p>No fue un número inventado: fue un número de otro lado, con la fuente equivocada. Es el error más difícil de detectar a ojo.</p>
+      </div>
+    </div>
+    <p class="note"><b>Lo que esto no dice:</b> son ocho casos de un conjunto de desarrollo, con un solo modelo, y miden servidor y skills juntos. Es una orientación, no una tasa de acierto general. En el caso del dólar, sin el plugin Claude avisó que no podía verificarlo: si esas respuestas se dieran por buenas, la diferencia bajaría a +0,21. El detalle completo, con el criterio y las respuestas, está en <a href="https://github.com/manusabbath-arch/mcp-uruguay/tree/main/plugin/evals" data-out="evals">plugin/evals</a>.</p>
+  </div>
+</section>
+
+<section id="herramientas">
+  <div class="wrap">
+    <h2>Qué responde</h2>
+    <p class="sub">Las 68 herramientas de mcp-uruguay, todas de solo lectura. Cada una sale de un lector de uydatos. Escribí un tema para ver si está cubierto; las marcadas <span class="pub">URL</span> están en la instancia pública.</p>
+    <label for="tool-q" class="note">Buscar herramienta</label>
+    <input class="search" id="tool-q" type="search" placeholder="dólar, río, guantes, alquiler, RUT…" autocomplete="off">
+    <div class="filters">
+      <button type="button" class="chip" id="tool-url" aria-pressed="false">Solo las de la URL pública (27)</button>
+      <span class="note">La URL pública trae 27; las otras 41, instalando el servidor.</span>
+    </div>
+    <p class="note" id="tool-empty" hidden>Nada con esa búsqueda. El servidor rechazaría: no hay lector para eso.</p>
+    <div class="tools" id="tools">
+      <div class="tg"><h3>Plata, precios e índices</h3><ul>
+        <li data-url="1"><code>cotizacion</code> <span>dólar, UI, peso argentino o real de un día (BCU)</span> <span class="pub">URL</span></li>
+        <li data-url="1"><code>cotizacion_mensual</code> <span>promedio del mes, con el mes en curso marcado como parcial</span> <span class="pub">URL</span></li>
+        <li data-url="1"><code>pesos_constantes</code> <span>montos de distintos meses a pesos de un mes base</span> <span class="pub">URL</span></li>
+        <li data-url="1"><code>variacion_real</code> <span>cuánto cambió un monto descontando la inflación</span> <span class="pub">URL</span></li>
+        <li data-url="1"><code>ajuste_alquiler</code> <span>alquiler ajustado por CRA, IPC, UR o URA, con su decreto</span> <span class="pub">URL</span></li>
+        <li data-url="1"><code>valor_bps</code> <span>salario mínimo, BPC, BFC y UR vigentes en un mes</span> <span class="pub">URL</span></li>
+        <li><code>ipc_uruguay</code> <span>IPC del total del país (INE), por mes</span></li>
+        <li><code>desempleo_ine</code> <span>tasa de desempleo por área y frecuencia, con su etiqueta trimestral</span></li>
+        <li><code>costo_construccion</code> <span>índice del costo de la construcción: general, privada y pública</span></li>
+        <li><code>indice_salarios</code> <span>Índice Medio de Salarios nominal y el cociente entre dos meses</span></li>
+        <li><code>ipc_argentina</code> · <code>ipca_brasil</code> <span>inflación de los vecinos (INDEC, IBGE)</span></li>
+        <li><code>serie</code> <span>serie mensual o diaria de una cotización del BCU o un índice de precios (BCU, INE, INDEC, IBGE)</span></li>
+      </ul></div>
+      <div class="tg"><h3>Combustibles</h3><ul>
+        <li><code>combustible_ancap</code> <span>precio máximo al público, por mes</span></li>
+        <li><code>paridad_combustibles</code> <span>ANCAP contra el precio de paridad de importación (URSEA)</span></li>
+        <li><code>ventas_combustible</code> <span>cuánto vendió ANCAP por mes y mercado</span></li>
+      </ul></div>
+      <div class="tg"><h3>Clima, ríos y campo</h3><ul>
+        <li data-url="1"><code>clima</code> <span>lluvia y temperaturas en Salto desde 1970, con anomalías (INIA)</span> <span class="pub">URL</span></li>
+        <li data-url="1"><code>observaciones_inumet</code> · <code>avisos_inumet</code> <span>siete estaciones y avisos vigentes</span> <span class="pub">URL</span></li>
+        <li data-url="1"><code>nivel_rio</code> · <code>nivel_rio_comparado</code> <span>el río Uruguay, y si está alto para la época</span> <span class="pub">URL</span></li>
+        <li data-url="1"><code>nivel_rio_ina</code> <span>Concordia desde 1931, con niveles de alerta</span> <span class="pub">URL</span></li>
+        <li data-url="1"><code>rios_del_pais</code> <span>más de cien estaciones y las reservas de OSE (DINAGUA)</span> <span class="pub">URL</span></li>
+        <li data-url="1"><code>estaciones_cercanas</code> <span>estaciones de la cuenca cerca de un punto</span> <span class="pub">URL</span></li>
+        <li data-url="1"><code>balance_hidrico</code> <span>balance hídrico modelado por celda de 30 km: agua en el suelo o escurrimiento (INIA-GRAS)</span> <span class="pub">URL</span></li>
+        <li data-url="1"><code>remision_leche</code> <span>litros de leche remitidos a plantas y su composición, por mes (INALE)</span> <span class="pub">URL</span></li>
+        <li data-url="1"><code>precio_hacienda</code> <span>hacienda gorda por categoría, en USD por kilo (INAC)</span> <span class="pub">URL</span></li>
+        <li data-url="1"><code>precio_tierra</code> <span>arrendamientos y compraventas de campos (MGAP-DIEA)</span> <span class="pub">URL</span></li>
+      </ul></div>
+      <div class="tg"><h3>Territorio y agua</h3><ul>
+        <li><code>geocodificar_direccion</code> <span>coordenadas de una dirección, con su calidad (IDE.uy)</span></li>
+        <li><code>ubicar_punto</code> · <code>localidad</code> <span>departamento, localidad y población del Censo 2023</span></li>
+        <li><code>cercania</code> <span>espacios culturales de Montevideo cerca de un punto</span></li>
+        <li data-url="1"><code>calidad_agua</code> <span>análisis del agua potable de OSE por localidad desde 2017</span> <span class="pub">URL</span></li>
+        <li><code>capa_geografica</code> <span>once capas oficiales: playas, cuencas, áreas protegidas, asentamientos</span></li>
+      </ul></div>
+      <div class="tg"><h3>Estado, elecciones y Parlamento</h3><ul>
+        <li><code>compras_estado</code> <span>adjudicaciones por organismo o producto (ARCE)</span></li>
+        <li><code>adjudicaciones_recientes</code> <span>compras adjudicadas de un organismo en un rango del año, con su id (ARCE)</span></li>
+        <li><code>adjudicacion</code> <span>una compra por su id: estado, monto, participantes e ítems</span></li>
+        <li><code>compras_proveedor</code> <span>cuánto se le adjudicó a un proveedor en un año, por organismo, desde su RUT o cédula</span></li>
+        <li><code>proyectos_fdi</code> <span>cartera del Fondo de Desarrollo del Interior por departamento (OPP)</span></li>
+        <li><code>resultados_electorales</code> <span>nacionales y balotaje 2024, departamentales 2025</span></li>
+        <li><code>leyes</code> · <code>proyectos_parlamento</code> <span>desde 1985, con enlace a IMPO</span></li>
+        <li><code>asistencia_parlamentaria</code> · <code>pedidos_de_informes</code> <span>Senado y Diputados</span></li>
+        <li data-url="1"><code>vencimientos_dgi</code> <span>calendario de vencimientos y prórrogas</span> <span class="pub">URL</span></li>
+        <li data-url="1"><code>tasas_dgi</code> <span>tasas de mora y de facilidades de pago, por mes</span> <span class="pub">URL</span></li>
+        <li><code>norma_impo</code> <span>el articulado de una ley o un decreto, desde IMPO</span></li>
+        <li><code>llamados_abiertos</code> <span>las compras que todavía reciben ofertas, la que cierra primero adelante</span></li>
+        <li><code>debida_diligencia</code> <span>por cédula o RUT: PEP, proveedores del Estado y sanciones</span></li>
+        <li><code>filas_catalogo</code> <span>las filas de un recurso del catálogo, sin bajar el archivo</span></li>
+        <li><code>agenda_comisiones</code> <span>qué comisiones del Parlamento se reúnen, y cómo pedir audiencia</span></li>
+        <li><code>comision_parlamentaria</code> <span>citaciones, orden del día y asuntos a estudio de una comisión</span></li>
+      </ul></div>
+      <div class="tg"><h3>Utilidades e indicadores</h3><ul>
+        <li data-url="1"><code>validar_documento</code> <span>dígito verificador de RUT o cédula, sin red</span> <span class="pub">URL</span></li>
+        <li data-url="1"><code>feriados</code> · <code>semana</code> <span>días hábiles con sus dos definiciones, semanas ISO</span> <span class="pub">URL</span></li>
+        <li><code>indicador_social</code> · <code>buscar_indicador_social</code> <span>~1.260 indicadores del MIDES</span></li>
+        <li data-url="1"><code>buscar_datasets_catalogo</code> · <code>recursos_catalogo</code> <span>el catálogo nacional de datos abiertos</span> <span class="pub">URL</span></li>
+        <li><code>bps_menu</code> · <code>bps_paneles</code> · <code>bps_indicador</code> <span>el Observatorio del BPS: menú, paneles y sus indicadores</span></li>
+        <li><code>diagnostico</code> <span>de cuándo es cada copia y si está vencida</span></li>
+        <li><code>estado_fuentes</code> <span>última descarga, último fallo, atraso y frescura de cada fuente</span></li>
+        <li><code>catalogo</code> <span>valores canónicos: estaciones, localidades, escalas, categorías y fuentes</span></li>
+        <li><code>buscar_recursos</code> <span>busca archivos del catálogo por nombre, formato y año</span></li>
+        <li><code>vista_previa</code> <span>esquema y primeras filas de un dataset del catálogo, sin bajar el archivo</span></li>
+        <li data-url="1"><code>que_puedo_consultar</code> <span>para empezar: las herramientas de un perfil (escribano, contador, periodista o investigador) y tres preguntas modelo</span> <span class="pub">URL</span></li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<section id="casos" class="uses">
+  <div class="wrap">
+    <h2>Para quién sirve</h2>
+    <p class="sub">Algunos usos que ya tienen receta lista dentro del servidor (prompts y skills).</p>
+    <div class="grid2">
+      <div class="card"><span class="tag">Periodismo de datos</span><h3>Seguir el gasto público y al Parlamento</h3><p class="prompt">«¿Cuánto gastó el Estado en ambulancias en 2025?»</p><p>Agrupa por unidad y moneda, avisa cuando un solo ítem domina el total y nunca compara una caja con una unidad. También cuenta qué pedidos de informes de Diputados contestó cada ministerio.</p></div>
+      <div class="card"><span class="tag">Escribanías y estudios</span><h3>Datos públicos para una escritura</h3><p class="prompt">«Convertí USD 85.000 a pesos y UI del 4 de octubre, y contame los hábiles del plazo.»</p><p>Separa lo comprobado de lo pendiente y deja una constancia de la consulta con fuente, copia y versión.</p></div>
+      <div class="card"><span class="tag">Pymes y comercio</span><h3>Crecer en términos reales</h3><p class="prompt">«Vendí 1.200.000 pesos en septiembre de 2025 y 1.450.000 en septiembre de 2026. ¿Cuánto crecí de verdad?»</p><p>Descuenta la inflación, ajusta alquileres por el índice del contrato y valida RUT de clientes.</p></div>
+      <div class="card"><span class="tag">Litoral y agro</span><h3>El río, la lluvia y el campo</h3><p class="prompt">«¿El río Uruguay en Salto está alto para esta época del año?»</p><p>Compara contra los mismos días de otros años, con la lluvia de INIA y el precio de la tierra por departamento.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="instalar">
+  <div class="wrap">
+    <h2>Conectar mcp-uruguay</h2>
+    <p class="sub">Gratis, de solo lectura, sin cuenta ni clave. La URL pública es el camino más corto.</p>
+    <div class="tabs" role="tablist" aria-label="Cómo conectar">
+      <button class="tab easy" role="tab" id="tab-url" aria-selected="true" aria-controls="p-url" data-tab="url">Sin instalar (URL)</button>
+      <button class="tab" role="tab" id="tab-desktop" aria-selected="false" aria-controls="p-desktop" data-tab="desktop">Claude Desktop</button>
+      <button class="tab" role="tab" id="tab-code" aria-selected="false" aria-controls="p-code" data-tab="code">Claude Code</button>
+      <button class="tab" role="tab" id="tab-plugin" aria-selected="false" aria-controls="p-plugin" data-tab="plugin">Plugin de Claude Code</button>
+      <button class="tab" role="tab" id="tab-json" aria-selected="false" aria-controls="p-json" data-tab="json">Otros clientes MCP</button>
+    </div>
+
+    <div class="panel" id="p-desktop" role="tabpanel" aria-labelledby="tab-desktop">
+      <p>Sin terminal: Claude Desktop instala Python y las dependencias solo.</p>
+      <a class="btn primary" href="https://github.com/manusabbath-arch/mcp-uruguay/releases/latest/download/mcp-uruguay.mcpb" data-install="mcpb">Bajar mcp-uruguay.mcpb</a>
+      <ol class="steps"><li>Abrí el archivo con doble clic, o arrastralo a Configuración → Extensiones.</li><li>Preguntale a Claude: «¿Cuánto valía el dólar el 4 de octubre de 2026?»</li></ol>
+    </div>
+
+    <div class="panel" id="p-code" role="tabpanel" aria-labelledby="tab-code">
+      <p>Necesita <a href="https://docs.astral.sh/uv/" data-out="uv">uv</a>. No hace falta clonar nada.</p>
+      <div class="codebox"><pre>claude mcp add uruguay -- uvx mcp-uruguay</pre><button class="copy" aria-live="polite" data-copy="claude mcp add uruguay -- uvx mcp-uruguay" data-install="claude_code">Copiar</button></div>
+      <p class="note" style="margin-top:12px">La primera consulta de clima o compras puede tardar más de un minuto mientras baja los archivos. Para evitarlo, una vez: <code>uvx mcp-uruguay --precalentar</code></p>
+    </div>
+
+    <div class="panel" id="p-plugin" role="tabpanel" aria-labelledby="tab-plugin">
+      <p>Instala juntos el servidor y las recetas (skills). También necesita uv. Dentro de Claude Code:</p>
+      <div class="codebox"><pre>/plugin marketplace add manusabbath-arch/mcp-uruguay
+/plugin install uruguay</pre><button class="copy" aria-live="polite" data-copy="/plugin marketplace add manusabbath-arch/mcp-uruguay
+/plugin install uruguay" data-install="plugin">Copiar</button></div>
+      <p class="note" style="margin-top:12px">Para arrancar, <code>/uruguay:empezar</code> ofrece las tres preguntas de ejemplo.</p>
+    </div>
+
+    <div class="panel" id="p-json" role="tabpanel" aria-labelledby="tab-json">
+      <p>Cursor, Windsurf, OpenCode o Claude Desktop a mano: agregá esto a la configuración MCP de tu cliente.</p>
+      <div class="codebox"><pre>{
+  "mcpServers": {
+    "uruguay": {
+      "command": "uvx",
+      "args": ["mcp-uruguay"]
+    }
+  }
+}</pre><button class="copy" aria-live="polite" data-copy='{
+  "mcpServers": {
+    "uruguay": {
+      "command": "uvx",
+      "args": ["mcp-uruguay"]
+    }
+  }
+}' data-install="json">Copiar</button></div>
+      <p class="note" style="margin-top:12px">¿Tu modelo es chico o el cliente no difiere herramientas? Con <code>MCP_URUGUAY_SUPERFICIE=nucleo</code> publica 13 herramientas en vez de 68.</p>
+      <p style="margin-top:16px">Otro cliente que tome la URL como servidor remoto (Cursor, por ejemplo):</p>
+      <div class="codebox"><pre>{
+  "mcpServers": {
+    "uruguay": {
+      "url": "https://mcp.cuantocuestauruguay.com/mcp"
+    }
+  }
+}</pre><button class="copy" aria-live="polite" data-copy='{
+  "mcpServers": {
+    "uruguay": {
+      "url": "https://mcp.cuantocuestauruguay.com/mcp"
+    }
+  }
+}' data-install="json_remoto">Copiar</button></div>
+    </div>
+
+    <div class="panel on easy-panel" id="p-url" role="tabpanel" aria-labelledby="tab-url">
+      <p>Una instancia pública, sin cuenta ni clave. Copiá la URL y pegala como conector personalizado:</p>
+      <div class="codebox" style="margin-bottom:12px"><pre>https://mcp.cuantocuestauruguay.com/mcp</pre><button class="copy" aria-live="polite" data-copy="https://mcp.cuantocuestauruguay.com/mcp" data-install="remota_url">Copiar</button></div>
+      <ol class="steps">
+        <li><b>Claude</b> (web o escritorio; todos los planes): <code>claude.ai/plugins</code> → Añadir → Añadir conector personalizado → pegá la URL → <b>Sin inicio de sesión</b>.</li>
+        <li><b>ChatGPT</b> (Plus o plan de empresa): <code>chatgpt.com/plugins</code> → Añadir → Añadir servidor MCP personalizado → nombre, URL y <b>Sin autenticación</b>.</li>
+        <li><b>Mistral</b> (Le Chat, plan gratuito): Contexto → Conectores → Nuevo conector → personalizado → URL y <b>Sin autenticación</b>.</li>
+        <li><b>OpenCode</b>: <code>opencode mcp add uruguay --url https://mcp.cuantocuestauruguay.com/mcp</code></li>
+      </ol>
+      <p class="note" style="margin-top:10px">Los pasos y las capturas, verificados en pantalla el 18/12/2026, están en <a href="https://github.com/manusabbath-arch/mcp-uruguay/blob/main/docs/conectar.md">la guía para conectar</a>.</p>
+      <p style="margin-top:14px">En Claude Code:</p>
+      <div class="codebox"><pre>claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp</pre><button class="copy" aria-live="polite" data-copy="claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp" data-install="remota_claude_code">Copiar</button></div>
+      <p class="note" style="margin-top:12px">La instancia pública trae 27 herramientas: el paquete de agua y agro (ríos, clima, agua potable, balance hídrico, hacienda, tierra y leche), el catálogo de datos abiertos, tres de cálculo local —<code>validar_documento</code>, <code>feriados</code>, <code>semana</code>—, cuatro de índices —<code>cotizacion</code>, <code>cotizacion_mensual</code>, <code>pesos_constantes</code>, <code>ajuste_alquiler</code>—, el kit del contador —<code>vencimientos_dgi</code>, <code>tasas_dgi</code>, <code>valor_bps</code>, <code>variacion_real</code>— y <code>que_puedo_consultar</code>. Puede estar en una versión anterior; si falta una herramienta, es por eso. Para las 68, instalalo con alguna de las otras pestañas.</p>
+    </div>
+  </div>
+</section>
+
+<section id="python">
+  <div class="wrap grid2">
+    <div>
+      <h2>Desde Python: uydatos</h2>
+      <p class="sub">La base de todo. Lectores estrictos en Python puro, sin dependencias, para quien analiza datos sin un agente de por medio.</p>
+      <p class="rule"><b>Bajar y leer van separados.</b> Lo bajado queda guardado tal cual vino, y lo que se lee se puede volver a verificar.</p>
+      <p class="rule"><b>Lo que se niega a hacer:</b> rellenar huecos, convertir un índice en inflación, inventar unidades o elegir por vos qué cotización corresponde.</p>
+      <a class="btn" href="https://github.com/manusabbath-arch/uy-datos-abiertos" data-out="repo_uydatos">Ver los 46 lectores en GitHub</a>
+    </div>
+    <div>
+      <div class="codebox" style="margin-bottom:12px"><pre>pip install uydatos</pre><button class="copy" aria-live="polite" data-copy="pip install uydatos" data-install="pip">Copiar</button></div>
+      <div class="codebox"><pre>from uydatos.rut import validar_rut, validar_ci
+
+validar_rut(12345678919.0)
+# ('dv_ok_estructura_rara', '012345678919')
+# Excel se había comido el 0 inicial
+
+validar_ci("1.234.567-3")
+# ('dv_no_valida', '12345673')</pre></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><a href="https://github.com/manusabbath-arch/mcp-uruguay" data-out="repo_mcp">mcp-uruguay en GitHub</a> · <a href="https://pypi.org/project/mcp-uruguay/" data-out="pypi_mcp">PyPI</a> · <a href="https://github.com/manusabbath-arch/uy-datos-abiertos" data-out="repo_uydatos_pie">uydatos en GitHub</a> · <a href="https://pypi.org/project/uydatos/" data-out="pypi_uydatos">PyPI</a></p>
+    <p>Código bajo licencia MIT. La licencia del código no concede permisos sobre los datos: cada fuente declara la suya. Esta página mide visitas y clics con PostHog, sin cookies.</p>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  function ev(name, props){ try{ posthog.capture(name, props||{}); }catch(e){} }
+  var toast = document.getElementById('toast');
+  function say(msg){
+    if(!toast) return;
+    toast.textContent = msg;
+    toast.classList.add('on');
+    setTimeout(function(){ toast.classList.remove('on'); }, 1600);
+  }
+  function selectTab(t){
+    document.querySelectorAll('.tab').forEach(function(x){ x.setAttribute('aria-selected','false'); x.setAttribute('tabindex','-1'); });
+    document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('on'); });
+    t.setAttribute('aria-selected','true');
+    t.setAttribute('tabindex','0');
+    var panel = document.getElementById('p-'+t.dataset.tab);
+    if(panel) panel.classList.add('on');
+    ev('instalar_pestana', { cliente: t.dataset.tab });
+  }
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+  tabs.forEach(function(t, i){
+    t.setAttribute('tabindex', t.getAttribute('aria-selected')==='true' ? '0' : '-1');
+    t.addEventListener('click', function(){ selectTab(t); });
+    t.addEventListener('keydown', function(e){
+      var dir = e.key==='ArrowRight' ? 1 : e.key==='ArrowLeft' ? -1 : 0;
+      if(!dir) return;
+      e.preventDefault();
+      var n = tabs[(i+dir+tabs.length)%tabs.length];
+      n.focus(); selectTab(n);
+    });
+  });
+  document.querySelectorAll('.copy, .copy-inline').forEach(function(b){
+    b.addEventListener('click', function(e){
+      e.preventDefault();
+      var txt = b.dataset.copy;
+      var orig = b.textContent;
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function(){
+        b.textContent='Copiado'; say('Copiado');
+        setTimeout(function(){ b.textContent=orig; }, 1500);
+      }, function(){ b.textContent='Seleccioná y copiá'; });
+    });
+  });
+  document.querySelectorAll('button.card[data-copy]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var txt = b.getAttribute('data-copy');
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function(){
+        say('Pregunta copiada'); ev('pregunta_copiada', { oficio: b.dataset.job });
+      }, function(){ say('Seleccioná y copiá'); });
+    });
+  });
+  document.querySelectorAll('.chip').forEach(function(c){
+    c.addEventListener('click', function(){
+      document.querySelectorAll('.chip').forEach(function(x){ x.setAttribute('aria-pressed','false'); });
+      c.setAttribute('aria-pressed','true');
+      var job = c.dataset.job;
+      document.querySelectorAll('#qs button.card').forEach(function(card){
+        var show = job==='todos' || card.dataset.job===job;
+        card.hidden = !show;
+      });
+      ev('filtro_oficio', { oficio: job });
+    });
+  });
+  var q = document.getElementById('tool-q');
+  var empty = document.getElementById('tool-empty');
+  var urlBtn = document.getElementById('tool-url');
+  var soloUrl = false;
+  function filtrarHerramientas(){
+    var f = q ? q.value.trim().toLowerCase() : '';
+    var vis = 0;
+    document.querySelectorAll('.tg').forEach(function(g){
+      var any = false;
+      g.querySelectorAll('li').forEach(function(li){
+        var coincide = !f || li.textContent.toLowerCase().indexOf(f) !== -1;
+        var deUrl = !soloUrl || li.dataset.url === '1';
+        var ok = coincide && deUrl;
+        li.classList.toggle('hid', !ok);
+        if(ok){ any = true; vis++; }
+      });
+      g.classList.toggle('hid', !any);
+    });
+    if(empty) empty.hidden = vis>0;
+  }
+  if(q) q.addEventListener('input', filtrarHerramientas);
+  if(urlBtn){
+    urlBtn.addEventListener('click', function(){
+      soloUrl = !soloUrl;
+      urlBtn.setAttribute('aria-pressed', soloUrl ? 'true' : 'false');
+      filtrarHerramientas();
+      ev('filtro_url_publica', { activo: soloUrl });
+    });
+  }
+  // Clic en "instalar": descarga .mcpb o copia de un comando
+  document.querySelectorAll('[data-install]').forEach(function(el){
+    el.addEventListener('click', function(){
+      ev('instalar_clic', { metodo: el.dataset.install, proyecto: el.dataset.install === 'pip' ? 'uydatos' : 'mcp-uruguay' });
+    });
+  });
+  // Botones del encabezado y enlaces de salida
+  document.querySelectorAll('[data-ev]').forEach(function(el){
+    el.addEventListener('click', function(){ ev(el.dataset.ev); });
+  });
+  document.querySelectorAll('[data-out]').forEach(function(el){
+    el.addEventListener('click', function(){ ev('enlace_salida', { destino: el.dataset.out, url: el.href }); });
+  });
+  // Estado de la instancia pública: /health en el mismo origen.
+  var salud = document.getElementById('salud');
+  if(salud && window.fetch){
+    fetch('/health', {cache:'no-store'}).then(function(r){
+      return r.ok ? r.json() : Promise.reject(new Error('http'));
+    }).then(function(d){
+      if(!d || d.estado !== 'ok') throw new Error('estado');
+      salud.classList.add('ok');
+      salud.innerHTML = '<i aria-hidden="true"></i>Instancia pública activa: responde ahora';
+    }).catch(function(){
+      salud.classList.add('err');
+      salud.innerHTML = '<i aria-hidden="true"></i>No se pudo comprobar la instancia pública desde este navegador';
+    });
+  }
+})();
+</script>
+</body>
+</html>
