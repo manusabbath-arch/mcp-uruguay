@@ -52,8 +52,25 @@ def test_un_punto_devuelve_su_celda_mas_cercana(grilla):
     assert r["celda"]["id"] != 54
 
 
-def test_el_anio_en_curso_se_rechaza_mientras_el_mes_esta_a_medias(grilla, hoy_2026):
-    with pytest.raises(ValueError, match="2026-12"):
+def test_el_anio_en_curso_trae_los_meses_cerrados_y_avisa_del_que_falta(grilla, hoy_2026):
+    r = h.balance_hidrico(*SALTO, anio=2026)
+    assert [m["mes"] for m in r["meses"]] == [f"2026-{m:02d}" for m in range(1, 12)]
+    assert "2026-12" in r["nota"] and "a medio publicar" in r["nota"]
+
+
+def test_un_anio_cerrado_no_avisa_de_meses_parciales(grilla, hoy_2026):
+    assert "a medio publicar" not in h.balance_hidrico(*SALTO, anio=2025)["nota"]
+
+
+def test_sin_ningun_mes_cerrado_se_rechaza(grilla, hoy_2026, monkeypatch):
+    """En enero el archivo puede traer solo el mes a medias: una lista vacía parecería «sin datos»."""
+    leer = inia_grilla.leer
+
+    def solo_parcial(ruta, variable, anio):
+        return {**leer(ruta, variable, anio), "meses": [], "meses_parciales": {"2026-01": ["d1"]}}
+
+    monkeypatch.setattr(inia_grilla, "leer", solo_parcial)
+    with pytest.raises(ValueError, match="2026-01"):
         h.balance_hidrico(*SALTO, anio=2026)
 
 

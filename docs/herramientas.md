@@ -108,7 +108,7 @@ El balance hídrico de una pastura que modela INIA-GRAS en la celda de unos 30 k
 (`lat`, `lon`), mes a mes: ibh (evapotranspiración real sobre potencial, 0 a 100), anr (escurrimiento y
 excesos, mm) o pad (agua disponible en el suelo, 0 a 100). Es un modelo, no una medición; la fuente no
 declara umbrales de sequía. `anio` por defecto es el último cerrado; el año en curso se pide explícito y
-puede rechazarse mientras el mes está a medio publicar. Para lluvia y temperatura de una estación:
+trae solo los meses cerrados. Para lluvia y temperatura de una estación:
 `clima`.
 
 Ejemplo: `{"lat":-31.39,"lon":-57.96,"variable":"ibh","anio":2025}`
