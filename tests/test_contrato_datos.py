@@ -159,19 +159,6 @@ MUESTRAS: dict[str, tuple[dict, dict]] = {
             "puntos": [{"periodo": "2026-01", "tasa": 1.0}, {"periodo": "2026-02", "tasa": 1.0}],
         },
     ),
-    "valor_bps": (
-        {"indicador": "bpc", "mes": "2026-11", "desde": "2025-01"},
-        {
-            "indicador": "bpc",
-            "nombre": "BPC",
-            "mes": "2026-11",
-            "vigente": {"vigencia": "2026-01", "valor": 6864.0, "moneda": "$"},
-            "serie": [
-                {"vigencia": "2025-01", "valor": 6576.0, "moneda": "$"},
-                {"vigencia": "2026-01", "valor": 6864.0, "moneda": "$"},
-            ],
-        },
-    ),
     "variacion_real": (
         {"monto_inicial": 100, "mes_inicial": "2025-01", "monto_final": 110, "mes_final": "2025-10", "indice": "UI"},
         {

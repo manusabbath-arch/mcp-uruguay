@@ -70,7 +70,6 @@ def test_http_publica_solo_el_piloto_y_oculta_errores_locales(tmp_path, monkeypa
             "que_puedo_consultar",
             "vencimientos_dgi",
             "tasas_dgi",
-            "valor_bps",
             "variacion_real",
         }
         r = _rpc(cliente, "tools/call", {"name": "buscar_datasets_catalogo", "arguments": {"consulta": "Salto"}})

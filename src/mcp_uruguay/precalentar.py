@@ -81,10 +81,6 @@ def tareas_piloto() -> list[tuple[str, Callable[[], object]]]:
         # del BCU que `pesos_constantes` y no se repite.
         ("vencimientos_dgi", lambda: h.vencimientos_dgi()),
         *[("tasas_dgi", functools.partial(h.tasas_dgi, serie)) for serie in ("mora", "facilidades", "reducida")],
-        *[
-            ("valor_bps", functools.partial(h.valor_bps, indicador))
-            for indicador in ("salario_minimo", "bpc", "bfc", "ur")
-        ],
     ]
 
 

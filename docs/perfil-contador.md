@@ -89,24 +89,22 @@ hábiles tiene mayo de 2027?»
 **Criterio:** `crit-habiles-no-son-plazos-procesales`, solo en la consulta por rango (con `anio` no viene).
 El rango incluye los dos extremos y no cuenta feriados departamentales ni de convenios.
 
-## 6. Cuándo vence, a qué tasa y con qué BPC
+## 6. Cuándo vence y a qué tasa
 
 **Preguntá:** «¿Cuándo vence este mes el grupo NO CEDE según el calendario general de la DGI? ¿Qué tasa de
-recargo por mora rige este mes? ¿Cuánto vale la BPC vigente?»
+recargo por mora rige este mes?»
 
 **Responde:** `vencimientos_dgi` (`mes` AAAA-MM y `grupo`: `cede`, `no_cede` o `entes`; con `ordinal`, la
-sección entera, por ejemplo IRPF o IVA mínimo), `tasas_dgi` (`serie`: `mora`, `facilidades` o `reducida`) y
-`valor_bps` (`indicador`: `salario_minimo`, `bpc`, `bfc` o `ur`). Para comparar dos importes descontada la
+sección entera, por ejemplo IRPF o IVA mínimo), `tasas_dgi` (`serie`: `mora`, `facilidades` o `reducida`). Para comparar dos importes descontada la
 inflación, `variacion_real`.
 
 **Leé y citá:** de `vencimientos_dgi`, `vencimiento.fecha`, `vencimiento.resolucion` si la fecha está prorrogada,
-`nota`, `fuente` y `bajado`; de `tasas_dgi`, `puntos` y `unidad` (es **porcentaje mensual**: 0,80 es 0,80 %); de
-`valor_bps`, `vigente.valor` y `vigente.vigencia`.
+`nota`, `fuente` y `bajado`; de `tasas_dgi`, `puntos` y `unidad` (es **porcentaje mensual**: 0,80 es 0,80 %).
 
 **Límites:** el mes del calendario es el del vencimiento, no el del período, y la página de la DGI no dice a qué
 período corresponde cada columna: eso lo fija la norma del impuesto. El calendario es el del año que la DGI
 publicó: un mes de otro año se rechaza hasta que salga el nuevo. Las tasas son las del año en curso. Ninguna
-reemplaza la consulta a la DGI o al BPS.
+reemplaza la consulta a la DGI.
 
 ## Lo que el servidor no hace
 
@@ -119,8 +117,12 @@ reemplaza la consulta a la DGI o al BPS.
 
 ## Con la instalación local
 
-`ipc_uruguay` (el IPC mensual del INE) no está en el servidor remoto; está en la
-[instalación local](../README.md#instalación). En el remoto, `pesos_constantes` y `variacion_real` usan el IPC
+Estas herramientas no están en el servidor remoto; están en la [instalación local](../README.md#instalación):
+
+- `valor_bps`: salario mínimo, BPC, BFC o UR vigentes en un mes, según el BPS. El sitio del BPS no acepta
+  conexiones desde el servidor público, que está fuera de Uruguay.
+- `ipc_uruguay`: el IPC mensual del INE.
+ En el remoto, `pesos_constantes` y `variacion_real` usan el IPC
 si se lo pedís.
 
 [← Volver al README](../README.md)

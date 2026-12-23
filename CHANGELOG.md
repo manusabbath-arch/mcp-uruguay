@@ -1,5 +1,13 @@
 # Cambios
 
+## Sin publicar
+
+- **`valor_bps` sale de la URL pública (26 herramientas).** El sitio del BPS no acepta conexiones desde el
+  VPS, que está fuera de Uruguay, mientras que desde una conexión uruguaya abre bien: el precalentado del
+  2026-12-23 en 0.33.0 dio timeout a los 187 s en los cuatro indicadores, y los clientes cortan cerca de los
+  60 s. Sigue en la instalación local. `--precalentar-piloto` ya no lo baja y `docs/perfil-contador.md` lo
+  pasa a «Con la instalación local».
+
 ## 0.34.0 - 2026-12-23
 
 - **Estado observado del paquete comercial.** `/v1/estado-datos.json` y `uru://estado-comercial`

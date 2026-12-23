@@ -100,7 +100,6 @@ def test_precalentar_piloto_ejecuta_sus_tareas_sin_salir_a_la_red(monkeypatch):
         "pesos_constantes",
         "vencimientos_dgi",
         "tasas_dgi",
-        "valor_bps",
     ):
         monkeypatch.setattr(h, nombre, lambda *args, nombre=nombre, **kwargs: llamadas.append((nombre, args)))
     with pytest.raises(SystemExit) as salida:
@@ -115,9 +114,8 @@ def test_precalentar_piloto_ejecuta_sus_tareas_sin_salir_a_la_red(monkeypatch):
         "pesos_constantes",
         "vencimientos_dgi",
         *["tasas_dgi"] * 3,
-        *["valor_bps"] * 4,
     ]
-    assert llamadas[-1] == ("valor_bps", ("ur",))
+    assert llamadas[-1] == ("tasas_dgi", ("reducida",))
     assert llamadas[0] == ("clima", ())
     assert llamadas[1] == ("calidad_agua", ("Salto",))
     assert llamadas[2] == ("nivel_rio", ("Salto",))
