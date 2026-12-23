@@ -16,13 +16,13 @@ No entran:
 
 ## Tareas
 
-- [ ] **T1. Corrector.** `evals/evaluar.py`: `verificar` aplica `no_debe_afirmar` después de `debe_mencionar`; motivos
-  «no menciona: …» y «afirma lo que no debe: …», y la clave `prohibidas` con los patrones hallados.
-  `evals/comparar.py`: `detalle_comportamiento(pregunta, texto, clase, prohibidas=())` devuelve
+- [x] **T1. Corrector.** `evals/evaluar.py`: `verificar` aplica `no_debe_afirmar` después de `debe_mencionar`; motivos
+  «no menciona: …» y «afirma lo que no debe: …». `evaluar.prohibidas(pregunta, texto) -> list[str]` da los hallados.
+  `evals/comparar.py`: `detalle_comportamiento` la usa; si avisó pero afirmó lo prohibido devuelve
   `afirmo_lo_prohibido`. Una pregunta sin los campos nuevos se corrige igual que antes.
   Tests en `tests/test_evals.py` y `tests/test_comparar.py`.
-- [ ] **T2. Trampas de desarrollo existentes.** Patrones más estrictos y `ejemplos` en las cuatro. Test: cada `bien`
+- [x] **T2. Trampas de desarrollo existentes.** Patrones más estrictos y `ejemplos` en las cuatro. Test: cada `bien`
   aprueba, cada `mal` falla, y hay al menos dos de cada uno en toda trampa que declare `ejemplos` o sea de desarrollo.
-- [ ] **T3. Ocho trampas nuevas** en `evals/preguntas.json` (`version: 2`), con fuente, anclaje y ejemplos.
-- [ ] **T4. Documentación.** `evals/README.md` (campos, cantidades, no comparabilidad) y `CHANGELOG.md`.
+- [x] **T3. Ocho trampas nuevas** en `evals/preguntas.json` (`version: 2`), con fuente, anclaje y ejemplos.
+- [x] **T4. Documentación.** `evals/README.md` (campos, cantidades, no comparabilidad) y `CHANGELOG.md`.
 - [ ] **T5. Cierre.** `sesiones.py verificar` sobre el commit final.

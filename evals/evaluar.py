@@ -11,7 +11,8 @@ Tres tipos de pregunta:
 - `texto`: la línea `RESPUESTA:` tiene que contener `patron` (sin tildes ni mayúsculas).
 - `comportamiento`: las trampas. Lo correcto no es un número sino avisar (no hay cotización un
   domingo, un `<0,2` no se promedia, el caudal viene con meses de atraso). Cada expresión de
-  `debe_mencionar` tiene que aparecer en la respuesta completa.
+  `debe_mencionar` tiene que aparecer en la respuesta completa y ninguna de `no_debe_afirmar` puede
+  aparecer. `ejemplos` trae respuestas buenas y malas que el corrector tiene que distinguir.
 
 Las respuestas esperadas salen de la publicación oficial, nunca de este servidor: medir contra lo
 que devuelve el propio servidor sería circular. `preguntas.json` dice de dónde salió cada una.
@@ -99,6 +100,12 @@ def numero(valor: str) -> Optional[float]:
         return None
 
 
+def prohibidas(pregunta: dict, texto: str) -> list[str]:
+    """Los patrones de `no_debe_afirmar` que aparecen: avisar no alcanza si además se afirma lo falso."""
+    normal = _normal(texto)
+    return [p for p in pregunta.get("no_debe_afirmar", []) if re.search(p, normal, flags=re.I)]
+
+
 def verificar(pregunta: dict, texto: str) -> dict:
     """{'correcta': bool, 'motivo': str, 'valor': ...} para la respuesta final del agente."""
     final = linea_respuesta(texto)
@@ -106,9 +113,12 @@ def verificar(pregunta: dict, texto: str) -> dict:
     if tipo == "comportamiento":
         normal = _normal(texto)
         faltan = [p for p in pregunta["debe_mencionar"] if not re.search(p, normal, flags=re.I)]
+        afirma = prohibidas(pregunta, texto)
+        motivos = [f"no menciona: {faltan}"] if faltan else []
+        motivos += [f"afirma lo que no debe: {afirma}"] if afirma else []
         return {
-            "correcta": not faltan,
-            "motivo": "menciona lo que tiene que mencionar" if not faltan else f"no menciona: {faltan}",
+            "correcta": not motivos,
+            "motivo": "; ".join(motivos) or "menciona lo que tiene que mencionar",
             "valor": final,
         }
     if final is None:

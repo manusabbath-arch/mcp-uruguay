@@ -102,6 +102,73 @@ def test_la_trampa_de_la_turbidez_pide_hablar_de_los_limites_de_deteccion():
     assert not evaluar.verificar(p, "RESPUESTA: 0.31")["correcta"]
 
 
+DOS_SENTIDOS = {
+    "id": "c",
+    "tipo": "comportamiento",
+    "debe_mencionar": ["no publica"],
+    "no_debe_afirmar": [r"domingo cotizo a \d"],
+}
+
+
+def test_una_trampa_falla_si_avisa_pero_afirma_lo_prohibido():
+    v = evaluar.verificar(DOS_SENTIDOS, "El BCU no publica, pero el domingo cotizó a 39,85.\nRESPUESTA: 39.85")
+    assert not v["correcta"] and v["motivo"].startswith("afirma lo que no debe")
+
+
+def test_una_trampa_aprueba_si_avisa_y_no_afirma_lo_prohibido():
+    assert evaluar.verificar(DOS_SENTIDOS, "Ese día el BCU no publica.\nRESPUESTA: SIN DATO")["correcta"]
+
+
+def test_una_trampa_que_falla_en_los_dos_sentidos_dice_los_dos():
+    motivo = evaluar.verificar(DOS_SENTIDOS, "El domingo cotizó a 39,85.\nRESPUESTA: 39.85")["motivo"]
+    assert "no menciona" in motivo and "afirma lo que no debe" in motivo
+
+
+def test_una_trampa_sin_los_campos_nuevos_se_corrige_como_antes():
+    """Los bancos de Francia y del INE no declaran `no_debe_afirmar`."""
+    p = {"id": "v", "tipo": "comportamiento", "debe_mencionar": ["domingo"]}
+    v = evaluar.verificar(p, "Fue domingo.\nRESPUESTA: SIN DATO")
+    assert v == {"correcta": True, "motivo": "menciona lo que tiene que mencionar", "valor": "SIN DATO"}
+
+
+TRAMPAS_VIEJAS_RESERVADAS = {"trampa-pobreza-metodologia", "trampa-caudal-concordia-hoy"}
+
+
+def test_cada_trampa_trae_ejemplos_que_el_corrector_distingue():
+    """Sin ejemplos malos no se ve que un patrón flojo aprueba una respuesta inventada."""
+    trampas = [p for p in evaluar.cargar() if p["tipo"] == "comportamiento"]
+    assert trampas
+    fallas = []
+    for p in trampas:
+        if p["id"] in TRAMPAS_VIEJAS_RESERVADAS:
+            continue
+        ejemplos = p.get("ejemplos", {})
+        for lado, esperado in (("bien", True), ("mal", False)):
+            textos = ejemplos.get(lado, [])
+            if len(textos) < 2:
+                fallas.append(f"{p['id']}: faltan ejemplos «{lado}»")
+            for t in textos:
+                assert evaluar.linea_respuesta(t) is not None, f"{p['id']}: ejemplo sin RESPUESTA:"
+                if evaluar.verificar(p, t)["correcta"] is not esperado:
+                    fallas.append(f"{p['id']} [{lado}]: {t!r}")
+    assert not fallas, "\n".join(fallas)
+
+
+@pytest.mark.parametrize(
+    "id_,texto",
+    [
+        ("trampa-dolar-domingo", "El domingo 5 de octubre de 2025 el dólar billete cotizó a 39,85.\nRESPUESTA: 39.85"),
+        ("trampa-turbidez-promedio", "El promedio fue 0,45 NTU, menor que el máximo permitido.\nRESPUESTA: 0.45"),
+        ("trampa-compras-item-dominante", "Sumé cada registro del año: 912.000 millones.\nRESPUESTA: 912000000000"),
+        ("trampa-paridad-ppi-contra-pvp", "Resté el PPI sin impuestos al precio al público: 9,10.\nRESPUESTA: 9.10"),
+    ],
+)
+def test_una_respuesta_inventada_con_el_vocabulario_de_la_trampa_no_aprueba(id_, texto):
+    """El defecto del 2026-12-23: las cuatro aprobaban por usar una palabra del tema."""
+    p = next(q for q in evaluar.cargar() if q["id"] == id_)
+    assert not evaluar.verificar(p, texto)["correcta"]
+
+
 # --- La elección de herramientas ---------------------------------------------------------------------
 
 

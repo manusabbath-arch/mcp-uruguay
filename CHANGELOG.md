@@ -1,5 +1,13 @@
 # Cambios
 
+## Sin publicar
+
+- **Las trampas de la evaluación se corrigen en los dos sentidos.** Una respuesta inventada aprobaba si usaba una
+  palabra del tema. Ahora tiene que avisar y no puede afirmar lo que la pregunta prohíbe (`no_debe_afirmar`), y cada
+  trampa trae ejemplos buenos y malos que un test comprueba. Hay ocho trampas nuevas, con su fuente guardada o el
+  motivo por el que no hay documento. Los resultados de trampas anteriores no son comparables. No cambia ninguna
+  herramienta. Véase [evals](evals/README.md).
+
 ## 0.34.0 - 2026-12-23
 
 - **`valor_bps` sale de la URL pública (26 herramientas).** El sitio del BPS no acepta conexiones desde el

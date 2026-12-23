@@ -1,6 +1,6 @@
 # Diseño: corregir las trampas en los dos sentidos y sumar diez
 
-Estado: propuesto, sin aprobar. Base: `cc0e670`.
+Estado: aprobado el 2026-12-23. Base: `cc0e670`. Entraron ocho de las diez trampas: ver el plan.
 
 ## Para qué
 

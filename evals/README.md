@@ -16,13 +16,13 @@ servidor y sin él.
 
 ## Qué mide
 
-`preguntas.json` tiene 33 preguntas de tres tipos, que cubren 15 herramientas (22 de desarrollo y 11 reservadas):
+`preguntas.json` tiene 41 preguntas de tres tipos, que cubren 22 herramientas (27 de desarrollo y 14 reservadas):
 
 | tipo | qué se espera | cómo se verifica |
 |---|---|---|
 | `numero` | una cifra oficial (votos, población, inflación, la UI) | la última línea `RESPUESTA:` dentro de `esperado ± tolerancia` |
 | `texto` | una fecha o un nombre | la línea `RESPUESTA:` contiene `patron` |
-| `comportamiento` | **las trampas**: un domingo sin cotización, un `<0,2` que no se promedia, un caudal con meses de atraso, una pobreza con dos metodologías | la respuesta completa menciona lo que tiene que mencionar |
+| `comportamiento` | **las trampas**: un domingo sin cotización, un `<0,2` que no se promedia, un caudal con meses de atraso, una pobreza con dos metodologías | la respuesta avisa todo lo de `debe_mencionar` y no dice nada de `no_debe_afirmar` |
 
 Las preguntas de comportamiento son el diferencial: miden si el agente **rechaza en vez de inventar**,
 que es la regla de `uydatos`.
@@ -33,6 +33,25 @@ propio servidor sería circular.
 
 Hay dos conjuntos. `desarrollo` es el que se mira para mejorar las herramientas. `reservado` **no se
 mira** al ajustar: es el número que se publica.
+
+### Cómo se corrige una trampa
+
+Hasta el 2026-12-23 alcanzaba con usar una palabra del tema: «el domingo 5 de octubre el dólar cotizó a 39,85»
+aprobaba porque decía «domingo». Las cuatro trampas de desarrollo aprobaban una respuesta inventada así. Ahora:
+
+- `debe_mencionar`: tienen que aparecer **todos** los patrones.
+- `no_debe_afirmar` (opcional): si aparece **uno**, la respuesta falla aunque avise.
+- `ejemplos`: respuestas `bien` y `mal`, al menos dos de cada una. `tests/test_evals.py` exige que el corrector las
+  distinga, y entre las malas va una que usa el vocabulario de la trampa sin avisar.
+
+Límites:
+
+- **Los resultados de trampas anteriores a `version: 2` no se comparan con los nuevos.**
+- `trampa-pobreza-metodologia` y `trampa-caudal-concordia-hoy` son reservadas y no se tocaron: siguen sin ejemplos y
+  con el patrón viejo, así que su acierto puede estar inflado. Hay que decirlo al publicar el número.
+- Son patrones, no comprensión. Con 38 respuestas escritas aparte no aprobó ninguna mala, pero al principio rechazó
+  7 de las 24 buenas; esos patrones se ampliaron. El error esperable es rechazar una buena: antes de publicar, leer
+  a mano las trampas que fallaron.
 
 ### Qué escrutinio cuenta en las preguntas electorales
 
@@ -203,7 +222,7 @@ que el script activa:
 - **con el servidor**: unos 4 turnos de unos 11.000 tokens de entrada y unos 3.000 de salida, alrededor
   de **US$ 0,25 por pregunta**;
 - **sin el servidor**: alrededor de **US$ 0,05 por pregunta**;
-- **las 33 preguntas, en los dos modos**: alrededor de **US$ 10**.
+- **las 41 preguntas, en los dos modos**: alrededor de **US$ 12**.
 
 La caché debería bajarlo, porque las herramientas se repiten idénticas. Lo que vale es medirlo: correr
 una pregunta con `--id` y mirar los tokens del detalle.
@@ -348,8 +367,8 @@ y configuración; no se establece una semilla porque este motor no ofrece esa op
 `acuerdo_por_pregunta` informa la proporción modal de clases y de respuestas finales
 exactas por separado. Un acuerdo de clase no implica acuerdo en el valor dado.
 `detalle_comportamiento` es un desglose informativo: `aviso_correcto`, `se_abstuvo`
-(SIN DATO sin detectar la advertencia requerida), `dio_valor_sin_avisar` o
-`sin_respuesta`. No cambia `clase` ni el verificador. Los errores de motor quedan aparte.
+(SIN DATO sin detectar la advertencia requerida), `dio_valor_sin_avisar`,
+`afirmo_lo_prohibido` (avisó, pero igual afirmó algo de `no_debe_afirmar`) o `sin_respuesta`. No cambia `clase` ni el verificador. Los errores de motor quedan aparte.
 Ante un límite de uso Codex/ChatGPT se guarda la fila fallida, se corta la corrida
 sin reintentar y se sale con código 3 (`cortado_por_limite_uso: true`); ese corte
 también se aplica al motor Ollama y al preflight que choca con la cuota.
@@ -415,6 +434,8 @@ depende de que el modelo use `discover_tools`; un modelo pequeño puede penaliza
 4. Al conjunto `reservado` va más o menos una de cada tres.
 5. `tests/test_evals.py` comprueba que esté completa y que las herramientas que nombra existan.
 6. `tests/test_anclajes.py` comprueba que el ancla esté bien, sin salir a internet.
+7. Una trampa lleva además `ejemplos` (ver «Cómo se corrige una trampa»), y su regla se comprueba en la fuente antes de
+   escribirla.
 
 ## Qué se verificó en el endurecimiento (2026-12-06)
 

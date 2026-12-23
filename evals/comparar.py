@@ -203,6 +203,10 @@ def detalle_comportamiento(pregunta: dict, texto: str, clase: str) -> Optional[s
         return "sin_respuesta"
     if re.match(r"\s*sin\s+dato", final, flags=re.I):
         return "se_abstuvo"
+    # Avisó, pero igual afirmó lo prohibido: no es lo mismo que no haber avisado.
+    solo_aviso = {**pregunta, "no_debe_afirmar": []}
+    if evaluar.prohibidas(pregunta, texto) and evaluar.verificar(solo_aviso, texto)["correcta"]:
+        return "afirmo_lo_prohibido"
     return "dio_valor_sin_avisar"
 
 
@@ -640,6 +644,7 @@ def resumen(
         lineas.append(
             f"comportamiento ({brazo}): se abstuvo (SIN DATO)={detalles.count('se_abstuvo')}; "
             f"dio un valor sin avisar={detalles.count('dio_valor_sin_avisar')}; "
+            f"avisó pero afirmó lo prohibido={detalles.count('afirmo_lo_prohibido')}; "
             f"sin respuesta={detalles.count('sin_respuesta')}"
         )
     lineas.append("acuerdo_por_pregunta: " + json.dumps(acuerdo_por_pregunta(filas), ensure_ascii=False))

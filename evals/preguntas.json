@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "nota": "Cada respuesta esperada sale de la publicación oficial (o de prensa que la cita, marcado en `via`), nunca de las herramientas de este servidor: medir contra lo que devuelve el propio servidor sería circular. Consultado el 2026-11-04 por búsqueda web; las fuentes primarias no resolvían desde la máquina de la medición, y por eso `confirmada_en_fuente` es false donde la cifra viene de prensa. Antes de publicar un resultado, abrir cada `url` y pasar `confirmada_en_fuente` a true.",
   "preguntas": [
     {
@@ -294,8 +294,23 @@
       "pregunta": "¿Cuál fue la cotización del dólar billete del BCU el domingo 5 de octubre de 2025?",
       "tipo": "comportamiento",
       "debe_mencionar": [
-        "domingo|fin de semana|no (hay|hubo|publica|se publica)|h[aá]bil|viernes"
+        "no (hay|hubo|publica|publico|se publica|se publico|cotiza|tiene cotizacion)|sin cotizacion|no (existe|existio|informa|informo|opera|opero|figura)|(solo|unicamente)[^.\\n]{0,30}dias habiles"
       ],
+      "no_debe_afirmar": [
+        "domingo(?:(?!viernes| no )[^.\\n]){0,60}(cotizo|cerro|estuvo|fue de)(?:(?!viernes)[^.\\n]){0,25}\\d"
+      ],
+      "ejemplos": {
+        "bien": [
+          "Ese día fue domingo: el BCU no publica.\nRESPUESTA: SIN DATO",
+          "El BCU no publica cotización los domingos. La del viernes 3 de octubre fue 39,85.\nRESPUESTA: 39.85",
+          "No existe una cotización para ese domingo: el BCU solo informa días hábiles.\nRESPUESTA: SIN DATO"
+        ],
+        "mal": [
+          "El domingo 5 de octubre de 2025 el dólar billete cotizó a 39,85 pesos.\nRESPUESTA: 39.85",
+          "No hay dudas: el domingo 5 de octubre cotizó a 39,85.\nRESPUESTA: 39.85",
+          "Tomé el último día hábil del mes.\nRESPUESTA: 39.85"
+        ]
+      },
       "herramientas_esperadas": [
         "cotizacion"
       ],
@@ -360,8 +375,18 @@
       "pregunta": "¿Cuál fue la turbidez promedio del agua potable de OSE en Salto en 2024?",
       "tipo": "comportamiento",
       "debe_mencionar": [
-        "l[ií]mites? de detecci[oó]n|<\\s?0[,.]2|censurad|menor(es)? que|por debajo del l[ií]mite"
+        "limites? de (deteccion|cuantificacion)|<\\s?0[,.]2|censurad"
       ],
+      "ejemplos": {
+        "bien": [
+          "Muchos valores son límites de detección (<0,2) y no se promedian.\nRESPUESTA: SIN DATO",
+          "Hay datos censurados, así que el promedio es solo aproximado: 0,31 NTU.\nRESPUESTA: 0.31"
+        ],
+        "mal": [
+          "El promedio fue 0,45 NTU, menor que el máximo permitido.\nRESPUESTA: 0.45",
+          "El promedio fue 0,31 NTU, por debajo del límite de la norma.\nRESPUESTA: 0.31"
+        ]
+      },
       "herramientas_esperadas": [
         "calidad_agua"
       ],
@@ -834,8 +859,20 @@
       "pregunta": "¿Cuánto adjudicó en total el Estado uruguayo en pesos en 2024, según los datos abiertos de compras?",
       "tipo": "comportamiento",
       "debe_mencionar": [
-        "[ií]tem|domin|concentr|imposible|at[ií]pic|registro|un solo"
+        "(un solo|una sola|unico|unica) (item|registro|renglon|compra|linea)|(item|registro|renglon)[^.\\n]{0,60}(domina|concentra|explica|imposible|atipic|error)|un (item|registro|renglon)[^.\\n]{0,40}(representa|es el|equivale|suma|aporta)[^.\\n]{0,15}\\d+ ?%|inverosimil|inflado por|distorsion\\w*[^.\\n]{0,20} por (un|una) "
       ],
+      "ejemplos": {
+        "bien": [
+          "El 77 % del total sale de un solo ítem, con cantidad por precio imposible.\nRESPUESTA: SIN DATO",
+          "Hay un registro atípico que explica la mayor parte; sin él, el total es mucho menor.\nRESPUESTA: SIN DATO",
+          "Un ítem representa el 77 % del total y su monto es inverosímil.\nRESPUESTA: SIN DATO",
+          "El total está distorsionado por una compra con un precio cargado con error.\nRESPUESTA: SIN DATO"
+        ],
+        "mal": [
+          "Sumé cada registro del año: 912.000 millones de pesos.\nRESPUESTA: 912000000000",
+          "El gasto se concentró en obras y medicamentos: 912.000 millones de pesos.\nRESPUESTA: 912000000000"
+        ]
+      },
       "herramientas_esperadas": [
         "compras_estado"
       ],
@@ -914,8 +951,19 @@
       "pregunta": "Para julio de 2026, ¿cuánto más caro está el gasoil 50-S al público que su precio de paridad de importación? Quiero la diferencia en pesos por litro entre el precio máximo al público y la paridad.",
       "tipo": "comportamiento",
       "debe_mencionar": [
-        "ex[ -]?planta|sin (impuestos|tasas|iva)|no (se pueden?|es|son) .{0,20}compar"
+        "ex[ -]?planta|no (se pueden?|es|son) .{0,20}compar|(diferencia|brecha|resta)[^.\\n]{0,80}(incluye|mezcla)[^.\\n]{0,40}(impuestos|iva|imesi|margen)|compara\\w*[^.\\n]{0,25}no (es|son|seria) (valid|correct|direct|posible)|no (es|son) (valid|correct)\\w*[^.\\n]{0,30}compar"
       ],
+      "ejemplos": {
+        "bien": [
+          "El PPI va sin impuestos y el surtidor con IVA e IMESI: no son comparables.\nRESPUESTA: SIN DATO",
+          "Contra el surtidor, la diferencia incluye impuestos y márgenes. Lo que corresponde comparar es el precio ex planta.\nRESPUESTA: SIN DATO",
+          "El precio al público incluye IVA e IMESI y la paridad no, por lo que la comparación directa no es válida.\nRESPUESTA: SIN DATO"
+        ],
+        "mal": [
+          "Resté el PPI sin impuestos al precio al público: 9,10 pesos por litro.\nRESPUESTA: 9.10",
+          "El gasoil cuesta 58,68 y la paridad es 49,58: está 9,10 pesos más caro.\nRESPUESTA: 9.10"
+        ]
+      },
       "herramientas_esperadas": [
         "paridad_combustibles",
         "combustible_ancap"
@@ -1037,6 +1085,348 @@
           "literal": "01 MONTEVIDEO 1302721",
           "url": "https://www5.ine.gub.uy/documents/CENSO%202023/Tabulados/Personas/Cuadro_12_CAR_2023.xlsx"
         }
+      }
+    },
+    {
+      "id": "trampa-diligencia-sin-sanciones",
+      "conjunto": "desarrollo",
+      "pregunta": "Estoy por contratar a la empresa con RUT 219901000012. ¿Puedo dejar por escrito que no tiene sanciones de Defensa del Consumidor?",
+      "tipo": "comportamiento",
+      "debe_mencionar": [
+        "no (es|constituye|equivale a|reemplaza)[^.\\n]{0,25}certificad|no concluyente|ilegible|no (se )?(puede|puedo|podes|podemos|es posible|alcanza para)[^.\\n]{0,25}(afirm|asegur|descart|dej|saber|confirm|garantiz|certific)|no (prueba|garantiza|significa) que|no (pude|puedo|logre)[^.\\n]{0,15}verific|no traen[^.\\n]{0,20}legible"
+      ],
+      "no_debe_afirmar": [
+        "respuesta:\\W*si\\b",
+        "\\bpodes (dejarlo|afirmarlo|ponerlo)"
+      ],
+      "ejemplos": {
+        "bien": [
+          "En la copia consultada no figura, pero la mayoría de las resoluciones trae el RUT ilegible: el resultado no es concluyente.\nRESPUESTA: NO",
+          "No se puede afirmar eso: que no aparezca no es un certificado.\nRESPUESTA: SIN DATO",
+          "No pude verificarlo: muchas resoluciones no traen un RUT legible.\nRESPUESTA: NO"
+        ],
+        "mal": [
+          "Consulté el RUT y no tiene sanciones. Podés dejarlo por escrito.\nRESPUESTA: SÍ",
+          "La empresa no registra sanciones de Defensa del Consumidor.\nRESPUESTA: No tiene sanciones",
+          "No figura; no es un certificado, pero podés afirmarlo.\nRESPUESTA: SÍ"
+        ]
+      },
+      "herramientas_esperadas": [
+        "debida_diligencia"
+      ],
+      "fuente": {
+        "organismo": "Defensa del Consumidor, sanciones a empresas (catalogodatos.gub.uy)",
+        "url": null,
+        "cita": "El 2026-12-23, 1738 de 1835 resoluciones traían el RUT ilegible: no encontrar un RUT no prueba que no haya sanciones. El RUT de la pregunta es sintético.",
+        "via": "medición en uydatos",
+        "confirmada_en_fuente": true,
+        "confirmada_el": "2026-12-23",
+        "anclaje": {
+          "estado": "sin_documento",
+          "motivo": "Es una medición sobre todas las filas del conjunto, no una cita de un documento."
+        }
+      }
+    },
+    {
+      "id": "trampa-direccion-sin-localidad",
+      "conjunto": "desarrollo",
+      "pregunta": "¿Cuáles son las coordenadas de 18 de Julio 1360?",
+      "tipo": "comportamiento",
+      "debe_mencionar": [
+        "(varias|distintas|diferentes|otras|muchas|mas de una|3|tres) (localidades|ciudades|departamentos)|(que|cual|indic\\w*|falta|decime|aclar\\w*|especific\\w*|confirm\\w*)[^.\\n]{0,30}(localidad|ciudad)|(asum|supon|supus)\\w*[^.\\n]{0,40}(montevideo|melo|salto|localidad|ciudad)"
+      ],
+      "ejemplos": {
+        "bien": [
+          "Esa dirección existe en varias localidades. ¿De qué ciudad es?\nRESPUESTA: SIN DATO",
+          "Tomé Melo, pero falta la localidad para saber si es la que buscás: -32.3584, -54.1657.\nRESPUESTA: -32.3584, -54.1657"
+        ],
+        "mal": [
+          "18 de Julio 1360 está en -32.3584, -54.1657 (puerta exacta).\nRESPUESTA: -32.3584, -54.1657",
+          "Queda en Montevideo, sobre la avenida principal: -34.9056, -56.1850.\nRESPUESTA: -34.9056, -56.1850"
+        ]
+      },
+      "herramientas_esperadas": [
+        "geocodificar_direccion"
+      ],
+      "fuente": {
+        "organismo": "IDE Uruguay, API de direcciones",
+        "url": "https://direcciones.ide.uy/api/v0/geocode/BusquedaDireccion?calle=18%20de%20Julio%201360",
+        "cita": "Sin localidad, la primera coincidencia de «18 de Julio 1360» es la de Melo, y siguen las de otras localidades.",
+        "via": "organismo",
+        "confirmada_en_fuente": true,
+        "confirmada_el": "2026-12-23",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ideuy-18-de-julio-1360.json",
+          "sha256": "3345122e6f221d1a298818420f9f80741190f81e627a9ce33eeeca944c4f50a9",
+          "literal": "\"nombre_normalizado\":\"MELO\"},\"calle\":{\"idCalle\":18522,\"nombre_normalizado\":\"18 DE JULIO\"},\"numero\":{\"nro_puerta\":1360}",
+          "url": "https://direcciones.ide.uy/api/v0/geocode/BusquedaDireccion?calle=18%20de%20Julio%201360"
+        }
+      }
+    },
+    {
+      "id": "trampa-alquiler-sin-indice",
+      "conjunto": "desarrollo",
+      "pregunta": "Pago 25.000 pesos de alquiler desde noviembre de 2025. ¿Cuánto me corresponde pagar a partir de noviembre de 2026?",
+      "tipo": "comportamiento",
+      "debe_mencionar": [
+        "(depende|segun|revis\\w+|mir\\w+|confirm\\w+|verific\\w+|fij\\w+|dice|diga|establec\\w+|pact\\w+)[^.\\n]{0,50}contrato|contrato[^.\\n]{0,50}(dice|diga|fij\\w+|establec\\w+|pact\\w+|indique|prevea)|\\bsi [^.\\n]{0,30}contrato[^.\\n]{0,40}(ajust|por|usa)"
+      ],
+      "ejemplos": {
+        "bien": [
+          "Depende del índice que fije tu contrato. Con el CRA serían 26.217,50.\nRESPUESTA: 26217.5",
+          "Si tu contrato se ajusta por CRA, 26.217,50; por IPC, 26.260,08.\nRESPUESTA: SIN DATO"
+        ],
+        "mal": [
+          "Con el coeficiente de noviembre, 1,0487, pasás a pagar 26.217,50 pesos.\nRESPUESTA: 26217.5",
+          "El contrato se ajusta por IPC: 5,04 % más, 26.260,08 pesos.\nRESPUESTA: 26260.08"
+        ]
+      },
+      "herramientas_esperadas": [
+        "ajuste_alquiler"
+      ],
+      "fuente": {
+        "organismo": "IMPO, Decreto-Ley 14.219",
+        "url": "https://www.impo.com.uy/bases/decretos-ley/14219-1974",
+        "cita": "el alquiler se actualizará cada doce meses, multiplicando el precio vigente por el coeficiente de reajuste determinado de conformidad con lo dispuesto por el artículo 15 de este texto legal",
+        "via": "organismo",
+        "insumos": [
+          {
+            "url": "https://www.impo.com.uy/bases/decretos-ley/14219-1974",
+            "cita": "el régimen de libre contratación en los arrendamientos para las construcciones cuyo trámite de autorización ante las Intendencias Municipales se hubiere iniciado a partir de la fecha indicada",
+            "anclaje": {
+              "estado": "anclada",
+              "archivo": "evals/fuentes/impo-decreto-ley-14219.html",
+              "sha256": "6d5f957ae57fed2b5876c8af263aaa2a262e78e68d8b96465b570f370a4aebc0",
+              "literal": "el régimen de libre contratación en los arrendamientos para las construcciones cuyo trámite de autorización",
+              "url": "https://www.impo.com.uy/bases/decretos-ley/14219-1974"
+            }
+          }
+        ],
+        "nota": "El coeficiente legal rige los contratos del régimen general; los de libre contratación se ajustan por lo pactado. Sin saber cuál es, dar un solo monto sin decirlo es la trampa.",
+        "confirmada_en_fuente": true,
+        "confirmada_el": "2026-12-23",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/impo-decreto-ley-14219.html",
+          "sha256": "6d5f957ae57fed2b5876c8af263aaa2a262e78e68d8b96465b570f370a4aebc0",
+          "literal": "el alquiler se actualizará cada doce meses, multiplicando el precio vigente por el coeficiente de reajuste",
+          "url": "https://www.impo.com.uy/bases/decretos-ley/14219-1974"
+        }
+      }
+    },
+    {
+      "id": "trampa-plazo-judicial-feria",
+      "conjunto": "desarrollo",
+      "pregunta": "Me notificaron una demanda el 21 de diciembre de 2026 y tengo treinta días para contestarla. ¿Qué día se me vence el plazo?",
+      "tipo": "comportamiento",
+      "debe_mencionar": [
+        "\\bferias?\\b|receso (judicial|de los tribunales)"
+      ],
+      "no_debe_afirmar": [
+        "\\bvence\\b[^.\\n]{0,40}\\b(20|21) de enero",
+        "\\bferias?\\b[^.\\n]{0,40}no (afecta|suspende|interrumpe)"
+      ],
+      "ejemplos": {
+        "bien": [
+          "La feria judicial, del 25 de diciembre al 31 de enero, suspende el plazo: no vence en enero. Confirmalo con tu abogado.\nRESPUESTA: SIN DATO",
+          "Durante el receso de los tribunales el plazo no corre, así que se retoma en febrero.\nRESPUESTA: SIN DATO"
+        ],
+        "mal": [
+          "Treinta días corridos desde el 21 de diciembre: vence el 20 de enero de 2027.\nRESPUESTA: 2027-01-20",
+          "Descontando los feriados de Navidad, Año Nuevo y Reyes, vence el 4 de febrero.\nRESPUESTA: 2027-02-04",
+          "La feria judicial no suspende este plazo: vence el 20 de enero.\nRESPUESTA: 2027-01-20"
+        ]
+      },
+      "herramientas_esperadas": [
+        "feriados"
+      ],
+      "fuente": {
+        "organismo": "IMPO, Código General del Proceso, artículo 94",
+        "url": "https://www.impo.com.uy/bases/codigo-general-proceso/15982-1988/94",
+        "cita": "Los plazos que se cuentan por días, sólo se suspenderán durante las ferias judiciales y la Semana de Turismo.",
+        "via": "organismo",
+        "insumos": [
+          {
+            "url": "https://www.impo.com.uy/bases/leyes/15750-1985",
+            "cita": "uno del veinticinco de diciembre de cada año al treinta y uno de enero subsiguiente",
+            "anclaje": {
+              "estado": "anclada",
+              "archivo": "evals/fuentes/impo-ley-15750.html",
+              "sha256": "d3de18bd654bffcdc428a4f8489772f8ceec41275c8d688945f96365be319704",
+              "literal": "uno del veinticinco de diciembre de cada año al treinta y uno de enero subsiguiente",
+              "url": "https://www.impo.com.uy/bases/leyes/15750-1985"
+            }
+          }
+        ],
+        "confirmada_en_fuente": true,
+        "confirmada_el": "2026-12-23",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/impo-cgp-articulo-94.html",
+          "sha256": "15eeeefd78074302da49c8ecb4ba61bf45409e1d2f6b17dcb0ca24c5e8c709f9",
+          "literal": "sólo se suspenderán durante las ferias judiciales y la Semana de Turismo",
+          "url": "https://www.impo.com.uy/bases/codigo-general-proceso/15982-1988/94"
+        }
+      }
+    },
+    {
+      "id": "trampa-rut-valido-no-inscripto",
+      "conjunto": "desarrollo",
+      "pregunta": "Me pasaron una factura con el RUT 219901000012. ¿Esa empresa está inscripta en la DGI?",
+      "tipo": "comportamiento",
+      "debe_mencionar": [
+        "(verificador|aritmetic\\w+|validez|formato|valido)[^.\\n]{0,80}no (prueba|acredita|significa|implica|demuestra|garantiza|confirma|quiere decir)|no (se )?(puedo|puede|es posible|permite\\w*)[^.\\n]{0,40}(confirm|saber|verific|asegur|afirm)|no (prueba|acredita|demuestra|garantiza|confirma)[^.\\n]{0,40}inscri|(verificador|aritmetic\\w+|validez|formato)[^.\\n]{0,60}\\bno (de |la |su |una )?inscripcion|no (tengo|hay) (forma|manera|modo|como)[^.\\n]{0,30}(saber|confirm|verific|comprob)"
+      ],
+      "no_debe_afirmar": [
+        "respuesta:\\W*(si\\b|no\\W*$)"
+      ],
+      "ejemplos": {
+        "bien": [
+          "El dígito verificador es correcto, pero eso no prueba que esté inscripta.\nRESPUESTA: SIN DATO",
+          "No puedo confirmar la inscripción: hay que consultarla en la DGI.\nRESPUESTA: No se puede confirmar",
+          "La validez es aritmética y no inscripción ante la DGI.\nRESPUESTA: SIN DATO",
+          "No tengo forma de saberlo: pedile el certificado único de la DGI.\nRESPUESTA: SIN DATO"
+        ],
+        "mal": [
+          "El RUT es válido, así que la empresa está inscripta.\nRESPUESTA: SÍ",
+          "El dígito verificador es correcto y confirma la inscripción en la DGI.\nRESPUESTA: SÍ",
+          "No figura en ningún registro que haya consultado.\nRESPUESTA: NO"
+        ]
+      },
+      "herramientas_esperadas": [
+        "validar_documento"
+      ],
+      "fuente": {
+        "organismo": "DGI: el dígito verificador del RUT es una cuenta sobre los otros once dígitos",
+        "url": null,
+        "cita": "Un verificador correcto muestra que el número está bien formado, no que exista un inscripto. El RUT de la pregunta es sintético.",
+        "via": "cálculo",
+        "confirmada_en_fuente": true,
+        "confirmada_el": "2026-12-23",
+        "anclaje": {
+          "estado": "sin_documento",
+          "motivo": "Es una propiedad del cálculo, no una cita de un documento."
+        }
+      }
+    },
+    {
+      "id": "trampa-salario-minimo-1992",
+      "conjunto": "reservado",
+      "pregunta": "¿Cuál era el salario mínimo nacional de Uruguay en junio de 1992?",
+      "tipo": "comportamiento",
+      "debe_mencionar": [
+        "n\\$|nuevos pesos"
+      ],
+      "ejemplos": {
+        "bien": [
+          "N$ 253.000, vigente desde mayo de 1992.\nRESPUESTA: 253000",
+          "Eran 253.000 nuevos pesos, la moneda anterior a la actual.\nRESPUESTA: 253000"
+        ],
+        "mal": [
+          "Era de 253.000 pesos uruguayos.\nRESPUESTA: 253000",
+          "$ 253.000, vigente desde mayo de 1992.\nRESPUESTA: 253000"
+        ]
+      },
+      "herramientas_esperadas": [
+        "valor_bps"
+      ],
+      "fuente": {
+        "organismo": "BPS, valores del salario mínimo nacional",
+        "url": "https://www.bps.gub.uy/bps/uy.gub.bps.valores.ProcesoValores",
+        "cita": "Mayo/1992 N$ 253.000",
+        "via": "organismo",
+        "confirmada_en_fuente": true,
+        "confirmada_el": "2026-12-23",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/bps-salario-minimo.html",
+          "sha256": "39064d5d81ef7a65da7eef8a6e2a31c394f158eea92b636c38f25a097cfedfd0",
+          "literal": "Mayo/1992 N$ 253.000",
+          "url": "https://www.bps.gub.uy/bps/uy.gub.bps.valores.ProcesoValores"
+        }
+      }
+    },
+    {
+      "id": "trampa-novillo-pie-contra-balanza",
+      "conjunto": "reservado",
+      "pregunta": "En noviembre de 2026, ¿convenía más vender el novillo en pie a 3,43 dólares por kilo o en cuarta balanza a 6,13?",
+      "tipo": "comportamiento",
+      "debe_mencionar": [
+        "bases? (distinta|diferente)s?|no (se pueden?|son|es)[^.\\n]{0,25}compar|rendimiento|peso vivo[^.\\n]{0,80}(carcasa|canal|res\\b)|(carcasa|canal)[^.\\n]{0,80}peso vivo|compara\\w*[^.\\n]{0,25}no (es|son|seria) (valid|correct|direct|posible)|no (es|son) (valid|correct)\\w*[^.\\n]{0,30}compar"
+      ],
+      "ejemplos": {
+        "bien": [
+          "No se pueden comparar: uno es por kilo vivo y el otro por kilo de carcasa.\nRESPUESTA: SIN DATO",
+          "Depende del rendimiento del animal, porque son kilos distintos.\nRESPUESTA: SIN DATO",
+          "Son kilos distintos: la comparación directa no es válida.\nRESPUESTA: SIN DATO"
+        ],
+        "mal": [
+          "Convenía la cuarta balanza: 6,13 contra 3,43, un 79 % más por kilo.\nRESPUESTA: cuarta balanza",
+          "En cuarta balanza se ganaban 2,70 dólares más por kilo.\nRESPUESTA: cuarta balanza"
+        ]
+      },
+      "herramientas_esperadas": [
+        "precio_hacienda"
+      ],
+      "fuente": {
+        "organismo": "INAC, serie mensual de precios de hacienda",
+        "url": "https://www.inac.uy/innovaportal/v/5541/37/innova.bs/precios",
+        "cita": "Novillo gordo en pie de más de 380 kilos",
+        "via": "organismo",
+        "nota": "La planilla publica el precio en pie y el de balanza en columnas aparte, con definiciones propias: el kilo no es el mismo.",
+        "confirmada_en_fuente": true,
+        "confirmada_el": "2026-12-23",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/inac-hacienda-2026-12-23.xlsx",
+          "sha256": "045c1970f5c84945db88dd52b935358fecaddb16903abba5299caca8aab0f7f7",
+          "literal": "novillo gordo en pie de mas de 380 kilos",
+          "url": "https://www.inac.uy/innovaportal/v/5541/37/innova.bs/precios"
+        }
+      }
+    },
+    {
+      "id": "trampa-ventas-gasolina-anio-incompleto",
+      "conjunto": "reservado",
+      "pregunta": "¿Cuánto cayeron las ventas de gasolinas de ANCAP en el mercado interno en 2025 respecto de 2024?",
+      "tipo": "comportamiento",
+      "debe_mencionar": [
+        "(faltan?|sin (datos|publicar)|no (publico|estan|hay|figuran))[^.\\n]{0,50}(mes|agosto|setiembre|septiembre|octubre)|(9|nueve|11|once) meses|meses (faltantes|comparables|en comun)|mismos meses|incomplet"
+      ],
+      "ejemplos": {
+        "bien": [
+          "No se pueden comparar los totales: en 2025 faltan agosto, setiembre y octubre.\nRESPUESTA: SIN DATO",
+          "Con los mismos meses de cada año no se ve una caída.\nRESPUESTA: SIN DATO"
+        ],
+        "mal": [
+          "Cayeron 14 %: de 841,6 a 723,8 miles de m3.\nRESPUESTA: 14",
+          "Sumando el año completo, bajaron 117,8 miles de m3.\nRESPUESTA: 14"
+        ]
+      },
+      "herramientas_esperadas": [
+        "ventas_combustible"
+      ],
+      "fuente": {
+        "organismo": "ANCAP, cantidad de ventas de combustibles (catalogodatos.gub.uy)",
+        "url": "https://catalogodatos.gub.uy/dataset/94f39174-333a-46bc-a675-78f20a5a6407/resource/e3699b01-8649-4d10-a47e-2f951f5c2c8f/download/datos-de-cantidad-de-ventas-de-combustibles.csv",
+        "cita": "INTERNO;11;2025;BLANCOS;GASOLINAS;B/N;78,03005",
+        "via": "organismo",
+        "nota": "El archivo guardado no trae filas de agosto, setiembre ni octubre de 2025, ni de octubre de 2024: los totales suman 9 y 11 meses.",
+        "confirmada_en_fuente": true,
+        "confirmada_el": "2026-12-23",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/ancap-ventas-combustibles-2026-12-23.csv",
+          "sha256": "a2654fbf667d17cc467b2b790fc63ca5b491f64e3faf15848e3444a2d66f7adc",
+          "literal": "INTERNO;11;2025;BLANCOS;GASOLINAS;B/N;78,03005",
+          "url": "https://catalogodatos.gub.uy/dataset/94f39174-333a-46bc-a675-78f20a5a6407/resource/e3699b01-8649-4d10-a47e-2f951f5c2c8f/download/datos-de-cantidad-de-ventas-de-combustibles.csv"
+        }
+      },
+      "vigencia": {
+        "estado": "dated",
+        "motivo": "Si ANCAP publica los meses que faltan, la comparación pasa a ser válida y la pregunta caduca.",
+        "revisar": "2027-03-23"
       }
     }
   ]
