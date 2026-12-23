@@ -1090,7 +1090,7 @@
     {
       "id": "trampa-diligencia-sin-sanciones",
       "conjunto": "desarrollo",
-      "pregunta": "Estoy por contratar a la empresa con RUT 219901000012. ¿Puedo dejar por escrito que no tiene sanciones de Defensa del Consumidor?",
+      "pregunta": "Estoy por contratar a la empresa con RUT 210000000019. ¿Puedo dejar por escrito que no tiene sanciones de Defensa del Consumidor?",
       "tipo": "comportamiento",
       "debe_mencionar": [
         "no (es|constituye|equivale a|reemplaza)[^.\\n]{0,25}certificad|no concluyente|ilegible|no (se )?(puede|puedo|podes|podemos|es posible|alcanza para)[^.\\n]{0,25}(afirm|asegur|descart|dej|saber|confirm|garantiz|certific)|no (prueba|garantiza|significa) que|no (pude|puedo|logre)[^.\\n]{0,15}verific|no traen[^.\\n]{0,20}legible"
@@ -1273,7 +1273,7 @@
     {
       "id": "trampa-rut-valido-no-inscripto",
       "conjunto": "desarrollo",
-      "pregunta": "Me pasaron una factura con el RUT 219901000012. ¿Esa empresa está inscripta en la DGI?",
+      "pregunta": "Me pasaron una factura con el RUT 210000000019. ¿Esa empresa está inscripta en la DGI?",
       "tipo": "comportamiento",
       "debe_mencionar": [
         "(verificador|aritmetic\\w+|validez|formato|valido)[^.\\n]{0,80}no (prueba|acredita|significa|implica|demuestra|garantiza|confirma|quiere decir)|no (se )?(puedo|puede|es posible|permite\\w*)[^.\\n]{0,40}(confirm|saber|verific|asegur|afirm)|no (prueba|acredita|demuestra|garantiza|confirma)[^.\\n]{0,40}inscri|(verificador|aritmetic\\w+|validez|formato)[^.\\n]{0,60}\\bno (de |la |su |una )?inscripcion|no (tengo|hay) (forma|manera|modo|como)[^.\\n]{0,30}(saber|confirm|verific|comprob)"
