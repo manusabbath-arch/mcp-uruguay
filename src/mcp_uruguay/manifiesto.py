@@ -45,7 +45,9 @@ async def _herramientas() -> list[dict]:
 def manifiesto() -> dict:
     return {
         "manifest_version": "0.4",
-        "schema_version": SCHEMA_VERSION,
+        # El esquema 0.4 de MCPB rechaza claves propias en la raíz: `mcpb pack` fallaba con
+        # `schema_version` ahí y la Release salía sin la extensión. `_meta` es el lugar para datos propios.
+        "_meta": {"io.github.manusabbath-arch/mcp-uruguay": {"schema_version": SCHEMA_VERSION}},
         "name": "mcp-uruguay",
         "display_name": "Uruguay: datos públicos",
         "version": _version(),

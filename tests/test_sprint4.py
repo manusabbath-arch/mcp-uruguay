@@ -107,8 +107,12 @@ def test_snapshot_descarga_verifica_e_instala_desde_url(tmp_path, monkeypatch):
 
 
 async def test_schema_version_esta_en_el_manifiesto_y_en_diagnostico():
+    """En el manifiesto va dentro de `_meta`: el esquema 0.4 de MCPB rechaza cualquier clave propia en la
+    raíz, y con `schema_version` ahí `mcpb pack` fallaba y la Release salía sin la extensión (0.32.0 y
+    0.33.0, medido el 2026-12-23)."""
     manifiesto = json.loads((RAIZ / "manifest.json").read_text(encoding="utf-8"))
-    assert manifiesto["schema_version"] == SCHEMA_VERSION
+    assert "schema_version" not in manifiesto
+    assert manifiesto["_meta"]["io.github.manusabbath-arch/mcp-uruguay"]["schema_version"] == SCHEMA_VERSION
     async with Client(servidor) as c:
         r = await c.call_tool("diagnostico", {})
     assert r.structured_content["schema_version"] == SCHEMA_VERSION

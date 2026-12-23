@@ -1,5 +1,12 @@
 # Cambios
 
+## Sin publicar
+
+- **La extensión `.mcpb` vuelve a empaquetarse.** El esquema 0.4 de MCPB rechaza claves propias en la raíz
+  de `manifest.json`, y con `schema_version` ahí `mcpb pack` fallaba: las Releases 0.32.0 y 0.33.0 salieron
+  sin la extensión. `schema_version` pasa a `_meta["io.github.manusabbath-arch/mcp-uruguay"]`; `diagnostico`
+  la sigue devolviendo igual.
+
 ## 0.33.0 - 2026-12-23
 
 - **Arreglo: `paridad_combustibles` encuentra los componentes de Gasolina Super 95.** El CSV de
