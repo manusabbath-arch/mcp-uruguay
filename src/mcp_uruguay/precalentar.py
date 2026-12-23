@@ -77,6 +77,14 @@ def tareas_piloto() -> list[tuple[str, Callable[[], object]]]:
         ("cotizacion", lambda: h.cotizacion("USD", str(hoy), hacia_atras=True)),
         ("cotizacion_mensual", lambda: h.cotizacion_mensual("USD", anterior, mes)),
         ("pesos_constantes", lambda: h.pesos_constantes({un_anio_antes: 1000}, anterior)),
+        # El kit del contador: una página por fuente. `variacion_real` con la UI sale de la misma caché
+        # del BCU que `pesos_constantes` y no se repite.
+        ("vencimientos_dgi", lambda: h.vencimientos_dgi()),
+        *[("tasas_dgi", functools.partial(h.tasas_dgi, serie)) for serie in ("mora", "facilidades", "reducida")],
+        *[
+            ("valor_bps", functools.partial(h.valor_bps, indicador))
+            for indicador in ("salario_minimo", "bpc", "bfc", "ur")
+        ],
     ]
 
 

@@ -29,6 +29,14 @@
   veces «Rubros Globales 2025» de $763 millones). Campo nuevo `proveedores` en cada mayor ítem y en la evidencia de `item_dominante`.
   El total no cambia.
 
+- **El kit del contador, en la URL pública.** `vencimientos_dgi`, `tasas_dgi`, `valor_bps` y `variacion_real`
+  pasan al remoto (27 herramientas): el perfil contador de `que_puedo_consultar` respondía 3 de sus 11
+  herramientas en la URL pública y ahora 10 (falta `ipc_uruguay`). Cada consulta baja una página de la DGI o
+  del BPS, con caché de 6 a 24 horas; `variacion_real` usa la misma UI del BCU que `pesos_constantes`. Las
+  cuatro devuelven `contrato_datos` (`vencimientos_dgi` como `sin_valores`: son fechas). `--precalentar-piloto`
+  baja también el calendario, las tres tasas y los cuatro valores del BPS. El `tools/list` completo sube 152
+  caracteres. `docs/perfil-contador.md` suma la tarea 6.
+
 ## 0.32.0 - 2026-12-21
 
 - **Contrato de datos v1.0** (`CONTRATO.md`). Las 23 herramientas del remoto devuelven `contrato_datos`:

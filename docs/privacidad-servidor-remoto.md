@@ -1,7 +1,7 @@
 # Privacidad del servidor público
 
 Vale para el servidor `mcp-uruguay` publicado en `https://mcp.cuantocuestauruguay.com/mcp`. Lo opera Manu Martinez,
-autor del proyecto, como un servicio gratuito, sin cuentas y sin claves. Última revisión: 2026-12-18.
+autor del proyecto, como un servicio gratuito, sin cuentas y sin claves. Última revisión: 2026-12-22.
 
 Si instalás el servidor en tu computadora (`uvx mcp-uruguay` o el plugin de Claude Code), esta página no aplica: vale
 [PRIVACIDAD.md](../plugin/PRIVACIDAD.md).
@@ -15,7 +15,7 @@ el catálogo. No recibe la conversación con Claude ni archivos tuyos.
 
 - **Registro del servidor:** de cada pedido, solo el código de respuesta y cuánto tardó. No guarda la IP, la
   herramienta ni los argumentos.
-- **Conteo de uso:** desde el 2026-12-18, un archivo por día con cuántas veces se llamó cada herramienta, cómo
+- **Conteo de uso:** desde el despliegue de la versión 0.32.0, el 2026-12-22, un archivo por día con cuántas veces se llamó cada herramienta, cómo
   terminó cada llamada (respondió, rechazó el pedido, la fuente no respondió o falló el servidor) y cuántos pedidos
   llegaron de cada familia de programa cliente: Claude, ChatGPT, Mistral, otro o sin dato. Del encabezado
   `User-Agent` solo queda esa familia, no el texto. No guarda la IP, los argumentos, las respuestas ni ningún
