@@ -156,7 +156,9 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-21: 178.877 con las dos líneas juntas: la 0.32.0 de compras, los sprints 1 a 4, el contrato de
 #: datos v1.0 y los 68 herramientas (`estado_fuentes`, `que_puedo_consultar`, `criterios`). Los valores
 #: en las 63, manifiesto de procedencia, `cita` y campos de frescura en la salida.
-TOPE_LISTA_COMPLETA = 178_877
+#: 2026-12-21: 179.029 (+152) con el kit del contador en el remoto: `vencimientos_dgi`, `tasas_dgi`,
+#: `valor_bps` y `variacion_real` declaran `contrato_datos` en su salida, como las otras del remoto.
+TOPE_LISTA_COMPLETA = 179_029
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

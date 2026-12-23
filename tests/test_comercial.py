@@ -60,6 +60,10 @@ def test_mcp_y_openapi_publican_solo_las_cinco(cliente):
         "buscar_datasets_catalogo",
         "cotizacion",
         "que_puedo_consultar",
+        "vencimientos_dgi",
+        "tasas_dgi",
+        "valor_bps",
+        "variacion_real",
     ],
 )
 def test_no_hay_acceso_directo_ni_por_pasarela_a_las_otras(cliente, monkeypatch, nombre):
@@ -140,8 +144,8 @@ def test_el_modo_general_no_pierde_herramientas_ni_agrega_origen(monkeypatch, pa
         monkeypatch.setenv("MCP_URUGUAY_HTTP_PAQUETE", paquete)
     with TestClient(construir_app(servidor_piloto), base_url="http://127.0.0.1:8420") as c:
         nombres = {t["name"] for t in rpc(c, "tools/list").json()["result"]["tools"]}
-        assert len(nombres) == 23
-        assert "que_puedo_consultar" in nombres
+        assert len(nombres) == 27
+        assert {"que_puedo_consultar", "vencimientos_dgi", "tasas_dgi", "valor_bps", "variacion_real"} <= nombres
         assert len(c.get("/v1/openapi.json").json()["paths"]) == 13
         assert c.get("/v1/origen.json").status_code == 404
 

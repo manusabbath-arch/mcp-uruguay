@@ -12,7 +12,7 @@ Rama `codex/reconcile-origin-main`, base local `efe239ef4b7a1dd0a0019221a3da57f0
 - T1 · S1,S4 · inline · completado: fetch anónimo verificó origin/main 280d51e.
 - T2 · S2,S4 · exploración delegada + resolución inline · completado (c1e9905): merge y adaptación de las dos superficies; riesgo 2,3,4,5.
 - T3 · S2–S4 · inline + pruebas/verificador independiente · completado (2d7ba9d): 511 pruebas de unión, instalación offline y suite canónica; corrección nativa con 52 focalizadas y suite de 1880.
-- T4 · S2–S4 · inline · revisión nativa completada (2d7ba9d), integración local pendiente del recibo del cierre documental.
+- T4 · S2–S4 · inline · reabierta por avance de main después del bloqueo: reconciliar c0b3333 y verificar el nuevo candidato.
 
 ## Log
 - **L1**: «si te autorizo a realizar el git fetch por HTTPS sin credenciales, reconciliar el main y completar las verificaciones necesarias segun mejor recomiendes, sin hacer push, tocar el VPS ni desplegar.»
@@ -26,3 +26,7 @@ Rama `codex/reconcile-origin-main`, base local `efe239ef4b7a1dd0a0019221a3da57f0
 - **L7**: Usuario confirmó granted y uso de su sesión Codex exclusivamente para este candidato. Cuatro revisores detectaron dos bloqueos: R1-001 redirección fuera del endpoint autorizado, R3-001 falso éxito ante metadatos incompletos. Plan aceptado de 180 líneas (máximo 200). RED seis falsos éxitos, corrección 2d7ba9d de 173 líneas en script, pruebas y documentación. 52 focalizadas pasan. Verificador independiente reprodujo ambos bloqueos en base y validó 20 probes incluyendo cinco códigos de redirección y campos nulos legítimos.
 - **L8**: Suite de corrección 1880 pasaron, 28 deseleccionados, 2 subtests, 211,95 s; lint y formato pasan, recibo exacto 2d7ba9d/efe239e. Validador nativo dirigido aprobó los dos bloqueos y la confirmación exacta devolvió authority burned. Avisos no bloqueantes conservados aparte, no reabrir revisión.
 - **L9**: Este registro es cierre documental, no cambia código ni tests. Renovar recibo para HEAD final; integrar únicamente mediante coordinador si main no avanzó. La integración sigue siendo local, sin push, VPS ni despliegue.
+
+- **L10**: Usuario: «podes verificar nuevamente si main ya esta limpio y completar la integracion si es posible, sin tocar el trabajo ajeno, hacer push ni desplegar?» Main limpio avanzó a c0b3333 y coincide con su referencia origin/main local; no hubo nuevo fetch. Recibo de a4da56f/efe239e obsoleto. Merge propio con dos conflictos documentales y cuatro herramientas adicionales del kit contador; verificar exactitud de general 27 y aislamiento comercial 5, sin ejecutar scripts de despliegue de la vitrina.
+
+- **L11**: Ambos conflictos documentales combinados conservando historial, kit contador y alcance general/comercial. RED de sonda con catálogo real 27 reproducido; adaptación exacta agrega cuatro nombres, exclusión comercial explícita y corrige tablas vigentes. 238 pruebas de unión pasan, chequeo -O pasa; preservados sin cambios los scripts de despliegue de upstream, no ejecutados.

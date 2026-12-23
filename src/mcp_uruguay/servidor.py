@@ -150,6 +150,13 @@ _HERRAMIENTAS_PILOTO = {
     "ajuste_alquiler",
     # La puerta de entrada de quien no sabe qué preguntar: sin red, una tabla fija.
     "que_puedo_consultar",
+    # El kit del perfil contador (`perfiles.py`, `docs/perfil-contador.md`): una página HTML por consulta
+    # (DGI y BPS, con caché de 6 a 24 horas) y `variacion_real`, que lee la misma UI del BCU que
+    # `pesos_constantes`. Sin ellas, la URL pública respondía 3 de las 11 herramientas del perfil.
+    "vencimientos_dgi",
+    "tasas_dgi",
+    "valor_bps",
+    "variacion_real",
 }
 _cupos_piloto = anyio.CapacityLimiter(2)
 _turnos_piloto = {nombre: anyio.Lock() for nombre in _HERRAMIENTAS_PILOTO}

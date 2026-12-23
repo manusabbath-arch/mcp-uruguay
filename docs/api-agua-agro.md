@@ -45,7 +45,7 @@ registrados: no se puede llegar a INAC, CTM ni a otras fuentes pendientes por ot
 El nombre del paquete no agrega cobro, autenticación ni exclusividad sobre los datos.
 
 Sin la variable, o con `MCP_URUGUAY_HTTP_PAQUETE=general`, se mantiene el modo general de
-22 herramientas MCP y trece operaciones JSON. Un valor distinto falla al arrancar, sin volver
+27 herramientas MCP y trece operaciones JSON. Un valor distinto falla al arrancar, sin volver
 silenciosamente al modo general. La variable se aplica solo al modo HTTP; no cambia stdio.
 No cambia los límites de pedidos ni las protecciones de Host, caché, turnos y concurrencia.
 

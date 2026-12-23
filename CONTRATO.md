@@ -7,7 +7,7 @@ Qué son las series de valores que devuelve el servidor remoto, con la misma for
 publica así o lo calculó el servidor, y si es provisorio o definitivo. Lo que no se sabe no se completa:
 queda en `faltantes`, con su motivo.
 
-Versión 1.0, del 2026-12-18. Cubre las 23 herramientas del [servidor remoto](docs/remoto.md). El resto de
+Versión 1.0, del 2026-12-18. Cubre las 27 herramientas del [servidor remoto](docs/remoto.md). El resto de
 las herramientas todavía no lo devuelve.
 
 ## La forma
@@ -123,7 +123,8 @@ observaciones llevan solo período y valor.
 
 ## Versiones
 
-- **1.0** (2026-12-18): primera versión. Cubre las 23 herramientas del remoto.
+- **1.0** (2026-12-18): primera versión. Cubre las 23 herramientas del remoto. El 2026-12-21 suma las cuatro
+  del kit del contador (`vencimientos_dgi`, `tasas_dgi`, `valor_bps`, `variacion_real`), sin cambiar la forma.
 
 Un cambio que saque o renombre un campo es otra versión mayor. Sumar un campo o una herramienta es una
 versión menor. `claim_id`, un identificador verificable de cada valor, está previsto para una versión

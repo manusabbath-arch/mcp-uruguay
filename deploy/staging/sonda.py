@@ -35,6 +35,10 @@ ESPERADAS = {
     "pesos_constantes",
     "ajuste_alquiler",
     "que_puedo_consultar",
+    "vencimientos_dgi",
+    "tasas_dgi",
+    "valor_bps",
+    "variacion_real",
 }
 
 

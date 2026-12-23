@@ -1,11 +1,15 @@
 # Continuidad del Observatorio de Salto
 
+> **Nota histórica (2026-12-22):** documento de planificación del piloto del Observatorio de Salto
+> (diciembre de 2026, cuando la instancia pública tenía 22 herramientas). Se conserva como registro;
+> el estado vigente está en [el servidor remoto](remoto.md) y [la vitrina](vitrina.html).
+
 La próxima entrega propuesta es una **ficha de antecedentes para una compra municipal real** y, en paralelo, **una revisión manual de diez fuentes públicas**. El comprador podrá aceptar o descartar antecedentes con motivo. La revisión identificará incidencias que un responsable pueda reproducir y corregir. La segunda solicitud de cada equipo ayudará a decidir qué automatizar.
 
 ## Punto de partida comprobado
 
 - El piloto ya responde consultas de río, lluvia y agua potable. La búsqueda CKAN devuelve fichas de datasets y `recursos_catalogo` entrega sus archivos. Un recorrido instalado por stdio encontró los 58 recursos de INIA Salto Grande y conservó las URL de los CSV de OSE tras precalentar. [Ficha del piloto](observatorio-salto.md)
-- El transporte remoto —22 herramientas desde el 14/12/2026— se probó en loopback desde Codex y Claude Code. La beta por invitación requiere un destino autorizado y observación diaria. El precalentamiento de las fuentes se puede ejecutar con `--precalentar-piloto`. [Guía HTTP](observatorio-http.md)
+- El transporte remoto —22 herramientas al 14/12/2026; 27 desde el 22/12/2026 con la 0.32.0— se probó en loopback desde Codex y Claude Code. La beta por invitación requiere un destino autorizado y observación diaria. El precalentamiento de las fuentes se puede ejecutar con `--precalentar-piloto`. [Guía HTTP](observatorio-http.md)
 - El lector histórico de Salto Chico se probó por stdio con un wheel local de `uydatos`. El lector de esa dependencia está commiteado en la rama `codex/observatorio-caru` de `uy-datos-abiertos`, en `4c74be6`. La opción aún depende del wheel local y de Poppler. [Guía CARU](observatorio-caru.md)
 - El banco comparativo tiene 60 preguntas, con 30 escenarios en español e inglés. Hermes pudo contestar una pregunta real usando su sesión ya configurada. Esa prueba usó el catálogo MCP anterior y no mide el efecto de CKAN. La comparación completa sigue pendiente y requiere dos configuraciones con el mismo modelo y la búsqueda como única diferencia. [Protocolo de evaluación](evaluacion-observatorio.md)
 
