@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- **`calidad_agua` avisa cuando un pH es imposible.** Melo, segundo trimestre de 2017, trae un pH de 251,0 y salía como
+  `max_exacto` sin ninguna advertencia. Ahora ese trimestre suma `fuera_de_escala`, con el valor y la muestra, y la
+  `nota` explica la marca. El máximo sigue siendo el que publicó OSE, y los trimestres sin valores imposibles no
+  cambian. Exige `uydatos` 0.22.17. Cierra #94.
 - **`balance_hidrico` ya responde el año en curso.** Un mes a medio publicar hacía rechazar el año entero. Ahora
   trae los meses cerrados y la `nota` dice cuál falta; si todavía no hay ninguno cerrado, se rechaza con el motivo.
 - **`adjudicacion` ya no llama tarifa a un monto que es el total.** El aviso miraba solo la unidad: la compra 1352439

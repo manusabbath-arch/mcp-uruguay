@@ -35,11 +35,20 @@ class ParametroCategorico(TypedDict):
     categorias: dict[str, int]
 
 
+class ValorFueraDeEscala(TypedDict):
+    """Un valor físicamente imposible, tal como lo publicó OSE."""
+
+    parametro: str
+    valor: float
+    muestra: str
+
+
 class TrimestreAgua(TypedDict):
     trimestre: str
     muestras: int
     numericos: list[ParametroNumerico]
     categoricos: list[ParametroCategorico]
+    fuera_de_escala: NotRequired[list[ValorFueraDeEscala]]
 
 
 class LocalidadOse(TypedDict):
@@ -63,6 +72,13 @@ class CalidadAgua(cache.Procedencia, TypedDict, total=False):
 
 
 FUENTE_OSE = "OSE, dataset calidad-de-agua de su propio CKAN (datos.ose.com.uy), bacteriología y fisicoquímico"
+
+
+NOTA_FUERA_DE_ESCALA = (
+    " `fuera_de_escala` lista los pH fuera de la escala de 0 a 14: son imposibles (casi seguro error de carga) y no "
+    "se deben citar como mediciones. No se corrigen ni se descartan: siguen contados en `exactos` y en "
+    "`min_exacto`/`max_exacto`."
+)
 
 
 TTL_OSE = 30 * cache.DIA  # el dataset declara frecuencia anual; 122 MB no se bajan por consulta
@@ -211,12 +227,18 @@ def _resumen_trimestre(filas: list[dict]) -> TrimestreAgua:
                 conteo[f["categoria"]] = conteo.get(f["categoria"], 0) + 1
             categoricos.append({"parametro": p, "analisis": len(del_p), "categorias": dict(sorted(conteo.items()))})
     f0 = filas[0]
-    return {
+    resumen: TrimestreAgua = {
         "trimestre": f"{f0['anio']}-T{f0['trimestre']}",
         "muestras": len({f["muestra"] for f in filas}),
         "numericos": numericos,
         "categoricos": categoricos,
     }
+    imposibles = ose.ph_fuera_de_escala(filas)
+    if imposibles:
+        resumen["fuera_de_escala"] = [
+            {"parametro": f["parametro"], "valor": f["valor"], "muestra": f["muestra"]} for f in imposibles
+        ]
+    return resumen
 
 
 def calidad_agua(localidad: str = "", parametro: str = "", desde: str = "", hasta: str = "") -> CalidadAgua:
@@ -298,11 +320,12 @@ def calidad_agua(localidad: str = "", parametro: str = "", desde: str = "", hast
     ordenados = sorted(por_trimestre)
     if not desde and not hasta:
         ordenados = ordenados[-4:]  # por defecto, el último año (4 trimestres); el resto va con desde/hasta
+    trimestres = [_resumen_trimestre(por_trimestre[k]) for k in ordenados]
     return {
         "localidad": nombre,
         "departamento": localidades[nombre],
         "ultimo_trimestre": f"{ultimo_trimestre[0]}-T{ultimo_trimestre[1]}" if ultimo_trimestre else None,
-        "trimestres": [_resumen_trimestre(por_trimestre[k]) for k in ordenados],
+        "trimestres": trimestres,
         "nota": (
             "Un valor `<5` es un límite de detección, no una medición: va en `menor_que` y nunca en "
             "`min_exacto`/`max_exacto`; no promediar censurados como si fueran el número. `mayor_que` son "
@@ -311,6 +334,7 @@ def calidad_agua(localidad: str = "", parametro: str = "", desde: str = "", hast
             "La resolución es el trimestre, sin fecha de muestra. Sin `desde`/`hasta` se devuelven los últimos "
             "4 trimestres (el último año); `ultimo_trimestre` dice el más reciente disponible. Esta herramienta "
             "no dice si el agua cumple la norma: informa lo que OSE publicó. El dataset se actualiza una vez por año."
+            + (NOTA_FUERA_DE_ESCALA if any("fuera_de_escala" in t for t in trimestres) else "")
         ),
         "fuente": FUENTE_OSE,
         "bajado": bajado,

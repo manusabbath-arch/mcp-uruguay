@@ -47,6 +47,22 @@ CSV_OSE = {
     "bacteriologia": "\n".join([CABECERA_OSE, *BACTERIO]) + "\n",
 }
 
+_MELO = ("Cerro Largo", "Melo", "Lab. Melo", "Fisicoquímico")
+CSV_MELO = {
+    **CSV_OSE,
+    "fisicoquimico": "\n".join(
+        [
+            CABECERA_OSE,
+            _fila_ose(2017, 1, *_MELO, "PH", "1,6", "B1"),
+            _fila_ose(2017, 1, *_MELO, "PH", "14,0", "B2"),
+            _fila_ose(2017, 2, *_MELO, "PH", "6,9", "B3"),
+            _fila_ose(2017, 2, *_MELO, "PH", "251,0", "B4"),
+            _fila_ose(2017, 2, *_MELO, "COLOR VERDADERO", "251,0", "B4"),
+        ]
+    )
+    + "\n",
+}
+
 
 class OseFalso:
     """Reemplaza CKAN y la descarga de OSE, y cuenta qué se pidió."""
@@ -110,6 +126,31 @@ class TestCalidadAgua:
         OseFalso(monkeypatch)
         (t,) = h.calidad_agua("Montevideo", "ph")["trimestres"]
         assert t["numericos"][0]["min_exacto"] == 7.1
+
+    def test_un_ph_imposible_se_marca_y_no_se_corrige(self, monkeypatch):
+        """El 251,0 de Melo (2017-T2) es el único pH fuera de 0–14 del archivo real."""
+        OseFalso(monkeypatch, csv=CSV_MELO)
+        r = h.calidad_agua("Melo", "ph", "2017-T1", "2017-T2")
+        limpio, marcado = r["trimestres"]
+        assert marcado["fuera_de_escala"] == [{"parametro": "PH", "valor": 251.0, "muestra": "B4"}]
+        assert (marcado["numericos"][0]["min_exacto"], marcado["numericos"][0]["max_exacto"]) == (6.9, 251.0)
+        assert marcado["numericos"][0]["exactos"] == 2
+        assert "fuera_de_escala" not in limpio  # 1,6 y 14,0 están dentro de la escala
+        assert "`fuera_de_escala`" in r["nota"] and "0 a 14" in r["nota"]
+
+    def test_solo_el_ph_tiene_escala(self, monkeypatch):
+        """Un color de 251 es posible, y la consulta filtrada por otro parámetro no arrastra la marca del pH."""
+        OseFalso(monkeypatch, csv=CSV_MELO)
+        r = h.calidad_agua("Melo", "color", "2017-T2", "2017-T2")
+        (t,) = r["trimestres"]
+        assert t["numericos"][0]["max_exacto"] == 251.0
+        assert "fuera_de_escala" not in t and "fuera_de_escala" not in r["nota"]
+
+    def test_sin_valores_imposibles_la_respuesta_no_cambia(self, monkeypatch):
+        OseFalso(monkeypatch)
+        r = h.calidad_agua("Salto")
+        assert all(set(t) == {"trimestre", "muestras", "numericos", "categoricos"} for t in r["trimestres"])
+        assert "fuera_de_escala" not in r["nota"]
 
     def test_una_localidad_que_esta_en_un_solo_archivo(self, monkeypatch):
         OseFalso(monkeypatch)

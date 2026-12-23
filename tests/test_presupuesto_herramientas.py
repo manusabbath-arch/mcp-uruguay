@@ -168,7 +168,8 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-22: 179.721 (+51) con `proveedores` en cada mayor ítem de `compras_estado`: un ítem repartido entre
 #: proveedores llegaba como dos filas y el aviso del 20 % no saltaba (Belén, Salto 2025).
 #: 2026-12-23: 179.873 al juntar main con origin: el kit del contador (+152) y la depuración de compras (+844).
-TOPE_LISTA_COMPLETA = 179_873
+#: 2026-12-23: 180.161 (+334) con `fuera_de_escala` en cada trimestre de `calidad_agua`: el pH imposible de Melo (#94).
+TOPE_LISTA_COMPLETA = 180_161
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():
