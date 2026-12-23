@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 0.34.0 - 2026-12-23
 
 - **Estado observado del paquete comercial.** `/v1/estado-datos.json` y `uru://estado-comercial`
   resumen la última respuesta comercial validada: período devuelto, descargas declaradas, registros
@@ -26,6 +26,11 @@
   de `manifest.json`, y con `schema_version` ahí `mcpb pack` fallaba: las Releases 0.32.0 y 0.33.0 salieron
   sin la extensión. `schema_version` pasa a `_meta["io.github.manusabbath-arch/mcp-uruguay"]`; `diagnostico`
   la sigue devolviendo igual.
+
+- **Staging local reproducible, sin acceso a fuentes reales.** La sonda comprueba las 27 herramientas
+  generales únicas y 288 observaciones sintéticas cuando se siembra el fixture. El comprobador de
+  configuración conserva sus validaciones incluso con Python optimizado. Es una receta de pruebas,
+  no un despliegue ni una comprobación de disponibilidad de las fuentes.
 
 ## 0.33.0 - 2026-12-23
 
