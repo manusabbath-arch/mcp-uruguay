@@ -37,7 +37,6 @@ ESPERADAS = {
     "que_puedo_consultar",
     "vencimientos_dgi",
     "tasas_dgi",
-    "valor_bps",
     "variacion_real",
 }
 

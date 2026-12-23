@@ -591,25 +591,6 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
             ),
         )
     ),
-    "valor_bps": Especificacion(
-        (
-            Serie(
-                serie=lambda r, a: f"{r.get('nombre') or r.get('indicador')}, vigente en {r.get('mes')}",
-                valores_en="vigente.valor",
-                periodos_en="vigente.vigencia",
-                unidad_en="vigente.moneda",
-                fuente="bps_valores",
-                calculo="la elige el servidor: la última vigencia que el BPS publica hasta `mes`",
-            ),
-            Serie(
-                serie=lambda r, a: f"{r.get('nombre') or r.get('indicador')}, cambios hasta {r.get('mes')}",
-                valores_en="serie[].valor",
-                periodos_en="serie[].vigencia",
-                unidad_en="serie[].moneda",
-                fuente="bps_valores",
-            ),
-        )
-    ),
     "variacion_real": Especificacion(
         (
             *(

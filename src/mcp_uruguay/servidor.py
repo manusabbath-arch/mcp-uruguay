@@ -150,12 +150,12 @@ _HERRAMIENTAS_PILOTO = {
     "ajuste_alquiler",
     # La puerta de entrada de quien no sabe qué preguntar: sin red, una tabla fija.
     "que_puedo_consultar",
-    # El kit del perfil contador (`perfiles.py`, `docs/perfil-contador.md`): una página HTML por consulta
-    # (DGI y BPS, con caché de 6 a 24 horas) y `variacion_real`, que lee la misma UI del BCU que
-    # `pesos_constantes`. Sin ellas, la URL pública respondía 3 de las 11 herramientas del perfil.
+    # El kit del perfil contador (`perfiles.py`, `docs/perfil-contador.md`): una página HTML de la DGI por
+    # consulta (caché de 6 a 24 horas) y `variacion_real`, que lee la misma UI del BCU que
+    # `pesos_constantes`. `valor_bps` no está: el sitio del BPS no acepta conexiones desde el VPS (fuera de
+    # Uruguay) y la consulta moría por timeout a los 187 s (precalentado del 2026-12-23).
     "vencimientos_dgi",
     "tasas_dgi",
-    "valor_bps",
     "variacion_real",
 }
 _cupos_piloto = anyio.CapacityLimiter(2)

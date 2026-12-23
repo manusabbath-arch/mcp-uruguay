@@ -54,11 +54,11 @@ Claude, o en Claude Code:
 claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp
 ```
 
-Esa instancia pública atiende 27 herramientas: el paquete de agua y agro (ríos, clima, agua potable,
+Esa instancia pública atiende 26 herramientas: el paquete de agua y agro (ríos, clima, agua potable,
 balance hídrico, hacienda, tierra y leche), el catálogo de datos abiertos, los cálculos que no salen a
 la red —cédula y RUT, feriados, semana del año— y las cotizaciones e índices —dólar, promedio mensual,
-pesos constantes y ajuste de alquiler—, el kit del contador —vencimientos y tasas de la DGI, valores del
-BPS y variación real—, más `que_puedo_consultar`, que dice qué preguntar según tu
+pesos constantes y ajuste de alquiler—, el kit del contador —vencimientos y tasas de la DGI y variación
+real—, más `que_puedo_consultar`, que dice qué preguntar según tu
 trabajo ([detalle](docs/remoto.md)). Sin experiencia técnica: [Conectá mcp-uruguay](docs/conectar.md) paso
 a paso en Claude, ChatGPT y Mistral, y las guías para [escribanos](docs/perfil-escribano.md) y
 [contadores](docs/perfil-contador.md).

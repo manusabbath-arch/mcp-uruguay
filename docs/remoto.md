@@ -6,7 +6,7 @@ Cómo servirlo desde una máquina propia para varios clientes, con sus variables
 cuenta ni clave). En Claude Code: `claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp`;
 en Claude, como conector personalizado con esa URL. La instancia publicada puede estar en una versión
 anterior: consultá `tools/list` o `/health` para conocer su superficie y su versión. Esta versión del código
-prepara las 27 herramientas del modo remoto (abajo); no implica que ya estén desplegadas. El 2026-12-22 la
+prepara las 26 herramientas del modo remoto (abajo); no implica que ya estén desplegadas. El 2026-12-22 la
 instancia pública pasó a la 0.32.0 con esas 27.
 La [API JSON de agua y agro](api-agua-agro.md) usa el mismo
 proceso y ofrece `GET /v1/<función>` para el paquete de trece y `GET /v1/openapi.json`.
@@ -25,7 +25,7 @@ que pide un dato lo recibe de la copia que bajó el primero.
 
 | Variable | Por defecto | Qué hace |
 | --- | --- | --- |
-| `MCP_URUGUAY_HTTP_PAQUETE` | `general` | `general`: 27 herramientas MCP y trece consultas JSON. `comercial`: solo las cinco verificadas, con nota de origen; otro valor impide arrancar. Solo afecta HTTP. |
+| `MCP_URUGUAY_HTTP_PAQUETE` | `general` | `general`: 26 herramientas MCP y trece consultas JSON. `comercial`: solo las cinco verificadas, con nota de origen; otro valor impide arrancar. Solo afecta HTTP. |
 | `MCP_URUGUAY_HTTP_HOST` | `127.0.0.1` | Dirección donde escucha. |
 | `MCP_URUGUAY_HTTP_HOSTS_EXTRA` | *(vacío)* | Dominios propios además del `Host`: separados por coma, para cuando el proxy público redirige al proceso. |
 | `MCP_URUGUAY_HTTP_PORT` | `8420` | Puerto. |
@@ -63,13 +63,14 @@ El encabezado `Host` también se valida: se aceptan `localhost`, `127.0.0.1`, `[
 responde **HTTP 421** sin gastar el límite de nadie (protección contra DNS rebinding, la misma lista
 que se le pasa al SDK para su control en `/mcp`).
 
-En el modo remoto `general` se publican **27 herramientas**: el paquete de trece de agua y agro
+En el modo remoto `general` se publican **26 herramientas**: el paquete de trece de agua y agro
 (`calidad_agua`, `rios_del_pais`, `nivel_rio`, `nivel_rio_comparado`, `nivel_rio_ina`,
 `estaciones_cercanas`, `clima`, `observaciones_inumet`, `avisos_inumet`, `balance_hidrico`,
 `precio_hacienda`, `precio_tierra` y `remision_leche`), más las nueve existentes del catálogo,
 cálculos e índices: `buscar_datasets_catalogo`, `recursos_catalogo`, `validar_documento`, `feriados`,
 `semana`, `cotizacion`, `cotizacion_mensual`, `pesos_constantes` y `ajuste_alquiler`; el kit del
-contador: `vencimientos_dgi`, `tasas_dgi`, `valor_bps` y `variacion_real`; y `que_puedo_consultar`, la puerta
+contador: `vencimientos_dgi`, `tasas_dgi` y `variacion_real` (`valor_bps` no: el sitio del BPS no
+acepta conexiones desde el servidor, que está fuera de Uruguay); y `que_puedo_consultar`, la puerta
 de entrada por perfil ([guía para conectarse](conectar.md)). El perfil general también expone las guías
 mediante recursos, prompts y plantillas; se atienden como mucho dos llamadas a la vez, con un turno por
 herramienta y la misma
