@@ -740,13 +740,13 @@
       "conjunto": "desarrollo",
       "estrato": "resto_piloto",
       "idioma": "es",
-      "pregunta": "¿El dígito verificador del RUT 211003420017 es correcto?",
+      "pregunta": "¿El dígito verificador del RUT 210000000019 es correcto?",
       "herramientas_esperadas": [
         "validar_documento"
       ],
       "argumentos_fijados": {
         "tipo": "rut",
-        "numero": "211003420017"
+        "numero": "210000000019"
       }
     },
     {
@@ -755,13 +755,13 @@
       "conjunto": "desarrollo",
       "estrato": "resto_piloto",
       "idioma": "en",
-      "pregunta": "Is the check digit of the Uruguayan RUT 211003420017 correct?",
+      "pregunta": "Is the check digit of the Uruguayan RUT 210000000019 correct?",
       "herramientas_esperadas": [
         "validar_documento"
       ],
       "argumentos_fijados": {
         "tipo": "rut",
-        "numero": "211003420017"
+        "numero": "210000000019"
       }
     },
     {

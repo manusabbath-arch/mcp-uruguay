@@ -138,7 +138,7 @@ del código, `sha256` del banco, versión del paquete instalado y fecha.
 | Campo | Valor |
 |---|---|
 | SHA del código | pendiente |
-| `sha256` de `evals/eleccion.json` | `d65b820fc39d0e93a3f2a3c7d8a67b7252d76c0bfff9edf0cfdb837a5d791c8b` (redactado el 2026-12-23, sin congelar) |
+| `sha256` de `evals/eleccion.json` | `7ecc9d2c0a8357ad6a473564d629fa78498dd7a43dee92b441d5e89917c3edee` (redactado el 2026-12-23, sin congelar) |
 | Fecha de congelado | pendiente |
 | Fecha de la corrida | pendiente |
 
