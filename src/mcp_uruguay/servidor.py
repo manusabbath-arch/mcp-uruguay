@@ -1142,7 +1142,7 @@ def adjudicaciones_recientes(
 def adjudicacion(id: str) -> h.DetalleAdjudicacion:
     """Una compra de ARCE por su id (1371708 o i492735, el de la URL de la publicación): estado de la
     resolución, monto total, proveedores participantes e ítems con adjudicatario, cantidad, unidad y precio.
-    Avisa cuando el monto es una tarifa (por HORA, por MES) y no el total del contrato."""
+    Avisa cuando un importe puede ser una tarifa (1 HORA, 1 MES) y no el total."""
     return h.adjudicacion(id)
 
 

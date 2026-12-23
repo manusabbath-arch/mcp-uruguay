@@ -135,6 +135,37 @@ def test_el_detalle_avisa_cuando_el_monto_es_una_tarifa(arce):
     assert "HORA" in r["aviso"] and "tarifa" in r["aviso"]
 
 
+def test_con_una_sola_unidad_de_tiempo_el_aviso_no_asegura_que_sea_una_tarifa(arce):
+    """La compra 1396874 es 1 HORA a $ 30.866: puede ser el total cargado como una hora."""
+    aviso = h.adjudicacion("1375153")["aviso"]
+    assert "puede ser" in aviso
+    assert "no el total del contrato" not in aviso
+
+
+def test_con_la_cantidad_publicada_el_monto_es_el_total_y_no_avisa(arce):
+    """La compra 1352439: 24 MENSUAL y 60 HORA suman, con IVA, el monto que publica ARCE."""
+    base = arce["detalle"]["items"][0]
+    arce["detalle"]["monto_total"]["importe"] = 1380727.68
+    arce["detalle"]["items"] = [
+        {**base, "cantidad": 24.0, "unidad": "MENSUAL", "total_con_impuestos": 1229057.28},
+        {
+            **base,
+            "numero": 2,
+            "cantidad": 60.0,
+            "precio_unitario_sin_impuestos": 2072.0,
+            "total_con_impuestos": 151670.4,
+        },
+    ]
+    assert "aviso" not in h.adjudicacion("1352439")
+
+
+def test_el_aviso_cuenta_solo_los_items_de_una_unidad_de_tiempo(arce):
+    base = arce["detalle"]["items"][0]
+    arce["detalle"]["items"] = [base, {**base, "numero": 2, "cantidad": 60.0, "unidad": "DIA"}]
+    aviso = h.adjudicacion("1375153")["aviso"]
+    assert aviso.startswith("1 de 2 ") and "HORA" in aviso and "DIA" not in aviso
+
+
 def test_un_detalle_por_unidades_no_avisa(arce):
     arce["detalle"]["items"][0]["unidad"] = "UNIDAD"
     assert "aviso" not in h.adjudicacion("1375153")

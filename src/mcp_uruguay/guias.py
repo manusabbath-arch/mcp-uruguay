@@ -51,7 +51,7 @@ TRAMPAS: dict[str, str] = {
         "no trae montos: van en `adjudicacion`"
     ),
     "adjudicacion": (
-        "un monto por HORA o por MES es una tarifa, no el contrato; sin efecto o rechazadas no traen ítems; "
+        "un monto por 1 HORA o 1 MES puede ser una tarifa y no el contrato; sin efecto o rechazadas no traen ítems; "
         "un proveedor extranjero no trae RUT"
     ),
     "proyectos_fdi": (

@@ -30,7 +30,7 @@ TTL_ADJUDICACIONES = 6 * 60 * 60
 TTL_DETALLE = 7 * 24 * 60 * 60
 DIAS_POR_DEFECTO = 30
 MAX_DIAS = 366
-#: Unidades que hacen de un monto una tarifa (por hora, por mes) y no el total del contrato.
+#: Unidades de tiempo: con cantidad 1, el monto puede ser una tarifa (por hora, por mes). Con más, ya es el total.
 UNIDADES_DE_TIEMPO = frozenset({"HORA", "HORAS", "DIA", "DIAS", "JORNAL", "JORNALES", "SEMANA", "MES", "MESES", "ANO"})
 
 
@@ -484,12 +484,14 @@ def adjudicacion(id: str) -> DetalleAdjudicacion:
     tarifas = [
         i
         for i in compra["items"]
-        if _sin_tildes(i["unidad"]).split()[:1] and _sin_tildes(i["unidad"]).split()[0] in UNIDADES_DE_TIEMPO
+        if i["cantidad"] == 1
+        and _sin_tildes(i["unidad"]).split()[:1]
+        and _sin_tildes(i["unidad"]).split()[0] in UNIDADES_DE_TIEMPO
     ]
     if tarifas:
         unidades = sorted({i["unidad"] for i in tarifas})
         respuesta["aviso"] = (
-            f"{len(tarifas)} de {len(compra['items'])} ítems van por {', '.join(unidades)}: el monto es una tarifa "
-            "por unidad de tiempo, no el total del contrato. No lo sumes como si lo fuera."
+            f"{len(tarifas)} de {len(compra['items'])} ítems son por 1 {', '.join(unidades)}: ese importe puede ser "
+            "una tarifa y no lo que cuesta el contrato entero. ARCE no lo aclara: hay que verlo en la resolución."
         )
     return respuesta
