@@ -1055,7 +1055,7 @@ _METODO_PARIDAD = (
 
 # Los nombres de los componentes de URSEA para los productos que se comparan con ANCAP.
 _COMPONENTES_DE = {
-    "Gasolina Super 95": "Gasolina Súper 95",
+    "Gasolina Super 95": "Gasolina Super 95",
     "Gasolina Premium 97": "Gasolina Premium 97",
     "Gasoil 50-S": "Gas Oil 50S",
     "Gasoil 10-S": "Gas Oil 10S",
@@ -1122,7 +1122,8 @@ def paridad_combustibles(producto: str = "", desde: str = "", hasta: str = "") -
         cierre = f". El último mes comparable es {comparada[-1]['mes']}" if comparada else ""
         raise ValueError(f"no hay meses comparables de {elegido} en ese período" + cierre)
     componentes, _ = _archivo_ursea("componentes", ursea.leer_componentes)
-    propias = [c for c in componentes if c["producto"] == _COMPONENTES_DE[elegido]]
+    buscado = _sin_tildes(_COMPONENTES_DE[elegido])
+    propias = [c for c in componentes if _sin_tildes(c["producto"]) == buscado]
     desglose: dict = {}
     if propias:
         ultimo = max(propias, key=lambda c: c["fecha_cierre"])
@@ -1134,6 +1135,8 @@ def paridad_combustibles(producto: str = "", desde: str = "", hasta: str = "") -
                 f"URSEA publica la vigencia de este cierre como {ultimo['vigencia_publicada']}; "
                 f"por la regla del resto de las filas rige en {ultimo['vigencia']}"
             )
+    else:
+        avisos.append(f"URSEA no publica componentes de {elegido}: desglose_ultimo queda vacío")
     return {
         "producto": elegido,
         "serie": serie,
