@@ -155,9 +155,12 @@ def ejecutar(url: str, casos: list[dict], *, intervalo: float = 2.0, timeout: fl
         "completo": False,
     }
     try:
-        nombres = {t["name"] for t in rpc("tools/list")["tools"]}
-        if nombres != HERRAMIENTAS:
-            raise ValueError("El endpoint MCP no expone exactamente el paquete comercial.")
+        catalogo = rpc("tools/list")
+        if catalogo.get("nextCursor") is not None:
+            raise ValueError("El catálogo MCP está paginado; no se puede certificar el paquete comercial completo.")
+        nombres = [t["name"] for t in catalogo["tools"]]
+        if len(nombres) != len(HERRAMIENTAS) or set(nombres) != HERRAMIENTAS:
+            raise ValueError("El endpoint MCP no expone exactamente las cinco herramientas comerciales únicas.")
         for caso in casos:
             nombre, argumentos = caso["funcion"], caso["argumentos"]
             registro = {"funcion": nombre, "argumentos": argumentos, "ok": False}

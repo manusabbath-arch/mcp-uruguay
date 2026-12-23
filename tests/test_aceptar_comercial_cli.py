@@ -47,6 +47,13 @@ def endpoint():
             llamadas.append(mensaje["method"])
             if mensaje["method"] == "tools/list":
                 result = {"tools": [{"name": n} for n in HERRAMIENTAS]}
+                if "catalogo_paginado" in fallas:
+                    if mensaje.get("params", {}).get("cursor") == "segunda":
+                        result = {"tools": [{"name": "vencimientos_dgi"}]}
+                    else:
+                        result["nextCursor"] = "segunda"
+                elif "catalogo_duplicado" in fallas:
+                    result["tools"].append({"name": "clima"})
             else:
                 nombre = mensaje["params"]["name"]
                 result = {"isError": nombre in fallas, "structuredContent": self.datos(nombre)}
@@ -185,3 +192,14 @@ def test_cli_no_sigue_redireccion_a_otro_origen(tmp_path, endpoint):
     assert r.returncode == 1
     assert documento["completo"] is False and "redirecci" in documento["error"].lower()
     assert "/redireccion" not in llamadas
+
+
+@pytest.mark.parametrize("falla", ["catalogo_paginado", "catalogo_duplicado"])
+def test_cli_rechaza_catalogo_incompleto_o_duplicado_antes_de_consultar(tmp_path, endpoint, falla):
+    url, llamadas, fallas = endpoint
+    fallas.add(falla)
+    r, salida = correr(tmp_path, url)
+    documento = json.loads(salida.read_text(encoding="utf-8"))
+    assert r.returncode == 1
+    assert documento["completo"] is False and documento["error"]
+    assert documento["casos"] == [] and llamadas == ["tools/list"]

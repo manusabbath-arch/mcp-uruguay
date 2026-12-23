@@ -44,7 +44,8 @@ Ejemplo de una entrada: `{"funcion":"balance_hidrico","argumentos":{"lat":-31.39
 Las otras cuatro entradas usan los argumentos documentados en OpenAPI; elegir períodos compatibles con
 la cobertura de cada fuente, no trasladar automáticamente los períodos de los fixtures a producción.
 
-La sonda verifica la selección de cinco herramientas, llama cada caso por MCP y JSON y conserva los
+La sonda exige exactamente cinco herramientas únicas en una lista completa sin cursor de continuación;
+rechaza catálogos paginados o duplicados antes de consultar datos. Llama cada caso por MCP y JSON y conserva los
 cuerpos completos, paridad, procedencia, copia vencida, notas de origen y estado. Exige proveedor,
 conjuntos con enlaces HTTPS, licencia y cambios para cada nota; las funciones exitosas deben tener
 un resumen observado, sin inventar períodos, cobertura ni fechas de publicación. Por defecto separa
