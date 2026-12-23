@@ -1,6 +1,6 @@
 # Cambios
 
-## 0.33.0 - 2026-12-22
+## 0.33.0 - 2026-12-23
 
 - **Arreglo: `paridad_combustibles` encuentra los componentes de Gasolina Super 95.** El CSV de
   URSEA publica «Gasolina Super 95» sin tilde y la comparación fallaba; ahora compara sin tildes ni
