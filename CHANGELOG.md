@@ -19,6 +19,53 @@
   esquemas, pero su procedencia ahora registra `odc-uy` para IBH, ANR y PAD, según los metadatos de
   los tres conjuntos del catálogo consultados el 2026-12-14. No asigna licencias a otras fuentes.
 
+- **Aceptación comercial más estricta.** Rechaza redirecciones, notas de origen o estado incompletos
+  y catálogos paginados o duplicados antes de certificar el endpoint.
+
+- **La extensión `.mcpb` vuelve a empaquetarse.** El esquema 0.4 de MCPB rechaza claves propias en la raíz
+  de `manifest.json`, y con `schema_version` ahí `mcpb pack` fallaba: las Releases 0.32.0 y 0.33.0 salieron
+  sin la extensión. `schema_version` pasa a `_meta["io.github.manusabbath-arch/mcp-uruguay"]`; `diagnostico`
+  la sigue devolviendo igual.
+
+## 0.33.0 - 2026-12-23
+
+- **Arreglo: `paridad_combustibles` encuentra los componentes de Gasolina Super 95.** El CSV de
+  URSEA publica «Gasolina Super 95» sin tilde y la comparación fallaba; ahora compara sin tildes ni
+  mayúsculas (también acepta «Gasolina Súper 95»). Si un producto no tiene componentes, lo avisa en
+  `avisos` en lugar de devolver `desglose_ultimo` vacío en silencio.
+
+- **`compras_estado` ya no suma dos veces lo que la ARCE publicó dos veces.** Una adjudicación con el mismo
+  comprador, proveedor, fecha de adjudicación e ítems (catálogo, cantidad, precio y moneda) que otra de ocid
+  menor va en `posibles_duplicados`, con el ocid del que es copia y su importe, y sale de `total_depurado`;
+  `total_pesos` la sigue contando. Medido en los archivos de la ARCE: 1.918 adjudicaciones en 2025 y 5.850 en
+  2024. La Intendencia de Salto 2025 pasa de $347,8 millones a $297,1 millones depurados. Es una marca y no
+  un borrado: el archivo no trae el número de resolución, y dos compras legítimas idénticas del mismo día dan
+  la misma huella. Campos nuevos: `posibles_duplicados` (recortado con `cantidad`),
+  `posibles_duplicados_total` e `importe_duplicado_pesos`, y el aviso `posibles_duplicados`. Una copia se
+  descuenta solo si su original también entra en la consulta: con `modalidad` pueden tener distinta.
+
+- **`total_depurado` cambia de criterio: saca registros imposibles, no ítems grandes.** Hasta ahora restaba
+  cualquier ítem que solo pasara el 20 % de la consulta, y así una obra real de una intendencia salía del
+  total. Ahora ese 20 % solo avisa (`item_dominante`), y lo que sale es el ítem en pesos que vale más de diez
+  veces todo lo demás que su comprador adjudicó en pesos ese año, si tiene más de 20 ítems en pesos. Va con
+  el aviso `registro_imposible` (ocid, organismo, importe y `veces_el_resto`), y `items_depurados` los
+  cuenta. Medido en los archivos de la ARCE: en 2025 marca 1210976 de UTE ($70.906 millones, 16,7 veces el
+  resto) y 1251613 de la DNT ($1.353 millones, 130,5 veces); en 2024, 1154329 de UTE (17,9 veces). Los ítems
+  en otras monedas no se marcan.
+
+- **Un ítem repartido entre proveedores cuenta como un ítem.** La ARCE publica una fila por proveedor, cada una
+  con su parte de la cantidad, y `mayores_items` y el aviso del 20 % las miraban sueltas: la obra del acceso a
+  Belén (1209547) eran dos filas de 0,5 al 13,5 % de Salto 2025 y el aviso no saltaba. Ahora se juntan las
+  filas del mismo ocid, catálogo, descripción, unidad, precio y moneda de proveedores distintos: es un ítem al
+  27 % con dos proveedores, y avisa. Dos filas iguales del mismo proveedor no se juntan (OSE i410825 trae dos
+  veces «Rubros Globales 2025» de $763 millones). Campo nuevo `proveedores` en cada mayor ítem y en la evidencia de `item_dominante`.
+  El total no cambia.
+
+- **Las copias ya no tapan un registro imposible ni inflan el aviso del 20 %.** Una copia de
+  `posibles_duplicados` no suma al resto del comprador: un registro imposible publicado dos veces valía una
+  vez el resto y no se marcaba. Y si un ítem repartido tiene una fila que es copia, el aviso del 20 % pesa
+  solo las otras. Con los archivos de la ARCE de 2024 y 2025 no cambia ninguna marca ni ningún total.
+
 - **El kit del contador, en la URL pública.** `vencimientos_dgi`, `tasas_dgi`, `valor_bps` y `variacion_real`
   pasan al remoto (27 herramientas): el perfil contador de `que_puedo_consultar` respondía 3 de sus 11
   herramientas en la URL pública y ahora 10 (falta `ipc_uruguay`). Cada consulta baja una página de la DGI o
