@@ -104,7 +104,7 @@ Quien corre una copia vieja tiene que poder notarlo sin abrir el repositorio.
 ## Dependencias
 
 La lectura de las fuentes vive en `uydatos`, con un rango acotado en `pyproject.toml`
-(`uydatos[hojas]>=0.22.14,<0.23`). Una versión nueva de `uydatos` que cambie la forma de una respuesta obliga
+(`uydatos[hojas]>=0.22.17,<0.23`). Una versión nueva de `uydatos` que cambie la forma de una respuesta obliga
 a revisar este servidor y a subir su versión con el cambio anotado: el rango acotado evita que una
 instalación traiga, sin querer, un lector distinto al que se probó.
 

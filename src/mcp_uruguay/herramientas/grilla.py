@@ -4,9 +4,9 @@ No son mediciones: es la salida de un modelo de balance hídrico diario para una
 sobre 179 celdas de unos 30 por 30 km. La fuente no declara umbrales de sequía, así que acá no se
 clasifica ninguna celda como «en sequía» ni se inventa un corte: se devuelve el valor y su unidad.
 
-El año en curso se publica con el mes a medio cerrar y el lector exige las cuatro columnas de cada mes:
-hasta que el mes termina, el archivo del año en curso se rechaza. Por eso el año por defecto es el
-último cerrado; el año en curso se pide explícito.
+El año en curso se publica con el último mes a medio cerrar. El lector lo separa en `meses_parciales`: acá
+no va en `meses` y la `nota` dice cuál falta. Si no hay ningún mes cerrado, se rechaza. El año por defecto es
+el último cerrado; el año en curso se pide explícito.
 """
 
 from __future__ import annotations
@@ -76,7 +76,7 @@ def balance_hidrico(lat: float, lon: float, variable: VariableGrilla = "ibh", an
 
     `variable`: ibh (evapotranspiración real sobre potencial, 0 a 100), anr (escurrimiento y excesos,
     mm) o pad (agua disponible en el suelo, 0 a 100). `anio` por defecto es el último cerrado; el año en
-    curso se pide explícito y puede rechazarse mientras el mes está a medio publicar."""
+    curso se pide explícito y trae solo los meses cerrados."""
     if variable not in inia_grilla.DATASETS:
         raise ValueError(f"variable {variable!r}: se espera ibh, anr o pad")
     if not -90 <= lat <= 90 or not -180 <= lon <= 180:
@@ -97,6 +97,9 @@ def balance_hidrico(lat: float, lon: float, variable: VariableGrilla = "ibh", an
         lambda p: inia_grilla.leer(p, variable, anio),
         cache.DIA,
     )
+    parciales = ", ".join(datos["meses_parciales"])
+    if not datos["meses"]:
+        raise ValueError(f"año {anio}: todavía no hay ningún mes cerrado ({parciales} está a medio publicar)")
     celda, distancia = inia_grilla.celda_mas_cercana(datos, lat, lon)
     return {
         "variable": variable,
@@ -116,7 +119,7 @@ def balance_hidrico(lat: float, lon: float, variable: VariableGrilla = "ibh", an
             }
             for mes in datos["meses"]
         ],
-        "nota": NOTA,
+        "nota": NOTA + (f" {parciales} está a medio publicar y no se incluye." if parciales else ""),
         "fuente": FUENTE_INIA_GRILLA,
         "bajado": cache.sello(ruta),
     }

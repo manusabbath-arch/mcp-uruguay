@@ -124,7 +124,7 @@ TRAMPAS: dict[str, str] = {
     "balance_hidrico": (
         "es la salida de un modelo para una pastura, no una medición en un campo; la fuente no declara "
         "umbrales de sequía y no se clasifica; la celda más cercana está a 30 km y el año en curso se publica "
-        "con el mes a medio cerrar (se rechaza hasta que el mes termina)"
+        "con el mes a medio cerrar (no se incluye, y la `nota` dice cuál falta)"
     ),
     "precio_hacienda": (
         "en pie, 4ta balanza y en gancho son bases distintas y no se comparan; es el promedio mensual en USD "

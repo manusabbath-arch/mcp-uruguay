@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **`balance_hidrico` ya responde el año en curso.** Un mes a medio publicar hacía rechazar el año entero. Ahora
+  trae los meses cerrados y la `nota` dice cuál falta; si todavía no hay ninguno cerrado, se rechaza con el motivo.
 - **`adjudicacion` ya no llama tarifa a un monto que es el total.** El aviso miraba solo la unidad: la compra 1352439
   (24 MENSUAL y 60 HORA) lo traía, aunque cantidad por precio más IVA da el monto publicado. Ahora avisa solo si la
   cantidad es 1 en una unidad de tiempo, y dice que *puede* ser una tarifa, porque ARCE no lo aclara. Suma MENSUAL y
