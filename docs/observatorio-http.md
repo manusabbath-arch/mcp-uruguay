@@ -1,6 +1,12 @@
 # Beta HTTP del Observatorio de Salto
 
-El piloto publica 22 herramientas: el paquete de agua y agro (`sup.AGUA_AGRO`, trece), el recorrido de
+> **Nota histórica (2026-12-22):** esta guía registra el piloto HTTP del Observatorio de Salto con
+> `mcp-uruguay 0.27.0` y 22 herramientas. La instancia pública actual corre la 0.32.0 y publica 27
+> herramientas; las cifras de este documento son de la medición del 13/12/2026. Ver
+> [el servidor remoto](remoto.md) y `/health`.
+
+Al 13/12/2026 el piloto publicaba 22 herramientas (hoy la instancia pública publica 27): el paquete de
+agua y agro (`sup.AGUA_AGRO`, trece), el recorrido de
 descubrimiento del catálogo, tres cálculos locales —`validar_documento`, `feriados`, `semana`— y cuatro
 de cotizaciones e índices —`cotizacion`, `cotizacion_mensual`, `pesos_constantes`, `ajuste_alquiler`—.
 El servidor HTTP escucha en loopback. Una instalación local normal sigue usando stdio.
@@ -20,7 +26,7 @@ queda en la caché del servidor: la segunda consulta no descarga.
 | `pesos_constantes` | 299 ms | 23 KB | BCU |
 | `cotizacion_mensual` | 391 ms | 20 KB | BCU |
 
-Las 22 suman 53.891 caracteres en `tools/list`, que viaja en cada sesión: cuatro veces y media lo que
+Las 22 de aquel catálogo sumaban 53.891 caracteres en `tools/list`, que viaja en cada sesión: cuatro veces y media lo que
 sumaban las doce de la 0.27.0. `pesos_constantes` y
 `cotizacion_mensual` piden un rango que el cliente elige: con muchos meses, la primera consulta
 descarga un archivo por mes. El límite de dos llamadas simultáneas y el de pedidos por IP acotan el
