@@ -4,7 +4,8 @@
 
 - **`adjudicacion` ya no llama tarifa a un monto que es el total.** El aviso miraba solo la unidad: la compra 1352439
   (24 MENSUAL y 60 HORA) lo traía, aunque cantidad por precio más IVA da el monto publicado. Ahora avisa solo si la
-  cantidad es 1 en una unidad de tiempo, y dice que *puede* ser una tarifa, porque ARCE no lo aclara.
+  cantidad es 1 en una unidad de tiempo, y dice que *puede* ser una tarifa, porque ARCE no lo aclara. Suma MENSUAL y
+  ANUAL, que es como ARCE escribe los abonos y las licencias y no avisaban.
 - **Las trampas de la evaluación se corrigen en los dos sentidos.** Una respuesta inventada aprobaba si usaba una
   palabra del tema. Ahora tiene que avisar y no puede afirmar lo que la pregunta prohíbe (`no_debe_afirmar`), y cada
   trampa trae ejemplos buenos y malos que un test comprueba. Hay ocho trampas nuevas, con su fuente guardada o el

@@ -31,7 +31,9 @@ TTL_DETALLE = 7 * 24 * 60 * 60
 DIAS_POR_DEFECTO = 30
 MAX_DIAS = 366
 #: Unidades de tiempo: con cantidad 1, el monto puede ser una tarifa (por hora, por mes). Con más, ya es el total.
-UNIDADES_DE_TIEMPO = frozenset({"HORA", "HORAS", "DIA", "DIAS", "JORNAL", "JORNALES", "SEMANA", "MES", "MESES", "ANO"})
+UNIDADES_DE_TIEMPO = frozenset(
+    {"HORA", "HORAS", "DIA", "DIAS", "JORNAL", "JORNALES", "SEMANA", "MES", "MESES", "MENSUAL", "ANO", "ANUAL"}
+)
 
 
 class Llamado(TypedDict):

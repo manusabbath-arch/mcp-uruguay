@@ -166,6 +166,16 @@ def test_el_aviso_cuenta_solo_los_items_de_una_unidad_de_tiempo(arce):
     assert aviso.startswith("1 de 2 ") and "HORA" in aviso and "DIA" not in aviso
 
 
+@pytest.mark.parametrize("unidad", ["MENSUAL", "ANUAL"])
+def test_un_item_por_un_mes_o_un_anio_tambien_avisa(arce, unidad):
+    """ARCE escribe el abono como MENSUAL o ANUAL: con cantidad 1 tiene la misma duda que 1 HORA."""
+    item = arce["detalle"]["items"][0]
+    item["unidad"] = unidad
+    assert f"1 {unidad}" in h.adjudicacion("1375153")["aviso"]
+    item["cantidad"] = 12.0
+    assert "aviso" not in h.adjudicacion("1375153")
+
+
 def test_un_detalle_por_unidades_no_avisa(arce):
     arce["detalle"]["items"][0]["unidad"] = "UNIDAD"
     assert "aviso" not in h.adjudicacion("1375153")
