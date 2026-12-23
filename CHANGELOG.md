@@ -1,6 +1,83 @@
 # Cambios
 
-## Sin publicar - 2026-12-18
+## Sin publicar
+
+- **`compras_estado` ya no suma dos veces lo que la ARCE publicó dos veces.** Una adjudicación con el mismo
+  comprador, proveedor, fecha de adjudicación e ítems (catálogo, cantidad, precio y moneda) que otra de ocid
+  menor va en `posibles_duplicados`, con el ocid del que es copia y su importe, y sale de `total_depurado`;
+  `total_pesos` la sigue contando. Medido en los archivos de la ARCE: 1.918 adjudicaciones en 2025 y 5.850 en
+  2024. La Intendencia de Salto 2025 pasa de $347,8 millones a $297,1 millones depurados. Es una marca y no
+  un borrado: el archivo no trae el número de resolución, y dos compras legítimas idénticas del mismo día dan
+  la misma huella. Campos nuevos: `posibles_duplicados` (recortado con `cantidad`),
+  `posibles_duplicados_total` e `importe_duplicado_pesos`, y el aviso `posibles_duplicados`. Una copia se
+  descuenta solo si su original también entra en la consulta: con `modalidad` pueden tener distinta.
+
+- **`total_depurado` cambia de criterio: saca registros imposibles, no ítems grandes.** Hasta ahora restaba
+  cualquier ítem que solo pasara el 20 % de la consulta, y así una obra real de una intendencia salía del
+  total. Ahora ese 20 % solo avisa (`item_dominante`), y lo que sale es el ítem en pesos que vale más de diez
+  veces todo lo demás que su comprador adjudicó en pesos ese año, si tiene más de 20 ítems en pesos. Va con
+  el aviso `registro_imposible` (ocid, organismo, importe y `veces_el_resto`), y `items_depurados` los
+  cuenta. Medido en los archivos de la ARCE: en 2025 marca 1210976 de UTE ($70.906 millones, 16,7 veces el
+  resto) y 1251613 de la DNT ($1.353 millones, 130,5 veces); en 2024, 1154329 de UTE (17,9 veces). Los ítems
+  en otras monedas no se marcan.
+
+- **Un ítem repartido entre proveedores cuenta como un ítem.** La ARCE publica una fila por proveedor, cada una
+  con su parte de la cantidad, y `mayores_items` y el aviso del 20 % las miraban sueltas: la obra del acceso a
+  Belén (1209547) eran dos filas de 0,5 al 13,5 % de Salto 2025 y el aviso no saltaba. Ahora se juntan las
+  filas del mismo ocid, catálogo, descripción, unidad, precio y moneda de proveedores distintos: es un ítem al
+  27 % con dos proveedores, y avisa. Dos filas iguales del mismo proveedor no se juntan (OSE i410825 trae dos
+  veces «Rubros Globales 2025» de $763 millones). Campo nuevo `proveedores` en cada mayor ítem y en la evidencia de `item_dominante`.
+  El total no cambia.
+
+- **El kit del contador, en la URL pública.** `vencimientos_dgi`, `tasas_dgi`, `valor_bps` y `variacion_real`
+  pasan al remoto (27 herramientas): el perfil contador de `que_puedo_consultar` respondía 3 de sus 11
+  herramientas en la URL pública y ahora 10 (falta `ipc_uruguay`). Cada consulta baja una página de la DGI o
+  del BPS, con caché de 6 a 24 horas; `variacion_real` usa la misma UI del BCU que `pesos_constantes`. Las
+  cuatro devuelven `contrato_datos` (`vencimientos_dgi` como `sin_valores`: son fechas). `--precalentar-piloto`
+  baja también el calendario, las tres tasas y los cuatro valores del BPS. El `tools/list` completo sube 152
+  caracteres. `docs/perfil-contador.md` suma la tarea 6.
+
+## 0.32.0 - 2026-12-21
+
+- **Contrato de datos v1.0** (`CONTRATO.md`). Las 23 herramientas del remoto devuelven `contrato_datos`:
+  por cada serie de números de la respuesta, dónde están sus valores y sus períodos, la unidad, si es
+  provisorio o definitivo, la fecha de publicación y la URL de la fuente, y si el valor lo calculó el
+  servidor y cómo (`calculo`). Lo que no se sabe va a `faltantes` con su motivo. Es por serie y no valor por
+  valor: en una respuesta de `clima` de diez días son 3.119 de 42.173 caracteres. Solo esas 23 lo publican en
+  el esquema: el `tools/list` sube 874 caracteres y el núcleo 266 (en 3.10).
+
+- **`que_puedo_consultar(perfil)`: por dónde empezar.** Para escribano, contador, periodista o investigador
+  devuelve las herramientas que le sirven, para qué, y tres preguntas modelo para copiar. Cada una dice si se
+  usa en la URL pública (`en_remoto`) o solo con la instalación local. Es la herramienta 63 y la 23 del remoto:
+  el `tools/list` sube 1.552 caracteres.
+
+- **Guía para conectarse sin saber de MCP** (`docs/conectar.md`): Claude web y Desktop, ChatGPT y Mistral, con
+  plan necesario, pasos, fricciones conocidas, preguntas de prueba y la fuente oficial de cada paso. Las
+  capturas están marcadas y faltan. Dos páginas con cinco tareas resueltas paso a paso y lo que el servidor no
+  hace: `docs/perfil-escribano.md` y `docs/perfil-contador.md`.
+
+- **El servidor público cuenta su uso, sin saber quién lo usa.** Cada llamada suma en un archivo por día:
+  la herramienta, si respondió, rechazó el pedido, la fuente no respondió o falló el servidor, y la familia
+  del cliente (Claude, ChatGPT, Mistral). No guarda IP, argumentos, respuestas, el `User-Agent` completo ni
+  ningún identificador, y vive fuera de la caché que `diagnostico` muestra. `python -m
+  mcp_uruguay.telemetria 2026-W51` da el resumen de una semana. La política de privacidad lo dice, y
+  `MCP_URUGUAY_TELEMETRIA=0` lo apaga. Por stdio no se cuenta nada. La familia sale del `clientInfo` que la
+  spec 2026-07-28 manda en cada pedido, y si no viene, del `User-Agent`.
+
+- **Criterios de uso junto al número.** Lo que hay que saber antes de usar un dato en un trabajo viaja en la
+  misma respuesta, en `criterios`: `id`, texto, fuente y fecha de revisión. Son ocho al empezar, sacados de lo
+  que ya estaba escrito y revisado (la guía de la DGI para la cotización y `docs/escribanias.md`), en
+  `cotizacion`, `cotizacion_mensual`, `pesos_constantes`, `variacion_real`, `validar_documento`, `feriados`,
+  `leyes`, `geocodificar_direccion` y `ajuste_alquiler`. La regla fiscal de la DGI deja la `nota` de
+  `cotizacion` y pasa a ser el criterio `crit-cotizacion-fiscal-dgi`. Solo publican la clave las herramientas
+  que tienen criterios: el `tools/list` sube 549 caracteres (núcleo +305). Lista y cómo se suma uno:
+  `docs/criterios.md`.
+
+- **El remoto, verificado contra la spec MCP 2026-07-28.** `server/discover`, pedidos sin handshake ni
+  sesión, los 400 por encabezados que no coinciden o versión no soportada, y la compatibilidad con clientes
+  anteriores quedan fijados en `tests/test_spec_2026.py`. Lo que falta está en
+  `docs/2026-12-18-remoto-spec-2026-07-28.md`: desplegar (el remoto público sigue en la 0.29.0) y probar con
+  los clientes reales.
 
 - **Sprint 4: snapshot, versión de esquema y banco de evaluación.** Nuevo `mcp_uruguay.snapshot`
   (`python -m mcp_uruguay.snapshot construir|verificar|instalar`, y `--snapshot-instalar` al arrancar):
@@ -49,8 +126,6 @@
 - **Ajustes de salida.** `balance_hidrico` redondea a 1 decimal y etiqueta cada década
   (`{decada, valor}`); `avisos_inumet` trae solo vigentes salvo `incluir_vencidos=true`;
   `calidad_agua` devuelve por defecto los últimos 4 trimestres y expone `ultimo_trimestre`.
-
-## 0.32.0 - 2026-12-18
 
 - **Qué es y qué no es, por escrito.** `AVISO-LEGAL.md` dice que el proyecto es independiente, que no es
   asesoramiento notarial, contable ni fiscal y que un valor se verifica en la fuente antes de usarlo en un

@@ -79,8 +79,12 @@ from mcp_uruguay.servidor import servidor
 # lista de leads trataba como «aprobado, sin licitación» un pluvial de Rivera que ya certificaba obra.
 # 2026-12-14: 45.489 (+461) con `numeros` en `validar_documento` y `razon_social` en `debida_diligencia`: una
 # lista de 397 RUT eran 397 llamadas, y las sanciones decían «buscá por razón social» sin parámetro para hacerlo.
-TOPE_CARACTERES = 62_000
-TOPE_HERRAMIENTAS = 67
+# 2026-12-22: 62.483 (+111) con `posibles_duplicados` en la descripción de `compras_estado`: sumaba dos veces
+# las compras que la ARCE publicó dos veces ($50,6 millones en Salto 2025).
+# 2026-12-22: 62.585 (+102) con los registros imposibles en la descripción de `compras_estado`: el 20 % pasó
+# a solo avisar y `total_depurado` saca otra cosa, y quien lo cita tiene que saber qué.
+TOPE_CARACTERES = 62_585
+TOPE_HERRAMIENTAS = 68
 
 
 async def _definiciones():
@@ -153,9 +157,18 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: `compras_proveedor`) el tope pasa a **154.290** con 62 herramientas y **47.166** de definiciones,
 #: medido el 2026-12-17 sobre la 0.31.0; +128 por los dos _total. El detalle de cada delta está en
 #: «Sin publicar» del CHANGELOG.
-#: 2026-12-18: 164.077 con la 0.32.0 + Sprint 1: 63 herramientas (`estado_fuentes`), `detalle` global
+#: 2026-12-21: 178.877 con las dos líneas juntas: la 0.32.0 de compras, los sprints 1 a 4, el contrato de
+#: datos v1.0 y los 68 herramientas (`estado_fuentes`, `que_puedo_consultar`, `criterios`). Los valores
 #: en las 63, manifiesto de procedencia, `cita` y campos de frescura en la salida.
-TOPE_LISTA_COMPLETA = 176_000
+#: 2026-12-21: 179.029 (+152) con el kit del contador en el remoto: `vencimientos_dgi`, `tasas_dgi`,
+#: `valor_bps` y `variacion_real` declaran `contrato_datos` en su salida, como las otras del remoto.
+#: 2026-12-22: 179.567 (+690) con `posibles_duplicados`, `posibles_duplicados_total` e `importe_duplicado_pesos`
+#: en la salida de `compras_estado`: las compras publicadas dos veces se sumaban dos veces.
+#: 2026-12-22: 179.670 (+103) con el criterio nuevo de `total_depurado` en la descripción de `compras_estado`.
+#: 2026-12-22: 179.721 (+51) con `proveedores` en cada mayor ítem de `compras_estado`: un ítem repartido entre
+#: proveedores llegaba como dos filas y el aviso del 20 % no saltaba (Belén, Salto 2025).
+#: 2026-12-23: 179.873 al juntar main con origin: el kit del contador (+152) y la depuración de compras (+844).
+TOPE_LISTA_COMPLETA = 179_873
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

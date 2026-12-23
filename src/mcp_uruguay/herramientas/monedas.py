@@ -147,7 +147,6 @@ class IpcUruguay(cache.Procedencia, TypedDict):
 MAX_MESES = 240
 
 
-
 def _bcu_serie(*args, **kwargs):
     """Traduce el rechazo crudo del BCU a un motivo legible; el XML queda en `detalle_tecnico`.
 
@@ -199,17 +198,6 @@ def _tipo_de_dia(dia: date) -> str:
     return "no es fin de semana ni feriado nacional"
 
 
-#: Lo que se sabe de la regla fiscal, medido el 2026-11-27 (docs/2026-11-27-clientes-problemas-y-lo-que-ya-existe.md).
-#: Circulan versiones distintas; la herramienta cita la de la DGI y no decide por el contador.
-_USO_FISCAL = (
-    " Uso fiscal: la guía de la DGI «Operaciones en moneda extranjera» (26/09/2023) indica el tipo de cambio "
-    "interbancario del día anterior a la operación, o el del último día hábil anterior; con esta herramienta "
-    "es pedir la fecha del día anterior con hacia_atras=true. Esta serie es la «{serie}» del BCU. Hay guías "
-    "privadas que indican la compra del BROU y e-Factura no especifica el campo: confirmar con el contador."
-)
-_UI_FISCAL = " Qué cotización corresponde para un fin fiscal no lo decide esta herramienta."
-
-
 def cotizacion(
     moneda: Moneda,
     fecha: str,
@@ -259,7 +247,9 @@ def cotizacion(
         "fecha_pedida": dia.isoformat(),
         "fecha_cotizacion": usada.isoformat() if usada else None,
         "valor_en_pesos": valor,
-        "nota": nota + (_USO_FISCAL.format(serie=bcu.MONEDAS[codigo]) if moneda != "UI" else _UI_FISCAL),
+        # Qué serie se usó es de esta llamada y va en la nota; el uso fiscal viaja como criterio
+        # (`crit-cotizacion-fiscal-dgi`).
+        "nota": nota + (f" Esta serie es la «{bcu.MONEDAS[codigo]}» del BCU." if moneda != "UI" else ""),
         "fuente": FUENTE_BCU,
         "bajado": bajado,
     }
@@ -397,9 +387,7 @@ def _montos_validos(montos) -> dict[str, float]:
             elif isinstance(item, (list, tuple)) and len(item) == 2:
                 mes, monto = item
             else:
-                raise ValueError(
-                    f"montos[{i}]: se espera {{'mes': 'AAAA-MM', 'monto': número}} o {{'AAAA-MM': monto}}"
-                )
+                raise ValueError(f"montos[{i}]: se espera {{'mes': 'AAAA-MM', 'monto': número}} o {{'AAAA-MM': monto}}")
             mes = str(mes)
             if mes in salida:
                 raise ValueError(f"montos: el mes {mes} aparece dos veces; unir los montos en uno solo")
@@ -624,7 +612,6 @@ def variacion_real(
         "fuente": fuente,
         "bajado": bajado,
     }
-
 
 
 # --- serie genérica -----------------------------------------------------------------------------------

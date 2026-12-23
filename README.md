@@ -54,12 +54,16 @@ Claude, o en Claude Code:
 claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp
 ```
 
-Esa instancia pública atiende 22 herramientas: el paquete de agua y agro (ríos, clima, agua potable,
+Esa instancia pública atiende 27 herramientas: el paquete de agua y agro (ríos, clima, agua potable,
 balance hídrico, hacienda, tierra y leche), el catálogo de datos abiertos, los cálculos que no salen a
 la red —cédula y RUT, feriados, semana del año— y las cotizaciones e índices —dólar, promedio mensual,
-pesos constantes y ajuste de alquiler— ([detalle](docs/remoto.md)).
+pesos constantes y ajuste de alquiler—, el kit del contador —vencimientos y tasas de la DGI, valores del
+BPS y variación real—, más `que_puedo_consultar`, que dice qué preguntar según tu
+trabajo ([detalle](docs/remoto.md)). Sin experiencia técnica: [Conectá mcp-uruguay](docs/conectar.md) paso
+a paso en Claude, ChatGPT y Mistral, y las guías para [escribanos](docs/perfil-escribano.md) y
+[contadores](docs/perfil-contador.md).
 
-**Con las 67 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
+**Con las 68 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 claude mcp add uruguay -- uvx mcp-uruguay
@@ -167,6 +171,7 @@ en `faltantes`. [Qué trae `procedencia`](docs/procedencia.md).
 | `proyectos_parlamento` | Proyectos entrados desde 1985 por texto, legislatura o tipo | Parlamento |
 | `validar_documento` | Dígito verificador de RUT o cédula | sin red |
 | `semana` | Semana ISO (`W41`) de una fecha, con su lunes y su domingo | sin red |
+| `que_puedo_consultar` | Para empezar: las herramientas de un perfil (escribano, contador, periodista o investigador) y 3 preguntas modelo | sin red |
 | `feriados` | Feriados nacionales de un año (pagos, laborables y trasladados al lunes) o días hábiles de un rango, con las dos definiciones de hábil | sin red (leyes en IMPO) |
 | `buscar_indicador_social` | Busca entre los ~1.260 indicadores sociales del MIDES por palabras | MIDES (Observatorio Social) |
 | `indicador_social` | Un indicador social (pobreza, empleo, educación, vivienda...) con su unidad, cálculo y fuente, por dimensión y año, hasta 2024 | MIDES (Observatorio Social) |
@@ -184,7 +189,7 @@ en `faltantes`. [Qué trae `procedencia`](docs/procedencia.md).
 
 ## Qué herramientas se publican
 
-Cada herramienta viaja en el `tools/list` de cada sesión: las 67 pesan unos 176.000 caracteres. Los clientes que difieren definiciones solos no necesitan nada; para los demás hay una superficie reducida, que se elige con `MCP_URUGUAY_SUPERFICIE` (`completa` o `nucleo`) y `MCP_URUGUAY_MODULOS`.
+Cada herramienta viaja en el `tools/list` de cada sesión: las 68 pesan unos 180.000 caracteres. Los clientes que difieren definiciones solos no necesitan nada; para los demás hay una superficie reducida, que se elige con `MCP_URUGUAY_SUPERFICIE` (`completa` o `nucleo`) y `MCP_URUGUAY_MODULOS`.
 
 Módulos: `agro`, `agua`, `catalogo`, `clima`, `combustibles`, `estado`, `impuestos`, `indicadores`, `moneda`, `parlamento`, `rio`, `sistema`, `territorio`, `trabajo`, `utilidades`.
 
@@ -201,6 +206,10 @@ difícil auditar los resultados de un servidor MCP». Este servidor está hecho 
 - **Cada respuesta dice de dónde y de cuándo** (`fuente` y `bajado`), `diagnostico` muestra qué copia de
   cada fuente se usa, y `procedencia` da el sha256 de cada copia leída: el número se verifica contra los
   bytes, no contra la palabra del servidor.
+- **El número viene con su criterio de uso.** Lo que un profesional tiene que saber antes de usarlo (qué
+  cotización pide la DGI, qué no prueba un dígito verificador, qué plazos no cuenta `feriados`) viaja en la
+  misma respuesta, en `criterios`, con su fuente y su fecha de revisión. La lista está en
+  [criterios de uso](docs/criterios.md).
 - **La exactitud se mide**: `evals/` tiene preguntas con respuesta oficial y trampas donde lo correcto es
   avisar, y las corre con y sin el servidor (ver [evals/README.md](evals/README.md)).
 - **Las fuentes se miden cada semana** contra una línea de base versionada en `uydatos`: si una cambia de
@@ -212,7 +221,8 @@ difícil auditar los resultados de un servidor MCP». Este servidor está hecho 
 coincide con la que publica el organismo, vale la del organismo, y acá hay un error para
 [reportar](https://github.com/manusabbath-arch/mcp-uruguay/issues/new). No es asesoramiento
 notarial, contable ni fiscal: el alcance y los límites están en el [aviso legal](AVISO-LEGAL.md), y
-la licencia y frecuencia de cada fuente en [FUENTES.md](FUENTES.md).
+la licencia y frecuencia de cada fuente en [FUENTES.md](FUENTES.md). Qué es cada número (unidad, período,
+si lo calculó el servidor) lo dice `contrato_datos`, descrito en [CONTRATO.md](CONTRATO.md).
 
 ## Instalación
 

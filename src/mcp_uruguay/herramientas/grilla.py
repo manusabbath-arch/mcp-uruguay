@@ -112,9 +112,7 @@ def balance_hidrico(lat: float, lon: float, variable: VariableGrilla = "ibh", an
             {
                 "mes": mes,
                 "promedio": round(celda["valores"][mes]["mes"], 1),
-                "decadas": [
-                    {"decada": i, "valor": round(celda["valores"][mes][f"d{i}"], 1)} for i in (1, 2, 3)
-                ],
+                "decadas": [{"decada": i, "valor": round(celda["valores"][mes][f"d{i}"], 1)} for i in (1, 2, 3)],
             }
             for mes in datos["meses"]
         ],

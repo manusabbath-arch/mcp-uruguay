@@ -260,6 +260,12 @@ FUENTES: dict[str, Fuente] = {
         motivo_licencia="no hay datos de una fuente: es un cálculo de calendario",
         local=True,
     ),
+    "guia_perfiles": Fuente(
+        "mcp-uruguay, tabla de perfiles",
+        motivo_url="es una tabla fija de este servidor, no una consulta a una fuente",
+        motivo_licencia="no hay datos de una fuente: es una guía de este servidor",
+        local=True,
+    ),
     "cache_local": Fuente(
         "Caché de este servidor mcp-uruguay (estado local)",
         motivo_url="el estado de la caché es local a esta instalación",
@@ -526,8 +532,6 @@ def _periodo_feriados(resultado: dict, _: dict) -> Optional[str]:
     return str(anio) if isinstance(anio, int) else None
 
 
-
-
 def _catalogo_citas(_: dict, argumentos: dict) -> list[Cita]:
     tipo = argumentos.get("tipo") or "estaciones_ctm"
     motivos = {
@@ -777,6 +781,9 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
         "calculo_documento",
         lambda r, a: None,
         motivo_periodo="es un cálculo sobre el número recibido, no un dato de un período",
+    ),
+    "que_puedo_consultar": _simple(
+        "guia_perfiles", lambda r, a: None, motivo_periodo="es una guía de uso, no un dato de un período"
     ),
     "semana": _simple("calculo_semana", lambda r, a: _rango([r.get("desde"), r.get("hasta")])),
     "feriados": _simple(

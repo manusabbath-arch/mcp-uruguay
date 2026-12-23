@@ -340,6 +340,7 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
     ),
     "validar_documento": ({"numero": "1.234.567-2", "tipo": "ci"}, {"valido": True}, []),
     "semana": ({"fecha": "2026-12-09"}, {"desde": "2026-12-07", "hasta": "2026-12-13"}, []),
+    "que_puedo_consultar": ({"perfil": "contador"}, {"perfil": "contador"}, []),
     "feriados": (
         {"anio": 2026},
         {"anio": 2026, "desde": "2026-01-01", "hasta": "2026-12-31"},
@@ -428,7 +429,7 @@ async def test_las_muestras_cubren_las_herramientas_registradas():
     async with Client(servidor) as c:
         registradas = {t.name for t in (await c.list_tools()).tools}
     assert registradas == set(MUESTRAS) == set(contrato.ESPECIFICACIONES)
-    assert len(registradas) == 67
+    assert len(registradas) == 68
 
 
 # Medido el 2026-12-10: la carpeta de cache de estas seis herramientas no esta en `contrato._clasificar`, asi que

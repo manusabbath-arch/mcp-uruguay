@@ -133,9 +133,7 @@ def feriados_anio(anio: str) -> str:
     datos = h.feriados(numero)
     filas = "\n".join(f"- {f['fecha']}: {f['nombre']} ({f['tipo']})" for f in datos["feriados"])
     return (
-        f"# Feriados de {numero}\n\n"
-        f"{filas or 'Sin feriados en el calendario modelado.'}\n\n"
-        f"Fuente: {datos['fuente']}\n"
+        f"# Feriados de {numero}\n\n{filas or 'Sin feriados en el calendario modelado.'}\n\nFuente: {datos['fuente']}\n"
     )
 
 
@@ -143,13 +141,13 @@ def informe_semanal_rio(estacion: str = "Salto", dias: int = 7) -> str:
     """Informe semanal del río Uruguay con varias fuentes."""
     return (
         f"Armá un informe del río Uruguay en {estacion} para los últimos {dias} días, con fuentes y fechas:\n\n"
-        f"1. `nivel_rio_comparado` con estacion=\"{estacion}\" y dias={dias}: nivel actual contra los años "
+        f'1. `nivel_rio_comparado` con estacion="{estacion}" y dias={dias}: nivel actual contra los años '
         "anteriores y la posición relativa.\n"
-        "2. `nivel_rio_ina` con escala=\"Concordia\" y variable=\"H\": serie reciente, atraso y umbrales de "
+        '2. `nivel_rio_ina` con escala="Concordia" y variable="H": serie reciente, atraso y umbrales de '
         "alerta/evacuación/aguas bajas. Si la escala de la CTM no es comparable con la del INA, decilo: no "
         "restes alturas de escalas distintas.\n"
         "3. `avisos_inumet` para avisos meteorológicos vigentes y `observaciones_inumet` de lluvia si hace falta.\n"
-        f"4. `nivel_rio` con estacion=\"{estacion}\", desde=\"ultimo_habil\" y hasta=\"hoy\" solo si piden el "
+        f'4. `nivel_rio` con estacion="{estacion}", desde="ultimo_habil" y hasta="hoy" solo si piden el '
         "detalle diario.\n\n"
         "Citá cada número con `fuente`, `bajado`, `datos_hasta` y los avisos (`copia_vencida`, `dias_de_atraso`). "
         "No pronostiques ni declares crecida o sequía: informá lo que las fuentes publican."

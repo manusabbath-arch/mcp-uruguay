@@ -24,19 +24,21 @@ puedan pedir y leer. La cobertura se mide con `pytest-cov` y el CI falla si baja
 
 ## Publicar una versión
 
-La puerta está en `scripts/release.py`, porque la 0.31.0 salió desde una línea que no tenía cuatro sesiones de
-trabajo y con «56 herramientas» en la portada cuando el paquete tenía 61:
+La puerta está en `scripts/publicar.sh`, porque la 0.31.0 salió desde una línea que no tenía cuatro sesiones
+de trabajo y con «56 herramientas» en la portada cuando el paquete tenía 61:
 
 ```sh
-uv run --no-project python scripts/release.py comprobar   # antes de empujar
-uv run --no-project python scripts/release.py publicar    # antes de etiquetar
+bash scripts/publicar.sh                # revisa todo y muestra lo que haría
+bash scripts/publicar.sh --de-verdad    # crea la Release v<versión>
 ```
 
-`comprobar` exige árbol limpio, que `origin/main` esté contenido en el HEAD, una sección del CHANGELOG para
-la versión de `pyproject.toml` con viñetas y como la primera del archivo, y que la etiqueta no exista.
-`publicar` agrega que el HEAD **sea** `origin/main`: si tenés commits sin empujar, la etiqueta apuntaría a
-algo que nadie más tiene. Ninguno de los dos empuja, etiqueta ni publica; `comprobar` sale con 1 y dice qué
-falta. Los conteos de la portada tienen test propio (`tests/test_portada.py`), así que un número viejo en el
-README se ve antes de publicar.
+Sin `--de-verdad` no toca nada. Con la bandera, crea la Release en GitHub, y eso dispara
+`publicar.yml`: tests en 3.10 y 3.13, build, PyPI por OIDC y el registro de MCP. La corrida espera la
+aprobación del entorno `pypi` en Actions, que es el último candado antes de PyPI.
+
+El script exige estar en `main`, árbol limpio, `HEAD` **igual** a `origin/main`, la etiqueta sin crear,
+`server.json` con la misma versión y sin URL de ejemplo, y notas en el CHANGELOG para la versión. Después
+corre lint, formato y la suite. Los conteos de la portada tienen test propio (`tests/test_portada.py`), así
+que un número viejo en el README se ve antes de publicar.
 
 [← Volver al README](../README.md)

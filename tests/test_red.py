@@ -378,7 +378,9 @@ def test_compras_2025_con_aviso_de_concentracion():
         assert top["importe_pesos"] == round(top["cantidad"] * top["precio_unitario"], 2)
     assert top["pct_del_total"] == round(100 * top["importe_pesos"] / r["total_pesos"], 2)
     assert top["pct_del_total"] > h.UMBRAL_AVISO_PCT
-    assert r["aviso"].startswith(f"Atención: un solo ítem es el {top['pct_del_total']}% del total")
+    assert r["aviso"].startswith(
+        f"Atención: un solo ítem pasa del 20 % del total, y el mayor es el {top['pct_del_total']}%"
+    )
 
 
 def test_asistencia_parlamentaria_del_senado():
