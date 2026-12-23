@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+- **Arreglo: `paridad_combustibles` encuentra los componentes de Gasolina Super 95.** El CSV de
+  URSEA publica «Gasolina Super 95» sin tilde y la comparación fallaba; ahora compara sin tildes ni
+  mayúsculas (también acepta «Gasolina Súper 95»). Si un producto no tiene componentes, lo avisa en
+  `avisos` en lugar de devolver `desglose_ultimo` vacío en silencio.
+
 - **`compras_estado` ya no suma dos veces lo que la ARCE publicó dos veces.** Una adjudicación con el mismo
   comprador, proveedor, fecha de adjudicación e ítems (catálogo, cantidad, precio y moneda) que otra de ocid
   menor va en `posibles_duplicados`, con el ocid del que es copia y su importe, y sale de `total_depurado`;
@@ -123,10 +128,6 @@
   (`ina/meta_*.json`) van en `cache`, no en `procedencia`.
 - **`cita` reproducible.** Una línea por respuesta con fuente, período, fecha de descarga y los
   primeros 8 caracteres del sha256.
-- **Arreglo: `paridad_combustibles` encuentra los componentes de Gasolina Super 95.** El CSV de
-  URSEA publica «Gasolina Super 95» sin tilde y la comparación fallaba; ahora compara sin tildes ni
-  mayúsculas (también acepta «Gasolina Súper 95»). Si un producto no tiene componentes, lo avisa en
-  `avisos` en lugar de devolver `desglose_ultimo` vacío en silencio.
 - **Ajustes de salida.** `balance_hidrico` redondea a 1 decimal y etiqueta cada década
   (`{decada, valor}`); `avisos_inumet` trae solo vigentes salvo `incluir_vencidos=true`;
   `calidad_agua` devuelve por defecto los últimos 4 trimestres y expone `ultimo_trimestre`.
