@@ -16,9 +16,22 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, Icon, TextContent, ToolAnnotations
 from pydantic import Field
 
-from mcp_uruguay import __version__, cache, contrato, ejemplos, errores, frescura, guias
+from mcp_uruguay import (
+    __version__,
+    cache,
+    contrato,
+    contrato_datos,
+    criterios,
+    ejemplos,
+    errores,
+    frescura,
+    guias,
+    perfiles,
+    telemetria,
+)
 from mcp_uruguay import herramientas as h
 from mcp_uruguay import superficie as sup
+from mcp_uruguay.perfiles import QuePuedoConsultar
 
 INSTRUCCIONES = """\
 Datos públicos de Uruguay y la región, leídos de la fuente primaria.
@@ -105,6 +118,15 @@ _HERRAMIENTAS_PILOTO = {
     "cotizacion_mensual",
     "pesos_constantes",
     "ajuste_alquiler",
+    # La puerta de entrada de quien no sabe qué preguntar: sin red, una tabla fija.
+    "que_puedo_consultar",
+    # El kit del perfil contador (`perfiles.py`, `docs/perfil-contador.md`): una página HTML por consulta
+    # (DGI y BPS, con caché de 6 a 24 horas) y `variacion_real`, que lee la misma UI del BCU que
+    # `pesos_constantes`. Sin ellas, la URL pública respondía 3 de las 11 herramientas del perfil.
+    "vencimientos_dgi",
+    "tasas_dgi",
+    "valor_bps",
+    "variacion_real",
 }
 _cupos_piloto = anyio.CapacityLimiter(2)
 _turnos_piloto = {nombre: anyio.Lock() for nombre in _HERRAMIENTAS_PILOTO}
@@ -214,17 +236,20 @@ def _con_procedencia(
     if not isinstance(resultado, dict):
         return resultado
     bloques = contrato.completar(herramienta, resultado, argumentos, leidas, detalle=detalle)
-    agregado: dict[str, Any] = {**resultado, "procedencia": bloques}
+    completo: dict[str, Any] = {**resultado, "procedencia": bloques}
     if bloques:
-        agregado["cita"] = _cita_de(bloques)
+        completo["cita"] = _cita_de(bloques)
     internas = [
         {"archivo": c["archivo"], "sha256": c.get("sha256"), "bytes": c.get("bytes"), "bajado": c.get("bajado")}
         for c in leidas
         if contrato.es_artefacto_interno(c["archivo"])
     ]
     if internas:
-        agregado["cache"] = internas
-    return agregado
+        completo["cache"] = internas
+    if herramienta in contrato_datos.ESPECIFICACIONES:
+        completo["contrato_datos"] = contrato_datos.describir(herramienta, resultado, argumentos, bloques)
+    aplicables = criterios.aplicables(herramienta, argumentos, resultado)
+    return {**completo, "criterios": aplicables} if aplicables else completo
 
 
 def _compacta(resultado: Any) -> Any:
@@ -297,6 +322,32 @@ def _resumir_procedencia(esquema: dict) -> dict:
     }
 
 
+def _publicar_criterios(nombre: str, esquema: dict) -> dict:
+    """`criterios` se publica solo donde hay alguno, y como una lista de objetos.
+
+    El tipo común de salida la declara para todas, pero cada clave del esquema viaja en cada
+    `tools/list`: una herramienta sin criterios no la paga.
+    """
+    propiedades = esquema.get("properties")
+    if not isinstance(propiedades, dict) or "criterios" not in propiedades:
+        return esquema
+    restantes = {clave: valor for clave, valor in propiedades.items() if clave != "criterios"}
+    if nombre in criterios.POR_HERRAMIENTA:
+        restantes["criterios"] = {"type": "array", "items": {"type": "object"}}
+    return {**esquema, "properties": restantes}
+
+
+def _publicar_contrato_datos(nombre: str, esquema: dict) -> dict:
+    """`contrato_datos` se publica, como un objeto, solo en las herramientas que el contrato v1.0 cubre."""
+    propiedades = esquema.get("properties")
+    if not isinstance(propiedades, dict) or "contrato_datos" not in propiedades:
+        return esquema
+    restantes = {clave: valor for clave, valor in propiedades.items() if clave != "contrato_datos"}
+    if nombre in contrato_datos.ESPECIFICACIONES:
+        restantes["contrato_datos"] = {"type": "object"}
+    return {**esquema, "properties": restantes}
+
+
 def _podar_defs(esquema: dict) -> dict:
     """Deja en `$defs` solo las definiciones que algún `$ref` usa, y las que esas usan."""
     defs = esquema.get("$defs")
@@ -355,12 +406,37 @@ def _publicar_esquemas(servidor: MCPServer, nombre: str) -> None:
     registro.parameters["examples"] = [ejemplos.ejemplo_para(nombre, registro.parameters)]
     salida = registro.fn_metadata.output_schema
     if isinstance(salida, dict):
-        registro.fn_metadata.output_schema = _podar_defs(_resumir_procedencia(_sin_titulos(salida)))
+        registro.fn_metadata.output_schema = _podar_defs(
+            _publicar_contrato_datos(nombre, _publicar_criterios(nombre, _resumir_procedencia(_sin_titulos(salida))))
+        )
 
 
 #: nombre -> (función ya envuelta, opciones de registro): lo que `construir_servidor` necesita para publicar
 #: las mismas herramientas en otro servidor con otra superficie, sin escribirlas dos veces.
 _ENTRADAS: dict[str, tuple[Callable, dict[str, Any]]] = {}
+
+
+_CLIENT_INFO = "io.modelcontextprotocol/clientInfo"
+
+
+def _agente_de(ctx: Context) -> Optional[str]:
+    """Cómo se identifica el cliente, solo para reducirlo a una familia en la telemetría.
+
+    Primero el `clientInfo.name` que la spec 2026-07-28 manda en el `_meta` de cada pedido: es el
+    cliente MCP. Si no viene (la era anterior lo mandaba solo en `initialize`), el User-Agent HTTP.
+    """
+    try:
+        contexto = ctx.request_context
+    except ValueError:  # fuera de un pedido
+        return None
+    meta = contexto.meta
+    extra = meta if isinstance(meta, dict) else (getattr(meta, "model_extra", None) or {})
+    info = extra.get(_CLIENT_INFO)
+    nombre = info.get("name") if isinstance(info, dict) else getattr(info, "name", None)
+    if isinstance(nombre, str) and nombre.strip():
+        return nombre
+    encabezados = getattr(contexto.request, "headers", None)
+    return encabezados.get("user-agent") if encabezados is not None else None
 
 
 def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
@@ -456,41 +532,52 @@ def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
 
             @functools.wraps(funcion)
             async def en_piloto(*args: Any, ctx: Context, **kwargs: Any) -> Any:
-                async with _turnos_piloto[funcion.__name__], _cupos_piloto:
-                    try:
-                        return await envuelta(*args, ctx=ctx, **kwargs)
-                    except ToolError as e:
-                        causa = e.__cause__
-                        if isinstance(causa, ValueError):
-                            # Un argumento o pedido inválido (hallazgo 2): el mismo motivo que por stdio.
-                            # Los `ValueError` de los lectores están escritos para quien llama y no
-                            # llevan rutas locales; quien lo recibe no reintenta: cambia el pedido.
-                            codigo_error = (
-                                errores.SIN_DATOS
-                                if isinstance(causa, cache.SinDatos)
-                                else errores.codigo_de_valor(str(causa))
-                            )
-                            raise ToolError(
-                                errores.para_valor(funcion.__name__, causa, codigo=codigo_error, con_detalle=False)
-                            ) from None
-                        if isinstance(causa, (OSError, http.client.HTTPException)):
-                            # La fuente no respondió: el código y el consejo («reintentar más tarde»
-                            # para un 5xx, «no se arregla reintentando» para un 4xx) sobreviven, pero no
-                            # el texto del error, que por HTTP puede traer una ruta local del disco.
-                            codigo_http = _codigo_http(causa)
-                            reintentar = not (codigo_http is not None and 400 <= codigo_http < 500)
-                            raise ToolError(
-                                errores.para_red(
-                                    funcion.__name__,
-                                    motivo_de_red(funcion.__name__, causa, con_detalle=False),
-                                    causa,
-                                    reintentar=reintentar,
-                                    con_detalle=False,
-                                    codigo_http=codigo_http,
+                # Cómo terminó el pedido, para la telemetría: cualquier salida no prevista es "interno".
+                resultado = "interno"
+                try:
+                    async with _turnos_piloto[funcion.__name__], _cupos_piloto:
+                        try:
+                            respuesta = await envuelta(*args, ctx=ctx, **kwargs)
+                        except ToolError as e:
+                            causa = e.__cause__
+                            if isinstance(causa, ValueError):
+                                # Un argumento o pedido inválido (hallazgo 2): el mismo motivo que por stdio.
+                                # Los `ValueError` de los lectores están escritos para quien llama y no
+                                # llevan rutas locales; quien lo recibe no reintenta: cambia el pedido.
+                                resultado = "rechazo"
+                                codigo_error = (
+                                    errores.SIN_DATOS
+                                    if isinstance(causa, cache.SinDatos)
+                                    else errores.codigo_de_valor(str(causa))
                                 )
+                                raise ToolError(
+                                    errores.para_valor(funcion.__name__, causa, codigo=codigo_error, con_detalle=False)
+                                ) from None
+                            if isinstance(causa, (OSError, http.client.HTTPException)):
+                                # La fuente no respondió: el código y el consejo («reintentar más tarde»
+                                # para un 5xx, «no se arregla reintentando» para un 4xx) sobreviven, pero no
+                                # el texto del error, que por HTTP puede traer una ruta local del disco.
+                                resultado = "fuente"
+                                codigo_http = _codigo_http(causa)
+                                reintentar = not (codigo_http is not None and 400 <= codigo_http < 500)
+                                raise ToolError(
+                                    errores.para_red(
+                                        funcion.__name__,
+                                        motivo_de_red(funcion.__name__, causa, con_detalle=False),
+                                        causa,
+                                        reintentar=reintentar,
+                                        con_detalle=False,
+                                        codigo_http=codigo_http,
+                                    )
+                                ) from None
+                            # Un `ToolError` sin causa reconocida: ni el detalle ni la clase se publican.
+                            raise ToolError(
+                                "La consulta no pudo completarse. Revisa los argumentos o la fuente."
                             ) from None
-                        # Un `ToolError` sin causa reconocida: ni el detalle ni la clase se publican.
-                        raise ToolError("La consulta no pudo completarse. Revisa los argumentos o la fuente.") from None
+                        resultado = "ok"
+                        return respuesta
+                finally:
+                    telemetria.registrar(funcion.__name__, resultado, _agente_de(ctx))
 
             en_piloto.__signature__ = envuelta.__signature__  # type: ignore[attr-defined]
             en_piloto.__annotations__ = envuelta.__annotations__
@@ -1054,7 +1141,9 @@ def compras_estado(
     la ARCE (7570 son neumáticos; va por prefijo). 2 de cada 3 adjudicaciones no traen modalidad
     (sin_modalidad) y 1 de cada 7 ítems no trae catálogo, así que `rubro` lo deja afuera y lo dice.
     Monedas a pesos con la cotización del día. Avisa si un ítem domina el total, porque hay registros
-    imposibles, y devuelve `total_depurado`, el total sin los que solos pasan el 20 %.
+    imposibles, y devuelve `total_depurado`, el total sin los registros imposibles (un ítem en pesos que
+    vale más de diez veces el resto del año de su comprador) ni las copias que la ARCE publicó con otro
+    ocid (`posibles_duplicados`, cada una con el ocid del que es copia). Pesar el 20 % solo avisa.
     `senales` dice qué parte del importe se llevan los 1, 5 y 10 mayores proveedores (sin nombres ni
     documentos) y cuántos procesos no traen modalidad, organismo por organismo (el ranking) y en total;
     `avisos` trae cada aviso con su código y su `ocid`.
@@ -1162,6 +1251,13 @@ def validar_documento(
 def semana(fecha: str) -> h.SemanaTyped:
     """Semana ISO 8601 (W1, W2...) de una fecha AAAA-MM-DD, con su lunes y su domingo."""
     return h.semana(fecha)
+
+
+@herramienta("Qué puedo consultar según mi trabajo", LOCAL)
+def que_puedo_consultar(perfil: Literal["escribano", "contador", "periodista", "investigador"]) -> QuePuedoConsultar:
+    """Para empezar: las herramientas que le sirven a un perfil y 3 preguntas modelo para copiar.
+    `en_remoto` dice si se usa en la URL pública o solo con la instalación local."""
+    return perfiles.consultar(perfil, _HERRAMIENTAS_PILOTO)
 
 
 @herramienta("Feriados de Uruguay y días hábiles", LOCAL)

@@ -42,6 +42,9 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from typing_extensions import NotRequired, TypedDict
 from uydatos import bcu, procedencia, salto_grande
 
+from mcp_uruguay.contrato_datos import ContratoDatos
+from mcp_uruguay.criterios import CriterioUso
+
 T = TypeVar("T")
 
 
@@ -90,6 +93,13 @@ class Procedencia(TypedDict, total=False):
     """
 
     procedencia: list[BloqueProcedencia]
+    # Criterios de uso que aplican a esta llamada (`mcp_uruguay.criterios`). Se declara para que la forma
+    # quede escrita en el tipo; solo los esquemas de las herramientas que tienen alguno la publican: ver
+    # `_publicar_criterios` en `servidor.py`.
+    criterios: list[CriterioUso]
+    # Contrato de datos v1.0 (`mcp_uruguay.contrato_datos`, `CONTRATO.md`): qué es cada número, por serie.
+    # Lo publican las herramientas del remoto: ver `_publicar_contrato_datos` en `servidor.py`.
+    contrato_datos: ContratoDatos
 
 
 class SinDatos(ValueError):

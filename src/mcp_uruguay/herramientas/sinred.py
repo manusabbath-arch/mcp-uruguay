@@ -1385,7 +1385,6 @@ def estado_fuentes() -> EstadoFuentes:
     }
 
 
-
 # --- catálogos ----------------------------------------------------------------------------------------
 
 TIPOS_CATALOGO = ("estaciones_ctm", "localidades_ose", "escalas_ina", "categorias_hacienda", "datasets")
@@ -1416,9 +1415,7 @@ def catalogo_uy(tipo: str = "estaciones_ctm") -> Catalogo:
         raise ValueError(f"tipo {tipo!r}: los catálogos son {', '.join(TIPOS_CATALOGO)}")
     if tipo == "estaciones_ctm":
         ruta = cache.directorio() / "salto_grande.xml"
-        estaciones, ruta = cache.archivo(
-            ruta, salto_grande.descargar_lista, salto_grande.leer_estaciones, cache.DIA
-        )
+        estaciones, ruta = cache.archivo(ruta, salto_grande.descargar_lista, salto_grande.leer_estaciones, cache.DIA)
         valores: list[ItemCatalogo] = [
             {
                 "id": e["id"],

@@ -53,9 +53,7 @@ async def markdown() -> str:
         ejemplo = ""
         if ejemplos:
             ejemplo = "\n\nEjemplo: `" + json.dumps(ejemplos[0], ensure_ascii=False, separators=(",", ":")) + "`"
-        partes.append(
-            f"\n## `{t.name}` — {t.title or ''}\n\n{descripcion}{ejemplo}\n\n{_tabla(t.input_schema)}"
-        )
+        partes.append(f"\n## `{t.name}` — {t.title or ''}\n\n{descripcion}{ejemplo}\n\n{_tabla(t.input_schema)}")
     return "\n".join(partes).rstrip() + "\n"
 
 

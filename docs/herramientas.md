@@ -337,7 +337,9 @@ trae precios unitarios por unidad), `modalidad` («Compra Directa») y `rubro`, 
 la ARCE (7570 son neumáticos; va por prefijo). 2 de cada 3 adjudicaciones no traen modalidad
 (sin_modalidad) y 1 de cada 7 ítems no trae catálogo, así que `rubro` lo deja afuera y lo dice.
 Monedas a pesos con la cotización del día. Avisa si un ítem domina el total, porque hay registros
-imposibles, y devuelve `total_depurado`, el total sin los que solos pasan el 20 %.
+imposibles, y devuelve `total_depurado`, el total sin los registros imposibles (un ítem en pesos que
+vale más de diez veces el resto del año de su comprador) ni las copias que la ARCE publicó con otro
+ocid (`posibles_duplicados`, cada una con el ocid del que es copia). Pesar el 20 % solo avisa.
 `senales` dice qué parte del importe se llevan los 1, 5 y 10 mayores proveedores (sin nombres ni
 documentos) y cuántos procesos no traen modalidad, organismo por organismo (el ranking) y en total;
 `avisos` trae cada aviso con su código y su `ocid`.
@@ -895,6 +897,18 @@ Ejemplo: `{}`
 | `legislatura` | `integer | null` | no |
 | `tipo` | `string` | no |
 | `cantidad` | `integer` | no |
+| `detalle` | `string` | no |
+
+## `que_puedo_consultar` — Qué puedo consultar según mi trabajo
+
+Para empezar: las herramientas que le sirven a un perfil y 3 preguntas modelo para copiar.
+`en_remoto` dice si se usa en la URL pública o solo con la instalación local.
+
+Ejemplo: `{"perfil":"escribano"}`
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `perfil` | `string` | si |
 | `detalle` | `string` | no |
 
 ## `recursos_catalogo` — Recursos de un dataset del catálogo de Uruguay

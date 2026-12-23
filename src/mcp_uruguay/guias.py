@@ -228,6 +228,7 @@ TRAMPAS: dict[str, str] = {
     "validar_documento": (
         "Excel convierte el RUT en número y se come el cero inicial; la validez es aritmética, no inscripción"
     ),
+    "que_puedo_consultar": "en_remoto=false es solo la instalación local; la pública puede ir en otra versión",
     "semana": "el año de la semana ISO puede no ser el del día",
     "feriados": (
         "el 19/4, el 18/5 y el 12/10 se observan el lunes más cercano; hábil tiene dos definiciones; "
@@ -784,8 +785,10 @@ def compras_del_estado(anio: int, producto: str) -> str:
         "el importe es cantidad por precio unitario; llamados y anulaciones no son compras.\n"
         "2. Antes de citar un total, mirá `aviso` y `mayores_items`: un solo ítem puede ser la mitad del total "
         "y a veces es un registro imposible (el monto en la cantidad y precio 1). Si domina, decilo y citá "
-        "`total_depurado` junto con `total_pesos`, no en lugar del primero; `veces_la_mediana` dice si el precio "
-        "del ítem se aparta del mismo catálogo y unidad.\n"
+        "`total_depurado` junto con `total_pesos`, no en lugar del primero: el depurado saca los avisos "
+        "`registro_imposible`, no una obra grande que solo pasa el 20 %; `veces_la_mediana` dice si el precio "
+        "del ítem se aparta del mismo catálogo y unidad. `posibles_duplicados` lista compras publicadas dos "
+        "veces con otro ocid, que `total_depurado` cuenta una sola vez.\n"
         "3. Las monedas se suman aparte; lo que no se pudo convertir a pesos viene en `sin_convertir` y los ítems sin "
         "moneda en `sin_moneda`: no los descartes en silencio.\n"
         "4. La búsqueda es por texto de la descripción: probá singular y plural y la palabra sin tilde, y "

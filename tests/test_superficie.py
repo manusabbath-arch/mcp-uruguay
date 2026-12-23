@@ -81,9 +81,30 @@ async def test_el_nucleo_pesa_mucho_menos_que_la_superficie_completa():
     `compras_estado`, que está en el núcleo) el tope pasa a **35.390** por `organismos_total` y
     `por_organismo_total`; en 3.10 a 3.12 son 35.422, y el tope es ese. El detalle de cada delta está en
     «Sin publicar» del CHANGELOG.
+
+    18/12/2026: **35.727** (+305, en 3.10; 35.695 en 3.13) con `criterios` en el esquema de salida de las
+    herramientas del núcleo que tienen alguno (`cotizacion`, `validar_documento`, `feriados`...).
+
+    18/12/2026: **35.993** (+266, en 3.10; 35.961 en 3.13) con `contrato_datos` en el esquema de salida de
+    las herramientas del núcleo que están en el remoto (contrato de datos v1.0, `CONTRATO.md`).
+
+    21/12/2026: **38.314** (+38, en 3.10; 38.282 en 3.13) con el kit del contador en el remoto: las del
+    núcleo que pasan al remoto declaran `contrato_datos` en su salida.
+
+    22/12/2026: **38.966** en 3.10 (38.934 en 3.13) con `posibles_duplicados` en `compras_estado`, que está en
+    el núcleo: la lista de copias, su conteo y su importe. Sumaba dos veces lo que la ARCE publicó dos veces.
+
+    22/12/2026: **39.069** en 3.10 (+103) con el criterio nuevo de `total_depurado` en la descripción de
+    `compras_estado`: saca registros imposibles y no cualquier ítem que pase el 20 %.
+
+    22/12/2026: **39.120** en 3.10 (+51) con `proveedores` en `mayores_items`: un ítem repartido entre
+    proveedores ahora es uno solo.
+
+    23/12/2026: **39.158** en 3.10 al juntar main con origin: el kit del contador (+38) y la depuración de
+    compras (+844).
     """
     completa, nucleo = await _tamano(construir_servidor("completa")), await _tamano(construir_servidor("nucleo"))
-    assert nucleo <= 37_705, nucleo
+    assert nucleo <= 39_158, nucleo
     assert nucleo < completa * 0.45, (nucleo, completa)
 
 

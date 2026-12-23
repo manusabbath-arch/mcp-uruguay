@@ -47,12 +47,14 @@ in Claude, or in Claude Code:
 claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp
 ```
 
-That public instance serves 22 tools: the water and agriculture package (rivers, weather, drinking
+That public instance serves 27 tools: the water and agriculture package (rivers, weather, drinking
 water, water balance, cattle, land and milk), the open data catalogue, the calculations that never
 touch the network — ID and RUT validation, holidays, ISO week — and rates and indices — the dollar,
-monthly average, constant pesos and rent adjustment.
+monthly average, constant pesos and rent adjustment — the accountant kit — DGI due dates and interest
+rates, BPS reference values and real change — plus `que_puedo_consultar`, which suggests
+what to ask for a given profession.
 
-**With all 67 tools**, on your machine (needs [uv](https://docs.astral.sh/uv/)):
+**With all 68 tools**, on your machine (needs [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 claude mcp add uruguay -- uvx mcp-uruguay
@@ -160,6 +162,7 @@ reason in `faltantes`. [What `procedencia` carries](docs/procedencia.md) (in Spa
 | `proyectos_parlamento` | Bills introduced since 1985 by text, legislature or type | Parliament |
 | `validar_documento` | Check digit of a RUT or an ID | offline |
 | `semana` | ISO week (`W41`) of a date, with its Monday and Sunday | offline |
+| `que_puedo_consultar` | Getting started: the tools for a profile (notary, accountant, journalist or researcher) and 3 sample questions | offline |
 | `feriados` | National holidays of a year (paid, working and moved to Monday) or business days in a range, with both definitions of a business day | offline (laws in IMPO) |
 | `buscar_indicador_social` | Searches among the ~1,260 MIDES social indicators by words | MIDES (Social Observatory) |
 | `indicador_social` | A social indicator (poverty, employment, education, housing...) with its unit, calculation and source, by dimension and year, up to 2024 | MIDES (Social Observatory) |
@@ -199,6 +202,10 @@ audit the results of an MCP server". This server is built so that you can:
 - **Every answer says where and when from** (`fuente` and `bajado`), `diagnostico` shows which copy
   of each source is in use, and `procedencia` gives the sha256 of every copy read: the number is
   verified against the bytes, not against the server's word.
+- **Each figure comes with its usage criteria.** What a professional needs to know before using it (which
+  exchange rate the tax agency asks for, what a check digit does not prove, which deadlines `feriados` does not
+  count) travels in the same answer, under `criterios`, with its source and review date. The list is in
+  [usage criteria](docs/criterios.md) (in Spanish).
 - **Accuracy is measured**: `evals/` has questions with an official answer and traps where the right
   thing to do is warn, and it runs them with and without the server (see
   [evals/README.md](evals/README.md)).
@@ -211,7 +218,8 @@ audit the results of an MCP server". This server is built so that you can:
 figure does not match the one the agency publishes, the agency's is right, and there is a bug to
 [report](https://github.com/manusabbath-arch/mcp-uruguay/issues/new). It is not notarial, accounting
 or tax advice: scope and limits are in the [legal notice](AVISO-LEGAL.md) (in Spanish), and each
-source's license and update frequency in [FUENTES.md](FUENTES.md).
+source's license and update frequency in [FUENTES.md](FUENTES.md). What each number is (unit, period,
+whether the server computed it) is in `contrato_datos`, described in [CONTRATO.md](CONTRATO.md) (in Spanish).
 
 ## Install
 
