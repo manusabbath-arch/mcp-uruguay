@@ -7,7 +7,7 @@ cuenta ni clave). En Claude Code: `claude mcp add --transport http uruguay https
 en Claude, como conector personalizado con esa URL. La instancia publicada puede estar en una versión
 anterior: consultá `tools/list` o `/health` para conocer su superficie y su versión. Esta versión del código
 prepara las 26 herramientas del modo remoto (abajo); no implica que ya estén desplegadas. El 2026-12-22 la
-instancia pública pasó a la 0.32.0 con esas 27.
+instancia pública pasó a la 0.32.0 (27 herramientas) y el 2026-12-24 a la 0.34.0 con estas 26.
 La [API JSON de agua y agro](api-agua-agro.md) usa el mismo
 proceso y ofrece `GET /v1/<función>` para el paquete de trece y `GET /v1/openapi.json`.
 

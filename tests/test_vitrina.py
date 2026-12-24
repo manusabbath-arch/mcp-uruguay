@@ -44,8 +44,13 @@ def test_la_vitrina_marca_exactamente_las_herramientas_de_la_url_publica():
     for li in re.findall(r'<li[^>]*data-url="1"[^>]*>(.*?)</li>', sec, flags=re.S):
         marcadas.update(re.findall(r"<code>([a-z_]+)</code>", li))
     publicas = set(_HERRAMIENTAS_PILOTO)
+    total = len(set(re.findall(r"<code>([a-z_]+)</code>", sec)))
+    html = _html()
     assert marcadas == publicas
-    assert f"Solo las de la URL pública ({len(publicas)})" in _html()
+    assert f"Solo las de la URL pública ({len(publicas)})" in html
+    assert f"Sin instalar · {len(publicas)} herramientas" in html
+    assert f"La URL pública trae {len(publicas)}; las otras {total - len(publicas)}" in html
+    assert f"La instancia pública trae {len(publicas)} herramientas" in html
 
 
 def test_los_ejemplos_copian_su_pregunta_y_cubren_los_oficios():
