@@ -272,7 +272,10 @@ def test_el_panel_de_francia_esta_completo_y_no_repite_ids():
     for p in preguntas:
         assert p["conjunto"] in ("desarrollo", "reservado"), p["id"]
         assert p["fuente"]["organismo"] and p["fuente"]["cita"] and p["fuente"]["url"], p["id"]
-        assert p["fuente"]["confirmada_en_fuente"] is False, f"{p['id']}: confirmar antes de marcar true"
+        f = p["fuente"]
+        assert isinstance(f["confirmada_en_fuente"], bool), p["id"]
+        if f["confirmada_en_fuente"]:  # true solo con la fecha y la página donde se vio la cifra
+            assert f.get("confirmada_el") and f.get("confirmada_en"), f"{p['id']}: confirmada sin fecha o sin URL"
         if p["tipo"] == "numero":
             assert isinstance(p["esperado"], (int, float)) and p["tolerancia"] >= 0, p["id"]
         elif p["tipo"] == "texto":
