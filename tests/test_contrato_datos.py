@@ -134,10 +134,6 @@ MUESTRAS: dict[str, tuple[dict, dict]] = {
         {"lat": -31.7, "lon": -55.9},
         {"unidad": "mm", "meses": [{"mes": "2025-01", "promedio": 10.0, "decadas": [9.0, 10.0, 11.0]}]},
     ),
-    "precio_hacienda": (
-        {},
-        {"unidad": "USD corrientes por kilo", "meses": [{"mes": "2026-11", "precios": {"novillo": 2.1}}]},
-    ),
     "precio_tierra": (
         {},
         {
@@ -235,9 +231,9 @@ def test_una_serie_sin_datos_en_la_respuesta_no_se_describe():
 
 
 def test_la_publicacion_y_la_url_salen_de_la_procedencia():
-    procedencia = [{"fuente": contrato.FUENTES["inac_hacienda"].fuente, "url": "https://x", "publicado": "2026-12-01"}]
-    argumentos, resultado = MUESTRAS["precio_hacienda"]
-    (serie,) = cd.describir("precio_hacienda", resultado, argumentos, procedencia)["series"]
+    procedencia = [{"fuente": contrato.FUENTES["inia_grilla"].fuente, "url": "https://x", "publicado": "2026-12-01"}]
+    argumentos, resultado = MUESTRAS["balance_hidrico"]
+    (serie,) = cd.describir("balance_hidrico", resultado, argumentos, procedencia)["series"]
     assert serie["url_fuente"] == "https://x" and serie["fecha_publicacion"] == "2026-12-01"
     assert "url_fuente" not in serie["faltantes"] and "fecha_publicacion" not in serie["faltantes"]
 

@@ -47,8 +47,8 @@ in Claude, or in Claude Code:
 claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp
 ```
 
-That public instance serves 26 tools: the water and agriculture package (rivers, weather, drinking
-water, water balance, cattle, land and milk), the open data catalogue, the calculations that never
+That public instance serves 25 tools: the water and agriculture package (rivers, weather, drinking
+water, water balance, land and milk), the open data catalogue, the calculations that never
 touch the network — ID and RUT validation, holidays, ISO week — and rates and indices — the dollar,
 monthly average, constant pesos and rent adjustment — the accountant kit — DGI due dates and interest
 rates and real change — plus `que_puedo_consultar`, which suggests

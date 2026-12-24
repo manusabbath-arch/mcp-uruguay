@@ -64,7 +64,6 @@ def test_http_publica_solo_el_piloto_y_oculta_errores_locales(tmp_path, monkeypa
             "observaciones_inumet",
             "avisos_inumet",
             "balance_hidrico",
-            "precio_hacienda",
             "precio_tierra",
             "remision_leche",
             "que_puedo_consultar",

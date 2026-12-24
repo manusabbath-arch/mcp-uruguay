@@ -520,18 +520,6 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
             ),
         )
     ),
-    "precio_hacienda": Especificacion(
-        (
-            Serie(
-                serie=lambda r, a: f"precio de la hacienda, {r.get('categoria') or 'por categoría'}",
-                valores_en="meses[].precios{}",
-                periodos_en=None,
-                unidad=lambda r, a: r.get("unidad"),
-                fuente="inac_hacienda",
-                motivo_periodo="el mes es el de la fila de `meses` que contiene el valor",
-            ),
-        )
-    ),
     "precio_tierra": Especificacion(
         (
             Serie(

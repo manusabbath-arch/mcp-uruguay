@@ -109,7 +109,7 @@ def _openapi(fichas: dict[str, Tool], *, comercial: bool = False) -> dict[str, A
             "title": "Uruguay: agua y agro",
             "version": __version__,
             "description": (
-                ("Cinco" if comercial else "Trece")
+                ("Cinco" if comercial else "Doce")
                 + " consultas públicas de solo lectura. Parámetros y resultados del servidor MCP. "
                 "Cada respuesta conserva fuente, bajado y procedencia; null no equivale a cero. "
                 "Caché y cupos compartidos con /mcp: dos llamadas a la vez; la primera puede tardar. "

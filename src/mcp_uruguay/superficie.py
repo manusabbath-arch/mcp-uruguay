@@ -38,7 +38,6 @@ AGUA_AGRO = frozenset(
         "observaciones_inumet",
         "avisos_inumet",
         "balance_hidrico",
-        "precio_hacienda",
         "precio_tierra",
         "remision_leche",
     }

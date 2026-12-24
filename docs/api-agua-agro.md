@@ -1,6 +1,6 @@
 # API JSON de agua y agro
 
-Esta versión prepara trece consultas HTTP de solo lectura para integradores que no usan MCP.
+Esta versión prepara doce consultas HTTP de solo lectura para integradores que no usan MCP.
 No acredita un despliegue: la URL pública solo estará disponible después de publicar y desplegar
 esta versión con autorización. La postulación a Alexandria tampoco se envía automáticamente.
 
@@ -21,7 +21,7 @@ predeterminados, parámetros obligatorios y enumeraciones. La respuesta de cada 
 JSON de `structuredContent` de MCP, sin el envoltorio JSON-RPC: conserva `fuente`, `bajado`,
 `procedencia`, los nulos y las advertencias de copia vencida. No se recalculan cifras en el transporte.
 
-Las rutas son `GET /v1/<nombre>` para los trece nombres de la tabla. Los parámetros van en la query,
+Las rutas son `GET /v1/<nombre>` para los doce nombres de la tabla. Los parámetros van en la query,
 con los mismos nombres que MCP. Los números deben ser finitos y los enteros no aceptan decimales.
 Los argumentos desconocidos o repetidos se rechazan: no se ignoran ni se elige silenciosamente uno.
 Un parámetro omitido conserva el valor predeterminado de MCP; una cadena vacía sigue siendo una
@@ -45,7 +45,7 @@ registrados: no se puede llegar a INAC, CTM ni a otras fuentes pendientes por ot
 El nombre del paquete no agrega cobro, autenticación ni exclusividad sobre los datos.
 
 Sin la variable, o con `MCP_URUGUAY_HTTP_PAQUETE=general`, se mantiene el modo general de
-26 herramientas MCP y trece operaciones JSON. Un valor distinto falla al arrancar, sin volver
+25 herramientas MCP y doce operaciones JSON. Un valor distinto falla al arrancar, sin volver
 silenciosamente al modo general. La variable se aplica solo al modo HTTP; no cambia stdio.
 No cambia los límites de pedidos ni las protecciones de Host, caché, turnos y concurrencia.
 
@@ -81,7 +81,6 @@ OpenAPI y en los lectores de `uydatos`; no se rellenan mediciones faltantes con 
 | `observaciones_inumet` | INUMET, observaciones meteorológicas del catálogo | De UTC a día local; agregación explícita y cobertura | odc-uy |
 | `avisos_inumet` | INUMET, avisos vigentes del sitio web | Normalización de texto y vigencia; no prueba ausencia de riesgo | No verificada |
 | `balance_hidrico` | INIA-GRAS, grilla mensual IBH, ANR y PAD | Selección de celda de unos 30 km; no clasifica sequía | odc-uy |
-| `precio_hacienda` | INAC, planilla mensual de precios | Selección de categoría y período, unidades originales | No verificada |
 | `precio_tierra` | MGAP-DIEA, Precio de la tierra | Selección de compraventas o arrendamientos y cobertura disponible | odc-uy |
 | `remision_leche` | INALE, planilla de remisión y composición | Selección mensual; conserva estimaciones y fracciones | No verificada |
 
