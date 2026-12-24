@@ -35,6 +35,8 @@ jobs:
             python: "3.13"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       - name: Lint
         run: uvx ruff check scripts src tests && uvx ruff format --check scripts src tests
@@ -50,6 +52,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
         with:
           fetch-depth: 0  # el paso que compara contra la última etiqueta necesita la historia y los tags
+          persist-credentials: false
       - name: La versión de main ya está en PyPI
         run: |
           version=$(grep -m1 '^version = ' pyproject.toml | cut -d'"' -f2)
@@ -106,6 +109,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       - name: Falla simulada
         if: inputs.simular_falla
@@ -123,6 +128,8 @@ jobs:
         python: ["3.10", "3.13"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       - name: Prueba de humo del paquete publicado
         run: uv run --isolated --no-project --python ${{ matrix.python }} --with mcp-uruguay python scripts/humo.py
@@ -142,6 +149,8 @@ jobs:
       SIMULAR: ${{ inputs.simular_inactividad && 'si' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
       - name: Avisar si el repo se acerca a los 60 días sin actividad
         run: |
           dias=$(( ( $(date +%s) - $(git log -1 --format=%ct) ) / 86400 ))
