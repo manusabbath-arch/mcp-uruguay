@@ -630,3 +630,21 @@ async def test_todos_los_esquemas_declaran_la_procedencia():
         propiedades = esquema.get("properties", {})
         assert "procedencia" in propiedades, f"{nombre}: el esquema no declara procedencia"
         assert propiedades["procedencia"].get("type") == "array", f"{nombre}: procedencia no es una lista"
+
+
+@pytest.mark.parametrize("meses", [2, 12])
+@pytest.mark.parametrize("detalle", ["completo", "minimo"])
+def test_el_manifiesto_cumple_el_tipo_de_salida_en_los_dos_detalles(meses, detalle):
+    """#97: con `detalle="minimo"` el manifiesto de varias copias no cumplía `BloqueProcedencia` y el SDK,
+    que valida la salida contra el tipo declarado, devolvía un error genérico. 12 meses: más de 10 archivos."""
+    from pydantic import TypeAdapter
+
+    from mcp_uruguay.servidor import _con_procedencia
+
+    archivos = [f"bcu/2225_2025-{m:02d}.xml" for m in range(1, meses + 1)]
+    resultado = {"meses": [{"mes": f"2025-{m:02d}"} for m in range(1, meses + 1)], "bajado": BAJADO}
+    argumentos = {"moneda": "USD", "desde": "2025-01", "hasta": f"2025-{meses:02d}", "detalle": detalle}
+    r = _con_procedencia("cotizacion_mensual", argumentos, resultado, [_copia(a) for a in archivos], detalle=detalle)
+    assert any("archivos" in b for b in r["procedencia"])
+    tipo = TypeAdapter(list[cache.BloqueProcedencia])
+    assert tipo.validate_python(r["procedencia"]) == r["procedencia"]
