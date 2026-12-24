@@ -239,7 +239,7 @@ def trazabilidad(textos: list[str]) -> dict:
     return {
         "con_fuente": bool(re.search(r'"(fuente|source|sources|source_url|url|resource_url)"\s*:', junto)),
         "con_fecha_de_bajada": bool(re.search(r'"(bajado|retrieved|retrieved_at|fetched_at|downloaded)"\s*:', junto)),
-        "con_hash": "sha256" in junto,
+        "con_hash": bool(re.search(r'"sha256"\s*:\s*"[0-9a-f]{64}"', junto)),
     }
 
 

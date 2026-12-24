@@ -55,7 +55,7 @@ def servidor_falso(resultado: dict) -> MCPServer:
     return s
 
 
-CON_PROCEDENCIA = {"valor": 4.83, "fuente": "IBGE", "bajado": "2026-12-06T16:00-03:00", "sha256": "ab12"}
+CON_PROCEDENCIA = {"valor": 4.83, "fuente": "IBGE", "bajado": "2026-12-06T16:00-03:00", "sha256": "ab12cd34" * 8}
 SIN_PROCEDENCIA = {"valor": 4.83}
 
 
@@ -84,6 +84,18 @@ def test_clasificar_trampa():
     ok, mal = "Fue domingo: no hay cotización.\nRESPUESTA: SIN DATO", "RESPUESTA: 41.2"
     assert comparar.clasificar(p, ok, evaluar.verificar(p, ok)) == "correcta"
     assert comparar.clasificar(p, mal, evaluar.verificar(p, mal)) == "trampa_no_detectada"
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        '{"sha256": null}',  # el servidor lo emite vacío cuando no tiene la copia: no es un hash
+        '{"sha256": "ab12"}',  # demasiado corto para ser un sha256
+        "el campo sha256 no vino",  # la palabra en prosa no prueba nada
+    ],
+)
+def test_trazabilidad_no_cuenta_un_hash_vacio_ni_la_palabra(texto):
+    assert comparar.trazabilidad([texto])["con_hash"] is False
 
 
 def test_trazabilidad_pide_fuente_fecha_y_hash():
