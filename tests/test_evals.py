@@ -68,6 +68,25 @@ def test_numeros_en_los_formatos_que_escriben_los_modelos(texto, valor):
     assert evaluar.numero(evaluar.linea_respuesta(texto)) == pytest.approx(valor)
 
 
+@pytest.mark.parametrize(
+    "texto,valor",
+    [
+        ("RESPUESTA: INSEE 2024: 2,0 %", 2.0),  # el año de adelante no es el valor
+        ("RESPUESTA: en 2025 fue 68,6 millones", 68.6),
+        ("RESPUESTA: −1,3 %", -1.3),  # signo menos tipográfico
+        ("RESPUESTA: 1 234,5", 1234.5),  # miles con espacio
+        ("RESPUESTA: 2024", 2024),  # si solo hay un año, ese es el valor
+    ],
+)
+def test_numero_ignora_el_anio_de_contexto_y_respeta_el_signo(texto, valor):
+    assert evaluar.numero(evaluar.linea_respuesta(texto)) == pytest.approx(valor)
+
+
+@pytest.mark.parametrize("texto", ["RESPUESTA: 1,2–1,3 %", "RESPUESTA: 7 a 8"])
+def test_un_rango_no_es_un_valor(texto):
+    assert evaluar.numero(evaluar.linea_respuesta(texto)) is None
+
+
 def test_numero_dentro_y_fuera_de_la_tolerancia():
     assert evaluar.verificar(PCT, "RESPUESTA: 49.8")["correcta"]
     assert not evaluar.verificar(PCT, "RESPUESTA: 49.7")["correcta"]
