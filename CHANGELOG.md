@@ -10,6 +10,8 @@
   departamento, según el cuadro 10 del Anuario Estadístico Agropecuario 2026 de DIEA-MGAP. La ficha no declara
   licencia. Entra al paquete público de agua y agro (26 herramientas MCP, 13 operaciones JSON). Pide
   `uydatos>=0.22.18`.
+- **Pruebas de extremo a extremo por stdio y humo del wheel.** El servidor corre en otro proceso con las fuentes
+  falsas, y el paquete construido se instala y se llama antes de publicarlo.
 
 ## 0.35.0 - 2026-12-25
 

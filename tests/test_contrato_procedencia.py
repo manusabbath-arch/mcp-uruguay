@@ -11,6 +11,7 @@ nunca una URL o una licencia inventada.
 from __future__ import annotations
 
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 from mcp import Client
@@ -691,3 +692,20 @@ def test_el_manifiesto_cumple_el_tipo_de_salida_en_los_dos_detalles(meses, detal
     assert any("archivos" in b for b in r["procedencia"])
     tipo = TypeAdapter(list[cache.BloqueProcedencia])
     assert tipo.validate_python(r["procedencia"]) == r["procedencia"]
+
+
+@pytest.mark.parametrize("detalle", ["completo", "minimo"])
+@pytest.mark.parametrize("nombre", sorted(MUESTRAS))
+def test_la_procedencia_de_cada_herramienta_cumple_el_tipo_de_salida(nombre, detalle):
+    """El servidor valida cada respuesta contra `BloqueProcedencia`: se prueba con las muestras de todas las
+    herramientas, como bloque suelto (1 copia), manifiesto de nombres (2) y rango resumido (12)."""
+    argumentos, resultado, archivos = MUESTRAS[nombre]
+    tipo = TypeAdapter(list[cache.BloqueProcedencia])
+    for veces in (1, 2, 12):
+        rutas = [Path(a) for a in archivos]
+        copias = [_copia(str(r.with_name(f"{r.stem}_{i}{r.suffix}"))) for r in rutas for i in range(veces)]
+        bloques = contrato.completar(nombre, resultado, argumentos, copias, detalle=detalle)
+        tipo.validate_python(bloques)
+        if detalle == "completo":  # el tipo las admite ausentes por el manifiesto compacto; acá no pueden faltar
+            for bloque in bloques:
+                assert {*CAMPOS, "fuente", "faltantes"} <= bloque.keys(), bloque
