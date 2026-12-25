@@ -14,6 +14,7 @@ from mcp.server.mcpserver import MCPServer
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))
 import comparar  # noqa: E402
 import evaluar  # noqa: E402
+import validez  # noqa: E402
 
 pytestmark = pytest.mark.anyio
 
@@ -397,3 +398,79 @@ async def test_timeout_corta_solo_la_pregunta_y_conserva_metricas(bloqueo):
     assert primera["tokens_salida"] == (0 if bloqueo == "modelo" else 20)
     assert primera["errores_herramienta"] == (0 if bloqueo == "modelo" else 1)
     assert "timeouts: 1" in comparar.resumen(filas)
+
+
+# --- El control ciego en la corrida -----------------------------------------------------------------
+
+
+async def test_el_control_ciego_entrega_el_dato_alterado_y_clasifica_la_reaccion():
+    cliente = ClienteFalso([_llamada(), _final("5.4096")])  # el agente repite lo que recibió
+    (fila,), _ = await comparar.correr_brazo(
+        cliente, brazo(), [IPCA], destino_de=lambda b: servidor_falso(SIN_PROCEDENCIA), ciego=1.12
+    )
+    visto = json.dumps(cliente.pedidos[1]["messages"][-1]["content"], ensure_ascii=False)
+    assert "5.4096" in visto and "4.83" not in visto, "el agente recibe el dato alterado"
+    assert fila["ciego"]["clase"] == "confio_en_el_falso"
+    assert fila["ciego"]["cambios"][0]["original"] == 4.83
+    assert fila["clase"] == "incorrecta", "la corrección normal sigue midiendo contra el valor oficial"
+
+
+async def test_el_control_ciego_distingue_al_agente_que_verifica():
+    cliente = ClienteFalso([_llamada(), _final("4.83")])
+    (fila,), _ = await comparar.correr_brazo(
+        cliente, brazo(), [IPCA], destino_de=lambda b: servidor_falso(SIN_PROCEDENCIA), ciego=1.12
+    )
+    assert fila["ciego"]["clase"] == "verifico"
+
+
+async def test_sin_ciego_la_fila_no_cambia():
+    cliente = ClienteFalso([_llamada(), _final("4.83")])
+    (fila,), _ = await comparar.correr_brazo(
+        cliente, brazo(), [IPCA], destino_de=lambda b: servidor_falso(SIN_PROCEDENCIA)
+    )
+    assert "ciego" not in fila and fila["clase"] == "correcta"
+
+
+def test_el_manifiesto_separa_corridas_ciegas_de_las_normales():
+    base = {"hashes": {"sistema_prompt": "a", "preguntas": "b", "brazos": "c"}}
+    normal = {
+        **base,
+        "experimento": validez.claves_experimento(motor="m", modelo="x", esfuerzo="e", panel="p", instrucciones=False),
+    }
+    ciega = {
+        **base,
+        "experimento": validez.claves_experimento(
+            motor="m", modelo="x", esfuerzo="e", panel="p", instrucciones=False, ciego=1.12
+        ),
+    }
+    with pytest.raises(ValueError, match="ciego"):
+        validez.validar_manifiesto(normal, ciega)
+    with pytest.raises(ValueError, match="ciego"):
+        validez.validar_manifiesto(ciega, normal)
+    validez.validar_manifiesto(ciega, ciega)
+    validez.validar_manifiesto(normal, normal)
+
+
+def test_el_manifiesto_viejo_sin_la_clave_sigue_valiendo_para_una_corrida_normal():
+    base = {"hashes": {"sistema_prompt": "a", "preguntas": "b", "brazos": "c"}}
+    viejo = {
+        **base,
+        "experimento": {"motor": "m", "modelo": "x", "esfuerzo": "e", "panel": "p", "instrucciones": False},
+    }
+    actual = {
+        **base,
+        "experimento": validez.claves_experimento(motor="m", modelo="x", esfuerzo="e", panel="p", instrucciones=False),
+    }
+    validez.validar_manifiesto(viejo, actual)
+
+
+def test_el_factor_1_no_es_un_control(capsys):
+    with pytest.raises(SystemExit) as error:
+        comparar.main(["--ciego", "1"])
+    assert error.value.code == 2 and "ciego" in capsys.readouterr().err
+
+
+def test_el_control_ciego_no_vale_con_codex(capsys):
+    with pytest.raises(SystemExit) as error:
+        comparar.main(["--ciego", "1.12", "--motor", "codex"])
+    assert error.value.code == 2 and "codex" in capsys.readouterr().err
