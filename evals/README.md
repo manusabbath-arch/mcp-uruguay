@@ -303,6 +303,12 @@ reanudación siguiente sea limpia. Corrupción en una línea interior: rechazo c
 número de línea. Los parciales ilegibles, con intentos duplicados o con filtros
 incompatibles siguen rechazándose como antes.
 
+### Control ciego
+
+`--ciego FACTOR` altera a propósito un número de la primera respuesta de una herramienta y mide si el
+agente lo repite o lo contrasta. Cómo funciona, las clases, cómo correrlo y la primera medición están
+en [docs/control-ciego.md](../docs/control-ciego.md).
+
 ### Motor Codex (prototipo con suscripción ChatGPT)
 
 Usa el inicio de sesión propio de `codex exec`, sin extraer credenciales ni exigir
