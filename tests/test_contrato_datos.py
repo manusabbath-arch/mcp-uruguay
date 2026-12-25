@@ -145,6 +145,7 @@ MUESTRAS: dict[str, tuple[dict, dict]] = {
         {},
         {"meses": [{"mes": "2026-10", "litros": 1.0, "solidos_kg": 2.0, "grasa": 0.03, "proteina": 0.03}]},
     ),
+    "stock_ganadero": ({}, {"anios": [{"anio": 2025, "vacunos_miles": 11582.2, "ovinos_miles": 4800.0}]}),
     "tasas_dgi": (
         {"serie": "mora"},
         {

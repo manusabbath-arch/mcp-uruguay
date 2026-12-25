@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <meta name="description" content="Datos públicos de Uruguay y la región para agentes de IA y para Python: BCU, INE, ANCAP, INIA, INUMET, río Uruguay, OSE, compras del Estado, elecciones y Parlamento. Cada cifra con su fuente y su fecha.">
 <meta property="og:title" content="Datos públicos de Uruguay, con fuente">
-<meta property="og:description" content="Un servidor MCP con 68 herramientas y una librería Python con 46 lectores estrictos. Rechazan en vez de inventar.">
+<meta property="og:description" content="Un servidor MCP con 69 herramientas y una librería Python con 46 lectores estrictos. Rechazan en vez de inventar.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mcp.cuantocuestauruguay.com/">
 <meta property="og:image" content="https://mcp.cuantocuestauruguay.com/social-1280x640.png">
@@ -214,7 +214,7 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
     <h1>Un número de Uruguay, con la fuente y la fecha. Si no cierra, no se inventa.</h1>
     <p class="lead">Dos proyectos abiertos leen BCU, INE, ANCAP, el río y las compras del Estado. Cada cifra trae <code>fuente</code>, <code>bajado</code> y el sha256 de la copia. El camino fácil es pegar la URL: no hay cuenta ni programa que instalar.</p>
     <div class="ticket-easy">
-      <p class="lab">Sin instalar · 25 herramientas</p>
+      <p class="lab">Sin instalar · 26 herramientas</p>
       <div class="row">
         <code class="url">https://mcp.<wbr>cuantocuestauruguay.com<wbr>/mcp</code>
         <button type="button" class="copy-inline" data-copy="https://mcp.cuantocuestauruguay.com/mcp" data-install="remota_url">Copiar URL</button>
@@ -227,7 +227,7 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
       <a class="linkish" href="#python" data-ev="cta_python">Usar desde Python</a>
     </div>
     <div class="facts">
-      <div><b>68</b>herramientas en total</div>
+      <div><b>69</b>herramientas en total</div>
       <div><b>20+</b>organismos</div>
       <div><b>0</b>cuentas ni claves</div>
       <div><b>MIT</b>solo lectura</div>
@@ -395,12 +395,12 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
 <section id="herramientas">
   <div class="wrap">
     <h2>Qué responde</h2>
-    <p class="sub">Las 68 herramientas de mcp-uruguay, todas de solo lectura. Cada una sale de un lector de uydatos. Escribí un tema para ver si está cubierto; las marcadas <span class="pub">URL</span> están en la instancia pública.</p>
+    <p class="sub">Las 69 herramientas de mcp-uruguay, todas de solo lectura. Cada una sale de un lector de uydatos. Escribí un tema para ver si está cubierto; las marcadas <span class="pub">URL</span> están en la instancia pública.</p>
     <label for="tool-q" class="note">Buscar herramienta</label>
     <input class="search" id="tool-q" type="search" placeholder="dólar, río, guantes, alquiler, RUT…" autocomplete="off">
     <div class="filters">
-      <button type="button" class="chip" id="tool-url" aria-pressed="false">Solo las de la URL pública (25)</button>
-      <span class="note">La URL pública trae 25; las otras 43, instalando el servidor.</span>
+      <button type="button" class="chip" id="tool-url" aria-pressed="false">Solo las de la URL pública (26)</button>
+      <span class="note">La URL pública trae 26; las otras 43, instalando el servidor.</span>
     </div>
     <p class="note" id="tool-empty" hidden>Nada con esa búsqueda. El servidor rechazaría: no hay lector para eso.</p>
     <div class="tools" id="tools">
@@ -434,6 +434,7 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
         <li data-url="1"><code>remision_leche</code> <span>litros de leche remitidos a plantas y su composición, por mes (INALE)</span> <span class="pub">URL</span></li>
         <li><code>precio_hacienda</code> <span>hacienda gorda por categoría, en USD por kilo (INAC)</span></li>
         <li data-url="1"><code>precio_tierra</code> <span>arrendamientos y compraventas de campos (MGAP-DIEA)</span> <span class="pub">URL</span></li>
+        <li data-url="1"><code>stock_ganadero</code> <span>vacunos y ovinos por departamento, al 30 de junio (MGAP-DIEA)</span> <span class="pub">URL</span></li>
       </ul></div>
       <div class="tg"><h3>Territorio y agua</h3><ul>
         <li><code>geocodificar_direccion</code> <span>coordenadas de una dirección, con su calidad (IDE.uy)</span></li>
@@ -539,7 +540,7 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
     }
   }
 }' data-install="json">Copiar</button></div>
-      <p class="note" style="margin-top:12px">¿Tu modelo es chico o el cliente no difiere herramientas? Con <code>MCP_URUGUAY_SUPERFICIE=nucleo</code> publica 13 herramientas en vez de 68.</p>
+      <p class="note" style="margin-top:12px">¿Tu modelo es chico o el cliente no difiere herramientas? Con <code>MCP_URUGUAY_SUPERFICIE=nucleo</code> publica 13 herramientas en vez de 69.</p>
       <p style="margin-top:16px">Otro cliente que tome la URL como servidor remoto (Cursor, por ejemplo):</p>
       <div class="codebox"><pre>{
   "mcpServers": {
@@ -568,7 +569,7 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
       <p class="note" style="margin-top:10px">Los pasos y las capturas, verificados en pantalla el 18/12/2026, están en <a href="https://github.com/manusabbath-arch/mcp-uruguay/blob/main/docs/conectar.md">la guía para conectar</a>.</p>
       <p style="margin-top:14px">En Claude Code:</p>
       <div class="codebox"><pre>claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp</pre><button class="copy" aria-live="polite" data-copy="claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp" data-install="remota_claude_code">Copiar</button></div>
-      <p class="note" style="margin-top:12px">La instancia pública trae 25 herramientas: el paquete de agua y agro (ríos, clima, agua potable, balance hídrico, tierra y leche), el catálogo de datos abiertos, tres de cálculo local —<code>validar_documento</code>, <code>feriados</code>, <code>semana</code>—, cuatro de índices —<code>cotizacion</code>, <code>cotizacion_mensual</code>, <code>pesos_constantes</code>, <code>ajuste_alquiler</code>—, el kit del contador —<code>vencimientos_dgi</code>, <code>tasas_dgi</code>, <code>variacion_real</code>— y <code>que_puedo_consultar</code>. Puede estar en una versión anterior; si falta una herramienta, es por eso. Para las 68, instalalo con alguna de las otras pestañas.</p>
+      <p class="note" style="margin-top:12px">La instancia pública trae 26 herramientas: el paquete de agua y agro (ríos, clima, agua potable, balance hídrico, tierra, leche y stock ganadero), el catálogo de datos abiertos, tres de cálculo local —<code>validar_documento</code>, <code>feriados</code>, <code>semana</code>—, cuatro de índices —<code>cotizacion</code>, <code>cotizacion_mensual</code>, <code>pesos_constantes</code>, <code>ajuste_alquiler</code>—, el kit del contador —<code>vencimientos_dgi</code>, <code>tasas_dgi</code>, <code>variacion_real</code>— y <code>que_puedo_consultar</code>. Puede estar en una versión anterior; si falta una herramienta, es por eso. Para las 69, instalalo con alguna de las otras pestañas.</p>
     </div>
   </div>
 </section>

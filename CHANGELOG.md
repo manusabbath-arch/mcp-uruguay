@@ -1,5 +1,12 @@
 # Cambios
 
+## Sin publicar
+
+- Nueva herramienta `stock_ganadero`: vacunos y ovinos al 30 de junio por año (2018 a 2025), del país o de un
+  departamento, según el cuadro 10 del Anuario Estadístico Agropecuario 2026 de DIEA-MGAP. La ficha no declara
+  licencia. Entra al paquete público de agua y agro (26 herramientas MCP, 13 operaciones JSON). Pide
+  `uydatos>=0.22.18`.
+
 ## 0.35.0 - 2026-12-25
 
 - **`detalle="minimo"` ya no falla con procedencia de varios archivos.** El tipo de salida pedía claves que el

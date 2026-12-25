@@ -20,6 +20,7 @@ GENERAL = {
     "balance_hidrico",
     "precio_tierra",
     "remision_leche",
+    "stock_ganadero",
     "buscar_datasets_catalogo",
     "recursos_catalogo",
     "validar_documento",
@@ -65,7 +66,7 @@ def _probe(monkeypatch, names, coverage=288):
 
 def test_catalogo_general_y_no_consulta_sin_fixture(monkeypatch):
     probe, calls = _probe(monkeypatch, GENERAL)
-    assert anyio.run(probe.medir, False)["herramientas"] == 25
+    assert anyio.run(probe.medir, False)["herramientas"] == 26
     assert calls == []
     probe, _ = _probe(monkeypatch, GENERAL - {"semana"})
     with pytest.raises(RuntimeError, match="catálogo general"):
@@ -76,9 +77,9 @@ def test_catalogo_sonda_coincide_con_servidor_general(monkeypatch):
     from mcp_uruguay.servidor import servidor_piloto
 
     nombres = [t.name for t in anyio.run(servidor_piloto.list_tools)]
-    assert len(nombres) == 25 and set(nombres) == GENERAL
+    assert len(nombres) == 26 and set(nombres) == GENERAL
     probe, _ = _probe(monkeypatch, nombres)
-    assert anyio.run(probe.medir, False)["herramientas"] == 25
+    assert anyio.run(probe.medir, False)["herramientas"] == 26
 
 
 def test_fixture_historico_y_cobertura(monkeypatch):

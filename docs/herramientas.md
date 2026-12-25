@@ -1010,6 +1010,21 @@ Ejemplo: `{"indicador":"UI","desde":"2026-01","hasta":"2026-06","agregacion":"me
 | `agregacion` | `string` | no |
 | `detalle` | `string` | no |
 
+## `stock_ganadero` — Stock ganadero: vacunos y ovinos por departamento (DIEA)
+
+Cuántos vacunos y ovinos hay, en miles de cabezas al 30 de junio, por año (2018 a 2025), del país o de un
+`departamento`, según el Anuario 2026 de DIEA-MGAP. Sin `departamento` trae además los 19 departamentos del
+último año pedido. `desde` y `hasta` son años. Son existencias: no es precio, faena ni producción.
+
+Ejemplo: `{}`
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `departamento` | `string` | no |
+| `desde` | `integer` | no |
+| `hasta` | `integer` | no |
+| `detalle` | `string` | no |
+
 ## `tasas_dgi` — Tasas de interés mensuales de la DGI (mora, facilidades, reducida)
 
 Las tasas de interés que fija la DGI para el año en curso, mes a mes: recargo por mora (Art. 94),
