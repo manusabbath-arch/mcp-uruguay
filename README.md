@@ -73,6 +73,8 @@ En Claude Desktop alcanza con abrir el `.mcpb` de la
 [última Release](https://github.com/manusabbath-arch/mcp-uruguay/releases/latest). Otros clientes, en
 [Instalación](#instalación).
 
+**Desde la terminal o Hermes:** [consultá con `mcp2cli` e instalá la skill](docs/cli.md).
+
 **¿Mejora las respuestas?** Con el plugin, Claude respondió bien **24 de 24** preguntas de prueba; sin él,
 con búsqueda web, **16 de 24**. Son ocho casos con un solo modelo y miden servidor y skills juntos: el
 detalle y sus límites están en [`plugin/evals/README.md`](plugin/evals/README.md).

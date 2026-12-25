@@ -64,6 +64,8 @@ On Claude Desktop, just open the `.mcpb` from the
 [latest Release](https://github.com/manusabbath-arch/mcp-uruguay/releases/latest). Other clients,
 see [Install](#install).
 
+**From the terminal or Hermes:** [query with `mcp2cli` and install the skill](docs/cli.md) (Spanish).
+
 **Does it improve the answers?** With the plugin, Claude answered **24 of 24** test questions
 correctly; without it, with web search, **16 of 24**. That is eight cases with a single model and it
 measures server and skills together: the detail and its limits are in
