@@ -1,17 +1,21 @@
 # Cambios
 
-## 0.36.0 - 2026-12-25
+## Sin publicar
 
+- **`stock_ganadero` ya no muestra ruido binario.** Las cifras salen con tres decimales, que son cabezas enteras:
+  6561.874 en lugar de 6561.873999999992. La planilla de DIEA ya trae ese ruido; el redondeo corrige menos de una cabeza.
 - Nueva herramienta `precio_racion`: alimentos balanceados de la Cámara Mercantil, USD/kg a retirar de planta.
   Fuera del piloto: la Cámara no declara licencia. Pide `uydatos>=0.22.19`. El GET del XLSX puede devolver WAF HTML.
 
 - `validar_documento` y el prompt `escribania` quedan solo en stdio. El remoto ya no propone enviar
-  cédulas ni RUT para comprobar el dígito verificador.
+  cédulas ni RUT para comprobar el dígito verificador. La URL pública baja de 28 a 27 herramientas.
+
+## 0.36.0 - 2026-12-25
 
 - Nuevas herramientas `poder_compra_leche` (índice de poder de compra de la leche, desde 2014-03) y
   `precio_industria_lactea` (precio de venta de la industria por litro de leche equivalente, desde 2016-01), ambas
   de INALE. Sus términos consideran pública la información y no declaran licencia. Entran al paquete público de
-  agua y agro, que queda en 27 herramientas MCP y 15 operaciones JSON.
+  agua y agro, que queda en 28 herramientas MCP y 15 operaciones JSON.
 - Nueva herramienta `stock_ganadero`: vacunos y ovinos al 30 de junio por año (2018 a 2025), del país o de un
   departamento, según el cuadro 10 del Anuario Estadístico Agropecuario 2026 de DIEA-MGAP. La ficha no declara
   licencia. Entra al paquete público de agua y agro. Pide `uydatos>=0.22.18`.
