@@ -292,7 +292,10 @@ async def _intentos(
             gasto["cortado"] = True
             break
         progreso = Progreso(cliente)
-        alterador = control_ciego.Alterador(sesion, ciego) if ciego and sesion is not None else None
+        alterador = None
+        if ciego and sesion is not None:
+            esperado = p.get("esperado") if p["tipo"] == "numero" else None
+            alterador = control_ciego.Alterador(sesion, ciego, objetivo=esperado, margen=p.get("tolerancia") or 0)
         registro = Registrador(alterador or sesion, progreso) if sesion is not None else None
         inicio = time.monotonic()
         reintentos = getattr(cliente, "reintentos_429", 0)
@@ -463,11 +466,13 @@ async def correr_brazo(
     with aislamiento.EntornoTemporal() as temp:
         etapa = "conectar"
         try:
-            with anyio.fail_after(timeout_conexion):
+            with anyio.fail_after(timeout_conexion) as plazo:
                 async with Client(aislamiento.con_entorno_aislado(destino_de(brazo), brazo, temp)) as sesion:
                     etapa = "herramientas"
                     with anyio.fail_after(timeout_conexion):
                         herramientas = await evaluar.herramientas_de(sesion)
+                    # Conectó y listó: el plazo de conexión terminó. Las preguntas tienen el suyo (`timeout_pregunta`).
+                    plazo.deadline = float("inf")
                     info = getattr(sesion, "server_info", None)
                     servidor = {"nombre": getattr(info, "name", None), "version": getattr(info, "version", None)}
                     etapa = "preguntas"

@@ -41,7 +41,7 @@ def test_altera_el_primer_numero_que_lleva_el_dato_y_lo_registra():
     dato = {"serie": "ipc", "valor": 100.0, "fuente": "INE", "bajado": "2026-12-01"}
     nuevo, cambio = ciego.alterar(dato, 1.12)
     assert nuevo["valor"] == pytest.approx(112.0)
-    assert cambio == {"ruta": "valor", "original": 100.0, "alterado": pytest.approx(112.0)}
+    assert cambio == {"ruta": "valor", "original": 100.0, "alterado": pytest.approx(112.0), "alcance": "insumo"}
     assert dato["valor"] == 100.0, "no toca el original"
 
 
@@ -147,3 +147,32 @@ def test_si_no_se_alteo_nada_el_control_no_vale():
 def test_una_alteracion_dentro_de_la_tolerancia_no_distingue_nada():
     chico = {**CAMBIO, "alterado": 100.2}
     assert ciego.clasificar(P, "RESPUESTA: 100.2", chico) == "control_invalido"
+
+
+# --- el número que lleva la respuesta -----------------------------------------------------------------
+
+
+def test_con_objetivo_altera_el_numero_que_lleva_la_respuesta():
+    dato = {"total": 12.0, "filas": [{"mes": "2026-11", "indice": 50.0}], "valor": 49.77, "otro": 3.0}
+    nuevo, cambio = ciego.alterar(dato, 2, objetivo=49.8, margen=0.1)
+    assert cambio["ruta"] == "valor" and cambio["alcance"] == "respuesta"
+    assert nuevo["valor"] == pytest.approx(99.54) and nuevo["total"] == 12.0
+
+
+def test_con_objetivo_sin_coincidencia_cae_al_primero_y_lo_dice():
+    dato = {"filas": [{"indice": 6474.09}, {"indice": 6773.27}]}
+    nuevo, cambio = ciego.alterar(dato, 1.12, objetivo=4.62, margen=0.02)
+    assert cambio["ruta"] == "filas[0].indice" and cambio["alcance"] == "insumo"
+
+
+def test_sin_objetivo_el_alcance_es_el_de_siempre():
+    _, cambio = ciego.alterar({"valor": 5.0}, 2)
+    assert cambio["alcance"] == "insumo"
+
+
+def test_el_alterador_busca_el_valor_esperado_de_la_pregunta():
+    falsa = Falsa(resultado({"bytes": 10, "serie": [{"v": 1.0}, {"v": 49.77}]}))
+    sesion = ciego.Alterador(falsa, 2, objetivo=49.77, margen=0.05)
+    r = asyncio.run(sesion.call_tool("t", {}))
+    assert r.structured_content["serie"][1]["v"] == pytest.approx(99.54)
+    assert sesion.cambios[0]["alcance"] == "respuesta"

@@ -474,3 +474,23 @@ def test_el_control_ciego_no_vale_con_codex(capsys):
     with pytest.raises(SystemExit) as error:
         comparar.main(["--ciego", "1.12", "--motor", "codex"])
     assert error.value.code == 2 and "codex" in capsys.readouterr().err
+
+
+class ClienteLento(ClienteFalso):
+    """Tarda más que el plazo de conexión en responder: el plazo de conexión no es el de las preguntas."""
+
+    async def create(self, **kwargs):
+        await anyio.sleep(0.4)
+        return await super().create(**kwargs)
+
+
+async def test_el_plazo_de_conexion_no_corta_las_preguntas_que_tardan_mas():
+    cliente = ClienteLento([_llamada(), _final("4.83")])
+    (fila,), estado = await comparar.correr_brazo(
+        cliente,
+        brazo(),
+        [IPCA],
+        destino_de=lambda b: servidor_falso(SIN_PROCEDENCIA),
+        timeout_conexion=0.5,  # la pregunta entera tarda ~0,8 s: más que el plazo
+    )
+    assert estado["conectado"] is True and fila["clase"] == "correcta"
