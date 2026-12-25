@@ -18,17 +18,26 @@ def _sin_red(*args: object, **kwargs: object) -> None:
     raise OSError("test E2E sin red: falta un falso para esta fuente")
 
 
-def cortar_red() -> None:
-    conectar = socket.socket.connect
+def _exigir_loopback(direccion: object) -> None:
+    # En Windows asyncio usa `connect` contra 127.0.0.1 para su canal interno: eso no es la red.
+    if not (isinstance(direccion, tuple) and direccion[0] in ("127.0.0.1", "::1")):
+        _sin_red()
 
-    def solo_loopback(self: socket.socket, direccion: object) -> None:
-        # En Windows asyncio usa `connect` contra 127.0.0.1 para su canal interno: eso no es la red.
-        if not (isinstance(direccion, tuple) and direccion[0] in ("127.0.0.1", "::1")):
-            _sin_red()
+
+def cortar_red() -> None:
+    """Deja pasar solo el loopback, por `socket.connect` y por `create_connection`."""
+    conectar, crear_conexion = socket.socket.connect, socket.create_connection
+
+    def conectar_loopback(self: socket.socket, direccion: object) -> None:
+        _exigir_loopback(direccion)
         conectar(self, direccion)
 
-    socket.socket.connect = solo_loopback
-    socket.create_connection = _sin_red
+    def crear_conexion_loopback(direccion: object, *args: object, **kwargs: object) -> socket.socket:
+        _exigir_loopback(direccion)
+        return crear_conexion(direccion, *args, **kwargs)
+
+    socket.socket.connect = conectar_loopback
+    socket.create_connection = crear_conexion_loopback
 
 
 if __name__ == "__main__":

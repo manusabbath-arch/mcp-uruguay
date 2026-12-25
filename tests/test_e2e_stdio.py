@@ -38,6 +38,8 @@ async def _cliente(cache_temporal: Path) -> AsyncIterator[Client]:
 
 def test_el_corte_de_red_deja_pasar_el_loopback(monkeypatch):
     """En Windows asyncio arma su canal interno conectándose a 127.0.0.1: cortarlo mata el servidor al arrancar."""
+    # Se «reemplaza» cada atributo por sí mismo para que monkeypatch lo restaure: sin esto, el resto de la
+    # corrida quedaría con la red cortada.
     monkeypatch.setattr(socket.socket, "connect", socket.socket.connect)
     monkeypatch.setattr(socket, "create_connection", socket.create_connection)
     cortar_red()
@@ -46,6 +48,9 @@ def test_el_corte_de_red_deja_pasar_el_loopback(monkeypatch):
         escucha.bind(("127.0.0.1", 0))
         escucha.listen()
         cliente.connect(escucha.getsockname())
+        socket.create_connection(escucha.getsockname(), timeout=5).close()
+    with pytest.raises(OSError, match="sin red"):
+        socket.create_connection(("192.0.2.1", 80), timeout=5)
     with socket.socket() as afuera, pytest.raises(OSError, match="sin red"):
         afuera.connect(("192.0.2.1", 80))
 
@@ -70,6 +75,6 @@ async def test_una_llamada_responde_por_stdio(cache_temporal, herramienta, argum
     async with _cliente(cache_temporal) as cliente:
         respuesta = await cliente.call_tool(herramienta, {**argumentos, "detalle": detalle})
 
-    assert not respuesta.is_error, respuesta.content[0].text
+    assert not respuesta.is_error, respuesta.content
     assert respuesta.structured_content["procedencia"]
     assert respuesta.structured_content["cita"]

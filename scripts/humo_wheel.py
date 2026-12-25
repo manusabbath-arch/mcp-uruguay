@@ -39,7 +39,7 @@ async def probar() -> None:
             for nombre, argumentos in LLAMADAS:
                 respuesta = await cliente.call_tool(nombre, argumentos)
                 if respuesta.is_error:
-                    raise SystemExit(f"ERROR {nombre}: {respuesta.content[0].text}")
+                    raise SystemExit(f"ERROR {nombre}: {respuesta.content}")
                 print(f"OK {nombre}")
         print(f"{len(publicadas)} herramientas publicadas por stdio")
 
