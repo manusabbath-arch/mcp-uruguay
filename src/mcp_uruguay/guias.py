@@ -130,6 +130,10 @@ TRAMPAS: dict[str, str] = {
         "en pie, 4ta balanza y en gancho son bases distintas y no se comparan; es el promedio mensual en USD "
         "corrientes, no el precio de la semana, y una celda vacía no es cero"
     ),
+    "precio_racion": (
+        "es USD/kg a retirar de planta, no el gordo ni el grano; USD 0.000 es cero publicado; la hoja ENGLISH "
+        "no se lee; el GET puede devolver HTML de WAF"
+    ),
     "remision_leche": (
         "es la remisión a plantas, no la producción total de leche; grasa y proteína son fracciones (0,0352 = "
         "3,52 %) aunque la planilla diga «%»; una parte de la serie es estimada y la fuente no dice qué meses"

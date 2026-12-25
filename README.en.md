@@ -54,7 +54,7 @@ monthly average, constant pesos and rent adjustment — the accountant kit — D
 rates and real change — plus `que_puedo_consultar`, which suggests
 what to ask for a given profession.
 
-**With all 71 tools**, on your machine (needs [uv](https://docs.astral.sh/uv/)):
+**With all 72 tools**, on your machine (needs [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 claude mcp add uruguay -- uvx mcp-uruguay
@@ -131,6 +131,7 @@ reason in `faltantes`. [What `procedencia` carries](docs/procedencia.md) (in Spa
 | `nivel_rio_comparado` | Is the river high or low for the season? Against the same days of each year since 2017 | CTM Salto Grande |
 | `nivel_rio_ina` | Height or flow of the Uruguay River on the Prefecture scales (Concordia since 1931, Salto Grande upstream and downstream), with alert levels, how many days late the data is and quality marks on the raw readings (range, flat) | INA (Argentina) |
 | `precio_hacienda` | Fat cattle price (steer, cow, heifer, sheep) per month, in USD per kilo | INAC |
+| `precio_racion` | Compound feed price (poultry, pigs, calves, dairy) in USD per kilo, pickup at plant | Cámara Mercantil |
 | `precio_tierra` | Farm leases or sales per year, for the country or a department: contracts, hectares, USD amount and price per hectare (operations of 10 hectares or more) | MGAP-DIEA |
 | `stock_ganadero` | Cattle and sheep stocks on 30 June, for the country or a department, 2018 to 2025 | MGAP-DIEA |
 | `poder_compra_leche` | Milk purchasing power index per month, in pesos and dollars (March 2014 and 2024 base) | INALE |

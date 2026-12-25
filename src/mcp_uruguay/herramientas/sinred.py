@@ -1312,6 +1312,7 @@ HERRAMIENTA_FUENTE = {
     "precio_tierra": "diea",
     "stock_ganadero": "diea_anuario",
     "precio_hacienda": "inac",
+    "precio_racion": "camara",
     "remision_leche": "inale",
     "poder_compra_leche": "inale_poder_compra",
     "precio_industria_lactea": "inale_industria",

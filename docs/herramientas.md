@@ -875,6 +875,20 @@ Ejemplo: `{}`
 | `hasta` | `string` | no |
 | `detalle` | `string` | no |
 
+## `precio_racion` — Precio de raciones a retirar de planta (Cámara Mercantil)
+
+Precio de alimentos balanceados en Uruguay (Cámara Mercantil), en USD corrientes por kilo a retirar
+de planta. Sin `fecha`, la última de la planilla; `producto` filtra por nombre. No es el precio de la
+hacienda ni de los granos. La Cámara no declara licencia.
+
+Ejemplo: `{"producto":"TERNEROS RECRIA"}`
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `fecha` | `string` | no |
+| `producto` | `string` | no |
+| `detalle` | `string` | no |
+
 ## `precio_tierra` — Precio de la tierra: arrendamientos y compraventas por departamento (DIEA)
 
 Precio de la tierra de uso agropecuario por año, de todo el país o de un `departamento`, según DIEA-MGAP

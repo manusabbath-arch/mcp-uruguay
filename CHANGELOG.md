@@ -2,6 +2,9 @@
 
 ## 0.36.0 - 2026-12-25
 
+- Nueva herramienta `precio_racion`: alimentos balanceados de la Cámara Mercantil, USD/kg a retirar de planta.
+  Fuera del piloto: la Cámara no declara licencia. Pide `uydatos>=0.22.19`. El GET del XLSX puede devolver WAF HTML.
+
 - `validar_documento` y el prompt `escribania` quedan solo en stdio. El remoto ya no propone enviar
   cédulas ni RUT para comprobar el dígito verificador.
 
