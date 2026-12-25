@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **`detalle="minimo"` ya no falla con procedencia de varios archivos.** El tipo de salida pedía claves que el
+  modo compacto omite, y la llamada devolvía un error genérico. Cierra #97.
 - **La procedencia de IMPO, INAC y el BCU ya no dice que la fuente no declara licencia.** Las condiciones del
   Banco de Datos de IMPO y del sitio del BCU y los términos del portal de INAC restringen redistribuir. `licencia` sigue en `null` (no son
   licencias abiertas) y `faltantes.licencia` lo explica con el enlace; con `detalle="minimo"` sale
