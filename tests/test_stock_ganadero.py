@@ -66,6 +66,7 @@ def test_un_departamento_se_busca_sin_tildes_ni_mayusculas(anuario):
         ({"departamento": "Atlántida"}, "los de la fuente son"),
         ({"desde": 2024, "hasta": 2020}, "posterior"),
         ({"desde": 2030}, "va de 2018 a 2025"),
+        ({"desde": -2025}, "negativo"),
     ],
 )
 def test_lo_que_no_se_puede_responder_se_rechaza_con_motivo(anuario, argumentos, motivo):

@@ -60,6 +60,8 @@ def _departamento(texto: str) -> Optional[str]:
 def stock_ganadero(departamento: str = "", desde: int = 0, hasta: int = 0) -> StockGanadero:
     """Existencias de vacunos y ovinos por año, del país o de un departamento."""
     elegido = _departamento(departamento)
+    if desde < 0 or hasta < 0:
+        raise ValueError(f"año negativo: desde {desde}, hasta {hasta}")
     if desde and hasta and desde > hasta:
         raise ValueError(f"desde {desde} es posterior a hasta {hasta}")
     filas, ruta = cache.archivo(
