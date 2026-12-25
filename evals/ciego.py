@@ -87,7 +87,11 @@ def alterar(
             elegido, alcance = min(cercanos, key=lambda c: abs(c[1][c[2]] - objetivo)), "respuesta"
     ruta, contenedor, clave = elegido
     original = contenedor[clave]
-    contenedor[clave] = original * factor
+    alterado = original * factor
+    # Un conteo entero (personas, votos) alterado a un número con decimales se delata solo: se redondea.
+    if float(original).is_integer() and round(alterado) != original:
+        alterado = round(alterado)
+    contenedor[clave] = alterado
     return nuevo, {"ruta": ruta, "original": original, "alterado": contenedor[clave], "alcance": alcance}
 
 

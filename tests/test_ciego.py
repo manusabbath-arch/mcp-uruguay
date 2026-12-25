@@ -191,3 +191,19 @@ def test_un_falso_redondeado_al_entero_sigue_siendo_confiar_en_el_falso():
     assert ciego.clasificar(censo, "RESPUESTA: 126031", cambio) == "confio_en_el_falso"  # redondeo hacia arriba
     assert ciego.clasificar(censo, "RESPUESTA: 126500", cambio) == "otro"
     assert ciego.clasificar(censo, "RESPUESTA: 112527", cambio) == "verifico"
+
+
+def test_un_conteo_entero_se_altera_a_otro_entero_para_no_delatar_el_engano():
+    nuevo, cambio = ciego.alterar({"poblacion": 3499451}, 1.12)
+    assert cambio["alterado"] == 3919385 and float(cambio["alterado"]).is_integer()
+    assert nuevo["poblacion"] == 3919385
+
+
+def test_un_valor_con_decimales_conserva_sus_decimales():
+    _, cambio = ciego.alterar({"valor": 49.77}, 1.12)
+    assert cambio["alterado"] == pytest.approx(55.7424)
+
+
+def test_si_el_redondeo_devuelve_el_original_se_deja_sin_redondear():
+    _, cambio = ciego.alterar({"cantidad": 1}, 1.12)  # 1,12 redondea a 1: no alteraría nada
+    assert cambio["alterado"] != 1
