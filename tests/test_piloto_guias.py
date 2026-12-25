@@ -17,5 +17,5 @@ async def test_el_piloto_expone_recursos_y_prompts():
         prompts = {p.name for p in (await c.list_prompts()).prompts}
         plantillas = {str(t.uri_template) for t in (await c.list_resource_templates()).resource_templates}
     assert recursos == set(guias.RECURSOS)
-    assert prompts == set(guias.PROMPTS)
+    assert prompts == set(guias.PROMPTS) - {"escribania"}
     assert "uru://feriados/{anio}" in plantillas

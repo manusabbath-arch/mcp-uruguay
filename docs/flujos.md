@@ -2,7 +2,7 @@
 
 Recetas que el usuario elige, con el orden de las herramientas y lo que hay que desconfiar de cada paso, y las páginas de referencia que el cliente lee cuando las necesita.
 
-Además de las herramientas, el servidor publica quince **prompts** (recetas que el usuario elige, con el orden
+Además de las herramientas, el servidor local publica 17 **prompts** (recetas que el usuario elige, con el orden
 de las herramientas y lo que hay que desconfiar de cada paso) y quince **recursos** (páginas de referencia que
 el cliente lee cuando las necesita). Cada prompt se genera además como Agent Skill en `plugin/skills/`
 (`scripts/generar_skills.py`): la misma receta, con marcadores `<parametro>` en vez de un ejemplo fijo.
@@ -24,7 +24,7 @@ el cliente lee cuando las necesita). Cada prompt se genera además como Agent Sk
 | `verificar_una_cifra` | contrastar una afirmación con el dato oficial y responder si coincide o no es comparable |
 | `dias_habiles_de_un_plazo` | los días hábiles de un rango, con las dos definiciones de hábil |
 | `constancia_de_consulta` | la constancia de una consulta para un expediente: pregunta, resultado, fuente, copia, advertencias y versión |
-| `escribania` | datos públicos para una escritura en dólares: documentos, conversión a pesos y UI del día, hábiles, inmueble, leyes y lo que queda sin verificar |
+| `escribania` | Solo en la instalación local (el remoto general ofrece los otros 16 prompts): datos públicos para una escritura en dólares: documentos, conversión a pesos y UI del día, hábiles, inmueble, leyes y lo que queda sin verificar |
 
 | Recurso | Qué trae |
 |---|---|

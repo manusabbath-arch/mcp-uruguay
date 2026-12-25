@@ -214,7 +214,7 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
     <h1>Un número de Uruguay, con la fuente y la fecha. Si no cierra, no se inventa.</h1>
     <p class="lead">Dos proyectos abiertos leen BCU, INE, ANCAP, el río y las compras del Estado. Cada cifra trae <code>fuente</code>, <code>bajado</code> y el sha256 de la copia. El camino fácil es pegar la URL: no hay cuenta ni programa que instalar.</p>
     <div class="ticket-easy">
-      <p class="lab">Sin instalar · 28 herramientas</p>
+      <p class="lab">Sin instalar · 27 herramientas</p>
       <div class="row">
         <code class="url">https://mcp.<wbr>cuantocuestauruguay.com<wbr>/mcp</code>
         <button type="button" class="copy-inline" data-copy="https://mcp.cuantocuestauruguay.com/mcp" data-install="remota_url">Copiar URL</button>
@@ -399,8 +399,8 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
     <label for="tool-q" class="note">Buscar herramienta</label>
     <input class="search" id="tool-q" type="search" placeholder="dólar, río, guantes, alquiler, RUT…" autocomplete="off">
     <div class="filters">
-      <button type="button" class="chip" id="tool-url" aria-pressed="false">Solo las de la URL pública (28)</button>
-      <span class="note">La URL pública trae 28; las otras 43, instalando el servidor.</span>
+      <button type="button" class="chip" id="tool-url" aria-pressed="false">Solo las de la URL pública (27)</button>
+      <span class="note">La URL pública trae 27; las otras 44, instalando el servidor.</span>
     </div>
     <p class="note" id="tool-empty" hidden>Nada con esa búsqueda. El servidor rechazaría: no hay lector para eso.</p>
     <div class="tools" id="tools">
@@ -464,7 +464,7 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
         <li><code>comision_parlamentaria</code> <span>citaciones, orden del día y asuntos a estudio de una comisión</span></li>
       </ul></div>
       <div class="tg"><h3>Utilidades e indicadores</h3><ul>
-        <li data-url="1"><code>validar_documento</code> <span>dígito verificador de RUT o cédula, sin red</span> <span class="pub">URL</span></li>
+        <li><code>validar_documento</code> <span>dígito verificador de RUT o cédula, solo en la instalación local</span></li>
         <li data-url="1"><code>feriados</code> · <code>semana</code> <span>días hábiles con sus dos definiciones, semanas ISO</span> <span class="pub">URL</span></li>
         <li><code>indicador_social</code> · <code>buscar_indicador_social</code> <span>~1.260 indicadores del MIDES</span></li>
         <li data-url="1"><code>buscar_datasets_catalogo</code> · <code>recursos_catalogo</code> <span>el catálogo nacional de datos abiertos</span> <span class="pub">URL</span></li>
@@ -571,7 +571,7 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
       <p class="note" style="margin-top:10px">Los pasos y las capturas, verificados en pantalla el 18/12/2026, están en <a href="https://github.com/manusabbath-arch/mcp-uruguay/blob/main/docs/conectar.md">la guía para conectar</a>.</p>
       <p style="margin-top:14px">En Claude Code:</p>
       <div class="codebox"><pre>claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp</pre><button class="copy" aria-live="polite" data-copy="claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp" data-install="remota_claude_code">Copiar</button></div>
-      <p class="note" style="margin-top:12px">La instancia pública trae 28 herramientas: el paquete de agua y agro (ríos, clima, agua potable, balance hídrico, tierra, leche, stock ganadero e índices lecheros), el catálogo de datos abiertos, tres de cálculo local —<code>validar_documento</code>, <code>feriados</code>, <code>semana</code>—, cuatro de índices —<code>cotizacion</code>, <code>cotizacion_mensual</code>, <code>pesos_constantes</code>, <code>ajuste_alquiler</code>—, el kit del contador —<code>vencimientos_dgi</code>, <code>tasas_dgi</code>, <code>variacion_real</code>— y <code>que_puedo_consultar</code>. Puede estar en una versión anterior; si falta una herramienta, es por eso. Para las 71, instalalo con alguna de las otras pestañas.</p>
+      <p class="note" style="margin-top:12px">La instancia pública trae 27 herramientas: el paquete de agua y agro (ríos, clima, agua potable, balance hídrico, tierra, leche, stock ganadero e índices lecheros), el catálogo de datos abiertos, dos de calendario —<code>feriados</code> y <code>semana</code>—, cuatro de índices —<code>cotizacion</code>, <code>cotizacion_mensual</code>, <code>pesos_constantes</code>, <code>ajuste_alquiler</code>—, el kit del contador —<code>vencimientos_dgi</code>, <code>tasas_dgi</code>, <code>variacion_real</code>— y <code>que_puedo_consultar</code>. Puede estar en una versión anterior; si falta una herramienta, es por eso. Para las 71, instalalo con alguna de las otras pestañas.</p>
     </div>
   </div>
 </section>

@@ -29,7 +29,6 @@ ESPERADAS = {
     "precio_industria_lactea",
     "buscar_datasets_catalogo",
     "recursos_catalogo",
-    "validar_documento",
     "feriados",
     "semana",
     "cotizacion",

@@ -224,8 +224,8 @@ SIN_VALORES = {
 }
 
 
-def test_cubre_exactamente_las_herramientas_del_remoto():
-    assert set(cd.ESPECIFICACIONES) == _HERRAMIENTAS_PILOTO == set(MUESTRAS)
+def test_cubre_el_remoto_y_conserva_el_contrato_local_de_documentos():
+    assert set(cd.ESPECIFICACIONES) == _HERRAMIENTAS_PILOTO | {"validar_documento"} == set(MUESTRAS)
 
 
 @pytest.mark.parametrize("nombre", sorted(MUESTRAS))
@@ -316,8 +316,7 @@ def test_el_remoto_lo_devuelve_y_el_esquema_lo_declara(monkeypatch):
         assert "contrato_datos" in (herramienta.output_schema or {}).get("properties", {}), nombre
 
 
-def test_fuera_del_remoto_no_se_publica_todavia():
-    """La v1.0 cubre las del remoto; las demás no pagan la clave en `tools/list`."""
+def test_el_esquema_local_declara_solo_los_contratos_disponibles():
 
     async def listar():
         async with Client(servidor) as c:
@@ -325,7 +324,7 @@ def test_fuera_del_remoto_no_se_publica_todavia():
 
     for nombre, herramienta in anyio.run(listar).items():
         propiedades = (herramienta.output_schema or {}).get("properties", {})
-        assert ("contrato_datos" in propiedades) == (nombre in _HERRAMIENTAS_PILOTO), nombre
+        assert ("contrato_datos" in propiedades) == (nombre in cd.ESPECIFICACIONES), nombre
 
 
 def test_un_null_conserva_su_lugar_y_no_desfasa_los_periodos():

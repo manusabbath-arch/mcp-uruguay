@@ -2,10 +2,13 @@
 
 ## 0.36.0 - 2026-12-25
 
+- `validar_documento` y el prompt `escribania` quedan solo en stdio. El remoto ya no propone enviar
+  cédulas ni RUT para comprobar el dígito verificador.
+
 - Nuevas herramientas `poder_compra_leche` (índice de poder de compra de la leche, desde 2014-03) y
   `precio_industria_lactea` (precio de venta de la industria por litro de leche equivalente, desde 2016-01), ambas
   de INALE. Sus términos consideran pública la información y no declaran licencia. Entran al paquete público de
-  agua y agro, que queda en 28 herramientas MCP y 15 operaciones JSON.
+  agua y agro, que queda en 27 herramientas MCP y 15 operaciones JSON.
 - Nueva herramienta `stock_ganadero`: vacunos y ovinos al 30 de junio por año (2018 a 2025), del país o de un
   departamento, según el cuadro 10 del Anuario Estadístico Agropecuario 2026 de DIEA-MGAP. La ficha no declara
   licencia. Entra al paquete público de agua y agro. Pide `uydatos>=0.22.18`.

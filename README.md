@@ -54,9 +54,9 @@ Claude, o en Claude Code:
 claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp
 ```
 
-Esa instancia pública atiende 28 herramientas: el paquete de agua y agro (ríos, clima, agua potable,
-balance hídrico, tierra y leche), el catálogo de datos abiertos, los cálculos que no salen a
-la red —cédula y RUT, feriados, semana del año— y las cotizaciones e índices —dólar, promedio mensual,
+Esa instancia pública atiende 27 herramientas: el paquete de agua y agro (ríos, clima, agua potable,
+balance hídrico, tierra y leche), el catálogo de datos abiertos, los cálculos de calendario
+—feriados y semana del año— y las cotizaciones e índices —dólar, promedio mensual,
 pesos constantes y ajuste de alquiler—, el kit del contador —vencimientos y tasas de la DGI y variación
 real—, más `que_puedo_consultar`, que dice qué preguntar según tu
 trabajo ([detalle](docs/remoto.md)). Sin experiencia técnica: [Conectá mcp-uruguay](docs/conectar.md) paso
@@ -99,7 +99,8 @@ contra las fuentes reales y cada una dice su procedencia y su límite:
 Si la respuesta no alcanza, el servidor lo dice en vez de estimar: el error nombra el dato que
 falta y el recurso `uru://trampas` lista las trampas conocidas de cada fuente.
 
-En `validar_documento`, un documento inválido devuelve una respuesta estructurada con
+`validar_documento` y el prompt `escribania` son exclusivos de la instalación local. No envíes
+cédulas ni RUT al servidor remoto. En `validar_documento`, un documento inválido devuelve una respuesta estructurada con
 `valido: false` y su `estado`. `normalizado` es texto si hay dígitos normalizados (aunque el
 dígito verificador sea incorrecto), o `null` si no los hay. Un rechazo de este tipo no es
 un error de ejecución del servidor.
