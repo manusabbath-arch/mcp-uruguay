@@ -637,6 +637,7 @@ async def test_todos_los_esquemas_declaran_la_procedencia():
     [
         ("impo_normas", "prohíben copiarla, reproducirla, cederla a terceros y comercializarla"),
         ("inac_hacienda", "prohíben distribuir, publicar o explotar comercialmente"),
+        ("bcu", "prohíben redistribuirlo o comercializarlo sin autorización expresa"),
     ],
 )
 @pytest.mark.parametrize("copias", [1, 2, 12])

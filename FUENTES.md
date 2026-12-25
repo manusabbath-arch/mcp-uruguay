@@ -31,7 +31,8 @@ con esta tabla, vale lo que declara la fuente hoy.
   instancia pública. No está claro si alcanza a la página de valores que usa `ajuste_alquiler`, que sí está.
 - **INAC:** los [términos del portal](https://www.inac.uy/innovaportal/v/14571/37/innova.bs/terminos-y-condiciones-de-uso-del-portal-del-instituto-nacional-de-carnes-inac)
   prohíben «cualquier distribución, publicación o explotación comercial o promocional» del sitio y de sus datos
-  sin «previo permiso expreso por escrito de INAC». Afecta a `precio_hacienda`, que está en la instancia pública.
+  sin «previo permiso expreso por escrito de INAC». Afecta a `precio_hacienda`, que no está en el modo remoto; la instancia
+  desplegada (0.34.0) todavía la sirve.
 - **IBGE e IDE.uy:** no se pudieron leer sus términos (respondieron 403 o no respondieron).
 
 ## Uruguay

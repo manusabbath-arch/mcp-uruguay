@@ -2,11 +2,14 @@
 
 ## Sin publicar
 
-- **La procedencia de IMPO e INAC ya no dice que la fuente no declara licencia.** Las condiciones del Banco de
-  Datos de IMPO y los términos del portal de INAC prohíben redistribuir. `licencia` sigue en `null` (no son
+- **La procedencia de IMPO, INAC y el BCU ya no dice que la fuente no declara licencia.** Las condiciones del
+  Banco de Datos de IMPO y del sitio del BCU y los términos del portal de INAC restringen redistribuir. `licencia` sigue en `null` (no son
   licencias abiertas) y `faltantes.licencia` lo explica con el enlace; con `detalle="minimo"` sale
   `licencia_restringida` en lugar de `sin_licencia`. Para los valores de IMPO (`ajuste_alquiler`) declara la
-  duda. `FUENTES.md` cita las dos cláusulas.
+  duda. `FUENTES.md` cita las cláusulas.
+- **`precio_hacienda` sale de la URL pública (25 herramientas).** Los términos del portal de INAC exigen permiso
+  previo por escrito para redistribuir sus datos. Sigue en la instalación local. Vale desde el próximo
+  despliegue: la instancia en 0.34.0 todavía la sirve.
 - **`calidad_agua` avisa cuando un pH es imposible.** Melo, segundo trimestre de 2017, trae un pH de 251,0 y salía como
   `max_exacto` sin ninguna advertencia. Ahora ese trimestre suma `fuera_de_escala`, con el valor y la muestra, y la
   `nota` explica la marca. El máximo sigue siendo el que publicó OSE, y los trimestres sin valores imposibles no

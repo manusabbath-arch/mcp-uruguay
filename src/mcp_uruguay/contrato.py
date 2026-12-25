@@ -117,6 +117,12 @@ FUENTES: dict[str, Fuente] = {
             "el BCU se consulta por un web service SOAP (POST) en cotizaciones.bcu.gub.uy; "
             "no hay URL GET que repita la consulta"
         ),
+        motivo_licencia=(
+            "no es una licencia abierta: las condiciones de uso del sitio del BCU prohíben redistribuirlo o "
+            "comercializarlo sin autorización expresa, salvo la información regulatoria, y no aclaran si las "
+            "cotizaciones entran en esa excepción (https://www.bcu.gub.uy/Paginas/Condiciones-de-uso.aspx)"
+        ),
+        restringida=True,
     ),
     "indec": Fuente("INDEC (Argentina), serie de tiempo del IPC nacional, vía datos.gob.ar"),
     "ibge": Fuente("IBGE (Brasil), API SIDRA, tabla 1737 (IPCA)"),
