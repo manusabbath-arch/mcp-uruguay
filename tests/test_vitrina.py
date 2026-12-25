@@ -66,3 +66,14 @@ def test_los_ejemplos_copian_su_pregunta_y_cubren_los_oficios():
     oficios = {o for o, _, _ in tarjetas}
     chips = set(re.findall(r'class="chip" data-job="([a-z]+)"', html)) - {"todos"}
     assert chips <= oficios
+
+
+def test_los_lectores_de_la_vitrina_son_los_de_uydatos_instalado():
+    """La descripción contaba 46 lectores cuando uydatos traía otra cantidad (#89). La cifra sale de la
+    versión instalada; el botón lleva a `main`, que puede tener más, y por eso no lleva número."""
+    from uydatos import fuentes
+
+    html = _html()
+    cifras = {int(n) for n in re.findall(r"(\d+) lectores", html)}
+    assert cifras == {len(fuentes.FUENTES)}
+    assert "Ver los lectores en GitHub" in html
