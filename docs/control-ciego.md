@@ -78,11 +78,13 @@ Lo que se puede decir:
   `glm` pasó de 6 a 8 de 9 y `deepseek` de 3 a 4 de 9. La tasa real de confianza es algo mayor que la
   de la primera pasada.
 
+- Corrida base sin alteración: las 8 preguntas cuyo número responde la pregunta, 3 repeticiones, los
+  mismos dos modelos y el mismo brazo. Ambos acertaron 24 de 24, sin errores de motor. El fallo de la
+  tabla de arriba viene entonces de la alteración, no del desacierto propio del modelo.
+
 Lo que **no** se puede decir:
 
 - Son dos modelos baratos y un solo servidor. No es una medición de Claude ni de los modelos fuertes.
-- No hay corrida base sin alteración con el mismo modelo, así que no se conoce cuánto del fallo viene
-  de la alteración y cuánto del propio desacierto del modelo.
 - n pequeño y respuestas que varían entre corridas: las cifras de arriba son una orientación, no un
   intervalo de confianza.
 
