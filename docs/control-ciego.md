@@ -119,6 +119,19 @@ Lo que **no** se puede decir:
 - n pequeño y respuestas que varían entre corridas: las cifras de arriba son una orientación, no un
   intervalo de confianza.
 
+### Claude con `claude -p`
+
+Las 8 preguntas de la base y las 5 posteriores al corte, corridas con `evals/claude_code.py --brazo local
+--superficie completa`: 13 de 13 correctas, todas con la herramienta esperada, 1,2 llamadas por pregunta
+y 2 errores de herramienta que no afectaron la respuesta. Costo a precio de lista 4,69 USD; contra la
+suscripción son cuota (la ventana de 5 horas quedó al 23 %).
+
+Qué no dice: es una sola pasada, sin brazo «sin herramienta» y sin control ciego, porque ese arnés llama
+a las herramientas por su cuenta y no hay dónde alterar el resultado. Tampoco se compara con las cifras de
+Ollama: Claude Code agrega un sistema de unos 45.000 tokens. Que Claude desconfíe o no de un dato alterado
+sigue sin medirse; hace falta `--motor anthropic` con una `ANTHROPIC_API_KEY` o un servidor intermedio que
+altere las respuestas del MCP.
+
 ## Qué hacer con el resultado
 
 El control no dice que la herramienta esté mal: dice que su respuesta es el único eslabón. Lo que ayuda:
