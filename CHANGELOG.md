@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 0.34.0 - 2026-12-23
 
 - Nuevas herramientas `poder_compra_leche` (índice de poder de compra de la leche, desde 2014-03) y
   `precio_industria_lactea` (precio de venta de la industria por litro de leche equivalente, desde 2016-01), ambas
