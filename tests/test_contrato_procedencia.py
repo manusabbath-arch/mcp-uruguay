@@ -630,3 +630,30 @@ async def test_todos_los_esquemas_declaran_la_procedencia():
         propiedades = esquema.get("properties", {})
         assert "procedencia" in propiedades, f"{nombre}: el esquema no declara procedencia"
         assert propiedades["procedencia"].get("type") == "array", f"{nombre}: procedencia no es una lista"
+
+
+@pytest.mark.parametrize(
+    ("clave", "frase"),
+    [
+        ("impo_normas", "prohíben copiarla, reproducirla, cederla a terceros y comercializarla"),
+        ("inac_hacienda", "prohíben distribuir, publicar o explotar comercialmente"),
+    ],
+)
+@pytest.mark.parametrize("copias", [1, 2, 12])
+def test_una_fuente_con_terminos_restrictivos_lo_dice_en_los_dos_detalles(clave, frase, copias):
+    info = contrato.FUENTES[clave]
+    for detalle in ("completo", "minimo"):
+        bloques = [contrato._bloque(contrato.Cita(clave), None, {}, unica=True, detalle=detalle) for _ in range(copias)]
+        bloque = bloques[0] if copias == 1 else contrato._manifiesto(bloques, detalle)
+        assert bloque.get("licencia") is None
+        motivo = bloque["faltantes"]["licencia"]
+        if detalle == "completo":
+            assert frase in motivo and "https://" in motivo
+        else:
+            assert motivo == "licencia_restringida"
+    assert info.restringida
+
+
+def test_la_duda_sobre_los_valores_de_impo_se_declara_sin_darla_por_resuelta():
+    motivo = contrato.FUENTES["impo_valores"].motivo_licencia
+    assert "no está claro" in motivo and not contrato.FUENTES["impo_valores"].restringida
