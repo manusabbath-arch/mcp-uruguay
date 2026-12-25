@@ -41,7 +41,9 @@ def test_el_desglose_es_del_ultimo_anio_pedido(anuario):
     r = h.stock_ganadero(desde=2019, hasta=2020)
     assert [a["anio"] for a in r["anios"]] == [2019, 2020]
     esperado = {
-        (f["departamento"], f["especie"]): f["miles_cabezas"] for f in lector.leer(FIXTURE) if f["anio"] == 2020
+        (f["departamento"], f["especie"]): round(f["miles_cabezas"], 3)
+        for f in lector.leer(FIXTURE)
+        if f["anio"] == 2020
     }
     for d in r["departamentos"]:
         assert d["vacunos_miles"] == esperado[d["departamento"], "vacunos"]
@@ -53,7 +55,7 @@ def test_un_departamento_se_busca_sin_tildes_ni_mayusculas(anuario):
     assert r["departamento"] == "Paysandú" and r["departamentos"] == []
     (anio,) = r["anios"]
     esperado = {
-        f["especie"]: f["miles_cabezas"]
+        f["especie"]: round(f["miles_cabezas"], 3)
         for f in lector.leer(FIXTURE)
         if f["anio"] == 2025 and f["departamento"] == "Paysandú"
     }
@@ -80,3 +82,33 @@ def test_la_copia_se_reusa_y_se_anota_en_la_procedencia(anuario, cache_temporal)
         h.stock_ganadero("Salto")
     assert len(anuario) == 1
     assert [c["archivo"] for c in copias] == ["diea_anuario/existencias.xlsx"]
+
+
+def test_las_cifras_salen_con_tres_decimales_sin_ruido_binario(anuario):
+    """La fuente cuenta cabezas en miles: más de tres decimales es ruido binario, de la planilla o de la suma."""
+    pais = h.stock_ganadero()
+    por_anio = {a["anio"]: a for a in pais["anios"]}
+    assert por_anio[2019]["ovinos_miles"] == 6561.874
+    assert por_anio[2025]["vacunos_miles"] == 11582.196
+    filas = pais["anios"] + pais["departamentos"]
+    for nombre in lector.DEPARTAMENTOS:
+        filas += h.stock_ganadero(nombre)["anios"]
+    cifras = [f[especie] for f in filas for especie in ("vacunos_miles", "ovinos_miles")]
+    assert [c for c in cifras if c is not None and c != round(c, 3)] == []
+
+
+def test_un_dato_vacio_sigue_vacio_al_redondear(anuario, monkeypatch):
+    leer = lector.leer
+
+    def con_hueco(ruta):
+        return [
+            {**f, "miles_cabezas": None}
+            if (f["anio"], f["departamento"], f["especie"]) == (2025, "Salto", "ovinos")
+            else f
+            for f in leer(ruta)
+        ]
+
+    monkeypatch.setattr(lector, "leer", con_hueco)
+    r = h.stock_ganadero(desde=2025)
+    assert r["anios"][0]["ovinos_miles"] is None
+    assert next(d for d in r["departamentos"] if d["departamento"] == "Salto")["ovinos_miles"] is None
