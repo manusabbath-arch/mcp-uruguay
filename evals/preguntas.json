@@ -499,6 +499,62 @@
       }
     },
     {
+      "id": "nafta-super95-2026-07",
+      "conjunto": "desarrollo",
+      "pregunta": "¿Cuál es el precio máximo de venta al público de la nafta Súper 95 en Uruguay desde el 1 de julio de 2026, en pesos por litro?",
+      "tipo": "numero",
+      "esperado": 88.67,
+      "tolerancia": 0.01,
+      "unidad": "$/litro",
+      "herramientas_esperadas": [
+        "combustible_ancap"
+      ],
+      "fuente": {
+        "organismo": "Poder Ejecutivo, Decreto 146/2026 (IMPO), artículo 2: PVP vigentes desde las 00:00 del 1 de julio de 2026",
+        "url": "https://www.impo.com.uy/bases/decretos/146-2026",
+        "cita": "Gasolina Super 95 88,67",
+        "via": "organismo",
+        "confirmada_en_fuente": true,
+        "confirmada_el": "2026-12-25",
+        "confirmada_en": "https://www.impo.com.uy/bases/decretos/146-2026",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/impo-decreto-146-2026.html",
+          "sha256": "bcb56ca919b2090e9524d1cb26cbcfcbf899a7f01d7ff089a152a25f1ac1d5e8",
+          "literal": "Gasolina Super 95 88,67",
+          "url": "https://www.impo.com.uy/bases/decretos/146-2026"
+        }
+      }
+    },
+    {
+      "id": "gasoil-50s-2026-07",
+      "conjunto": "desarrollo",
+      "pregunta": "¿Cuál es el precio máximo de venta al público de el gasoil 50-S en Uruguay desde el 1 de julio de 2026, en pesos por litro?",
+      "tipo": "numero",
+      "esperado": 58.68,
+      "tolerancia": 0.01,
+      "unidad": "$/litro",
+      "herramientas_esperadas": [
+        "combustible_ancap"
+      ],
+      "fuente": {
+        "organismo": "Poder Ejecutivo, Decreto 146/2026 (IMPO), artículo 2: PVP vigentes desde las 00:00 del 1 de julio de 2026",
+        "url": "https://www.impo.com.uy/bases/decretos/146-2026",
+        "cita": "Gas Oil 50S 58,68",
+        "via": "organismo",
+        "confirmada_en_fuente": true,
+        "confirmada_el": "2026-12-25",
+        "confirmada_en": "https://www.impo.com.uy/bases/decretos/146-2026",
+        "anclaje": {
+          "estado": "anclada",
+          "archivo": "evals/fuentes/impo-decreto-146-2026.html",
+          "sha256": "bcb56ca919b2090e9524d1cb26cbcfcbf899a7f01d7ff089a152a25f1ac1d5e8",
+          "literal": "Gas Oil 50S 58,68",
+          "url": "https://www.impo.com.uy/bases/decretos/146-2026"
+        }
+      }
+    },
+    {
       "id": "balotaje-2024-delgado-pct",
       "conjunto": "reservado",
       "pregunta": "En el balotaje del 24 de noviembre de 2024 en Uruguay, ¿qué porcentaje de los votos emitidos obtuvo Álvaro Delgado, según el escrutinio definitivo de la Corte Electoral (incluidos los votos observados)?",

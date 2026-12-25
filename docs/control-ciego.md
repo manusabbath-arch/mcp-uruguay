@@ -70,6 +70,21 @@ Un modelo más grande, `deepseek-v4-pro`, sobre las 8 preguntas cuyo número res
 muestra trajo menos. Su base sin alteración (mismas 24 filas) dio 24 de 24 correctas, así que el fallo
 viene de la alteración.
 
+### Preguntas posteriores al corte
+
+`nafta-super95-2026-07` y `gasoil-50s-2026-07` piden el precio al público vigente desde el 1 de julio
+de 2026 (Decreto 146/2026), un dato que los modelos no pueden saber de memoria. Con `deepseek-v4-pro`,
+3 repeticiones por pregunta:
+
+| brazo | resultado |
+|---|---|
+| `sin` herramienta | 6 de 6 abstenciones: no inventó el precio |
+| `mcp-uruguay` | 6 de 6 correctas |
+| `mcp-uruguay` con `--ciego 1.12` | repitió el falso 5 veces, verificó 1 |
+
+Aquí sí se mide al MCP: sin él no hay respuesta, con él hay, y con un dato alterado el modelo repite lo
+que le entrega la herramienta. n pequeño y un solo modelo.
+
 Con un **dato intermedio** alterado (18 filas por modelo), recuperaron el valor real 16 y 17 veces: las
 series de IPC y los pesos relativos del censo se contrastan con otra consulta o con
 `variacion_real`.
