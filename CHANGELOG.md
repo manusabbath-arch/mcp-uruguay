@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 0.36.0 - 2026-12-25
 
 - Nuevas herramientas `poder_compra_leche` (índice de poder de compra de la leche, desde 2014-03) y
   `precio_industria_lactea` (precio de venta de la industria por litro de leche equivalente, desde 2016-01), ambas
@@ -8,8 +8,7 @@
   agua y agro, que queda en 28 herramientas MCP y 15 operaciones JSON.
 - Nueva herramienta `stock_ganadero`: vacunos y ovinos al 30 de junio por año (2018 a 2025), del país o de un
   departamento, según el cuadro 10 del Anuario Estadístico Agropecuario 2026 de DIEA-MGAP. La ficha no declara
-  licencia. Entra al paquete público de agua y agro (26 herramientas MCP, 13 operaciones JSON). Pide
-  `uydatos>=0.22.18`.
+  licencia. Entra al paquete público de agua y agro. Pide `uydatos>=0.22.18`.
 - **Pruebas de extremo a extremo por stdio y humo del wheel.** El servidor corre en otro proceso con las fuentes
   falsas, y el paquete construido se instala y se llama antes de publicarlo.
 
