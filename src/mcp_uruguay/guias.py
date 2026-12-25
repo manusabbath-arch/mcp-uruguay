@@ -138,6 +138,13 @@ TRAMPAS: dict[str, str] = {
         "son miles de cabezas, no cabezas, al 30 de junio; el total del país es la suma de los departamentos; son "
         "existencias y no dicen nada de precio ni de faena; la serie llega a 2025 (edición 2026 del Anuario)"
     ),
+    "poder_compra_leche": (
+        "es un índice (base 100), no pesos ni dólares; no es la rentabilidad de un tambo en particular"
+    ),
+    "precio_industria_lactea": (
+        "es lo que vende la industria por litro de leche equivalente, no lo que cobra el tambo; los pesos no "
+        "siempre son dólares por tipo de cambio"
+    ),
     "precio_tierra": (
         "solo operaciones de 10 o más hectáreas; el precio es monto total sobre superficie total y en arrendamientos "
         "es por año; dólares corrientes; el semestre 999 es sin dato y se suma al año; un año que falta no es cero"

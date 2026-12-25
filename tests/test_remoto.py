@@ -67,6 +67,8 @@ def test_http_publica_solo_el_piloto_y_oculta_errores_locales(tmp_path, monkeypa
             "balance_hidrico",
             "precio_tierra",
             "stock_ganadero",
+            "poder_compra_leche",
+            "precio_industria_lactea",
             "remision_leche",
             "que_puedo_consultar",
             "vencimientos_dgi",

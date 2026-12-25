@@ -188,8 +188,16 @@ from mcp_uruguay.herramientas.ine import (  # noqa: F401
 )
 from mcp_uruguay.herramientas.leche import (  # noqa: F401
     FUENTE_INALE,
+    FUENTE_INALE_INDUSTRIA,
+    FUENTE_INALE_PODER_COMPRA,
     MesLeche,
+    MesPoderCompra,
+    MesPrecioIndustria,
+    PoderCompraLeche,
+    PrecioIndustriaLactea,
     RemisionLeche,
+    poder_compra_leche,
+    precio_industria_lactea,
     remision_leche,
 )
 from mcp_uruguay.herramientas.monedas import (  # noqa: F401
