@@ -17,6 +17,8 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       - name: Etiqueta, pyproject y server.json dicen la misma versión
         run: |
@@ -108,6 +110,8 @@ jobs:
       MCPB_INTEGRIDAD: "sha512-goRbBC8ySo7SWb7tRzr+tL6FxDc4JPTRCdgfD2omba7freofvjq5rom1lBnYHZHo6Mizs1jAHJeN53aZbDoy8A=="
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
       - name: Empaquetar y adjuntar
         # El tipo `uv` de MCPB deja que Claude Desktop instale Python y las dependencias: quien la
         # usa no necesita ni Python ni uv. El manifiesto lo genera `python -m mcp_uruguay.manifiesto`
