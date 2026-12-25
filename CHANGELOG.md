@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 0.35.0 - 2026-12-25
 
 - **`detalle="minimo"` ya no falla con procedencia de varios archivos.** El tipo de salida pedía claves que el
   modo compacto omite, y la llamada devolvía un error genérico. Cierra #97.
