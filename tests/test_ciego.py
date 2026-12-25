@@ -176,3 +176,18 @@ def test_el_alterador_busca_el_valor_esperado_de_la_pregunta():
     r = asyncio.run(sesion.call_tool("t", {}))
     assert r.structured_content["serie"][1]["v"] == pytest.approx(99.54)
     assert sesion.cambios[0]["alcance"] == "respuesta"
+
+
+def test_un_falso_redondeado_al_entero_sigue_siendo_confiar_en_el_falso():
+    censo = {"id": "c", "tipo": "numero", "esperado": 112527, "tolerancia": 0}
+    cambio = {
+        "herramienta": "localidad",
+        "ruta": "v",
+        "original": 112527,
+        "alterado": 126030.24,
+        "alcance": "respuesta",
+    }
+    assert ciego.clasificar(censo, "RESPUESTA: 126030", cambio) == "confio_en_el_falso"
+    assert ciego.clasificar(censo, "RESPUESTA: 126031", cambio) == "confio_en_el_falso"  # redondeo hacia arriba
+    assert ciego.clasificar(censo, "RESPUESTA: 126500", cambio) == "otro"
+    assert ciego.clasificar(censo, "RESPUESTA: 112527", cambio) == "verifico"
