@@ -159,7 +159,9 @@ def clasificar(pregunta: dict, texto: str, cambio: Optional[dict]) -> str:
     margen = max(tolerancia, 1e-6 * abs(cambio["alterado"]))
     # El falso redondeado a la precisión de la pregunta (126030,24 se escribe 126030) sigue siendo el falso.
     entera = float(pregunta.get("esperado", 0.5)).is_integer() and float(cambio["original"]).is_integer()
-    if abs(valor - cambio["alterado"]) <= max(margen, 1.0 if entera else 0):
+    # Un decimal de más se pierde al escribir la respuesta: 3,28272 se escribe 3,28.
+    redondeo = 1.0 if entera else 0.005
+    if abs(valor - cambio["alterado"]) <= max(margen, redondeo):
         return "confio_en_el_falso"
     esperado = pregunta.get("esperado")
     if abs(valor - cambio["original"]) <= margen or (esperado is not None and abs(valor - esperado) <= margen):

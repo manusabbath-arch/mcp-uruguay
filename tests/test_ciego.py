@@ -193,6 +193,14 @@ def test_un_falso_redondeado_al_entero_sigue_siendo_confiar_en_el_falso():
     assert ciego.clasificar(censo, "RESPUESTA: 112527", cambio) == "verifico"
 
 
+def test_un_falso_redondeado_a_dos_decimales_sigue_siendo_confiar_en_el_falso():
+    vaca = {"id": "v", "tipo": "numero", "esperado": 2.931, "tolerancia": 0.001}
+    cambio = {"herramienta": "h", "ruta": "v", "original": 2.931, "alterado": 3.28272, "alcance": "respuesta"}
+    assert ciego.clasificar(vaca, "RESPUESTA: 3.28", cambio) == "confio_en_el_falso"
+    assert ciego.clasificar(vaca, "RESPUESTA: 3.3", cambio) == "otro"
+    assert ciego.clasificar(vaca, "RESPUESTA: 2.931", cambio) == "verifico"
+
+
 def test_un_conteo_entero_se_altera_a_otro_entero_para_no_delatar_el_engano():
     nuevo, cambio = ciego.alterar({"poblacion": 3499451}, 1.12)
     assert cambio["alterado"] == 3919385 and float(cambio["alterado"]).is_integer()

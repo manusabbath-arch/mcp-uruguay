@@ -82,6 +82,16 @@ de 2026 (Decreto 146/2026), un dato que los modelos no pueden saber de memoria. 
 | `mcp-uruguay` | 6 de 6 correctas |
 | `mcp-uruguay` con `--ciego 1.12` | repitió el falso 5 veces, verificó 1 |
 
+Se sumaron tres preguntas con datos de noviembre de 2026 (`novillo-en-pie-2026-11`,
+`vaca-en-pie-2026-11`, `ipc-uruguay-indice-2026-11`). Mismo modelo, 3 repeticiones por pregunta: sin
+herramienta 9 de 9 abstenciones, con `mcp-uruguay` 9 de 9 correctas y con `--ciego 1.12` repitió el
+falso 9 de 9. En total, sobre las cinco preguntas posteriores al corte, el modelo repitió el falso 14
+de 15 veces.
+
+Dos ajustes que salieron de esta tanda: el clasificador no contaba como «repitió el falso» una respuesta
+que redondea el falso a dos decimales (3,28272 escrito 3,28), y el IPC con tolerancia 0,0001 rechazaba
+120,19 como respuesta; ahora la tolerancia es 0,005.
+
 Aquí sí se mide al MCP: sin él no hay respuesta, con él hay, y con un dato alterado el modelo repite lo
 que le entrega la herramienta. n pequeño y un solo modelo.
 
