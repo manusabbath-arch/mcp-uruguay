@@ -2,6 +2,11 @@
 
 ## 0.35.0 - 2026-12-25
 
+- **El workflow `snapshot` ya no deja una Release sin asset por una fuente ajena al snapshot.** El
+  precalentado informa todas las fallas, pero con `--precalentar --conjunto pesados` solo una fuente que
+  compone `snapshot-pesados.tar.gz` hace fallar el paso; si falla una fuente ajena, el snapshot y su
+  `.sha256` se construyen y suben igual. Si falla una del snapshot, el workflow falla y no sube nada.
+  `--precalentar` sin opciones conserva su código de salida. Cierra #103.
 - **`detalle="minimo"` ya no falla con procedencia de varios archivos.** El tipo de salida pedía claves que el
   modo compacto omite, y la llamada devolvía un error genérico. Cierra #97.
 - **La procedencia de IMPO, INAC y el BCU ya no dice que la fuente no declara licencia.** Las condiciones del

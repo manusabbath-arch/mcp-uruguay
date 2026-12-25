@@ -10,9 +10,9 @@ from mcp_uruguay import guias, precalentar
 from mcp_uruguay import herramientas as h
 
 
-def _correr(tareas):
+def _correr(tareas, conjunto=None):
     lineas: list[str] = []
-    codigo = precalentar.precalentar(tareas, salida=lineas.append)
+    codigo = precalentar.precalentar(tareas, salida=lineas.append, conjunto=conjunto)
     return codigo, lineas
 
 
@@ -44,6 +44,51 @@ def test_una_fuente_ya_declarada_caida_no_hace_fallar_el_comando(monkeypatch):
     assert codigo == 0
     assert "ya estaba declarada caída" in lineas[1]
     assert "1 caídas conocidas" in lineas[-1]
+
+
+def test_con_conjunto_una_falla_ajena_se_informa_pero_no_bloquea():
+    def rota():
+        raise OSError("sin red")
+
+    codigo, lineas = _correr([("ipc_argentina", rota), ("clima", lambda: 1)], conjunto="pesados")
+    assert codigo == 0
+    assert "[1/2] ipc_argentina: FALLÓ" in lineas[1] and "sin red" in lineas[1]
+    assert "1 listas, 1 con error" in lineas[-1]
+
+
+def test_con_conjunto_una_falla_del_snapshot_hace_fallar_el_comando():
+    def rota():
+        raise OSError("sin red")
+
+    codigo, lineas = _correr([("calidad_agua", rota), ("leyes", lambda: 1)], conjunto="pesados")
+    assert codigo == 1
+    assert "[1/2] calidad_agua: FALLÓ" in lineas[1] and "sin red" in lineas[1]
+    assert "[2/2] leyes: listo" in lineas[2]
+    assert "1 listas, 1 con error" in lineas[-1]
+
+
+def test_con_conjunto_una_caida_conocida_del_snapshot_tampoco_sube_el_snapshot(monkeypatch):
+    def rota():
+        raise ValueError("403")
+
+    monkeypatch.setitem(guias.CAIDAS, "clima", "caída declarada")
+    codigo, lineas = _correr([("clima", rota)], conjunto="pesados")
+    assert codigo == 1
+    assert "ya estaba declarada caída" in lineas[1]
+
+
+def test_el_conjunto_usa_la_lista_pesados_de_snapshot(monkeypatch):
+    from mcp_uruguay import snapshot
+
+    monkeypatch.setitem(snapshot.CONJUNTOS, "pesados", ("solo_esta/",))
+    assert snapshot.es_fuente_del_conjunto("solo_esta", "pesados")
+    assert not snapshot.es_fuente_del_conjunto("ose", "pesados")
+
+    def rota():
+        raise OSError("sin red")
+
+    codigo, _ = _correr([("calidad_agua", rota)], conjunto="pesados")
+    assert codigo == 0
 
 
 def test_un_error_que_no_es_de_fuente_no_se_traga():
@@ -82,6 +127,19 @@ def test_precalienta_las_elecciones_y_las_capas_que_tardan_mas_de_50_segundos_en
     nombres = [n for n, _ in precalentar._tareas()]
     assert nombres.count("resultados_electorales") == len(elecciones.ELECCIONES)
     assert "ubicar_punto" in nombres
+
+
+def test_main_con_precalentar_con_conjunto_pasa_el_conjunto(monkeypatch):
+    from mcp_uruguay import servidor
+
+    monkeypatch.setattr(sys, "argv", ["mcp-uruguay", "--precalentar", "--conjunto", "pesados"])
+    vistos = []
+    monkeypatch.setattr(precalentar, "precalentar", lambda **kw: vistos.append(kw) or 0)
+    monkeypatch.setattr(servidor.servidor, "run", lambda: pytest.fail("no debe levantar el servidor"))
+    with pytest.raises(SystemExit) as salida:
+        servidor.main()
+    assert salida.value.code == 0
+    assert vistos == [{"conjunto": "pesados"}]
 
 
 def test_precalentar_piloto_ejecuta_sus_tareas_sin_salir_a_la_red(monkeypatch):

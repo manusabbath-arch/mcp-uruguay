@@ -42,7 +42,9 @@ ninguna lógica de datos: es la misma copia que el servidor habría bajado, con 
 
 `.github/workflows/snapshot.yml` corre al publicar una Release (o a mano desde Actions con la etiqueta):
 precalienta la caché en un runner limpio, construye `snapshot-pesados.tar.gz` y lo adjunta a la Release
-junto con su `.sha256`. Quien instala verifica con el sha256 publicado:
+junto con su `.sha256`. El precalentado usa `--precalentar --conjunto pesados`: informa todas las fallas,
+pero solo una fuente que compone el snapshot hace fallar el paso y frena la subida. Quien instala verifica
+con el sha256 publicado:
 
 ```bash
 python -m mcp_uruguay.snapshot instalar snapshot-pesados.tar.gz --sha256 <sha de la Release>

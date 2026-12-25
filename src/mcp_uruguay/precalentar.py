@@ -18,8 +18,9 @@ from typing import Callable
 
 from uydatos import elecciones
 
-from mcp_uruguay import cache, guias
+from mcp_uruguay import cache, guias, snapshot
 from mcp_uruguay import herramientas as h
+from mcp_uruguay.herramientas.sinred import HERRAMIENTA_FUENTE
 
 
 def _tareas() -> list[tuple[str, Callable[[], object]]]:
@@ -87,13 +88,20 @@ def tareas_piloto() -> list[tuple[str, Callable[[], object]]]:
 def precalentar(
     tareas: list[tuple[str, Callable[[], object]]] | None = None,
     salida: Callable[[str], None] = print,
+    conjunto: str | None = None,
 ) -> int:
     """Corre cada tarea y cuenta lo que pasó. Devuelve 0 si todo anduvo o solo falló lo ya declarado
-    caído, y 1 si alguna fuente falló sin estar en `guias.CAIDAS`."""
+    caído, y 1 si alguna fuente falló sin estar en `guias.CAIDAS`.
+
+    Con `conjunto` (por ejemplo `"pesados"` de `snapshot.CONJUNTOS`), solo las fallas de fuentes de
+    ese conjunto devuelven 1; las de las demás se informan igual pero no bloquean el comando."""
     tareas = _tareas() if tareas is None else tareas
+    requerido = conjunto is not None
+    if requerido:
+        snapshot.fuentes_del_conjunto(conjunto)
     salida(f"Precalentando la caché en {cache.directorio()}")
     inicio = time.monotonic()
-    bien = caidas = fallas = 0
+    bien = caidas = fallas = bloquean = 0
     for i, (nombre, tarea) in enumerate(tareas, 1):
         t0 = time.monotonic()
         try:
@@ -102,9 +110,13 @@ def precalentar(
             segundos = time.monotonic() - t0
             if nombre in guias.CAIDAS:
                 caidas += 1
+                if requerido and snapshot.es_fuente_del_conjunto(HERRAMIENTA_FUENTE.get(nombre), conjunto):
+                    bloquean += 1
                 salida(f"[{i}/{len(tareas)}] {nombre}: no responde ({segundos:.0f} s), ya estaba declarada caída")
             else:
                 fallas += 1
+                if not requerido or snapshot.es_fuente_del_conjunto(HERRAMIENTA_FUENTE.get(nombre), conjunto):
+                    bloquean += 1
                 salida(f"[{i}/{len(tareas)}] {nombre}: FALLÓ ({segundos:.0f} s): {str(e)[:160]}")
         else:
             bien += 1
@@ -116,4 +128,4 @@ def precalentar(
     if fallas:
         resumen += f", {fallas} con error"
     salida(f"{resumen}, en {total:.0f} s.")
-    return 1 if fallas else 0
+    return 1 if bloquean else 0
