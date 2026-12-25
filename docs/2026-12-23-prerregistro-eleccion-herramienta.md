@@ -33,7 +33,7 @@ devuelve `list_tools` del paquete instalado. Los esquemas de salida no viajan.
 
 Archivo nuevo, `evals/eleccion.json`, con los campos de `evals/observatorio.json` que aplican (`id`,
 `conjunto`, `pregunta`, `idioma`, `herramientas_esperadas`) más `escenario`, `estrato`,
-`argumentos_fijados` y, en el estrato sin herramienta, `motivo`. Conjunto `desarrollo`. Las 26
+`argumentos_fijados` y, en el estrato sin herramienta, `motivo`. Conjunto `desarrollo`. Las 27
 herramientas del modo remoto son la esperada de al menos un escenario. No se tocan ni se reutilizan
 las preguntas reservadas.
 
@@ -46,9 +46,15 @@ escenario; la traducción no es una observación independiente.
 | Estrato | Escenarios | Qué contiene |
 |---|---|---|
 | Nombres vecinos | 12 | `clima` / `observaciones_inumet` / `avisos_inumet`; `nivel_rio` / `nivel_rio_comparado` / `nivel_rio_ina` / `rios_del_pais`; `cotizacion` / `cotizacion_mensual`; `pesos_constantes` / `variacion_real` / `ajuste_alquiler`. Tres por grupo |
-| Agua y agro, directas | 12 | Una herramienta de `AGUA_AGRO` es la respuesta evidente |
-| Resto del piloto | 8 | Catálogo, cálculos locales y DGI |
+| Agua y agro, directas | 13 | Una herramienta de `AGUA_AGRO` es la respuesta evidente |
+| Resto del piloto | 7 | Catálogo, cálculos locales y DGI |
 | Sin herramienta | 8 | Cinco fuera de alcance (otro país u otro tema) y tres con cobertura geográfica que el servidor no tiene |
+
+El 2026-12-25 el banco se adaptó a la superficie remota de la versión 0.36.0: `precio_hacienda` y
+`validar_documento` dejaron de publicarse y entraron `stock_ganadero`, `poder_compra_leche` y
+`precio_industria_lactea`. Se reemplazaron tres escenarios por uno de cada herramienta nueva; siguen
+siendo 40. Las tres herramientas de leche no forman un grupo de nombres vecinos registrado: sus
+confusiones se leen en la matriz general.
 
 Cada escenario con herramienta declara además los argumentos que la pregunta fija (por ejemplo la
 estación o el período). Los que la pregunta no fija no se evalúan.
@@ -119,7 +125,7 @@ está medido.
 | `claude-opus-5-6` | 4 / 20 | 18 | 2,50 |
 | Total | | 28 | 4 |
 
-La superficie elegida mide 27.449 caracteres de definiciones (26 herramientas, medido con
+La superficie elegida mide 27.723 caracteres de definiciones (27 herramientas, medido con
 `evals/eleccion.py` sin llamar a la API), bastante menos que la cota usada arriba.
 
 Precios de lista consultados el 2026-12-23 (tabla con fecha 2026-12-10). Se vuelven a leer antes de correr.
@@ -138,7 +144,7 @@ del código, `sha256` del banco, versión del paquete instalado y fecha.
 | Campo | Valor |
 |---|---|
 | SHA del código | pendiente |
-| `sha256` de `evals/eleccion.json` | `7ecc9d2c0a8357ad6a473564d629fa78498dd7a43dee92b441d5e89917c3edee` (redactado el 2026-12-23, sin congelar) |
+| `sha256` de `evals/eleccion.json` | `ed75ad28990703b8c2d18ec2794efd1cfb684337ebcc95ea32c05a88bef4431f` (redactado el 2026-12-23, adaptado al piloto de 27 herramientas el 2026-12-25, sin congelar) |
 | Fecha de congelado | pendiente |
 | Fecha de la corrida | pendiente |
 

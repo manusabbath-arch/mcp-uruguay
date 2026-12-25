@@ -125,7 +125,7 @@ def test_el_banco_tiene_cuarenta_escenarios_en_dos_idiomas_y_los_estratos_regist
         assert pares[0]["herramientas_esperadas"] == pares[1]["herramientas_esperadas"], escenario
         assert pares[0]["argumentos_fijados"] == pares[1]["argumentos_fijados"], escenario
     estratos = Counter(p["estrato"] for p in preguntas if p["idioma"] == "es")
-    assert estratos == {"vecinos": 12, "agua_agro": 12, "resto_piloto": 8, "sin_herramienta": 8}
+    assert estratos == {"vecinos": 12, "agua_agro": 13, "resto_piloto": 7, "sin_herramienta": 8}
 
 
 def test_cada_esperada_existe_en_la_superficie_y_sus_argumentos_pasan_el_esquema(superficie):
@@ -386,7 +386,7 @@ def test_sin_correr_no_crea_cliente_ni_escribe_resultados(tmp_path, capsys, monk
     monkeypatch.setattr(eleccion, "_crear_cliente", lambda: pytest.fail("no debe crear un cliente"))
     assert eleccion.main(["--salida", str(tmp_path)]) == 0
     salida = capsys.readouterr().out
-    assert "720 pedidos" in salida and "26 herramientas" in salida and eleccion.sha256_del_banco() in salida
+    assert "720 pedidos" in salida and "27 herramientas" in salida and eleccion.sha256_del_banco() in salida
     assert list(tmp_path.iterdir()) == []
 
 

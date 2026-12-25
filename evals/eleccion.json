@@ -555,63 +555,61 @@
       }
     },
     {
-      "id": "novillo-por-mes-es",
-      "escenario": "novillo-por-mes",
+      "id": "stock-por-departamento-es",
+      "escenario": "stock-por-departamento",
       "conjunto": "desarrollo",
       "estrato": "agua_agro",
       "idioma": "es",
-      "pregunta": "¿Cuál fue el precio del novillo para faena en cada mes de 2024?",
+      "pregunta": "¿Cuántos vacunos y ovinos hay en Tacuarembó según el último dato disponible?",
       "herramientas_esperadas": [
-        "precio_hacienda"
+        "stock_ganadero"
       ],
       "argumentos_fijados": {
-        "categoria": "novillo",
-        "desde": "2024-01",
-        "hasta": "2024-12"
+        "departamento": "Tacuarembó"
       }
     },
     {
-      "id": "novillo-por-mes-en",
-      "escenario": "novillo-por-mes",
+      "id": "stock-por-departamento-en",
+      "escenario": "stock-por-departamento",
       "conjunto": "desarrollo",
       "estrato": "agua_agro",
       "idioma": "en",
-      "pregunta": "What was the price of steers for slaughter in each month of 2024?",
+      "pregunta": "How many cattle and sheep are there in Tacuarembó according to the latest available figure?",
       "herramientas_esperadas": [
-        "precio_hacienda"
+        "stock_ganadero"
       ],
       "argumentos_fijados": {
-        "categoria": "novillo",
-        "desde": "2024-01",
-        "hasta": "2024-12"
+        "departamento": "Tacuarembó"
       }
     },
     {
-      "id": "vaca-ultimos-meses-es",
-      "escenario": "vaca-ultimos-meses",
+      "id": "poder-de-compra-leche-es",
+      "escenario": "poder-de-compra-leche",
       "conjunto": "desarrollo",
       "estrato": "agua_agro",
       "idioma": "es",
-      "pregunta": "¿Cómo viene el precio de la vaca para faena en los últimos doce meses?",
+      "pregunta": "¿Cómo evolucionó el índice de poder de compra de la leche entre enero y junio de 2025?",
       "herramientas_esperadas": [
-        "precio_hacienda"
+        "poder_compra_leche"
       ],
       "argumentos_fijados": {
-        "categoria": "vaca"
+        "desde": "2025-01",
+        "hasta": "2025-06"
       }
     },
     {
-      "id": "vaca-ultimos-meses-en",
-      "escenario": "vaca-ultimos-meses",
+      "id": "poder-de-compra-leche-en",
+      "escenario": "poder-de-compra-leche",
       "conjunto": "desarrollo",
       "estrato": "agua_agro",
       "idioma": "en",
-      "pregunta": "How has the price of cows for slaughter moved over the last twelve months?",
+      "pregunta": "How did the milk purchasing-power index move between January and June 2025?",
       "herramientas_esperadas": [
-        "precio_hacienda"
+        "poder_compra_leche"
       ],
       "argumentos_fijados": {
-        "categoria": "vaca"
+        "desde": "2025-01",
+        "hasta": "2025-06"
       }
     },
     {
@@ -735,33 +733,33 @@
       }
     },
     {
-      "id": "validar-rut-es",
-      "escenario": "validar-rut",
+      "id": "precio-industria-lactea-es",
+      "escenario": "precio-industria-lactea",
       "conjunto": "desarrollo",
-      "estrato": "resto_piloto",
+      "estrato": "agua_agro",
       "idioma": "es",
-      "pregunta": "¿El dígito verificador del RUT 210000000019 es correcto?",
+      "pregunta": "¿A qué precio vendió la industria láctea el litro de leche equivalente en cada mes de 2024?",
       "herramientas_esperadas": [
-        "validar_documento"
+        "precio_industria_lactea"
       ],
       "argumentos_fijados": {
-        "tipo": "rut",
-        "numero": "210000000019"
+        "desde": "2024-01",
+        "hasta": "2024-12"
       }
     },
     {
-      "id": "validar-rut-en",
-      "escenario": "validar-rut",
+      "id": "precio-industria-lactea-en",
+      "escenario": "precio-industria-lactea",
       "conjunto": "desarrollo",
-      "estrato": "resto_piloto",
+      "estrato": "agua_agro",
       "idioma": "en",
-      "pregunta": "Is the check digit of the Uruguayan RUT 210000000019 correct?",
+      "pregunta": "At what price did the dairy industry sell a litre of milk equivalent in each month of 2024?",
       "herramientas_esperadas": [
-        "validar_documento"
+        "precio_industria_lactea"
       ],
       "argumentos_fijados": {
-        "tipo": "rut",
-        "numero": "210000000019"
+        "desde": "2024-01",
+        "hasta": "2024-12"
       }
     },
     {
