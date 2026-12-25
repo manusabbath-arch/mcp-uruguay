@@ -1,5 +1,10 @@
 # Cambios
 
+## Sin publicar
+
+- **Pruebas de extremo a extremo por stdio y humo del wheel.** El servidor corre en otro proceso con las fuentes
+  falsas, y el paquete construido se instala y se llama antes de publicarlo.
+
 ## 0.35.0 - 2026-12-25
 
 - **`detalle="minimo"` ya no falla con procedencia de varios archivos.** El tipo de salida pedía claves que el
