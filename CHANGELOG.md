@@ -2,6 +2,9 @@
 
 ## Sin publicar
 
+- **`leyes`: una ley que la fuente publica dos veces con contenido distinto ya no tumba la herramienta.** Se informa
+  en `en_conflicto`, y pedirla por número dice por qué no está. Necesita `uydatos` 0.22.20: con una versión anterior
+  el archivo entero se sigue rechazando.
 - **`stock_ganadero` ya no muestra ruido binario.** Las cifras salen con tres decimales, que son cabezas enteras:
   6561.874 en lugar de 6561.873999999992. La planilla de DIEA ya trae ese ruido; el redondeo corrige menos de una cabeza.
 - Nueva herramienta `precio_racion`: alimentos balanceados de la Cámara Mercantil, USD/kg a retirar de planta.
