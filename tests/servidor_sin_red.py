@@ -18,9 +18,21 @@ def _sin_red(*args: object, **kwargs: object) -> None:
     raise OSError("test E2E sin red: falta un falso para esta fuente")
 
 
-if __name__ == "__main__":
-    socket.socket.connect = _sin_red
+def cortar_red() -> None:
+    conectar = socket.socket.connect
+
+    def solo_loopback(self: socket.socket, direccion: object) -> None:
+        # En Windows asyncio usa `connect` contra 127.0.0.1 para su canal interno: eso no es la red.
+        if not (isinstance(direccion, tuple) and direccion[0] in ("127.0.0.1", "::1")):
+            _sin_red()
+        conectar(self, direccion)
+
+    socket.socket.connect = solo_loopback
     socket.create_connection = _sin_red
+
+
+if __name__ == "__main__":
+    cortar_red()
     bcu.descargar = BcuFalso()
     salto_grande.descargar_datos = SgFalso()
     main()

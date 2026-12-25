@@ -7,6 +7,7 @@ procedencia, la validación de salida y el transporte son los de producción.
 from __future__ import annotations
 
 import os
+import socket
 import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -16,6 +17,7 @@ import anyio
 import pytest
 from mcp import Client
 from mcp.client.stdio import StdioServerParameters
+from servidor_sin_red import cortar_red
 from test_contrato_procedencia import MUESTRAS
 
 pytestmark = pytest.mark.anyio
@@ -32,6 +34,20 @@ async def _cliente(cache_temporal: Path) -> AsyncIterator[Client]:
     with anyio.fail_after(PLAZO):  # un servidor colgado falla el caso en vez de colgar la corrida
         async with Client(StdioServerParameters(command=sys.executable, args=[SERVIDOR], env=env)) as cliente:
             yield cliente
+
+
+def test_el_corte_de_red_deja_pasar_el_loopback(monkeypatch):
+    """En Windows asyncio arma su canal interno conectándose a 127.0.0.1: cortarlo mata el servidor al arrancar."""
+    monkeypatch.setattr(socket.socket, "connect", socket.socket.connect)
+    monkeypatch.setattr(socket, "create_connection", socket.create_connection)
+    cortar_red()
+
+    with socket.socket() as escucha, socket.socket() as cliente:
+        escucha.bind(("127.0.0.1", 0))
+        escucha.listen()
+        cliente.connect(escucha.getsockname())
+    with socket.socket() as afuera, pytest.raises(OSError, match="sin red"):
+        afuera.connect(("192.0.2.1", 80))
 
 
 async def test_el_servidor_publica_todas_las_herramientas(cache_temporal):
