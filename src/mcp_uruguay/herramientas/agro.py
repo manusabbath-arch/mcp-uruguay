@@ -7,12 +7,13 @@ había empezado es `None`, no cero.
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Literal, Optional
 
 # En Python < 3.12, pydantic no arma el esquema de un `typing.TypedDict`: el SDK se queda sin
 # esquema de salida y la respuesta sin `structuredContent`. Medido en el CI de 3.10 y 3.11.
 from typing_extensions import NotRequired, TypedDict
-from uydatos import inac_hacienda
+from uydatos import camara_raciones, inac_hacienda
 
 from mcp_uruguay import cache
 from mcp_uruguay.herramientas.comun import _mes, _orden
@@ -92,5 +93,72 @@ def precio_hacienda(categoria: str = "novillo", desde: str = "", hasta: str = ""
         ],
         "nota": NOTA,
         "fuente": FUENTE_HACIENDA,
+        "bajado": cache.sello(ruta),
+    }
+
+
+FUENTE_RACION = "Cámara Mercantil de Productos del País, alimentos balanceados, camaramercantil.com.uy"
+NOTA_RACION = (
+    "USD/kg a retirar de planta, para criadero. La celda viene como texto «USD 0.492»; un USD 0.000 es cero "
+    "publicado, no un vacío, y no se interpola. Solo se lee la hoja ESPAÑOL. No es el precio de la hacienda "
+    "ni de los granos. La Cámara no declara licencia. El GET del XLSX puede devolver HTML de WAF."
+)
+
+
+class LineaRacion(TypedDict):
+    producto: str
+    estado: str
+    precio_usd_kg: Optional[float]
+
+
+class PrecioRacion(cache.Procedencia, TypedDict):
+    """La respuesta de `precio_racion()`."""
+
+    fecha: str
+    unidad: str
+    raciones: list[LineaRacion]
+    condicion: str
+    nota: str
+    fuente: str
+    bajado: str
+    copia_vencida: NotRequired[bool]
+    aviso: NotRequired[str]
+
+
+def precio_racion(fecha: str = "", producto: str = "") -> PrecioRacion:
+    """USD/kg de ración a retirar de planta. Sin `fecha`, la última de la planilla; `producto` filtra
+    por nombre (sin distinguir mayúsculas)."""
+    dia = fecha.strip()
+    if dia:
+        try:
+            date.fromisoformat(dia)
+        except ValueError:
+            raise ValueError(f"fecha {dia!r}: se espera AAAA-MM-DD") from None
+    filas, ruta = cache.archivo(
+        cache.directorio() / "camara" / "raciones.xlsx",
+        camara_raciones.descargar,
+        camara_raciones.leer,
+        cache.DIA,
+        url=camara_raciones.PAGINA,
+    )
+    fechas = sorted({f["fecha"] for f in filas})
+    elegido = dia or fechas[-1]
+    del_dia = [f for f in filas if f["fecha"] == elegido]
+    if not del_dia:
+        raise ValueError(f"sin datos en {elegido}: la planilla va de {fechas[0]} a {fechas[-1]}")
+    filtro = producto.strip().casefold()
+    if filtro:
+        del_dia = [f for f in del_dia if filtro in f["producto"].casefold()]
+        if not del_dia:
+            raise ValueError(f"ningún producto coincide con {producto!r} en {elegido}")
+    return {
+        "fecha": elegido,
+        "unidad": "USD corrientes por kilo, a retirar de planta",
+        "raciones": [
+            {"producto": f["producto"], "estado": f["estado"], "precio_usd_kg": f["precio_usd_kg"]} for f in del_dia
+        ],
+        "condicion": del_dia[0]["condicion"],
+        "nota": NOTA_RACION,
+        "fuente": FUENTE_RACION,
         "bajado": cache.sello(ruta),
     }

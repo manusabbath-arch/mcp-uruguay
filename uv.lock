@@ -1,10 +1,10 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.10"
 resolution-markers = [
     "python_full_version >= '3.14'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten'",
-    "(python_full_version >= '3.11' and python_full_version < '3.14' and sys_platform != 'emscripten') or (python_full_version == '3.11.*' and sys_platform == 'emscripten')",
+    "python_full_version == '3.11.*' or (python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform != 'emscripten')",
     "python_full_version < '3.11'",
 ]
 
@@ -424,7 +424,7 @@ requires-dist = [
     { name = "truststore", specifier = ">=0.10" },
     { name = "typing-extensions", specifier = ">=4.7" },
     { name = "uvicorn", marker = "extra == 'remoto'", specifier = ">=0.54" },
-    { name = "uydatos", extras = ["hojas"], specifier = ">=0.22.18,<0.23" },
+    { name = "uydatos", extras = ["hojas"], specifier = ">=0.22.19,<0.23" },
 ]
 provides-extras = ["remoto", "test"]
 
@@ -881,7 +881,7 @@ source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.14'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten'",
-    "(python_full_version >= '3.11' and python_full_version < '3.14' and sys_platform != 'emscripten') or (python_full_version == '3.11.*' and sys_platform == 'emscripten')",
+    "python_full_version == '3.11.*' or (python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform != 'emscripten')",
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/42/68/3bd46b8a5e01d3c2ebdf9c5e9497912e3fe0cde02bac21a7130ca866e403/rpds_py-2026.9.1.tar.gz", hash = "sha256:4793ef7f78268b124b73fa933440f01d258bbae01de9fa53e9080c9ab0425a12", size = 63948, upload-time = "2026-10-04T16:32:36.469Z" }
 wheels = [
@@ -1158,11 +1158,11 @@ wheels = [
 
 [[package]]
 name = "uydatos"
-version = "0.22.18"
+version = "0.22.19"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/0e/f9/ca335a4badc4f7ff88f3459d91da0f95f54e84f9fcddde63342723d4e440/uydatos-0.22.18.tar.gz", hash = "sha256:c10daf55184f90e942866702faa0d9208bcd57f5d39470b6eaf3dad0f70690d2", size = 676906, upload-time = "2026-12-25T04:18:20.184Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/19/a8/1046e27a4eba109adfaf56f098282d1c47c6193815734c0311899199edf1/uydatos-0.22.19.tar.gz", hash = "sha256:e04d46b7e71a0fc367c9dbfc5b8b658761afd6bba6670674b5531fbaeb34c7f0", size = 681705, upload-time = "2026-12-25T19:31:17.562Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ed/0c/f9e4d0e674d628606407c4fdde0de910b149fcb01fb853c9a142737711fa/uydatos-0.22.18-py3-none-any.whl", hash = "sha256:bceb300820a4de123995840cc4b88f001ae79c03ae52ff9e2eacf62865a23ea7", size = 482842, upload-time = "2026-12-25T04:18:18.681Z" },
+    { url = "https://files.pythonhosted.org/packages/e9/0f/c3b35912457ceeb1384d04a44840d8eb07f81a5c9a6ad39de9597434556e/uydatos-0.22.19-py3-none-any.whl", hash = "sha256:56b0c08010cc652674f97496d6d8423ab36d9c2ff9ac81c19522830de96edb71", size = 487880, upload-time = "2026-12-25T19:31:15.923Z" },
 ]
 
 [package.optional-dependencies]

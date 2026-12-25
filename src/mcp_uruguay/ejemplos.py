@@ -46,6 +46,7 @@ CURADOS: dict[str, dict[str, Any]] = {
     "buscar_datasets_catalogo": {"consulta": "salud", "limite": 5},
     "recursos_catalogo": {"dataset": "ancap-precio-combustible-pe"},
     "precio_hacienda": {"categoria": "novillo"},
+    "precio_racion": {"producto": "TERNEROS RECRIA"},
     "precio_tierra": {},
     "remision_leche": {},
     "poder_compra_leche": {},

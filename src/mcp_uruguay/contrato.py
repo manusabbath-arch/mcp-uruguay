@@ -39,6 +39,7 @@ from uydatos import (
     arce_adjudicaciones,
     arce_llamados,
     bps_valores,
+    camara_raciones,
     capas,
     censo,
     compras,
@@ -189,6 +190,14 @@ FUENTES: dict[str, Fuente] = {
             "innova.bs/terminos-y-condiciones-de-uso-del-portal-del-instituto-nacional-de-carnes-inac)"
         ),
         restringida=True,
+    ),
+    "camara_raciones": Fuente(
+        "Cámara Mercantil de Productos del País, alimentos balanceados, planilla del sitio",
+        motivo_licencia="la Cámara no declara licencia ni términos de reuso en su sitio",
+        motivo_url=(
+            "la URL del .xlsx lleva la fecha (AAAA.MM.DD.xlsx) y cambia con cada publicación; `uydatos` la "
+            "resuelve al bajar. Un HTTP 200 puede ser HTML de WAF, no el XLSX"
+        ),
     ),
     "inale_leche": Fuente(
         "INALE, remisión de leche a plantas y composición, planilla del sitio de INALE",
@@ -687,6 +696,11 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
         lambda r, a: _rango(_de(r.get("meses"), "mes")),
         lambda r, a: inac_hacienda.PAGINA,
     ),
+    "precio_racion": _simple(
+        "camara_raciones",
+        lambda r, a: r.get("fecha"),
+        lambda r, a: camara_raciones.PAGINA,
+    ),
     "balance_hidrico": _simple("inia_grilla", lambda r, a: _rango(_de(r.get("meses"), "mes"))),
     "remision_leche": _simple("inale_leche", lambda r, a: _rango(_de(r.get("meses"), "mes"))),
     "poder_compra_leche": _simple("inale_poder_compra", lambda r, a: _rango(_de(r.get("meses"), "mes"))),
@@ -947,6 +961,7 @@ def _clasificar(archivo: str) -> Optional[str]:
         "inumet_avisos": "inumet_avisos",
         "diea": "diea_tierra",
         "diea_anuario": "diea_existencias",
+        "camara": "camara_raciones",
         "dinagua": "dinagua",
         "bps": "bps_valores",
         "bps_observatorio": "bps_observatorio",

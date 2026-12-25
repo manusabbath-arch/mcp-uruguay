@@ -10,10 +10,14 @@ from __future__ import annotations
 
 from mcp_uruguay.herramientas.agro import (  # noqa: F401
     FUENTE_HACIENDA,
+    FUENTE_RACION,
     CategoriaHacienda,
+    LineaRacion,
     MesHacienda,
     PrecioHacienda,
+    PrecioRacion,
     precio_hacienda,
+    precio_racion,
 )
 
 # Cada dominio vive en su módulo; esta fachada los reexporta con los nombres de siempre, así que

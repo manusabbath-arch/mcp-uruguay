@@ -148,6 +148,10 @@
       "description": "Precio de la hacienda gorda por mes (INAC)"
     },
     {
+      "name": "precio_racion",
+      "description": "Precio de raciones a retirar de planta (Cámara Mercantil)"
+    },
+    {
       "name": "valor_bps",
       "description": "Salario mínimo, BPC, BFC o UR vigentes en un mes (BPS)"
     },

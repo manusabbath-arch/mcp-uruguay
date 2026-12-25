@@ -962,6 +962,14 @@ def precio_hacienda(
     return h.precio_hacienda(categoria, desde, hasta)
 
 
+@herramienta("Precio de raciones a retirar de planta (Cámara Mercantil)", EN_RED)
+def precio_racion(fecha: str = "", producto: str = "") -> h.PrecioRacion:
+    """Precio de alimentos balanceados en Uruguay (Cámara Mercantil), en USD corrientes por kilo a retirar
+    de planta. Sin `fecha`, la última de la planilla; `producto` filtra por nombre. No es el precio de la
+    hacienda ni de los granos. La Cámara no declara licencia."""
+    return h.precio_racion(fecha, producto)
+
+
 @herramienta("Salario mínimo, BPC, BFC o UR vigentes en un mes (BPS)", EN_RED)
 def valor_bps(
     indicador: Literal["salario_minimo", "bpc", "bfc", "ur"] = "salario_minimo", mes: str = "", desde: str = ""
