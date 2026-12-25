@@ -834,6 +834,19 @@ Ejemplo: `{"montos":[{"mes":"2025-01","monto":1000}],"base":"ultimo","indice":"U
 | `indice` | `string` | no |
 | `detalle` | `string` | no |
 
+## `poder_compra_leche` — Poder de compra de la leche (INALE)
+
+Índice de poder de compra de la leche por mes, según INALE, en pesos y en dólares, base marzo 2014 y
+marzo 2024 = 100; sin fechas, los últimos 13. Es un índice, no un monto de dinero.
+
+Ejemplo: `{}`
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `desde` | `string` | no |
+| `hasta` | `string` | no |
+| `detalle` | `string` | no |
+
 ## `precio_hacienda` — Precio de la hacienda gorda por mes (INAC)
 
 Precio de la hacienda para faena en Uruguay (INAC), promedio de cada mes en USD corrientes por kilo, en
@@ -845,6 +858,19 @@ Ejemplo: `{"categoria":"novillo"}`
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `categoria` | `string` | no |
+| `desde` | `string` | no |
+| `hasta` | `string` | no |
+| `detalle` | `string` | no |
+
+## `precio_industria_lactea` — Precio de venta de la industria láctea (INALE)
+
+Precio de venta de la industria por litro de leche equivalente (promedio, mercado interno y
+exportación), por mes, según INALE; sin fechas, los últimos 13. No es el precio pagado al productor.
+
+Ejemplo: `{}`
+
+| parametro | tipo | obligatorio |
+|---|---|---|
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
 | `detalle` | `string` | no |

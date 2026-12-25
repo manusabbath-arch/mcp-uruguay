@@ -1313,6 +1313,8 @@ HERRAMIENTA_FUENTE = {
     "stock_ganadero": "diea_anuario",
     "precio_hacienda": "inac",
     "remision_leche": "inale",
+    "poder_compra_leche": "inale_poder_compra",
+    "precio_industria_lactea": "inale_industria",
     "combustible_ancap": "ancap",
     "paridad_combustibles": "ursea",
     "ventas_combustible": "ancap_ventas",

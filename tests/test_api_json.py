@@ -26,6 +26,8 @@ PAQUETE = {
     "balance_hidrico",
     "precio_tierra",
     "stock_ganadero",
+    "poder_compra_leche",
+    "precio_industria_lactea",
     "remision_leche",
 }
 
@@ -53,7 +55,7 @@ def rpc(cliente, nombre, argumentos):
     )
 
 
-def test_openapi_trece_operaciones_y_esquemas_mcp(cliente):
+def test_openapi_quince_operaciones_y_esquemas_mcp(cliente):
     respuesta = cliente.get("/v1/openapi.json")
     assert respuesta.status_code == 200
     documento = respuesta.json()

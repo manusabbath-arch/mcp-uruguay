@@ -41,6 +41,8 @@ AGUA_AGRO = frozenset(
         "precio_tierra",
         "stock_ganadero",
         "remision_leche",
+        "poder_compra_leche",
+        "precio_industria_lactea",
     }
 )
 
@@ -117,6 +119,14 @@ CATALOGO: dict[str, tuple[str, str]] = {
     "remision_leche": (
         "agro",
         "leche remision tambos plantas inale litros solidos grasa proteina lacteo produccion tambo",
+    ),
+    "poder_compra_leche": (
+        "agro",
+        "poder de compra leche indice relacion de precios tambo lecheria rentabilidad margen inale insumos",
+    ),
+    "precio_industria_lactea": (
+        "agro",
+        "precio industria lactea leche equivalente exportacion mercado interno venta lacteos inale dolares litro",
     ),
     "variacion_real": (
         "moneda",

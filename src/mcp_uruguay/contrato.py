@@ -197,6 +197,20 @@ FUENTES: dict[str, Fuente] = {
             "rompería en silencio, y `uydatos` la resuelve al bajar"
         ),
     ),
+    "inale_poder_compra": Fuente(
+        "INALE, índice de poder de compra de la leche, planilla del sitio de INALE",
+        motivo_url=(
+            "la URL del .xlsx lleva el año y el mes de la subida y cambia cuando INALE republica; `uydatos` la "
+            "resuelve al bajar"
+        ),
+    ),
+    "inale_industria": Fuente(
+        "INALE, precio de venta de la industria por litro de leche equivalente, planilla del sitio de INALE",
+        motivo_url=(
+            "la URL del .xlsx lleva el año y el mes de la subida y cambia cuando INALE republica; `uydatos` la "
+            "resuelve al bajar"
+        ),
+    ),
     "arce_llamados": Fuente("ARCE, RSS de llamados de compras estatales"),
     "opp_fdi": Fuente("OPP, tablero de ejecución del Fondo de Desarrollo del Interior"),
     "arce_adjudicaciones": Fuente("ARCE, publicaciones de adjudicación: RSS por inciso y página de detalle"),
@@ -675,6 +689,8 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
     ),
     "balance_hidrico": _simple("inia_grilla", lambda r, a: _rango(_de(r.get("meses"), "mes"))),
     "remision_leche": _simple("inale_leche", lambda r, a: _rango(_de(r.get("meses"), "mes"))),
+    "poder_compra_leche": _simple("inale_poder_compra", lambda r, a: _rango(_de(r.get("meses"), "mes"))),
+    "precio_industria_lactea": _simple("inale_industria", lambda r, a: _rango(_de(r.get("meses"), "mes"))),
     "llamados_abiertos": _simple(
         "arce_llamados",
         lambda r, a: _rango([x["cierra"][:10] for x in r.get("llamados") or []]),
@@ -912,6 +928,8 @@ def _clasificar(archivo: str) -> Optional[str]:
         "ina": "ina",
         "inac": "inac_hacienda",
         "inale": "inale_leche",
+        "inale_poder_compra": "inale_poder_compra",
+        "inale_industria": "inale_industria",
         "ose": "ose",
         "comisiones": "parlamento_comisiones",
         "llamados": "arce_llamados",

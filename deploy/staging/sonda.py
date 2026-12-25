@@ -25,6 +25,8 @@ ESPERADAS = {
     "precio_tierra",
     "remision_leche",
     "stock_ganadero",
+    "poder_compra_leche",
+    "precio_industria_lactea",
     "buscar_datasets_catalogo",
     "recursos_catalogo",
     "validar_documento",
