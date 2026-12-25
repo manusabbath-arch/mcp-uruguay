@@ -1,6 +1,6 @@
 """Qué herramientas ve el cliente: la superficie del servidor, y cómo se encuentra una que no se ve.
 
-Cada herramienta que el servidor publica va en el `tools/list` de cada sesión: las 68 pesan unos 179.000
+Cada herramienta que el servidor publica va en el `tools/list` de cada sesión: las 72 pesan unos 188.000
 caracteres. Los clientes con búsqueda propia (Claude Code, OpenCode) difieren esas definiciones solos; los
 simples y los modelos chicos no. Por eso hay tres superficies, elegidas con `MCP_URUGUAY_SUPERFICIE`:
 
@@ -67,6 +67,11 @@ CATALOGO: dict[str, tuple[str, str]] = {
         "agro",
         "hacienda ganado novillo vaca vaquillona cordero oveja ovino precio kilo en pie balanza gancho frigorifico "
         "faena inac productor rural",
+    ),
+    "precio_racion": (
+        "agro",
+        "racion raciones alimento balanceado feedlot corral ternero lechera parrillero camara mercantil cmpp "
+        "usd kilo planta criadero",
     ),
     "stock_ganadero": (
         "agro",

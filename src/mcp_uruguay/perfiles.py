@@ -121,6 +121,7 @@ PERFILES: dict[str, _Perfil] = {
             ("balance_hidrico", "el balance hídrico que modela INIA-GRAS en una celda de 30 km"),
             ("observaciones_inumet", "observaciones de siete estaciones de INUMET, agregadas por día"),
             ("precio_hacienda", "el precio mensual de la hacienda gorda (INAC)"),
+            ("precio_racion", "el precio de raciones a retirar de planta (Cámara Mercantil)"),
             ("remision_leche", "litros de leche remitidos a planta y su composición (INALE)"),
             ("ipc_uruguay", "el IPC mensual del INE"),
             ("desempleo_ine", "la tasa de desempleo de la ECH del INE, por área"),

@@ -63,7 +63,7 @@ trabajo ([detalle](docs/remoto.md)). Sin experiencia técnica: [Conectá mcp-uru
 a paso en Claude, ChatGPT y Mistral, y las guías para [escribanos](docs/perfil-escribano.md) y
 [contadores](docs/perfil-contador.md).
 
-**Con las 71 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
+**Con las 72 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 claude mcp add uruguay -- uvx mcp-uruguay
@@ -139,6 +139,7 @@ en `faltantes`. [Qué trae `procedencia`](docs/procedencia.md).
 | `nivel_rio_comparado` | ¿El río está alto o bajo para la época? Contra los mismos días de cada año desde 2017 | CTM Salto Grande |
 | `nivel_rio_ina` | Altura o caudal del río Uruguay en las escalas de Prefectura (Concordia desde 1931, Salto Grande Arriba y Abajo), con los niveles de alerta, cuántos días de atraso trae el dato y marcas de calidad de las lecturas crudas (rango, plano) | INA (Argentina) |
 | `precio_hacienda` | Precio de la hacienda gorda (novillo, vaca, vaquillona, ovinos) por mes, en USD por kilo | INAC |
+| `precio_racion` | Precio de raciones (aves, cerdos, terneros, lecheras) en USD por kilo a retirar de planta | Cámara Mercantil |
 | `precio_tierra` | Arrendamientos o compraventas de campos por año, de todo el país o de un departamento: contratos, hectáreas, monto en USD y precio por hectárea (de operaciones de 10 o más hectáreas) | MGAP-DIEA |
 | `stock_ganadero` | Existencias de vacunos y ovinos al 30 de junio, del país o de un departamento, de 2018 a 2025 | MGAP-DIEA |
 | `poder_compra_leche` | Índice de poder de compra de la leche por mes, en pesos y dólares (base marzo 2014 y 2024) | INALE |
@@ -194,7 +195,7 @@ en `faltantes`. [Qué trae `procedencia`](docs/procedencia.md).
 
 ## Qué herramientas se publican
 
-Cada herramienta viaja en el `tools/list` de cada sesión: las 71 pesan unos 186.000 caracteres. Los clientes que difieren definiciones solos no necesitan nada; para los demás hay una superficie reducida, que se elige con `MCP_URUGUAY_SUPERFICIE` (`completa` o `nucleo`) y `MCP_URUGUAY_MODULOS`.
+Cada herramienta viaja en el `tools/list` de cada sesión: las 72 pesan unos 188.000 caracteres. Los clientes que difieren definiciones solos no necesitan nada; para los demás hay una superficie reducida, que se elige con `MCP_URUGUAY_SUPERFICIE` (`completa` o `nucleo`) y `MCP_URUGUAY_MODULOS`.
 
 Módulos: `agro`, `agua`, `catalogo`, `clima`, `combustibles`, `estado`, `impuestos`, `indicadores`, `moneda`, `parlamento`, `rio`, `sistema`, `territorio`, `trabajo`, `utilidades`.
 
