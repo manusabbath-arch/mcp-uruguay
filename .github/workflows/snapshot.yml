@@ -27,9 +27,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       - name: Precalentar la caché con las fuentes reales
-        # Baja OSE, INIA e INA (entre otras). Una fuente caída ya declarada no hace fallar el paso de
-        # precalentado, pero el snapshot se construye igual con lo que haya quedado en disco.
-        run: uv run --with-editable . python -m mcp_uruguay --precalentar
+        # Baja OSE, INIA e INA (entre otras). Con `--conjunto pesados` se informan todas las fallas,
+        # pero solo una fuente que compone el snapshot hace fallar el paso: así una fuente ajena no
+        # deja la Release sin el asset, y una del snapshot sí frena la construcción y la subida.
+        run: uv run --with-editable . python -m mcp_uruguay --precalentar --conjunto pesados
       - name: Construir el snapshot determinista
         run: |
           fecha=$(date -u +%Y-%m-%dT%H:%M:%SZ)

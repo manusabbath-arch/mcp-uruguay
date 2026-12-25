@@ -1630,9 +1630,23 @@ def main() -> None:
 
         raise SystemExit(precalentar(tareas_piloto()))
     if "--precalentar" in sys.argv[1:]:
+        from mcp_uruguay import snapshot
         from mcp_uruguay.precalentar import precalentar
 
-        raise SystemExit(precalentar())
+        conjunto = None
+        if "--conjunto" in sys.argv[1:]:
+            argumentos = sys.argv[1:]
+            indice = argumentos.index("--conjunto")
+            if indice + 1 >= len(argumentos):
+                raise SystemExit("--conjunto necesita el nombre del conjunto")
+            conjunto = argumentos[indice + 1]
+            try:
+                snapshot.fuentes_del_conjunto(conjunto)
+            except ValueError as e:
+                raise SystemExit(str(e)) from e
+        if conjunto is None:
+            raise SystemExit(precalentar())
+        raise SystemExit(precalentar(conjunto=conjunto))
     if "--remoto" in sys.argv[1:]:
         global EN_REMOTO
         EN_REMOTO = True
