@@ -137,9 +137,7 @@ _HERRAMIENTAS_PILOTO = {
     # Catálogo del observatorio.
     "buscar_datasets_catalogo",
     "recursos_catalogo",
-    # Cálculos locales: no salen a la red y no pesan (medido el 2026-12-13 con la caché vacía:
-    # 3 a 118 ms, 0 KB de caché).
-    "validar_documento",
+    # El cálculo de documentos no sale por HTTP: el propio argumento sería un identificador.
     "feriados",
     "semana",
     # Índices y cotizaciones: salen a la red la primera vez y quedan en caché (149 a 391 ms fríos,
@@ -469,7 +467,7 @@ def _agente_de(ctx: Context) -> Optional[str]:
     return encabezados.get("user-agent") if encabezados is not None else None
 
 
-def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
+def herramienta(titulo: str, anotaciones: ToolAnnotations, *, adaptar_piloto: Optional[Callable] = None) -> Callable:
     """Registra la función y convierte en `ToolError` (con el motivo visible) los errores esperables.
 
     Los `ValueError` de los lectores ya son mensajes escritos para quien llama: "respuesta mala del
@@ -529,6 +527,8 @@ def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
                     grupo.cancel_scope.cancel()
             if error is not None:
                 raise error
+            if adaptar_piloto is not None and ctx.mcp_server is servidor_piloto:
+                resultado = adaptar_piloto(resultado)
             return _compacta(resultado)
 
         # El SDK inyecta el `Context` según la firma: la función registrada lo declara, y el esquema
@@ -1316,7 +1316,7 @@ def semana(fecha: str) -> h.SemanaTyped:
     return h.semana(fecha)
 
 
-@herramienta("Qué puedo consultar según mi trabajo", LOCAL)
+@herramienta("Qué puedo consultar según mi trabajo", LOCAL, adaptar_piloto=perfiles.sin_documentos)
 def que_puedo_consultar(perfil: Literal["escribano", "contador", "periodista", "investigador"]) -> QuePuedoConsultar:
     """Para empezar: las herramientas que le sirven a un perfil y 3 preguntas modelo para copiar.
     `en_remoto` dice si se usa en la URL pública o solo con la instalación local."""
@@ -1454,10 +1454,14 @@ def estado_fuentes() -> h.EstadoFuentes:
 
 
 def _registrar_guias(destino: MCPServer) -> None:
-    """Los flujos (prompts) y las referencias (recursos): se publican igual en toda superficie."""
+    """El flujo que pide documentos y la guía para validarlos quedan en stdio."""
     for nombre, (funcion, titulo) in guias.PROMPTS.items():
+        if destino is servidor_piloto and nombre == "escribania":
+            continue
         destino.prompt(name=nombre, title=titulo, description=(funcion.__doc__ or "").strip())(funcion)
     for uri, (funcion, titulo, descripcion) in guias.RECURSOS.items():
+        if destino is servidor_piloto and uri == "uru://trampas":
+            funcion = guias.trampas_piloto
         destino.resource(
             uri,
             name=uri.removeprefix("uru://").replace("/", "-"),

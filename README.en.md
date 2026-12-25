@@ -47,9 +47,9 @@ in Claude, or in Claude Code:
 claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp
 ```
 
-That public instance serves 28 tools: the water and agriculture package (rivers, weather, drinking
-water, water balance, land and milk), the open data catalogue, the calculations that never
-touch the network — ID and RUT validation, holidays, ISO week — and rates and indices — the dollar,
+That public instance serves 27 tools: the water and agriculture package (rivers, weather, drinking
+water, water balance, land and milk), the open data catalogue, calendar calculations
+— holidays and ISO week — and rates and indices — the dollar,
 monthly average, constant pesos and rent adjustment — the accountant kit — DGI due dates and interest
 rates and real change — plus `que_puedo_consultar`, which suggests
 what to ask for a given profession.
@@ -91,7 +91,8 @@ The shortest path is to ask the agent one of these and look at the answer. They 
 If the answer is not enough, the server says so instead of estimating: the error names the missing
 data, and the `uru://trampas` resource lists the known traps of each source.
 
-In `validar_documento`, an invalid document returns a structured answer with `valido: false` and
+`validar_documento` and the `escribania` prompt are local-only. Do not send ID or RUT numbers
+to the remote server. In `validar_documento`, an invalid document returns a structured answer with `valido: false` and
 its `estado`. `normalizado` is text if there are normalised digits (even when the check digit is
 wrong), or `null` if there are none. A rejection of this kind is not an execution error.
 

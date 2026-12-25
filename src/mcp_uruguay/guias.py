@@ -313,7 +313,15 @@ def estado() -> str:
 
 def trampas() -> str:
     """Una página con la trampa de cada herramienta, en el orden en que las declara el servidor."""
-    filas = "\n".join(f"- `{nombre}`: {texto}" for nombre, texto in TRAMPAS.items())
+    return _trampas(TRAMPAS)
+
+
+def trampas_piloto() -> str:
+    return _trampas({k: v for k, v in TRAMPAS.items() if k != "validar_documento"})
+
+
+def _trampas(trampas: dict[str, str]) -> str:
+    filas = "\n".join(f"- `{nombre}`: {texto}" for nombre, texto in trampas.items())
     if CAIDAS:
         caidas = "\n".join(f"- `{nombre}`: {texto}" for nombre, texto in CAIDAS.items())
         filas += f"\n\n## Fuentes que hoy no responden\n\n{caidas}"

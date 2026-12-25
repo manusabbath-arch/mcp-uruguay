@@ -171,6 +171,20 @@ NOTA = (
 )
 
 
+def sin_documentos(datos: QuePuedoConsultar) -> QuePuedoConsultar:
+    """El piloto no sugiere enviar documentos, ni siquiera como pregunta de ejemplo."""
+    alternativa: PreguntaModelo = {
+        "pregunta": "¿Cuál fue el promedio mensual del dólar del BCU en enero de 2026?",
+        "herramientas": ["cotizacion_mensual"],
+        "en_remoto": True,
+    }
+    return {
+        **datos,
+        "herramientas": [h for h in datos["herramientas"] if h["nombre"] != "validar_documento"],
+        "preguntas": [alternativa if "validar_documento" in p["herramientas"] else p for p in datos["preguntas"]],
+    }
+
+
 def consultar(perfil: str, remotas: Collection[str]) -> QuePuedoConsultar:
     """Las herramientas y las preguntas modelo de `perfil`, marcando cuáles atiende la URL pública."""
     datos = PERFILES.get(perfil.strip().lower()) if isinstance(perfil, str) else None

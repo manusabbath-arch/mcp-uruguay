@@ -1,7 +1,7 @@
 # Para estudios contables: seis tareas paso a paso
 
-Seis tareas de un estudio contable resueltas con el [servidor remoto](conectar.md), y lo que el servidor no
-hace. Las reglas de fondo están en [criterios de uso](criterios.md) y en [escribanías y estudios](escribanias.md).
+Cinco tareas con el [servidor remoto](conectar.md) y una solo con la instalación local (tarea 4).
+Las reglas de fondo están en [criterios de uso](criterios.md) y en [escribanías y estudios](escribanias.md).
 
 En todas las tareas:
 
@@ -60,6 +60,8 @@ día, y el mes en curso llega solo hasta hoy. No sirve para un cálculo diario s
 seis decimales y los importes con dos.
 
 ## 4. Revisar el RUT de una lista de proveedores
+
+**Solo con la instalación local.** No envíes cédulas ni RUT al conector remoto.
 
 **Preguntá:** «Validá el dígito verificador de estos RUT: (la lista).»
 
