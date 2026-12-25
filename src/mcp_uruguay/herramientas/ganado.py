@@ -47,6 +47,11 @@ class StockGanadero(cache.Procedencia, TypedDict):
     aviso: NotRequired[str]
 
 
+def _cabezas_exactas(miles: Optional[float]) -> Optional[float]:
+    """Miles de cabezas con tres decimales: la planilla y las sumas traen ruido binario por debajo de una cabeza."""
+    return None if miles is None else round(miles, 3)
+
+
 def _departamento(texto: str) -> Optional[str]:
     if not texto.strip():
         return None
@@ -71,7 +76,7 @@ def stock_ganadero(departamento: str = "", desde: int = 0, hasta: int = 0) -> St
         cache.DIA,
         url=lector.URL,
     )
-    valores = {(f["anio"], f["departamento"], f["especie"]): f["miles_cabezas"] for f in filas}
+    valores = {(f["anio"], f["departamento"], f["especie"]): _cabezas_exactas(f["miles_cabezas"]) for f in filas}
     publicados = sorted({f["anio"] for f in filas})
     anios = [a for a in publicados if (not desde or a >= desde) and (not hasta or a <= hasta)]
     if not anios:
@@ -82,7 +87,7 @@ def stock_ganadero(departamento: str = "", desde: int = 0, hasta: int = 0) -> St
 
     def total(anio: int, especie: str) -> Optional[float]:
         partes = [de(anio, nombre, especie) for nombre in ([elegido] if elegido else lector.DEPARTAMENTOS)]
-        return None if any(p is None for p in partes) else sum(partes)
+        return None if any(p is None for p in partes) else _cabezas_exactas(sum(partes))
 
     return {
         "departamento": elegido,

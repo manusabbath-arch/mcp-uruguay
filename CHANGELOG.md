@@ -1,9 +1,13 @@
 # Cambios
 
-## 0.36.0 - 2026-12-25
+## Sin publicar
 
+- **`stock_ganadero` ya no muestra ruido binario.** Las cifras salen con tres decimales, que son cabezas enteras:
+  6561.874 en lugar de 6561.873999999992. La planilla de DIEA ya trae ese ruido; el redondeo corrige menos de una cabeza.
 - Nueva herramienta `precio_racion`: alimentos balanceados de la Cámara Mercantil, USD/kg a retirar de planta.
   Fuera del piloto: la Cámara no declara licencia. Pide `uydatos>=0.22.19`. El GET del XLSX puede devolver WAF HTML.
+
+## 0.36.0 - 2026-12-25
 
 - Nuevas herramientas `poder_compra_leche` (índice de poder de compra de la leche, desde 2014-03) y
   `precio_industria_lactea` (precio de venta de la industria por litro de leche equivalente, desde 2016-01), ambas
