@@ -107,6 +107,7 @@ class Fuente:
     motivo_publicado: str = _MOTIVO_PUBLICADO
     en_vivo: bool = False  # la respuesta sale de una consulta hecha ahora, sin copia en el disco
     local: bool = False  # un cálculo: no se descarga nada
+    restringida: bool = False  # sus términos prohíben reusar: en modo compacto no es un `sin_licencia` más
 
 
 FUENTES: dict[str, Fuente] = {
@@ -116,6 +117,12 @@ FUENTES: dict[str, Fuente] = {
             "el BCU se consulta por un web service SOAP (POST) en cotizaciones.bcu.gub.uy; "
             "no hay URL GET que repita la consulta"
         ),
+        motivo_licencia=(
+            "no es una licencia abierta: las condiciones de uso del sitio del BCU prohíben redistribuirlo o "
+            "comercializarlo sin autorización expresa, salvo la información regulatoria, y no aclaran si las "
+            "cotizaciones entran en esa excepción (https://www.bcu.gub.uy/Paginas/Condiciones-de-uso.aspx)"
+        ),
+        restringida=True,
     ),
     "indec": Fuente("INDEC (Argentina), serie de tiempo del IPC nacional, vía datos.gob.ar"),
     "ibge": Fuente("IBGE (Brasil), API SIDRA, tabla 1737 (IPCA)"),
@@ -170,7 +177,15 @@ FUENTES: dict[str, Fuente] = {
         licencia="odc-uy",
         motivo_publicado=_MOTIVO_PUBLICADO_CKAN,
     ),
-    "inac_hacienda": Fuente("INAC, serie mensual de precios de hacienda, planilla del sitio de INAC"),
+    "inac_hacienda": Fuente(
+        "INAC, serie mensual de precios de hacienda, planilla del sitio de INAC",
+        motivo_licencia=(
+            "no es una licencia abierta: los términos del portal de INAC prohíben distribuir, publicar o explotar "
+            "comercialmente sus datos sin permiso previo por escrito (https://www.inac.uy/innovaportal/v/14571/37/"
+            "innova.bs/terminos-y-condiciones-de-uso-del-portal-del-instituto-nacional-de-carnes-inac)"
+        ),
+        restringida=True,
+    ),
     "inale_leche": Fuente(
         "INALE, remisión de leche a plantas y composición, planilla del sitio de INALE",
         motivo_url=(
@@ -197,8 +212,22 @@ FUENTES: dict[str, Fuente] = {
     ),
     "dgi_vencimientos": Fuente("DGI, calendario general de vencimientos, página oficial"),
     "dgi_tasas": Fuente("DGI, tasas de interés mensuales (recargos, facilidades y reducida), página oficial"),
-    "impo_valores": Fuente("IMPO, valores de la UR, la URA y el CRA fijados por decreto"),
-    "impo_normas": Fuente("IMPO, Banco de Datos Jurídico Normativo, datos abiertos JSON"),
+    "impo_valores": Fuente(
+        "IMPO, valores de la UR, la URA y el CRA fijados por decreto",
+        motivo_licencia=(
+            "la página de valores no declara condiciones propias; las del Banco de Datos de IMPO prohíben copiar y "
+            "ceder, y no está claro si alcanzan esta página (https://www.impo.com.uy/politica-de-privacidad-y-seguridad/)"
+        ),
+    ),
+    "impo_normas": Fuente(
+        "IMPO, Banco de Datos Jurídico Normativo, datos abiertos JSON",
+        motivo_licencia=(
+            "no es una licencia abierta: las condiciones del Banco de Datos de IMPO declaran la información de uso "
+            "personal e intransferible y prohíben copiarla, reproducirla, cederla a terceros y comercializarla "
+            "(https://www.impo.com.uy/politica-de-privacidad-y-seguridad/)"
+        ),
+        restringida=True,
+    ),
     "ine_ipc": Fuente("INE, IPC del total del país, planilla del sitio del INE"),
     "ine_ech": Fuente("INE, tasa de desempleo por área geográfica (ECH0013), planilla del sitio del INE"),
     "ine_icc": Fuente("INE, Índice del Costo de la Construcción de Vivienda (ICCV), planilla del sitio del INE"),
@@ -927,6 +956,12 @@ _FALTANTES_CORTOS = {
     "descargado": "sin_descargado",
     "licencia": "sin_licencia",
 }
+_LICENCIA_RESTRINGIDA = "licencia_restringida"
+
+
+def _codigo_corto(campo: str, motivo: str) -> str:
+    """El motivo como código. `licencia_restringida` ya lo es y no vuelve a `sin_licencia`."""
+    return motivo if motivo == _LICENCIA_RESTRINGIDA else _FALTANTES_CORTOS.get(campo, motivo)
 
 
 def _bloque(
@@ -971,7 +1006,9 @@ def _bloque(
         faltantes["licencia"] = info.motivo_licencia
 
     if detalle == "minimo":
-        faltantes = {clave: _FALTANTES_CORTOS.get(clave, motivo) for clave, motivo in faltantes.items()}
+        if info.restringida:
+            faltantes["licencia"] = _LICENCIA_RESTRINGIDA
+        faltantes = {clave: _codigo_corto(clave, motivo) for clave, motivo in faltantes.items()}
     bloque: dict[str, Any] = {
         "fuente": info.fuente,
         "url": url,
@@ -1029,7 +1066,7 @@ def _manifiesto(bloques: list[dict[str, Any]], detalle: str) -> dict[str, Any]:
             }
         else:
             bloque["archivos"] = nombres
-        bloque["faltantes"] = {k: _FALTANTES_CORTOS.get(k, v) for k, v in faltantes.items() if v}
+        bloque["faltantes"] = {k: _codigo_corto(k, v) for k, v in faltantes.items() if v}
         # Modo compacto: sin claves en null ni motivos largos. La cita se arma con la fuente y el sha
         # del manifiesto completo; acá lo que se busca es el nombre del archivo y su procedencia.
         bloque = {k: v for k, v in bloque.items() if v is not None}

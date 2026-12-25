@@ -25,6 +25,14 @@ con esta tabla, vale lo que declara la fuente hoy.
 - **Sitio del Parlamento:** sus [condiciones](https://parlamento.gub.uy/condiciones) limitan el contenido a
   uso personal, informativo y no comercial. Afecta a `agenda_comisiones` y `comision_parlamentaria`; los
   datasets del Parlamento en el catálogo sí tienen licencia DAG.
+- **IMPO:** las [Condiciones de Uso del Banco de Datos](https://www.impo.com.uy/politica-de-privacidad-y-seguridad/)
+  dicen que el uso de la información «es personal e intransferible, quedando prohibida su copia, reproducción o
+  cesión a terceros, así como su comercialización de cualquier forma». Alcanza a `norma_impo`, que no está en la
+  instancia pública. No está claro si alcanza a la página de valores que usa `ajuste_alquiler`, que sí está.
+- **INAC:** los [términos del portal](https://www.inac.uy/innovaportal/v/14571/37/innova.bs/terminos-y-condiciones-de-uso-del-portal-del-instituto-nacional-de-carnes-inac)
+  prohíben «cualquier distribución, publicación o explotación comercial o promocional» del sitio y de sus datos
+  sin «previo permiso expreso por escrito de INAC». Afecta a `precio_hacienda`, que no está en el modo remoto; la instancia
+  desplegada (0.34.0) todavía la sirve.
 - **IBGE e IDE.uy:** no se pudieron leer sus términos (respondieron 403 o no respondieron).
 
 ## Uruguay
@@ -48,9 +56,9 @@ con esta tabla, vale lo que declara la fuente hoy.
 | DGI — calendario general de vencimientos 2026 | https://www.gub.uy/direccion-general-impositiva/comunicacion/publicaciones/vencimientos-2026-calendario-general-actualizado | No declara licencia | Sin dato | `vencimientos_dgi` |
 | IDE.uy — geocodificador de direcciones (directa e inversa) | https://direcciones.ide.uy/api/v1/geocode/direcUnica (también `v0/geocode/BusquedaDireccion` y `v1/geocode/reverse`) | No declara licencia | Sin dato | `geocodificar_direccion`, `ubicar_punto` |
 | IDE.uy / INE — límites departamentales (WFS) | https://mapas.ide.uy/geoserver-vectorial/INE_NO_SEGURO/wfs (capa `ine_depto`) | Licencia de Datos Abiertos Uruguay (declarada en `AccessConstraints` del WFS) | Sin dato | `ubicar_punto` |
-| IMPO — Banco de Datos de normas | https://www.impo.com.uy/bases | No declara licencia | Se actualiza con el Diario Oficial (según el lector) | `norma_impo` |
-| IMPO — valores de UR, URA y CRA | https://www.impo.com.uy/valores | No declara licencia | Sin dato | `ajuste_alquiler` |
-| INAC — serie mensual de precios de hacienda | https://www.inac.uy/innovaportal/v/5541/37/innova.bs/precios | No declara licencia | Sin dato | `precio_hacienda` |
+| IMPO — Banco de Datos de normas | https://www.impo.com.uy/bases | Condiciones del Banco de Datos de IMPO: uso personal e intransferible; prohíben copia, reproducción, cesión a terceros y comercialización (ver «Para revisar») | Se actualiza con el Diario Oficial (según el lector) | `norma_impo` |
+| IMPO — valores de UR, URA y CRA | https://www.impo.com.uy/valores | No declara licencia propia; no está claro si la alcanzan las condiciones del Banco de Datos (ver «Para revisar») | Sin dato | `ajuste_alquiler` |
+| INAC — serie mensual de precios de hacienda | https://www.inac.uy/innovaportal/v/5541/37/innova.bs/precios | Términos del portal de INAC: prohíben distribuir, publicar o explotar comercialmente sin permiso previo por escrito (ver «Para revisar») | Sin dato | `precio_hacienda` |
 | INALE — remisión a planta y composición de la leche | https://www.inale.org/estadisticas/remision-a-planta/ | No declara licencia | Mensual (según el lector: el archivo se resube cada mes) | `remision_leche` |
 | INE — Censo 2023, cuadros 12 (departamentos) y 13 (localidades) | https://www5.ine.gub.uy/documents/CENSO%202023/Tabulados/Personas/ | No declara licencia | Sin dato | `localidad`, `ubicar_punto` |
 | INE — Encuesta Continua de Hogares, desempleo (ECH0013) | https://www5.ine.gub.uy/documents/Demograf%C3%ADayEESS/SERIES%20Y%20OTROS/ECH/Series%20hist%C3%B3ricas/Actividad,%20empleo%20y%20desempleo/ECH0013.xlsx | No declara licencia | Sin dato | `desempleo_ine` |
@@ -137,9 +145,12 @@ Consultas del 2026-12-18 desde la API CKAN de catalogodatos.gub.uy:
   https://www.gub.uy/infraestructura-datos-espaciales/terminos-y-condiciones-de-uso y
   https://www.opp.gub.uy/terminos-de-uso. Tratan el uso del portal y la propiedad intelectual, sin licencia de los datos.
 - **Sin enlace a términos o licencia en la portada** (se revisaron los enlaces de la página): www.bps.gub.uy,
-  observatorio.bps.gub.uy, www.impo.com.uy (solo política de privacidad), www.inac.uy, www.inale.org,
+  observatorio.bps.gub.uy, www.inale.org,
   www.saltogrande.org, www.inumet.gub.uy (solo privacidad), direcciones.ide.uy, www5.ine.gub.uy, alerta.ina.gob.ar,
   mapas.mides.gub.uy.
+- **IMPO e INAC** (leídos el 2026-12-25): https://www.impo.com.uy/politica-de-privacidad-y-seguridad/, sección
+  «Condiciones de Uso del Banco de Datos», y los términos del portal de INAC enlazados en «Para revisar»,
+  cláusula 4.
 - **INA**: www.ina.gob.ar redirige a argentina.gob.ar, que declara CC BY 4.0 para «los contenidos de Argentina.gob.ar»;
   no se tomó como licencia del sistema de alerta, que no declara una propia.
 - **Frecuencias según el lector**: `salto_grande.py` (cada 15 a 60 minutos), `dinagua.py` (cada 15 minutos a cada
