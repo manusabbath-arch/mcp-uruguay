@@ -23,6 +23,9 @@ from mcp_uruguay.servidor import servidor_piloto  # noqa: E402
         ("balance_hidrico", {"lat": -31.39, "lon": -57.96}),
         ("precio_tierra", {}),
         ("remision_leche", {}),
+        ("stock_ganadero", {}),
+        ("poder_compra_leche", {}),
+        ("precio_industria_lactea", {}),
     ],
 )
 def test_nuevas_herramientas_ocultan_errores_del_disco(nombre, argumentos, monkeypatch, tmp_path):

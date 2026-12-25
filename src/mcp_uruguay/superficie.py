@@ -39,7 +39,10 @@ AGUA_AGRO = frozenset(
         "avisos_inumet",
         "balance_hidrico",
         "precio_tierra",
+        "stock_ganadero",
         "remision_leche",
+        "poder_compra_leche",
+        "precio_industria_lactea",
     }
 )
 
@@ -64,6 +67,11 @@ CATALOGO: dict[str, tuple[str, str]] = {
         "agro",
         "hacienda ganado novillo vaca vaquillona cordero oveja ovino precio kilo en pie balanza gancho frigorifico "
         "faena inac productor rural",
+    ),
+    "stock_ganadero": (
+        "agro",
+        "stock ganadero existencias rodeo cuanto ganado cuantas vacas vacunos ovinos ovejas cabezas departamento "
+        "dicose diea mgap",
     ),
     "precio_tierra": (
         "agro",
@@ -111,6 +119,14 @@ CATALOGO: dict[str, tuple[str, str]] = {
     "remision_leche": (
         "agro",
         "leche remision tambos plantas inale litros solidos grasa proteina lacteo produccion tambo",
+    ),
+    "poder_compra_leche": (
+        "agro",
+        "poder de compra leche indice relacion de precios tambo lecheria rentabilidad margen inale insumos",
+    ),
+    "precio_industria_lactea": (
+        "agro",
+        "precio industria lactea leche equivalente exportacion mercado interno venta lacteos inale dolares litro",
     ),
     "variacion_real": (
         "moneda",

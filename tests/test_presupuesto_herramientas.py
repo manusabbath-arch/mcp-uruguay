@@ -83,8 +83,10 @@ from mcp_uruguay.servidor import servidor
 # las compras que la ARCE publicó dos veces ($50,6 millones en Salto 2025).
 # 2026-12-22: 62.585 (+102) con los registros imposibles en la descripción de `compras_estado`: el 20 % pasó
 # a solo avisar y `total_depurado` saca otra cosa, y quien lo cita tiene que saber qué.
-TOPE_CARACTERES = 62_585
-TOPE_HERRAMIENTAS = 68
+# 2026-12-25: 63.253 (+668) con `stock_ganadero`: tres argumentos y una tabla nueva. 69 herramientas.
+# 2026-12-25: 64.339 (+1.086) con `poder_compra_leche` y `precio_industria_lactea`. 71 herramientas.
+TOPE_CARACTERES = 64_339
+TOPE_HERRAMIENTAS = 71
 
 
 async def _definiciones():
@@ -169,7 +171,9 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: proveedores llegaba como dos filas y el aviso del 20 % no saltaba (Belén, Salto 2025).
 #: 2026-12-23: 179.873 al juntar main con origin: el kit del contador (+152) y la depuración de compras (+844).
 #: 2026-12-23: 180.161 (+334) con `fuera_de_escala` en cada trimestre de `calidad_agua`: el pH imposible de Melo (#94).
-TOPE_LISTA_COMPLETA = 180_161
+#: 2026-12-25: 182.317 (+2.156) con `stock_ganadero`: vacunos y ovinos por año y departamento. 69 herramientas.
+#: 2026-12-25: 185.945 (+3.628) con las dos series lecheras de INALE: índice y precios por destino. 71 herramientas.
+TOPE_LISTA_COMPLETA = 185_945
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

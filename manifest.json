@@ -76,6 +76,14 @@
       "description": "Remisión de leche a plantas y composición (INALE)"
     },
     {
+      "name": "poder_compra_leche",
+      "description": "Poder de compra de la leche (INALE)"
+    },
+    {
+      "name": "precio_industria_lactea",
+      "description": "Precio de venta de la industria láctea (INALE)"
+    },
+    {
       "name": "balance_hidrico",
       "description": "Balance hídrico por celda de 30 km (INIA-GRAS)"
     },
@@ -126,6 +134,10 @@
     {
       "name": "ajuste_alquiler",
       "description": "Ajuste de un alquiler entre dos meses (CRA, IPC, UR o URA)"
+    },
+    {
+      "name": "stock_ganadero",
+      "description": "Stock ganadero: vacunos y ovinos por departamento (DIEA)"
     },
     {
       "name": "precio_tierra",

@@ -54,7 +54,7 @@ Claude, o en Claude Code:
 claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp
 ```
 
-Esa instancia pública atiende 25 herramientas: el paquete de agua y agro (ríos, clima, agua potable,
+Esa instancia pública atiende 28 herramientas: el paquete de agua y agro (ríos, clima, agua potable,
 balance hídrico, tierra y leche), el catálogo de datos abiertos, los cálculos que no salen a
 la red —cédula y RUT, feriados, semana del año— y las cotizaciones e índices —dólar, promedio mensual,
 pesos constantes y ajuste de alquiler—, el kit del contador —vencimientos y tasas de la DGI y variación
@@ -63,7 +63,7 @@ trabajo ([detalle](docs/remoto.md)). Sin experiencia técnica: [Conectá mcp-uru
 a paso en Claude, ChatGPT y Mistral, y las guías para [escribanos](docs/perfil-escribano.md) y
 [contadores](docs/perfil-contador.md).
 
-**Con las 68 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
+**Con las 71 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 claude mcp add uruguay -- uvx mcp-uruguay
@@ -138,6 +138,9 @@ en `faltantes`. [Qué trae `procedencia`](docs/procedencia.md).
 | `nivel_rio_ina` | Altura o caudal del río Uruguay en las escalas de Prefectura (Concordia desde 1931, Salto Grande Arriba y Abajo), con los niveles de alerta, cuántos días de atraso trae el dato y marcas de calidad de las lecturas crudas (rango, plano) | INA (Argentina) |
 | `precio_hacienda` | Precio de la hacienda gorda (novillo, vaca, vaquillona, ovinos) por mes, en USD por kilo | INAC |
 | `precio_tierra` | Arrendamientos o compraventas de campos por año, de todo el país o de un departamento: contratos, hectáreas, monto en USD y precio por hectárea (de operaciones de 10 o más hectáreas) | MGAP-DIEA |
+| `stock_ganadero` | Existencias de vacunos y ovinos al 30 de junio, del país o de un departamento, de 2018 a 2025 | MGAP-DIEA |
+| `poder_compra_leche` | Índice de poder de compra de la leche por mes, en pesos y dólares (base marzo 2014 y 2024) | INALE |
+| `precio_industria_lactea` | Precio de venta de la industria por litro de leche equivalente, por destino y mes; no es el precio al productor | INALE |
 | `valor_bps` | El salario mínimo nacional, la BPC, la BFC o la UR vigentes en un mes según el BPS (con cada cambio desde otro mes), con los nuevos pesos de antes de 1993 declarados | BPS |
 | `bps_menu` | El menú del tablero «BPS en Cifras»: nodos con id, padre y nombre | BPS (Observatorio) |
 | `bps_paneles` | Los paneles del tablero con sus bloques de indicadores | BPS (Observatorio) |
@@ -189,7 +192,7 @@ en `faltantes`. [Qué trae `procedencia`](docs/procedencia.md).
 
 ## Qué herramientas se publican
 
-Cada herramienta viaja en el `tools/list` de cada sesión: las 68 pesan unos 180.000 caracteres. Los clientes que difieren definiciones solos no necesitan nada; para los demás hay una superficie reducida, que se elige con `MCP_URUGUAY_SUPERFICIE` (`completa` o `nucleo`) y `MCP_URUGUAY_MODULOS`.
+Cada herramienta viaja en el `tools/list` de cada sesión: las 71 pesan unos 186.000 caracteres. Los clientes que difieren definiciones solos no necesitan nada; para los demás hay una superficie reducida, que se elige con `MCP_URUGUAY_SUPERFICIE` (`completa` o `nucleo`) y `MCP_URUGUAY_MODULOS`.
 
 Módulos: `agro`, `agua`, `catalogo`, `clima`, `combustibles`, `estado`, `impuestos`, `indicadores`, `moneda`, `parlamento`, `rio`, `sistema`, `territorio`, `trabajo`, `utilidades`.
 

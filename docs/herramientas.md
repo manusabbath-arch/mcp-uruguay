@@ -834,6 +834,19 @@ Ejemplo: `{"montos":[{"mes":"2025-01","monto":1000}],"base":"ultimo","indice":"U
 | `indice` | `string` | no |
 | `detalle` | `string` | no |
 
+## `poder_compra_leche` — Poder de compra de la leche (INALE)
+
+Índice de poder de compra de la leche por mes, según INALE, en pesos y en dólares, base marzo 2014 y
+marzo 2024 = 100; sin fechas, los últimos 13. Es un índice, no un monto de dinero.
+
+Ejemplo: `{}`
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `desde` | `string` | no |
+| `hasta` | `string` | no |
+| `detalle` | `string` | no |
+
 ## `precio_hacienda` — Precio de la hacienda gorda por mes (INAC)
 
 Precio de la hacienda para faena en Uruguay (INAC), promedio de cada mes en USD corrientes por kilo, en
@@ -845,6 +858,19 @@ Ejemplo: `{"categoria":"novillo"}`
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `categoria` | `string` | no |
+| `desde` | `string` | no |
+| `hasta` | `string` | no |
+| `detalle` | `string` | no |
+
+## `precio_industria_lactea` — Precio de venta de la industria láctea (INALE)
+
+Precio de venta de la industria por litro de leche equivalente (promedio, mercado interno y
+exportación), por mes, según INALE; sin fechas, los últimos 13. No es el precio pagado al productor.
+
+Ejemplo: `{}`
+
+| parametro | tipo | obligatorio |
+|---|---|---|
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
 | `detalle` | `string` | no |
@@ -1008,6 +1034,21 @@ Ejemplo: `{"indicador":"UI","desde":"2026-01","hasta":"2026-06","agregacion":"me
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
 | `agregacion` | `string` | no |
+| `detalle` | `string` | no |
+
+## `stock_ganadero` — Stock ganadero: vacunos y ovinos por departamento (DIEA)
+
+Cuántos vacunos y ovinos hay, en miles de cabezas al 30 de junio, por año (2018 a 2025), del país o de un
+`departamento`, según el Anuario 2026 de DIEA-MGAP. Sin `departamento` trae además los 19 departamentos del
+último año pedido. `desde` y `hasta` son años. Son existencias: no es precio, faena ni producción.
+
+Ejemplo: `{}`
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `departamento` | `string` | no |
+| `desde` | `integer` | no |
+| `hasta` | `integer` | no |
 | `detalle` | `string` | no |
 
 ## `tasas_dgi` — Tasas de interés mensuales de la DGI (mora, facilidades, reducida)

@@ -145,6 +145,38 @@ MUESTRAS: dict[str, tuple[dict, dict]] = {
         {},
         {"meses": [{"mes": "2026-10", "litros": 1.0, "solidos_kg": 2.0, "grasa": 0.03, "proteina": 0.03}]},
     ),
+    "poder_compra_leche": (
+        {},
+        {
+            "meses": [
+                {
+                    "mes": "2026-11",
+                    "poder_compra_pesos_2014": 73.0,
+                    "poder_compra_pesos_2024": 88.0,
+                    "poder_compra_usd_2014": 73.0,
+                    "poder_compra_usd_2024": 88.0,
+                }
+            ]
+        },
+    ),
+    "precio_industria_lactea": (
+        {},
+        {
+            "meses": [
+                {
+                    "mes": "2026-10",
+                    "tipo_cambio": 40.0,
+                    "promedio_usd": 0.6,
+                    "promedio_pesos": 24.0,
+                    "interno_usd": 1.0,
+                    "interno_pesos": 43.0,
+                    "exportacion_usd": 0.5,
+                    "exportacion_pesos": 21.0,
+                }
+            ]
+        },
+    ),
+    "stock_ganadero": ({}, {"anios": [{"anio": 2025, "vacunos_miles": 11582.2, "ovinos_miles": 4800.0}]}),
     "tasas_dgi": (
         {"serie": "mora"},
         {

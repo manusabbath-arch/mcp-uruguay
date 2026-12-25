@@ -735,6 +735,20 @@ def remision_leche(desde: str = "", hasta: str = "") -> h.RemisionLeche:
     return h.remision_leche(desde, hasta)
 
 
+@herramienta("Poder de compra de la leche (INALE)", EN_RED)
+def poder_compra_leche(desde: str = "", hasta: str = "") -> h.PoderCompraLeche:
+    """Índice de poder de compra de la leche por mes, según INALE, en pesos y en dólares, base marzo 2014 y
+    marzo 2024 = 100; sin fechas, los últimos 13. Es un índice, no un monto de dinero."""
+    return h.poder_compra_leche(desde, hasta)
+
+
+@herramienta("Precio de venta de la industria láctea (INALE)", EN_RED)
+def precio_industria_lactea(desde: str = "", hasta: str = "") -> h.PrecioIndustriaLactea:
+    """Precio de venta de la industria por litro de leche equivalente (promedio, mercado interno y
+    exportación), por mes, según INALE; sin fechas, los últimos 13. No es el precio pagado al productor."""
+    return h.precio_industria_lactea(desde, hasta)
+
+
 @herramienta("Balance hídrico por celda de 30 km (INIA-GRAS)", EN_RED)
 def balance_hidrico(
     lat: float, lon: float, variable: Literal["ibh", "anr", "pad"] = "ibh", anio: int = 0
@@ -913,6 +927,14 @@ def ajuste_alquiler(
     los valores usados con su decreto y la fórmula. No elige el índice ni los meses del contrato: aplica los
     que se piden. Un mes sin publicar o con un typo de la fuente se rechaza diciendo cuál; no se estima."""
     return h.ajuste_alquiler(monto, desde, hasta, indice)
+
+
+@herramienta("Stock ganadero: vacunos y ovinos por departamento (DIEA)", EN_RED)
+def stock_ganadero(departamento: str = "", desde: int = 0, hasta: int = 0) -> h.StockGanadero:
+    """Cuántos vacunos y ovinos hay, en miles de cabezas al 30 de junio, por año (2018 a 2025), del país o de un
+    `departamento`, según el Anuario 2026 de DIEA-MGAP. Sin `departamento` trae además los 19 departamentos del
+    último año pedido. `desde` y `hasta` son años. Son existencias: no es precio, faena ni producción."""
+    return h.stock_ganadero(departamento, desde, hasta)
 
 
 @herramienta("Precio de la tierra: arrendamientos y compraventas por departamento (DIEA)", EN_RED)

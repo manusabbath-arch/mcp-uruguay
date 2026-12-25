@@ -47,14 +47,14 @@ in Claude, or in Claude Code:
 claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp
 ```
 
-That public instance serves 25 tools: the water and agriculture package (rivers, weather, drinking
+That public instance serves 28 tools: the water and agriculture package (rivers, weather, drinking
 water, water balance, land and milk), the open data catalogue, the calculations that never
 touch the network — ID and RUT validation, holidays, ISO week — and rates and indices — the dollar,
 monthly average, constant pesos and rent adjustment — the accountant kit — DGI due dates and interest
 rates and real change — plus `que_puedo_consultar`, which suggests
 what to ask for a given profession.
 
-**With all 68 tools**, on your machine (needs [uv](https://docs.astral.sh/uv/)):
+**With all 71 tools**, on your machine (needs [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 claude mcp add uruguay -- uvx mcp-uruguay
@@ -129,6 +129,9 @@ reason in `faltantes`. [What `procedencia` carries](docs/procedencia.md) (in Spa
 | `nivel_rio_ina` | Height or flow of the Uruguay River on the Prefecture scales (Concordia since 1931, Salto Grande upstream and downstream), with alert levels, how many days late the data is and quality marks on the raw readings (range, flat) | INA (Argentina) |
 | `precio_hacienda` | Fat cattle price (steer, cow, heifer, sheep) per month, in USD per kilo | INAC |
 | `precio_tierra` | Farm leases or sales per year, for the country or a department: contracts, hectares, USD amount and price per hectare (operations of 10 hectares or more) | MGAP-DIEA |
+| `stock_ganadero` | Cattle and sheep stocks on 30 June, for the country or a department, 2018 to 2025 | MGAP-DIEA |
+| `poder_compra_leche` | Milk purchasing power index per month, in pesos and dollars (March 2014 and 2024 base) | INALE |
+| `precio_industria_lactea` | Dairy industry sale price per litre of milk equivalent, by destination and month; not the producer price | INALE |
 | `valor_bps` | National minimum wage, BPC, BFC or UR in force in a month according to BPS (with each change since another month), with pre-1993 new pesos declared | BPS |
 | `bps_menu` | The "BPS en Cifras" dashboard menu: nodes with id, parent and name | BPS (Observatory) |
 | `bps_paneles` | The dashboard panels with their indicator blocks | BPS (Observatory) |

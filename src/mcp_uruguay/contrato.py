@@ -44,6 +44,7 @@ from uydatos import (
     compras,
     dgi_tasas,
     dgi_vencimientos,
+    diea_anuario_existencias,
     diea_tierra,
     dinagua,
     elecciones,
@@ -177,6 +178,9 @@ FUENTES: dict[str, Fuente] = {
         licencia="odc-uy",
         motivo_publicado=_MOTIVO_PUBLICADO_CKAN,
     ),
+    "diea_existencias": Fuente(
+        "MGAP-DIEA, Anuario Estadístico Agropecuario 2026, existencias por departamento",
+    ),
     "inac_hacienda": Fuente(
         "INAC, serie mensual de precios de hacienda, planilla del sitio de INAC",
         motivo_licencia=(
@@ -191,6 +195,20 @@ FUENTES: dict[str, Fuente] = {
         motivo_url=(
             "la URL del .xls lleva el año y el mes de la subida y cambia cada mes: una dirección fija se "
             "rompería en silencio, y `uydatos` la resuelve al bajar"
+        ),
+    ),
+    "inale_poder_compra": Fuente(
+        "INALE, índice de poder de compra de la leche, planilla del sitio de INALE",
+        motivo_url=(
+            "la URL del .xlsx lleva el año y el mes de la subida y cambia cuando INALE republica; `uydatos` la "
+            "resuelve al bajar"
+        ),
+    ),
+    "inale_industria": Fuente(
+        "INALE, precio de venta de la industria por litro de leche equivalente, planilla del sitio de INALE",
+        motivo_url=(
+            "la URL del .xlsx lleva el año y el mes de la subida y cambia cuando INALE republica; `uydatos` la "
+            "resuelve al bajar"
         ),
     ),
     "arce_llamados": Fuente("ARCE, RSS de llamados de compras estatales"),
@@ -671,6 +689,8 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
     ),
     "balance_hidrico": _simple("inia_grilla", lambda r, a: _rango(_de(r.get("meses"), "mes"))),
     "remision_leche": _simple("inale_leche", lambda r, a: _rango(_de(r.get("meses"), "mes"))),
+    "poder_compra_leche": _simple("inale_poder_compra", lambda r, a: _rango(_de(r.get("meses"), "mes"))),
+    "precio_industria_lactea": _simple("inale_industria", lambda r, a: _rango(_de(r.get("meses"), "mes"))),
     "llamados_abiertos": _simple(
         "arce_llamados",
         lambda r, a: _rango([x["cierra"][:10] for x in r.get("llamados") or []]),
@@ -699,6 +719,11 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
             url=diea_tierra.URL_COMPRAVENTAS if r.get("tipo") == "compraventas" else diea_tierra.URL_ARRENDAMIENTOS,
         )
     ],
+    "stock_ganadero": _simple(
+        "diea_existencias",
+        lambda r, a: _rango([str(x["anio"]) for x in r.get("anios") or []]),
+        lambda r, a: diea_anuario_existencias.URL,
+    ),
     "valor_bps": lambda r, a: [
         Cita(
             "bps_valores",
@@ -903,6 +928,8 @@ def _clasificar(archivo: str) -> Optional[str]:
         "ina": "ina",
         "inac": "inac_hacienda",
         "inale": "inale_leche",
+        "inale_poder_compra": "inale_poder_compra",
+        "inale_industria": "inale_industria",
         "ose": "ose",
         "comisiones": "parlamento_comisiones",
         "llamados": "arce_llamados",
@@ -919,6 +946,7 @@ def _clasificar(archivo: str) -> Optional[str]:
         "impo_normas": "impo_normas",
         "inumet_avisos": "inumet_avisos",
         "diea": "diea_tierra",
+        "diea_anuario": "diea_existencias",
         "dinagua": "dinagua",
         "bps": "bps_valores",
         "bps_observatorio": "bps_observatorio",

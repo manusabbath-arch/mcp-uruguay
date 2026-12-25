@@ -144,10 +144,10 @@ def test_el_modo_general_no_pierde_herramientas_ni_agrega_origen(monkeypatch, pa
         monkeypatch.setenv("MCP_URUGUAY_HTTP_PAQUETE", paquete)
     with TestClient(construir_app(servidor_piloto), base_url="http://127.0.0.1:8420") as c:
         nombres = {t["name"] for t in rpc(c, "tools/list").json()["result"]["tools"]}
-        assert len(nombres) == 25
+        assert len(nombres) == 28
         assert {"que_puedo_consultar", "vencimientos_dgi", "tasas_dgi", "variacion_real"} <= nombres
         assert "valor_bps" not in nombres
-        assert len(c.get("/v1/openapi.json").json()["paths"]) == 12
+        assert len(c.get("/v1/openapi.json").json()["paths"]) == 15
         assert c.get("/v1/origen.json").status_code == 404
 
 

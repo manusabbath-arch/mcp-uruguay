@@ -550,6 +550,19 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
             ),
         )
     ),
+    "stock_ganadero": Especificacion(
+        tuple(
+            Serie(
+                serie=nombre,
+                valores_en=f"anios[].{campo}",
+                periodos_en="anios[].anio",
+                unidad="miles de cabezas",
+                fuente="diea_existencias",
+                calculo="lo suma el servidor: sin `departamento`, los 19 departamentos",
+            )
+            for campo, nombre in (("vacunos_miles", "vacunos"), ("ovinos_miles", "ovinos"))
+        )
+    ),
     "remision_leche": Especificacion(
         tuple(
             Serie(
@@ -564,6 +577,43 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
                 ("solidos_kg", "sólidos remitidos", "kg"),
                 ("grasa", "grasa", "fracción, no porcentaje"),
                 ("proteina", "proteína", "fracción, no porcentaje"),
+            )
+        )
+    ),
+    "poder_compra_leche": Especificacion(
+        tuple(
+            Serie(
+                serie=nombre,
+                valores_en=f"meses[].{campo}",
+                periodos_en="meses[].mes",
+                unidad=unidad,
+                fuente="inale_poder_compra",
+            )
+            for campo, nombre, unidad in (
+                ("poder_compra_pesos_2014", "poder de compra en pesos, base 2014", "índice, marzo 2014 = 100"),
+                ("poder_compra_pesos_2024", "poder de compra en pesos, base 2024", "índice, marzo 2024 = 100"),
+                ("poder_compra_usd_2014", "poder de compra en dólares, base 2014", "índice, marzo 2014 = 100"),
+                ("poder_compra_usd_2024", "poder de compra en dólares, base 2024", "índice, marzo 2024 = 100"),
+            )
+        )
+    ),
+    "precio_industria_lactea": Especificacion(
+        tuple(
+            Serie(
+                serie=nombre,
+                valores_en=f"meses[].{campo}",
+                periodos_en="meses[].mes",
+                unidad=unidad,
+                fuente="inale_industria",
+            )
+            for campo, nombre, unidad in (
+                ("tipo_cambio", "tipo de cambio", "pesos por dólar"),
+                ("promedio_usd", "precio promedio de la industria en dólares", "US$ por litro de leche equivalente"),
+                ("promedio_pesos", "precio promedio de la industria en pesos", "$ por litro de leche equivalente"),
+                ("interno_usd", "precio mercado interno en dólares", "US$ por litro de leche equivalente"),
+                ("interno_pesos", "precio mercado interno en pesos", "$ por litro de leche equivalente"),
+                ("exportacion_usd", "precio de exportación en dólares", "US$ por litro de leche equivalente"),
+                ("exportacion_pesos", "precio de exportación en pesos", "$ por litro de leche equivalente"),
             )
         )
     ),

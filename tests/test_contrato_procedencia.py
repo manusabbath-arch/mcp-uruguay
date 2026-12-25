@@ -241,6 +241,21 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"tipo": "arrendamientos", "anios": [{"anio": 2024}, {"anio": 2025}], "bajado": BAJADO},
         ["diea/arrendamientos.xlsx"],
     ),
+    "poder_compra_leche": (
+        {},
+        {"meses": [{"mes": "2025-11"}, {"mes": "2026-11"}], "nota": "…", "fuente": "INALE", "bajado": BAJADO},
+        ["inale_poder_compra/poder_compra.xlsx"],
+    ),
+    "precio_industria_lactea": (
+        {},
+        {"meses": [{"mes": "2025-10"}, {"mes": "2026-10"}], "nota": "…", "fuente": "INALE", "bajado": BAJADO},
+        ["inale_industria/precio_industria.xlsx"],
+    ),
+    "stock_ganadero": (
+        {},
+        {"anios": [{"anio": 2018}, {"anio": 2025}], "bajado": BAJADO},
+        ["diea_anuario/existencias.xlsx"],
+    ),
     "valor_bps": (
         {"indicador": "salario_minimo", "mes": "2026-11"},
         {"mes": "2026-11", "vigente": {"vigencia": "2026-07"}, "bajado": BAJADO},
@@ -447,7 +462,7 @@ async def test_las_muestras_cubren_las_herramientas_registradas():
     async with Client(servidor) as c:
         registradas = {t.name for t in (await c.list_tools()).tools}
     assert registradas == set(MUESTRAS) == set(contrato.ESPECIFICACIONES)
-    assert len(registradas) == 68
+    assert len(registradas) == 71
 
 
 # Medido el 2026-12-10: la carpeta de cache de estas seis herramientas no esta en `contrato._clasificar`, asi que
