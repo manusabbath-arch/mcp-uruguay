@@ -135,6 +135,13 @@ from mcp_uruguay.herramientas.fdi import (  # noqa: F401
     ProyectosFdi,
     proyectos_fdi,
 )
+from mcp_uruguay.herramientas.ganado import (  # noqa: F401
+    FUENTE_DIEA_EXISTENCIAS,
+    AnioGanado,
+    DepartamentoGanado,
+    StockGanadero,
+    stock_ganadero,
+)
 from mcp_uruguay.herramientas.geografia import (  # noqa: F401
     FUENTES_CAPAS,
     CapaGeografica,

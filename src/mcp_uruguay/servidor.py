@@ -915,6 +915,14 @@ def ajuste_alquiler(
     return h.ajuste_alquiler(monto, desde, hasta, indice)
 
 
+@herramienta("Stock ganadero: vacunos y ovinos por departamento (DIEA)", EN_RED)
+def stock_ganadero(departamento: str = "", desde: int = 0, hasta: int = 0) -> h.StockGanadero:
+    """Cuántos vacunos y ovinos hay, en miles de cabezas al 30 de junio, por año (2018 a 2025), del país o de un
+    `departamento`, según el Anuario 2026 de DIEA-MGAP. Sin `departamento` trae además los 19 departamentos del
+    último año pedido. `desde` y `hasta` son años. Son existencias: no es precio, faena ni producción."""
+    return h.stock_ganadero(departamento, desde, hasta)
+
+
 @herramienta("Precio de la tierra: arrendamientos y compraventas por departamento (DIEA)", EN_RED)
 def precio_tierra(
     tipo: Literal["arrendamientos", "compraventas"] = "arrendamientos",

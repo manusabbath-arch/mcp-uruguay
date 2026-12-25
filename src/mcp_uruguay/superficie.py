@@ -39,6 +39,7 @@ AGUA_AGRO = frozenset(
         "avisos_inumet",
         "balance_hidrico",
         "precio_tierra",
+        "stock_ganadero",
         "remision_leche",
     }
 )
@@ -64,6 +65,11 @@ CATALOGO: dict[str, tuple[str, str]] = {
         "agro",
         "hacienda ganado novillo vaca vaquillona cordero oveja ovino precio kilo en pie balanza gancho frigorifico "
         "faena inac productor rural",
+    ),
+    "stock_ganadero": (
+        "agro",
+        "stock ganadero existencias rodeo cuanto ganado cuantas vacas vacunos ovinos ovejas cabezas departamento "
+        "dicose diea mgap",
     ),
     "precio_tierra": (
         "agro",

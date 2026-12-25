@@ -24,6 +24,7 @@ ESPERADAS = {
     "balance_hidrico",
     "precio_tierra",
     "remision_leche",
+    "stock_ganadero",
     "buscar_datasets_catalogo",
     "recursos_catalogo",
     "validar_documento",

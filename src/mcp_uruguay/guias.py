@@ -134,6 +134,10 @@ TRAMPAS: dict[str, str] = {
         "es la remisión a plantas, no la producción total de leche; grasa y proteína son fracciones (0,0352 = "
         "3,52 %) aunque la planilla diga «%»; una parte de la serie es estimada y la fuente no dice qué meses"
     ),
+    "stock_ganadero": (
+        "son miles de cabezas, no cabezas, al 30 de junio; el total del país es la suma de los departamentos; son "
+        "existencias y no dicen nada de precio ni de faena; la serie llega a 2025 (edición 2026 del Anuario)"
+    ),
     "precio_tierra": (
         "solo operaciones de 10 o más hectáreas; el precio es monto total sobre superficie total y en arrendamientos "
         "es por año; dólares corrientes; el semestre 999 es sin dato y se suma al año; un año que falta no es cero"

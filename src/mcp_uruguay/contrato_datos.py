@@ -550,6 +550,19 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
             ),
         )
     ),
+    "stock_ganadero": Especificacion(
+        tuple(
+            Serie(
+                serie=nombre,
+                valores_en=f"anios[].{campo}",
+                periodos_en="anios[].anio",
+                unidad="miles de cabezas",
+                fuente="diea_existencias",
+                calculo="lo suma el servidor: sin `departamento`, los 19 departamentos",
+            )
+            for campo, nombre in (("vacunos_miles", "vacunos"), ("ovinos_miles", "ovinos"))
+        )
+    ),
     "remision_leche": Especificacion(
         tuple(
             Serie(

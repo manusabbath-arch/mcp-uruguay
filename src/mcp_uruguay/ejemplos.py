@@ -48,6 +48,7 @@ CURADOS: dict[str, dict[str, Any]] = {
     "precio_hacienda": {"categoria": "novillo"},
     "precio_tierra": {},
     "remision_leche": {},
+    "stock_ganadero": {},
     "ajuste_alquiler": {"monto": 20000, "desde": "2025-11", "hasta": "ultimo", "indice": "ipc"},
     "combustible_ancap": {"producto": "GASOIL 50-S", "anio": 2026, "mes": 11},
     "paridad_combustibles": {"producto": "GASOIL 50-S", "desde": "2025-01", "hasta": "2026-06"},

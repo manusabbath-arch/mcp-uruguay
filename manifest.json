@@ -128,6 +128,10 @@
       "description": "Ajuste de un alquiler entre dos meses (CRA, IPC, UR o URA)"
     },
     {
+      "name": "stock_ganadero",
+      "description": "Stock ganadero: vacunos y ovinos por departamento (DIEA)"
+    },
+    {
       "name": "precio_tierra",
       "description": "Precio de la tierra: arrendamientos y compraventas por departamento (DIEA)"
     },

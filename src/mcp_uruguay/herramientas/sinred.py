@@ -1310,6 +1310,7 @@ HERRAMIENTA_FUENTE = {
     "rios_del_pais": "dinagua",
     "balance_hidrico": "inia_grilla",
     "precio_tierra": "diea",
+    "stock_ganadero": "diea_anuario",
     "precio_hacienda": "inac",
     "remision_leche": "inale",
     "combustible_ancap": "ancap",

@@ -44,6 +44,7 @@ from uydatos import (
     compras,
     dgi_tasas,
     dgi_vencimientos,
+    diea_anuario_existencias,
     diea_tierra,
     dinagua,
     elecciones,
@@ -176,6 +177,9 @@ FUENTES: dict[str, Fuente] = {
         "MGAP-DIEA, serie Precio de la tierra, catálogo de datos abiertos",
         licencia="odc-uy",
         motivo_publicado=_MOTIVO_PUBLICADO_CKAN,
+    ),
+    "diea_existencias": Fuente(
+        "MGAP-DIEA, Anuario Estadístico Agropecuario 2026, existencias por departamento",
     ),
     "inac_hacienda": Fuente(
         "INAC, serie mensual de precios de hacienda, planilla del sitio de INAC",
@@ -699,6 +703,11 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
             url=diea_tierra.URL_COMPRAVENTAS if r.get("tipo") == "compraventas" else diea_tierra.URL_ARRENDAMIENTOS,
         )
     ],
+    "stock_ganadero": _simple(
+        "diea_existencias",
+        lambda r, a: _rango([str(x["anio"]) for x in r.get("anios") or []]),
+        lambda r, a: diea_anuario_existencias.URL,
+    ),
     "valor_bps": lambda r, a: [
         Cita(
             "bps_valores",
@@ -919,6 +928,7 @@ def _clasificar(archivo: str) -> Optional[str]:
         "impo_normas": "impo_normas",
         "inumet_avisos": "inumet_avisos",
         "diea": "diea_tierra",
+        "diea_anuario": "diea_existencias",
         "dinagua": "dinagua",
         "bps": "bps_valores",
         "bps_observatorio": "bps_observatorio",
