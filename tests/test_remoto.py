@@ -10,6 +10,7 @@ import time
 import urllib.error
 from typing import Optional
 
+import anyio
 import pytest
 
 pytest.importorskip("starlette")
@@ -443,3 +444,15 @@ async def test_el_servidor_publico_se_presenta_como_mcp_uruguay():
     prefijo = "https://raw.githubusercontent.com/manusabbath-arch/mcp-uruguay/main/"
     assert ICONOS[0].src.startswith(prefijo)
     assert (raiz / ICONOS[0].src.removeprefix(prefijo)).is_file()
+
+
+def test_el_remoto_no_anuncia_ni_recomienda_la_hacienda_que_no_publica():
+    """`precio_hacienda` salió del modo remoto por los términos de INAC: nada de lo que se anuncia ahí la nombra."""
+
+    async def pedir():
+        async with Client(servidor_piloto) as c:
+            return c.instructions, (await c.list_tools()).tools
+
+    instrucciones, herramientas = anyio.run(pedir)
+    assert "hacienda" not in instrucciones
+    assert [t.name for t in herramientas if "precio_hacienda" in (t.description or "")] == []

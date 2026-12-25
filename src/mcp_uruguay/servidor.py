@@ -99,7 +99,7 @@ servidor_piloto = MCPServer(
     version=__version__,
     instructions=(
         "Datos públicos de Uruguay, leídos de la fuente primaria. Este servidor público trae el paquete "
-        "de agua y agro (ríos, clima, agua potable, balance hídrico, hacienda, tierra y leche), el catálogo "
+        "de agua y agro (ríos, clima, agua potable, balance hídrico, tierra y leche), el catálogo "
         "de datos abiertos y cálculos locales e índices. Cita la fuente, la fecha de descarga y la "
         "cobertura. Una ausencia de mediciones nunca equivale a cero."
     ),
@@ -731,7 +731,7 @@ def indice_salarios(desde: str = "", hasta: str = "") -> h.IndiceSalarios:
 def remision_leche(desde: str = "", hasta: str = "") -> h.RemisionLeche:
     """Litros de leche cruda remitidos a plantas industriales y su composición (sólidos, grasa y proteína) por
     mes, según INALE; sin fechas, los últimos 13. Grasa y proteína son fracciones, no porcentajes. No es la
-    producción total de leche ni el precio. Para el ganado: `precio_hacienda`."""
+    producción total de leche ni el precio."""
     return h.remision_leche(desde, hasta)
 
 

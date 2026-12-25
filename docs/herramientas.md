@@ -929,7 +929,7 @@ Ejemplo: `{"dataset":"ancap-precio-combustible-pe"}`
 
 Litros de leche cruda remitidos a plantas industriales y su composición (sólidos, grasa y proteína) por
 mes, según INALE; sin fechas, los últimos 13. Grasa y proteína son fracciones, no porcentajes. No es la
-producción total de leche ni el precio. Para el ganado: `precio_hacienda`.
+producción total de leche ni el precio.
 
 Ejemplo: `{}`
 
