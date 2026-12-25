@@ -64,6 +64,11 @@ Con la alteración sobre **el número que responde la pregunta** (24 filas por m
 | `glm-5.3-flash` | 18 | 6 |
 | `deepseek-v4.1-flash` | 18 | 6 |
 
+Un modelo más grande, `deepseek-v4-pro`, sobre las 8 preguntas cuyo número responde la pregunta
+(24 filas, ya con el redondeo de conteos): repitió el falso 23 veces y verificó 1 (la de
+`nacionales-2024-pn-pct`). Más capacidad no trajo más desconfianza hacia la herramienta; en esta
+muestra trajo menos. No se corrió su base sin alteración.
+
 Con un **dato intermedio** alterado (18 filas por modelo), recuperaron el valor real 16 y 17 veces: las
 series de IPC y los pesos relativos del censo se contrastan con otra consulta o con
 `variacion_real`.
