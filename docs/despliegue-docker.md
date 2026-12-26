@@ -24,7 +24,8 @@ El cliente MCP se configura contra `https://<DOMINIO>/mcp`.
 Para actualizar: `git pull` y repetir `up -d --build`. La caché vive en el volumen `cache` y sobrevive
 a la reconstrucción; para precalentar lo que usan las herramientas del modo remoto:
 `docker compose -f deploy/compose.yaml run --rm servidor mcp-uruguay --precalentar-piloto`
-(`--precalentar` a secas baja los datos de todas las herramientas, aunque en remoto se publican cinco).
+(`--precalentar` a secas baja los datos de todas las herramientas, aunque en remoto se publica solo el
+subconjunto del piloto: ver [Qué publica el modo remoto](#qué-publica-el-modo-remoto)).
 
 ## Publicarlo como servidor público
 
