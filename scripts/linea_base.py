@@ -147,6 +147,11 @@ def _n(valor: Optional[float], decimales: int = 1) -> str:
     return "sin dato" if valor is None else f"{valor:.{decimales}f}".replace(".", ",")
 
 
+def _fria(fila: dict) -> str:
+    """Solo el primer caso de cada operación se mide en frío: en los demás no aplica."""
+    return "no aplica" if fila["fria_s"] is None else _n(fila["fria_s"])
+
+
 def _meta(fila: dict) -> str:
     return {True: "sí", False: "no", None: "sin medición"}[fila["cumple_meta"]]
 
@@ -173,7 +178,7 @@ def redactar(resumen: list[dict], condiciones: dict) -> str:
         argumentos = json.dumps(f["argumentos"], ensure_ascii=False) if f["argumentos"] else "por defecto"
         resultados = ", ".join(f"{k}: {v}" for k, v in sorted(f["resultados"].items())) or "sin repeticiones"
         lineas.append(
-            f"| `{f['herramienta']}` | `{argumentos}` | {_n(f['fria_s'])} | {_n(f['mediana_s'], 2)} | "
+            f"| `{f['herramienta']}` | `{argumentos}` | {_fria(f)} | {_n(f['mediana_s'], 2)} | "
             f"{_n(f['p95_s'], 2)} | {_n(f['max_s'], 2)} | {_n(f['kb'], 0)} | {resultados} | {_meta(f)} |"
         )
     lineas += [

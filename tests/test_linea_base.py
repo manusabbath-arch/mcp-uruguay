@@ -89,3 +89,4 @@ def test_el_informe_dice_las_condiciones_y_no_esconde_lo_que_no_cumple():
     assert "| `clima` |" in texto and "| `calidad_agua` |" in texto
     assert "1 de 2 casos" in texto
     assert "25,0" in texto
+    assert "sin dato" not in texto  # un caso sin pasada fría no es un dato faltante
