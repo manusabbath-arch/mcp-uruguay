@@ -1,0 +1,8174 @@
+{
+ "clima": {
+  "agregacion": "anio",
+  "bajado": "2026-12-21T11:03-03:00",
+  "cita": "INIA, Unidad GRAS, estación Salto Grande, descargado 2026-12-21T11:03-03:00, sha256 ed7d319f…",
+  "datos_hasta": "2026-11-30",
+  "desactualizado": false,
+  "edad_horas": 112.0,
+  "estacion": "INIA Salto Grande (-31,27 / -57,89)",
+  "fuente": "INIA, Unidad GRAS, estación Salto Grande (dataset inia-precipitacion-temps-extremas-sg)",
+  "nota": "Una fila por anio. La lluvia suma y la temperatura promedia: no se mezclan. `lluvia_mm` es null si al período le falta un día o alguno no tiene lluvia, porque la suma de lo que hay es un piso y no el total; `dias_con_dato` y `dias_del_periodo` dicen cuánto falta. El día de INIA va de 9:00 a 9:00, así que el mes no corta a medianoche.",
+  "periodos": [
+   {
+    "dias_con_dato": 365,
+    "dias_del_periodo": 365,
+    "lluvia_mm": 1430.9,
+    "periodo": "2023",
+    "tmax_media": 26.2,
+    "tmin_media": 14.3
+   },
+   {
+    "dias_con_dato": 366,
+    "dias_del_periodo": 366,
+    "lluvia_mm": 1355.7,
+    "periodo": "2024",
+    "tmax_media": 25.6,
+    "tmin_media": 14.0
+   },
+   {
+    "dias_con_dato": 365,
+    "dias_del_periodo": 365,
+    "lluvia_mm": 1444.3,
+    "periodo": "2025",
+    "tmax_media": 26.0,
+    "tmin_media": 12.5
+   }
+  ],
+  "procedencia": [
+   {
+    "archivos": [
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1970.csv",
+      "bajado": "2026-12-21T11:02-03:00",
+      "bytes": 4591,
+      "sha256": "ed7d319f4136591d4147704dab1253dd35639c80edeebacd1586b131e941aebc"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1971.csv",
+      "bajado": "2026-12-21T11:02-03:00",
+      "bytes": 9070,
+      "sha256": "565e264abcb00bace93fcbf4d3046ec5ea45fb7a7a69260e6c0cc15ef775ed25"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1972.csv",
+      "bajado": "2026-12-21T11:02-03:00",
+      "bytes": 9156,
+      "sha256": "44ec9b6cc755ed82cc8302e5bdb31a011752d68fd4d036631b6044164ea4b4e2"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1973.csv",
+      "bajado": "2026-12-21T11:02-03:00",
+      "bytes": 9087,
+      "sha256": "e40550260ca8be6ca87e8359e35403faa68c867c0329191e90f1889f18fe720b"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1974.csv",
+      "bajado": "2026-12-21T11:02-03:00",
+      "bytes": 9108,
+      "sha256": "e4ede6a9a5e3db5a7b37ebd1bad9ef6d378e677044951d9fa18469453e7bc259"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1975.csv",
+      "bajado": "2026-12-21T11:02-03:00",
+      "bytes": 9101,
+      "sha256": "839a5dc1ab091c3cb63e166c340e5d0bdb9c4cc6de768925c47b5572f13033a8"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1976.csv",
+      "bajado": "2026-12-21T11:02-03:00",
+      "bytes": 9105,
+      "sha256": "ca414bc76eb8b4b12615a90ff0e9f5d4c27a669293b28bdf69efdb81a758ae77"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1977.csv",
+      "bajado": "2026-12-21T11:02-03:00",
+      "bytes": 9115,
+      "sha256": "256d2241329aebeacb6477a1b9fd5f8f212b5c2d970a0274f344d16bf19d4611"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1978.csv",
+      "bajado": "2026-12-21T11:02-03:00",
+      "bytes": 9124,
+      "sha256": "bffdd08898c45125bddeb9f72fa285c6ad31e8c9985a50c77bf5658a40c8a485"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1979.csv",
+      "bajado": "2026-12-21T11:02-03:00",
+      "bytes": 9094,
+      "sha256": "23c77a2085c6774f443adcdce333bc2f0e50805261c79975cd3abeb6cbca881e"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1980.csv",
+      "bajado": "2026-12-21T11:02-03:00",
+      "bytes": 9128,
+      "sha256": "b97c76cb6b92690b4938f691b3e6cc34f103ff5ab32145c49bd1c11f650f7a27"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1981.csv",
+      "bajado": "2026-12-21T11:02-03:00",
+      "bytes": 9101,
+      "sha256": "48150fe4d2564c2d3f5afa27d43aee5534b1af0e8265891c5f57f84ae1252068"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1982.csv",
+      "bajado": "2026-12-21T11:02-03:00",
+      "bytes": 9105,
+      "sha256": "6a08af07abbc3a1b6d62c6a22c3d20329d3fac0c203ba3b1b6a7fac009e1f32b"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1983.csv",
+      "bajado": "2026-12-21T11:02-03:00",
+      "bytes": 9091,
+      "sha256": "25555bcb21764ff7f74ed9a70474af77c70f4a2fb43e9e1fcf958c29cd798de9"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1984.csv",
+      "bajado": "2026-12-21T11:02-03:00",
+      "bytes": 9135,
+      "sha256": "6870f3a8e215f8e0349b3624ea1ec40b03c06a364208ab53c3f1adea3cfbad17"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1985.csv",
+      "bajado": "2026-12-21T11:02-03:00",
+      "bytes": 9117,
+      "sha256": "41c0af246d0e3748f433b5f82b6a35bd8fd7032ac6ed59f617d5f08574025985"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1986.csv",
+      "bajado": "2026-12-21T11:02-03:00",
+      "bytes": 9134,
+      "sha256": "25e7c11bdbaa053ef721922888bc13ad98270fb94c34ef934c1ce56db29b1310"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1987.csv",
+      "bajado": "2026-12-21T11:02-03:00",
+      "bytes": 9100,
+      "sha256": "32ded148be01fc39416bdeecfbcfcb3b54c4e91054e0940321b7c10ca9213932"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1988.csv",
+      "bajado": "2026-12-21T11:02-03:00",
+      "bytes": 9096,
+      "sha256": "481bf8047bcddae1d86e4a6b983e7a42a010a23386591dc913c98178be4a3efe"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1989.csv",
+      "bajado": "2026-12-21T11:02-03:00",
+      "bytes": 9079,
+      "sha256": "da7978cb7e3acf65fb1200abd40ead568c053b1b578627cc6c257a2a09f95a6a"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1990.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9119,
+      "sha256": "b5f399ca5c71b06622e65ca4242170bce1c21f956e3f50bb31d64b93458caa23"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1991.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9126,
+      "sha256": "68dd11797695627e64102be26283669139f7110b0edc86cb339719a5c29ba477"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1992.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9112,
+      "sha256": "db398966522ba12083e8ff3d8ae2129a7aa2b697ec422550ae18c2e3126cc660"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1993.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9115,
+      "sha256": "f90328f450ef88a59c2607b8f484d1d6491727a0b2b41430a776a24fde0c16ab"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1994.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9118,
+      "sha256": "f94391a5a7aec1cdd3bf106c7b183dc9f71ab1f33bfd12c37add55ff39496dcb"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1995.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9092,
+      "sha256": "6e4bc37bb2b6109fa85ac713460c698b68aa7555707f929b55e965f40d32ec8b"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1996.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9132,
+      "sha256": "f933ec2473b762a95787499af6858af9125b1f620b8f45c9eb98ac4abb5273fe"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1997.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9137,
+      "sha256": "1b4d03ba6a277bfc97cd395ab982afe7b566581c512b04b729fc1d398a680d09"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1998.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9121,
+      "sha256": "93e8d3c109242eb586fcff263e63788e04588e4c1347b4aad3ccb57b2737680a"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_1999.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9087,
+      "sha256": "8ea2768b15b3088e46c50f364e29f0c42282d37eecacba9c62c6516b995835cf"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2000.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9141,
+      "sha256": "eac55b508d16c4d5eceb6af3938d8fda91854e08d6dfeb4d00d0d73bdf1a9fbe"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2001.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9151,
+      "sha256": "89967cb916a2a0a7afa66a379bf808694227d5a50fead154baf512a672765a28"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2002.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9136,
+      "sha256": "d63bd9bd25dffd9efa2866388fca38b5ebd30454ecd33d7b5a05d1cd6fd1dba4"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2003.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9113,
+      "sha256": "5fcb08809a97c9f9878453dc943ebc0ff2f62cf5d1066345a9cfeea512a8b8d0"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2004.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9139,
+      "sha256": "de1372db850e2cad43c500457fc326c5632f0dd1b6b866c0c64d0e8875e15053"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2005.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9124,
+      "sha256": "472a9b910e36e19272b8c28a41b76c61525fc48a4f80064c248846cc10339a1d"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2006.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9112,
+      "sha256": "5a64812648af847db53c2a2bd47a0f952bc368695be7eefe3af1e3af20f2578c"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2007.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9098,
+      "sha256": "c9fd49e001146623599e81b54fc7b99e1f428f9082a52fe2ce5d2879eae2cc29"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2008.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9127,
+      "sha256": "6a7f5509de9ad1c027687172f6228b180557b0ee26ab9601db6e3ee4339d8938"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2009.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9107,
+      "sha256": "5f5f7d0413d45956ccee38d80ad0372f312d27710e01dfb572ee3fb37f1db6e2"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2010.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9094,
+      "sha256": "04bceaf2b9a346c4864dd0d36adac648cd53354aa6bf8d5d95ee33c1e8d63b91"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2011.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9123,
+      "sha256": "65c2d9ce8cd9b612ba80321dc87a9a19e20d971bad6015c9dbc72242f73c8e96"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2012.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9169,
+      "sha256": "dd282d139a76ca6b4f0770fe32053e6839901b765b98a875948618a6069f1cc5"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2013.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9086,
+      "sha256": "33644a97a1206ed8bed7f8f16f165162ab247ca2a65e0c62a38ddf34b5cb662f"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2014.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9142,
+      "sha256": "de2bfaaac91136ecd9dffc5e02f3bbbbb854f13babdd3997889efddfcd66861d"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2015.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9135,
+      "sha256": "3ff1839e7359283cf3a15b7d1c83d631be87c749164df81d45fe7c7d801d5a69"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2016.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9129,
+      "sha256": "f7fed306686c181fe16efd7e09f03828c235f32e82da93d38a09cd6d347830ca"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2017.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9143,
+      "sha256": "835c20daa648846cfb79c9a98d9d50b2602708c46b3665df3573356d051f2c38"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2018.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9128,
+      "sha256": "34fd8929c4c14704557ce7227b7d5f9765667ee85953cc87a6f05a174f3845f2"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2019.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9137,
+      "sha256": "0791b7bfde3ffbd1dd286265579c7d362901dc10fba3c4b701d9c7a03b257637"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2020.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9120,
+      "sha256": "152f86bd63bf0d520d70ffcf7aa70a69b28a9419ea4479b076de34faf3551657"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2021.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9103,
+      "sha256": "f0ee08e64aca31a6f953af45ea9e1d3060fe98d83c999802a918460757ae91a9"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2022.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9086,
+      "sha256": "a9c018dcbc992316db77a57e11643119fbbce07547525a076f96915a6012dd10"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2023.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9133,
+      "sha256": "be04da4a7a5c56e991766d16373714714b942f69dca42baa1285b8b625116654"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2024.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9155,
+      "sha256": "1901fe59a9a544812bb40804d77900a5630d7e02545ab235708193b09fa4030c"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2025.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 9096,
+      "sha256": "856cb93efdee6aa2f47c1e012843bba4897a903566cde503c59aeee4d66d6e98"
+     },
+     {
+      "archivo": "inia/ppt_tmax_tmin_sg_2026.csv",
+      "bajado": "2026-12-21T11:03-03:00",
+      "bytes": 8328,
+      "sha256": "ffbf1edd7f3500d40ebe280202d406aa18f5943343c1068777d4ce167fb65796"
+     }
+    ],
+    "descargado": "2026-12-21T11:03-03:00",
+    "faltantes": {
+     "periodo": "sin fechas la herramienta devuelve una tendencia anual, no días",
+     "publicado": "el catálogo declara la fecha de modificación del dataset (`metadata_modified`), pero este servidor no la consulta al responder y no es una fecha de publicación"
+    },
+    "fuente": "INIA, Unidad GRAS, estación Salto Grande",
+    "licencia": "Licencia de DAG de Uruguay (odc-uy)",
+    "periodo": null,
+    "publicado": null,
+    "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=inia-precipitacion-temps-extremas-sg"
+   }
+  ],
+  "ultimo_dato": "2026-11-30",
+  "vigente_hasta": "2027-12-21T11:03-03:00"
+ },
+ "inumet_2023": {
+  "bajado": "2026-12-25T20:02-03:00",
+  "cita": "INUMET, observaciones meteorológicas, catálogo de datos abiertos, 2023-01-01/2023-12-31, descargado 2026-12-25T20:02-03:00, sha256 18ec0dac…",
+  "desactualizado": false,
+  "edad_horas": 7.1,
+  "estacion": "Salto G3",
+  "fuente": "INUMET, observaciones meteorologicas de siete estaciones, catalogodatos.gub.uy",
+  "lineas_sin_dato": 8,
+  "nota": "La fuente publica la hora en UTC; los dias se cuentan en hora local de Uruguay (UTC-3). Un dia al que le falta alguna observacion devuelve valor null, no cero. El viento se publica cada dos horas (12 por dia). Las series con cotas medidas traen `calidad` (rango, sin_dato y, donde repetir el valor no es normal, plano); las demas no la traen. La copia es una foto diaria, con datos hasta 2026-12-25T04:00:00: lo posterior no está y el último día puede seguir incompleto.",
+  "procedencia": [
+   {
+    "archivo": "inumet/inumet_precipitacion.csv",
+    "bajado": "2026-12-25T20:02-03:00",
+    "bytes": 10322860,
+    "descargado": "2026-12-25T20:02-03:00",
+    "faltantes": {
+     "publicado": "el catálogo declara la fecha de modificación del dataset (`metadata_modified`), pero este servidor no la consulta al responder y no es una fecha de publicación"
+    },
+    "fuente": "INUMET, observaciones meteorológicas, catálogo de datos abiertos",
+    "licencia": "Licencia de DAG de Uruguay (odc-uy)",
+    "periodo": "2023-01-01/2023-12-31",
+    "publicado": null,
+    "sha256": "18ec0daca3dc8eeaa1649741e3f80755e694ef8a2d7d2de3443a21dd78a79433",
+    "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=inumet-observaciones-meteorologicas-precipitacion-puntual-en-el-uruguay"
+   }
+  ],
+  "series": [
+   {
+    "agregacion": "suma",
+    "calidad": {
+     "lecturas": 365,
+     "marcadas": [
+      {
+       "fecha": "2023-01-10",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2023-03-13",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2023-03-15",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2023-03-24",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2023-03-27",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2023-05-01",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2023-05-02",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2023-05-08",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2023-05-22",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2023-07-12",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2023-08-16",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2023-08-28",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2023-11-07",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2023-11-08",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2023-11-10",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2023-11-11",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2023-11-14",
+       "marca": "sin_dato",
+       "valor": null
+      }
+     ],
+     "marcas": {
+      "ok": 348,
+      "rango": 0,
+      "sin_dato": 17
+     },
+     "pruebas": [
+      "rango",
+      "sin_dato"
+     ]
+    },
+    "columna": "precip_horario",
+    "dias": [
+     {
+      "fecha": "2023-01-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 9.6
+     },
+     {
+      "fecha": "2023-01-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-01-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-01-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-01-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-01-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-01-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-01-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-01-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-01-10",
+      "nulos": 0,
+      "observaciones": 23,
+      "valor": null
+     },
+     {
+      "fecha": "2023-01-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-01-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-01-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.8
+     },
+     {
+      "fecha": "2023-01-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-01-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-01-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-01-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-01-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-01-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-01-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-01-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 45.6
+     },
+     {
+      "fecha": "2023-01-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-01-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-01-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-01-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.4
+     },
+     {
+      "fecha": "2023-01-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 5.2
+     },
+     {
+      "fecha": "2023-01-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 7.6
+     },
+     {
+      "fecha": "2023-01-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 2.2
+     },
+     {
+      "fecha": "2023-01-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-01-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-01-31",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-02-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-02-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 4.8
+     },
+     {
+      "fecha": "2023-02-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-02-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-02-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-02-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-02-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-02-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 12.4
+     },
+     {
+      "fecha": "2023-02-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-02-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-02-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-02-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-02-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-02-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 17.2
+     },
+     {
+      "fecha": "2023-02-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-02-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 5.0
+     },
+     {
+      "fecha": "2023-02-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-02-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-02-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-02-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-02-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-02-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-02-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-02-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-02-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-02-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 5.800000000000001
+     },
+     {
+      "fecha": "2023-02-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-02-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-03-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-03-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-03-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.4
+     },
+     {
+      "fecha": "2023-03-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2023-03-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-03-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-03-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-03-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-03-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-03-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-03-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-03-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-03-13",
+      "nulos": 0,
+      "observaciones": 23,
+      "valor": null
+     },
+     {
+      "fecha": "2023-03-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-03-15",
+      "nulos": 0,
+      "observaciones": 23,
+      "valor": null
+     },
+     {
+      "fecha": "2023-03-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.6
+     },
+     {
+      "fecha": "2023-03-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-03-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-03-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-03-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-03-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 6.8
+     },
+     {
+      "fecha": "2023-03-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 79.60000000000001
+     },
+     {
+      "fecha": "2023-03-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 8.8
+     },
+     {
+      "fecha": "2023-03-24",
+      "nulos": 0,
+      "observaciones": 23,
+      "valor": null
+     },
+     {
+      "fecha": "2023-03-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 54.2
+     },
+     {
+      "fecha": "2023-03-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-03-27",
+      "nulos": 0,
+      "observaciones": 23,
+      "valor": null
+     },
+     {
+      "fecha": "2023-03-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-03-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 17.599999999999998
+     },
+     {
+      "fecha": "2023-03-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-03-31",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.0
+     },
+     {
+      "fecha": "2023-04-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-04-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-04-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 2.2
+     },
+     {
+      "fecha": "2023-04-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.6
+     },
+     {
+      "fecha": "2023-04-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-04-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-04-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-04-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-04-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-04-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-04-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-04-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 13.200000000000001
+     },
+     {
+      "fecha": "2023-04-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.2
+     },
+     {
+      "fecha": "2023-04-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-04-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-04-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-04-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-04-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-04-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-04-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-04-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-04-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-04-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-04-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 37.599999999999994
+     },
+     {
+      "fecha": "2023-04-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 53.0
+     },
+     {
+      "fecha": "2023-04-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2023-04-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2023-04-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2023-04-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-04-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-05-01",
+      "nulos": 0,
+      "observaciones": 21,
+      "valor": null
+     },
+     {
+      "fecha": "2023-05-02",
+      "nulos": 0,
+      "observaciones": 17,
+      "valor": null
+     },
+     {
+      "fecha": "2023-05-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-05-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-05-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 7.8
+     },
+     {
+      "fecha": "2023-05-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2023-05-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-05-08",
+      "nulos": 0,
+      "observaciones": 23,
+      "valor": null
+     },
+     {
+      "fecha": "2023-05-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-05-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2023-05-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-05-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-05-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-05-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2023-05-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-05-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-05-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-05-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-05-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 19.0
+     },
+     {
+      "fecha": "2023-05-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.4
+     },
+     {
+      "fecha": "2023-05-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.8
+     },
+     {
+      "fecha": "2023-05-22",
+      "nulos": 0,
+      "observaciones": 22,
+      "valor": null
+     },
+     {
+      "fecha": "2023-05-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-05-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 2.0
+     },
+     {
+      "fecha": "2023-05-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-05-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 9.6
+     },
+     {
+      "fecha": "2023-05-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-05-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-05-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-05-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-05-31",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-06-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-06-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-06-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-06-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 3.8
+     },
+     {
+      "fecha": "2023-06-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2023-06-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-06-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-06-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-06-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-06-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.0
+     },
+     {
+      "fecha": "2023-06-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-06-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-06-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-06-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2023-06-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-06-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-06-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-06-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2023-06-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-06-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-06-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 4.6000000000000005
+     },
+     {
+      "fecha": "2023-06-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-06-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2023-06-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-06-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.4
+     },
+     {
+      "fecha": "2023-06-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-06-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 2.2
+     },
+     {
+      "fecha": "2023-06-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-06-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-06-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-07-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-07-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-07-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-07-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-07-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 8.200000000000001
+     },
+     {
+      "fecha": "2023-07-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 6.0
+     },
+     {
+      "fecha": "2023-07-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 35.6
+     },
+     {
+      "fecha": "2023-07-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 4.0
+     },
+     {
+      "fecha": "2023-07-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2023-07-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-07-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-07-12",
+      "nulos": 0,
+      "observaciones": 23,
+      "valor": null
+     },
+     {
+      "fecha": "2023-07-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 7.2
+     },
+     {
+      "fecha": "2023-07-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-07-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-07-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-07-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2023-07-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-07-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-07-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-07-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-07-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-07-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-07-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 10.0
+     },
+     {
+      "fecha": "2023-07-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.0
+     },
+     {
+      "fecha": "2023-07-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2023-07-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2023-07-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2023-07-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-07-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-07-31",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-08-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2023-08-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-08-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-08-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-08-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-08-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-08-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.0
+     },
+     {
+      "fecha": "2023-08-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-08-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-08-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-08-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2023-08-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-08-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-08-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-08-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-08-16",
+      "nulos": 0,
+      "observaciones": 21,
+      "valor": null
+     },
+     {
+      "fecha": "2023-08-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 6.6
+     },
+     {
+      "fecha": "2023-08-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.0
+     },
+     {
+      "fecha": "2023-08-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2023-08-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-08-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-08-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-08-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-08-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-08-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-08-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-08-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-08-28",
+      "nulos": 0,
+      "observaciones": 21,
+      "valor": null
+     },
+     {
+      "fecha": "2023-08-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-08-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-08-31",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-09-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-09-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.6
+     },
+     {
+      "fecha": "2023-09-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 12.200000000000001
+     },
+     {
+      "fecha": "2023-09-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.6000000000000001
+     },
+     {
+      "fecha": "2023-09-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-09-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-09-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 58.3
+     },
+     {
+      "fecha": "2023-09-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2023-09-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-09-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-09-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 10.0
+     },
+     {
+      "fecha": "2023-09-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.6
+     },
+     {
+      "fecha": "2023-09-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 5.9
+     },
+     {
+      "fecha": "2023-09-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-09-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-09-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-09-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-09-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 27.5
+     },
+     {
+      "fecha": "2023-09-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-09-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.0
+     },
+     {
+      "fecha": "2023-09-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-09-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-09-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-09-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-09-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-09-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 3.2
+     },
+     {
+      "fecha": "2023-09-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-09-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-09-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-09-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-10-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-10-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-10-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.4
+     },
+     {
+      "fecha": "2023-10-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-10-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-10-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-10-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-10-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-10-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-10-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-10-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 2.2
+     },
+     {
+      "fecha": "2023-10-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-10-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-10-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-10-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-10-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.8
+     },
+     {
+      "fecha": "2023-10-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2023-10-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-10-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-10-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 5.1000000000000005
+     },
+     {
+      "fecha": "2023-10-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-10-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 40.1
+     },
+     {
+      "fecha": "2023-10-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 3.0
+     },
+     {
+      "fecha": "2023-10-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-10-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-10-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-10-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-10-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-10-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-10-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.4
+     },
+     {
+      "fecha": "2023-10-31",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 11.6
+     },
+     {
+      "fecha": "2023-11-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 19.0
+     },
+     {
+      "fecha": "2023-11-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 22.6
+     },
+     {
+      "fecha": "2023-11-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2023-11-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-11-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-11-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-11-07",
+      "nulos": 0,
+      "observaciones": 22,
+      "valor": null
+     },
+     {
+      "fecha": "2023-11-08",
+      "nulos": 0,
+      "observaciones": 12,
+      "valor": null
+     },
+     {
+      "fecha": "2023-11-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-11-10",
+      "nulos": 0,
+      "observaciones": 4,
+      "valor": null
+     },
+     {
+      "fecha": "2023-11-11",
+      "nulos": 0,
+      "observaciones": 13,
+      "valor": null
+     },
+     {
+      "fecha": "2023-11-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 33.6
+     },
+     {
+      "fecha": "2023-11-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2023-11-14",
+      "nulos": 0,
+      "observaciones": 22,
+      "valor": null
+     },
+     {
+      "fecha": "2023-11-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 41.5
+     },
+     {
+      "fecha": "2023-11-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-11-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-11-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-11-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-11-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-11-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 45.9
+     },
+     {
+      "fecha": "2023-11-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 27.6
+     },
+     {
+      "fecha": "2023-11-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-11-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-11-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-11-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-11-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-11-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-11-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-11-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-12-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 33.0
+     },
+     {
+      "fecha": "2023-12-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 12.1
+     },
+     {
+      "fecha": "2023-12-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 2.4
+     },
+     {
+      "fecha": "2023-12-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-12-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-12-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 26.700000000000003
+     },
+     {
+      "fecha": "2023-12-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.6000000000000001
+     },
+     {
+      "fecha": "2023-12-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-12-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-12-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-12-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-12-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-12-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 64.7
+     },
+     {
+      "fecha": "2023-12-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-12-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 56.5
+     },
+     {
+      "fecha": "2023-12-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-12-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.8
+     },
+     {
+      "fecha": "2023-12-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 56.800000000000004
+     },
+     {
+      "fecha": "2023-12-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-12-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-12-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.4
+     },
+     {
+      "fecha": "2023-12-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-12-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 12.200000000000001
+     },
+     {
+      "fecha": "2023-12-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-12-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-12-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-12-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-12-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 7.3
+     },
+     {
+      "fecha": "2023-12-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 13.6
+     },
+     {
+      "fecha": "2023-12-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2023-12-31",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     }
+    ]
+   }
+  ],
+  "variable": "precipitacion",
+  "vigente_hasta": "2027-12-25T20:02-03:00"
+ },
+ "inumet_2024": {
+  "bajado": "2026-12-25T20:02-03:00",
+  "cita": "INUMET, observaciones meteorológicas, catálogo de datos abiertos, 2024-01-01/2024-12-31, descargado 2026-12-25T20:02-03:00, sha256 18ec0dac…",
+  "desactualizado": false,
+  "edad_horas": 7.1,
+  "estacion": "Salto G3",
+  "fuente": "INUMET, observaciones meteorologicas de siete estaciones, catalogodatos.gub.uy",
+  "lineas_sin_dato": 8,
+  "nota": "La fuente publica la hora en UTC; los dias se cuentan en hora local de Uruguay (UTC-3). Un dia al que le falta alguna observacion devuelve valor null, no cero. El viento se publica cada dos horas (12 por dia). Las series con cotas medidas traen `calidad` (rango, sin_dato y, donde repetir el valor no es normal, plano); las demas no la traen. La copia es una foto diaria, con datos hasta 2026-12-25T04:00:00: lo posterior no está y el último día puede seguir incompleto.",
+  "procedencia": [
+   {
+    "archivo": "inumet/inumet_precipitacion.csv",
+    "bajado": "2026-12-25T20:02-03:00",
+    "bytes": 10322860,
+    "descargado": "2026-12-25T20:02-03:00",
+    "faltantes": {
+     "publicado": "el catálogo declara la fecha de modificación del dataset (`metadata_modified`), pero este servidor no la consulta al responder y no es una fecha de publicación"
+    },
+    "fuente": "INUMET, observaciones meteorológicas, catálogo de datos abiertos",
+    "licencia": "Licencia de DAG de Uruguay (odc-uy)",
+    "periodo": "2024-01-01/2024-12-31",
+    "publicado": null,
+    "sha256": "18ec0daca3dc8eeaa1649741e3f80755e694ef8a2d7d2de3443a21dd78a79433",
+    "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=inumet-observaciones-meteorologicas-precipitacion-puntual-en-el-uruguay"
+   }
+  ],
+  "series": [
+   {
+    "agregacion": "suma",
+    "calidad": {
+     "lecturas": 366,
+     "marcadas": [
+      {
+       "fecha": "2024-07-25",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2024-07-31",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2024-08-06",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2024-08-20",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2024-09-02",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2024-09-08",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2024-10-02",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2024-12-05",
+       "marca": "sin_dato",
+       "valor": null
+      }
+     ],
+     "marcas": {
+      "ok": 358,
+      "rango": 0,
+      "sin_dato": 8
+     },
+     "pruebas": [
+      "rango",
+      "sin_dato"
+     ]
+    },
+    "columna": "precip_horario",
+    "dias": [
+     {
+      "fecha": "2024-01-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-01-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-01-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-01-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-01-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-01-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-01-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2024-01-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-01-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.6
+     },
+     {
+      "fecha": "2024-01-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.2
+     },
+     {
+      "fecha": "2024-01-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-01-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-01-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-01-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 30.799999999999997
+     },
+     {
+      "fecha": "2024-01-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-01-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 104.4
+     },
+     {
+      "fecha": "2024-01-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.0
+     },
+     {
+      "fecha": "2024-01-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-01-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-01-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-01-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-01-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-01-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-01-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-01-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-01-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-01-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-01-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-01-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-01-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-01-31",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-02-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-02-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-02-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-02-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 3.9
+     },
+     {
+      "fecha": "2024-02-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-02-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-02-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-02-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-02-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-02-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 11.6
+     },
+     {
+      "fecha": "2024-02-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-02-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 24.7
+     },
+     {
+      "fecha": "2024-02-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-02-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-02-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-02-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-02-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-02-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-02-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-02-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-02-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-02-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-02-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-02-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-02-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.8
+     },
+     {
+      "fecha": "2024-02-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.4
+     },
+     {
+      "fecha": "2024-02-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2024-02-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-02-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-03-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-03-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 38.9
+     },
+     {
+      "fecha": "2024-03-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2024-03-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-03-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-03-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-03-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-03-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-03-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 45.4
+     },
+     {
+      "fecha": "2024-03-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-03-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-03-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-03-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 2.4
+     },
+     {
+      "fecha": "2024-03-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 3.8000000000000003
+     },
+     {
+      "fecha": "2024-03-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 33.2
+     },
+     {
+      "fecha": "2024-03-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 44.7
+     },
+     {
+      "fecha": "2024-03-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-03-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 5.1000000000000005
+     },
+     {
+      "fecha": "2024-03-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-03-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 17.1
+     },
+     {
+      "fecha": "2024-03-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 8.5
+     },
+     {
+      "fecha": "2024-03-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-03-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-03-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-03-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-03-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-03-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-03-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-03-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-03-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-03-31",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 6.0
+     },
+     {
+      "fecha": "2024-04-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 36.9
+     },
+     {
+      "fecha": "2024-04-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-04-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 28.299999999999997
+     },
+     {
+      "fecha": "2024-04-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 2.0
+     },
+     {
+      "fecha": "2024-04-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-04-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 3.6
+     },
+     {
+      "fecha": "2024-04-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.4
+     },
+     {
+      "fecha": "2024-04-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-04-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-04-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-04-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-04-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 5.3
+     },
+     {
+      "fecha": "2024-04-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 12.4
+     },
+     {
+      "fecha": "2024-04-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2024-04-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 56.3
+     },
+     {
+      "fecha": "2024-04-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2024-04-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-04-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-04-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-04-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-04-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-04-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 43.5
+     },
+     {
+      "fecha": "2024-04-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-04-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-04-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-04-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 35.4
+     },
+     {
+      "fecha": "2024-04-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-04-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-04-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-04-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-05-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.8
+     },
+     {
+      "fecha": "2024-05-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 2.2
+     },
+     {
+      "fecha": "2024-05-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-05-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-05-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-05-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 27.5
+     },
+     {
+      "fecha": "2024-05-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 10.6
+     },
+     {
+      "fecha": "2024-05-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 49.2
+     },
+     {
+      "fecha": "2024-05-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-05-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 2.0
+     },
+     {
+      "fecha": "2024-05-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.4
+     },
+     {
+      "fecha": "2024-05-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.4000000000000001
+     },
+     {
+      "fecha": "2024-05-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2024-05-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-05-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-05-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-05-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-05-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-05-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-05-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-05-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.4
+     },
+     {
+      "fecha": "2024-05-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 20.5
+     },
+     {
+      "fecha": "2024-05-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 3.6
+     },
+     {
+      "fecha": "2024-05-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 3.0
+     },
+     {
+      "fecha": "2024-05-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-05-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-05-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-05-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-05-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 2.2
+     },
+     {
+      "fecha": "2024-05-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-05-31",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 3.2
+     },
+     {
+      "fecha": "2024-06-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 10.399999999999999
+     },
+     {
+      "fecha": "2024-06-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2024-06-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2024-06-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.4
+     },
+     {
+      "fecha": "2024-06-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-06-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-25",
+      "nulos": 0,
+      "observaciones": 23,
+      "valor": null
+     },
+     {
+      "fecha": "2024-07-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-07-31",
+      "nulos": 0,
+      "observaciones": 23,
+      "valor": null
+     },
+     {
+      "fecha": "2024-08-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-08-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-08-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-08-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 2.4
+     },
+     {
+      "fecha": "2024-08-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-08-06",
+      "nulos": 0,
+      "observaciones": 20,
+      "valor": null
+     },
+     {
+      "fecha": "2024-08-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-08-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-08-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-08-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-08-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-08-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-08-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-08-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-08-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-08-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-08-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-08-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-08-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-08-20",
+      "nulos": 0,
+      "observaciones": 23,
+      "valor": null
+     },
+     {
+      "fecha": "2024-08-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2024-08-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-08-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-08-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.0
+     },
+     {
+      "fecha": "2024-08-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2024-08-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-08-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-08-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-08-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-08-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-08-31",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-09-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-09-02",
+      "nulos": 0,
+      "observaciones": 22,
+      "valor": null
+     },
+     {
+      "fecha": "2024-09-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-09-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 5.9
+     },
+     {
+      "fecha": "2024-09-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-09-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-09-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-09-08",
+      "nulos": 0,
+      "observaciones": 22,
+      "valor": null
+     },
+     {
+      "fecha": "2024-09-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-09-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-09-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-09-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-09-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-09-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2024-09-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-09-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-09-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-09-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-09-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 11.2
+     },
+     {
+      "fecha": "2024-09-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-09-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-09-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-09-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 21.8
+     },
+     {
+      "fecha": "2024-09-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 27.3
+     },
+     {
+      "fecha": "2024-09-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-09-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-09-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-09-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-09-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-09-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.4
+     },
+     {
+      "fecha": "2024-10-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 47.099999999999994
+     },
+     {
+      "fecha": "2024-10-02",
+      "nulos": 0,
+      "observaciones": 23,
+      "valor": null
+     },
+     {
+      "fecha": "2024-10-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-10-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-10-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-10-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-10-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 30.3
+     },
+     {
+      "fecha": "2024-10-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.0
+     },
+     {
+      "fecha": "2024-10-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-10-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-10-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-10-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-10-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-10-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-10-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 13.6
+     },
+     {
+      "fecha": "2024-10-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-10-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 4.0
+     },
+     {
+      "fecha": "2024-10-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-10-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-10-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-10-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-10-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-10-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 9.1
+     },
+     {
+      "fecha": "2024-10-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 30.900000000000002
+     },
+     {
+      "fecha": "2024-10-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.4
+     },
+     {
+      "fecha": "2024-10-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-10-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-10-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-10-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-10-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-10-31",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-11-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 15.7
+     },
+     {
+      "fecha": "2024-11-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-11-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-11-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 3.2
+     },
+     {
+      "fecha": "2024-11-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-11-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-11-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 4.9
+     },
+     {
+      "fecha": "2024-11-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-11-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-11-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-11-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 34.3
+     },
+     {
+      "fecha": "2024-11-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-11-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-11-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-11-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-11-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-11-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 2.4
+     },
+     {
+      "fecha": "2024-11-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-11-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 27.9
+     },
+     {
+      "fecha": "2024-11-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.5999999999999999
+     },
+     {
+      "fecha": "2024-11-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-11-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-11-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-11-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-11-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 61.699999999999996
+     },
+     {
+      "fecha": "2024-11-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.0
+     },
+     {
+      "fecha": "2024-11-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 10.9
+     },
+     {
+      "fecha": "2024-11-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-11-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-11-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-12-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 8.399999999999999
+     },
+     {
+      "fecha": "2024-12-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-12-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-12-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-12-05",
+      "nulos": 0,
+      "observaciones": 23,
+      "valor": null
+     },
+     {
+      "fecha": "2024-12-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 24.2
+     },
+     {
+      "fecha": "2024-12-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-12-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-12-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-12-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-12-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-12-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-12-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 9.3
+     },
+     {
+      "fecha": "2024-12-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-12-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.8
+     },
+     {
+      "fecha": "2024-12-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-12-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-12-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.6
+     },
+     {
+      "fecha": "2024-12-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-12-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-12-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 22.5
+     },
+     {
+      "fecha": "2024-12-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2024-12-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-12-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-12-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-12-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-12-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-12-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-12-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-12-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2024-12-31",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     }
+    ]
+   }
+  ],
+  "variable": "precipitacion",
+  "vigente_hasta": "2027-12-25T20:02-03:00"
+ },
+ "inumet_2025": {
+  "bajado": "2026-12-25T20:02-03:00",
+  "cita": "INUMET, observaciones meteorológicas, catálogo de datos abiertos, 2025-01-01/2025-12-31, descargado 2026-12-25T20:02-03:00, sha256 18ec0dac…",
+  "desactualizado": false,
+  "edad_horas": 7.1,
+  "estacion": "Salto G3",
+  "fuente": "INUMET, observaciones meteorologicas de siete estaciones, catalogodatos.gub.uy",
+  "lineas_sin_dato": 8,
+  "nota": "La fuente publica la hora en UTC; los dias se cuentan en hora local de Uruguay (UTC-3). Un dia al que le falta alguna observacion devuelve valor null, no cero. El viento se publica cada dos horas (12 por dia). Las series con cotas medidas traen `calidad` (rango, sin_dato y, donde repetir el valor no es normal, plano); las demas no la traen. La copia es una foto diaria, con datos hasta 2026-12-25T04:00:00: lo posterior no está y el último día puede seguir incompleto.",
+  "procedencia": [
+   {
+    "archivo": "inumet/inumet_precipitacion.csv",
+    "bajado": "2026-12-25T20:02-03:00",
+    "bytes": 10322860,
+    "descargado": "2026-12-25T20:02-03:00",
+    "faltantes": {
+     "publicado": "el catálogo declara la fecha de modificación del dataset (`metadata_modified`), pero este servidor no la consulta al responder y no es una fecha de publicación"
+    },
+    "fuente": "INUMET, observaciones meteorológicas, catálogo de datos abiertos",
+    "licencia": "Licencia de DAG de Uruguay (odc-uy)",
+    "periodo": "2025-01-01/2025-12-31",
+    "publicado": null,
+    "sha256": "18ec0daca3dc8eeaa1649741e3f80755e694ef8a2d7d2de3443a21dd78a79433",
+    "url": "https://catalogodatos.gub.uy/api/3/action/package_show?id=inumet-observaciones-meteorologicas-precipitacion-puntual-en-el-uruguay"
+   }
+  ],
+  "series": [
+   {
+    "agregacion": "suma",
+    "calidad": {
+     "lecturas": 365,
+     "marcadas": [
+      {
+       "fecha": "2025-03-01",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2025-03-02",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2025-03-03",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2025-03-04",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2025-03-05",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2025-03-31",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2025-04-13",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2025-04-28",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2025-06-18",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2025-06-25",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2025-07-01",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2025-07-08",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2025-07-09",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2025-07-15",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2025-07-16",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2025-07-21",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2025-07-22",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2025-09-04",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2025-09-10",
+       "marca": "sin_dato",
+       "valor": null
+      },
+      {
+       "fecha": "2025-09-23",
+       "marca": "sin_dato",
+       "valor": null
+      }
+     ],
+     "marcadas_omitidas": 2,
+     "marcas": {
+      "ok": 343,
+      "rango": 0,
+      "sin_dato": 22
+     },
+     "pruebas": [
+      "rango",
+      "sin_dato"
+     ]
+    },
+    "columna": "precip_horario",
+    "dias": [
+     {
+      "fecha": "2025-01-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.2000000000000002
+     },
+     {
+      "fecha": "2025-01-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2025-01-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 15.5
+     },
+     {
+      "fecha": "2025-01-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 2.9000000000000004
+     },
+     {
+      "fecha": "2025-01-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-01-31",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-02-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-02-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-02-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-02-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-02-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.6
+     },
+     {
+      "fecha": "2025-02-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-02-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-02-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-02-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-02-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-02-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-02-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 15.8
+     },
+     {
+      "fecha": "2025-02-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-02-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.2
+     },
+     {
+      "fecha": "2025-02-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 22.6
+     },
+     {
+      "fecha": "2025-02-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 49.9
+     },
+     {
+      "fecha": "2025-02-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-02-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-02-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-02-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-02-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-02-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 57.8
+     },
+     {
+      "fecha": "2025-02-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-02-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-02-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.6000000000000001
+     },
+     {
+      "fecha": "2025-02-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 69.0
+     },
+     {
+      "fecha": "2025-02-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-02-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 14.5
+     },
+     {
+      "fecha": "2025-03-01",
+      "nulos": 0,
+      "observaciones": 14,
+      "valor": null
+     },
+     {
+      "fecha": "2025-03-02",
+      "nulos": 0,
+      "observaciones": 6,
+      "valor": null
+     },
+     {
+      "fecha": "2025-03-03",
+      "nulos": 0,
+      "observaciones": 8,
+      "valor": null
+     },
+     {
+      "fecha": "2025-03-04",
+      "nulos": 0,
+      "observaciones": 9,
+      "valor": null
+     },
+     {
+      "fecha": "2025-03-05",
+      "nulos": 0,
+      "observaciones": 14,
+      "valor": null
+     },
+     {
+      "fecha": "2025-03-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-03-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-03-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-03-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-03-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-03-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-03-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 4.8
+     },
+     {
+      "fecha": "2025-03-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2025-03-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-03-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-03-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-03-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 4.4
+     },
+     {
+      "fecha": "2025-03-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-03-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-03-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-03-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-03-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2025-03-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-03-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-03-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-03-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-03-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 9.1
+     },
+     {
+      "fecha": "2025-03-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-03-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-03-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-03-31",
+      "nulos": 0,
+      "observaciones": 23,
+      "valor": null
+     },
+     {
+      "fecha": "2025-04-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 5.1
+     },
+     {
+      "fecha": "2025-04-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 21.8
+     },
+     {
+      "fecha": "2025-04-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2025-04-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-04-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-04-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.6000000000000001
+     },
+     {
+      "fecha": "2025-04-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 44.3
+     },
+     {
+      "fecha": "2025-04-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2025-04-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 4.9
+     },
+     {
+      "fecha": "2025-04-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2025-04-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-04-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-04-13",
+      "nulos": 0,
+      "observaciones": 21,
+      "valor": null
+     },
+     {
+      "fecha": "2025-04-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-04-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-04-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-04-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-04-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-04-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-04-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-04-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-04-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-04-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-04-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-04-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-04-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-04-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-04-28",
+      "nulos": 0,
+      "observaciones": 23,
+      "valor": null
+     },
+     {
+      "fecha": "2025-04-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-04-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-05-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-05-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-05-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-05-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-05-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 2.4
+     },
+     {
+      "fecha": "2025-05-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 2.0
+     },
+     {
+      "fecha": "2025-05-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2025-05-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.8
+     },
+     {
+      "fecha": "2025-05-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-05-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2025-05-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-05-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-05-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-05-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-05-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-05-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-05-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-05-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 18.5
+     },
+     {
+      "fecha": "2025-05-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-05-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-05-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-05-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-05-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-05-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.4
+     },
+     {
+      "fecha": "2025-05-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-05-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 26.5
+     },
+     {
+      "fecha": "2025-05-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 15.2
+     },
+     {
+      "fecha": "2025-05-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-05-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-05-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2025-05-31",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-06-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2025-06-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-06-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-06-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-06-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2025-06-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.4
+     },
+     {
+      "fecha": "2025-06-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-06-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-06-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-06-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2025-06-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-06-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-06-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-06-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 22.2
+     },
+     {
+      "fecha": "2025-06-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-06-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 13.4
+     },
+     {
+      "fecha": "2025-06-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2025-06-18",
+      "nulos": 0,
+      "observaciones": 23,
+      "valor": null
+     },
+     {
+      "fecha": "2025-06-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-06-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-06-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-06-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-06-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-06-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-06-25",
+      "nulos": 0,
+      "observaciones": 21,
+      "valor": null
+     },
+     {
+      "fecha": "2025-06-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-06-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-06-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-06-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-06-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-07-01",
+      "nulos": 0,
+      "observaciones": 22,
+      "valor": null
+     },
+     {
+      "fecha": "2025-07-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-07-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2025-07-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-07-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-07-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-07-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-07-08",
+      "nulos": 0,
+      "observaciones": 22,
+      "valor": null
+     },
+     {
+      "fecha": "2025-07-09",
+      "nulos": 0,
+      "observaciones": 23,
+      "valor": null
+     },
+     {
+      "fecha": "2025-07-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-07-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2025-07-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-07-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.4
+     },
+     {
+      "fecha": "2025-07-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-07-15",
+      "nulos": 0,
+      "observaciones": 22,
+      "valor": null
+     },
+     {
+      "fecha": "2025-07-16",
+      "nulos": 0,
+      "observaciones": 13,
+      "valor": null
+     },
+     {
+      "fecha": "2025-07-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 5.6
+     },
+     {
+      "fecha": "2025-07-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-07-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2025-07-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-07-21",
+      "nulos": 0,
+      "observaciones": 21,
+      "valor": null
+     },
+     {
+      "fecha": "2025-07-22",
+      "nulos": 0,
+      "observaciones": 19,
+      "valor": null
+     },
+     {
+      "fecha": "2025-07-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-07-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.4
+     },
+     {
+      "fecha": "2025-07-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-07-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 14.399999999999999
+     },
+     {
+      "fecha": "2025-07-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 22.8
+     },
+     {
+      "fecha": "2025-07-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 2.6
+     },
+     {
+      "fecha": "2025-07-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-07-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-07-31",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 4.6
+     },
+     {
+      "fecha": "2025-08-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 15.5
+     },
+     {
+      "fecha": "2025-08-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2025-08-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 42.0
+     },
+     {
+      "fecha": "2025-08-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 3.4
+     },
+     {
+      "fecha": "2025-08-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.8
+     },
+     {
+      "fecha": "2025-08-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-08-31",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 21.4
+     },
+     {
+      "fecha": "2025-09-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 21.4
+     },
+     {
+      "fecha": "2025-09-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 16.7
+     },
+     {
+      "fecha": "2025-09-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 14.100000000000001
+     },
+     {
+      "fecha": "2025-09-04",
+      "nulos": 0,
+      "observaciones": 23,
+      "valor": null
+     },
+     {
+      "fecha": "2025-09-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-09-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-09-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-09-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-09-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-09-10",
+      "nulos": 0,
+      "observaciones": 22,
+      "valor": null
+     },
+     {
+      "fecha": "2025-09-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-09-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-09-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-09-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-09-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 11.5
+     },
+     {
+      "fecha": "2025-09-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-09-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-09-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.2
+     },
+     {
+      "fecha": "2025-09-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.8
+     },
+     {
+      "fecha": "2025-09-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 7.5
+     },
+     {
+      "fecha": "2025-09-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 2.1999999999999997
+     },
+     {
+      "fecha": "2025-09-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-09-23",
+      "nulos": 0,
+      "observaciones": 23,
+      "valor": null
+     },
+     {
+      "fecha": "2025-09-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-09-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-09-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-09-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 4.5
+     },
+     {
+      "fecha": "2025-09-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-09-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 8.4
+     },
+     {
+      "fecha": "2025-09-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.4
+     },
+     {
+      "fecha": "2025-10-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-10-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-10-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-10-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-10-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 3.5
+     },
+     {
+      "fecha": "2025-10-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.2
+     },
+     {
+      "fecha": "2025-10-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-10-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-10-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-10-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-10-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-10-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 3.0
+     },
+     {
+      "fecha": "2025-10-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-10-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-10-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-10-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-10-17",
+      "nulos": 0,
+      "observaciones": 23,
+      "valor": null
+     },
+     {
+      "fecha": "2025-10-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-10-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-10-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-10-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-10-22",
+      "nulos": 0,
+      "observaciones": 23,
+      "valor": null
+     },
+     {
+      "fecha": "2025-10-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-10-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 18.7
+     },
+     {
+      "fecha": "2025-10-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 52.7
+     },
+     {
+      "fecha": "2025-10-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-10-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-10-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 7.7
+     },
+     {
+      "fecha": "2025-10-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-10-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-10-31",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.2
+     },
+     {
+      "fecha": "2025-11-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 52.9
+     },
+     {
+      "fecha": "2025-11-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.4
+     },
+     {
+      "fecha": "2025-11-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 44.7
+     },
+     {
+      "fecha": "2025-11-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 30.2
+     },
+     {
+      "fecha": "2025-11-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-11-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 7.2
+     },
+     {
+      "fecha": "2025-12-01",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.4
+     },
+     {
+      "fecha": "2025-12-02",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-12-03",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-12-04",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-12-05",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-12-06",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-12-07",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-12-08",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 49.9
+     },
+     {
+      "fecha": "2025-12-09",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 6.4
+     },
+     {
+      "fecha": "2025-12-10",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-12-11",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 12.299999999999999
+     },
+     {
+      "fecha": "2025-12-12",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-12-13",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-12-14",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-12-15",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 10.200000000000001
+     },
+     {
+      "fecha": "2025-12-16",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-12-17",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-12-18",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-12-19",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-12-20",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 88.4
+     },
+     {
+      "fecha": "2025-12-21",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-12-22",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 1.8
+     },
+     {
+      "fecha": "2025-12-23",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-12-24",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-12-25",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-12-26",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-12-27",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.4
+     },
+     {
+      "fecha": "2025-12-28",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 9.6
+     },
+     {
+      "fecha": "2025-12-29",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-12-30",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     },
+     {
+      "fecha": "2025-12-31",
+      "nulos": 0,
+      "observaciones": 24,
+      "valor": 0.0
+     }
+    ]
+   }
+  ],
+  "variable": "precipitacion",
+  "vigente_hasta": "2027-12-25T20:02-03:00"
+ },
+ "pad_2023": {
+  "anio": 2023,
+  "bajado": "2026-12-25T20:01-03:00",
+  "celda": {
+   "distancia_km": 6.42,
+   "id": 54,
+   "lat": -31.33349999785424,
+   "lon": -58.0
+  },
+  "cita": "INIA-GRAS, balance hídrico por grilla (IBH, ANR, PAD), catálogo de datos abiertos, 2023-01/2023-12, descargado 2026-12-25T20:01-03:00, sha256 8ef2e090…",
+  "desactualizado": false,
+  "edad_horas": 7.1,
+  "fuente": "INIA-GRAS, balance hídrico por grilla (IBH, ANR, PAD), catálogo de datos abiertos",
+  "meses": [
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 19.8
+     },
+     {
+      "decada": 2,
+      "valor": 12.4
+     },
+     {
+      "decada": 3,
+      "valor": 20.9
+     }
+    ],
+    "mes": "2023-01",
+    "promedio": 17.8
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 18.4
+     },
+     {
+      "decada": 2,
+      "valor": 24.2
+     },
+     {
+      "decada": 3,
+      "valor": 21.0
+     }
+    ],
+    "mes": "2023-02",
+    "promedio": 21.2
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 15.2
+     },
+     {
+      "decada": 2,
+      "valor": 13.9
+     },
+     {
+      "decada": 3,
+      "valor": 86.8
+     }
+    ],
+    "mes": "2023-03",
+    "promedio": 40.2
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 87.8
+     },
+     {
+      "decada": 2,
+      "valor": 75.8
+     },
+     {
+      "decada": 3,
+      "valor": 87.5
+     }
+    ],
+    "mes": "2023-04",
+    "promedio": 83.7
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 95.5
+     },
+     {
+      "decada": 2,
+      "valor": 92.5
+     },
+     {
+      "decada": 3,
+      "valor": 98.3
+     }
+    ],
+    "mes": "2023-05",
+    "promedio": 95.5
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 95.8
+     },
+     {
+      "decada": 2,
+      "valor": 90.8
+     },
+     {
+      "decada": 3,
+      "valor": 93.4
+     }
+    ],
+    "mes": "2023-06",
+    "promedio": 93.3
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 95.9
+     },
+     {
+      "decada": 2,
+      "valor": 97.8
+     },
+     {
+      "decada": 3,
+      "valor": 96.2
+     }
+    ],
+    "mes": "2023-07",
+    "promedio": 96.6
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 86.1
+     },
+     {
+      "decada": 2,
+      "valor": 79.2
+     },
+     {
+      "decada": 3,
+      "valor": 74.7
+     }
+    ],
+    "mes": "2023-08",
+    "promedio": 79.8
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 88.1
+     },
+     {
+      "decada": 2,
+      "valor": 97.7
+     },
+     {
+      "decada": 3,
+      "valor": 90.4
+     }
+    ],
+    "mes": "2023-09",
+    "promedio": 92.1
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 69.0
+     },
+     {
+      "decada": 2,
+      "valor": 51.8
+     },
+     {
+      "decada": 3,
+      "valor": 70.3
+     }
+    ],
+    "mes": "2023-10",
+    "promedio": 63.9
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 93.7
+     },
+     {
+      "decada": 2,
+      "valor": 93.3
+     },
+     {
+      "decada": 3,
+      "valor": 83.4
+     }
+    ],
+    "mes": "2023-11",
+    "promedio": 90.1
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 94.2
+     },
+     {
+      "decada": 2,
+      "valor": 94.7
+     },
+     {
+      "decada": 3,
+      "valor": 83.5
+     }
+    ],
+    "mes": "2023-12",
+    "promedio": 90.6
+   }
+  ],
+  "nota": "Salida de un modelo de balance hídrico diario para una pastura en crecimiento, por celda de unos 30 km: no es una medición en un campo. La fuente no declara umbrales de sequía y acá no se clasifica ninguna celda. IBH y PAD van de 0 a 100 (cuanto menor, más estrés hídrico en IBH); ANR es escurrimiento más excesos, en milímetros. `decadas` son las tres décadas del mes y `promedio` el valor mensual que publica la fuente, que pondera por días. La celda es la del centroide más cercano al punto pedido; a más de 40 km de toda celda el punto se rechaza.",
+  "procedencia": [
+   {
+    "archivo": "inia_grilla/pad_2023.csv",
+    "bajado": "2026-12-25T20:01-03:00",
+    "bytes": 160534,
+    "descargado": "2026-12-25T20:01-03:00",
+    "faltantes": {
+     "publicado": "el catálogo declara la fecha de modificación del dataset (`metadata_modified`), pero este servidor no la consulta al responder y no es una fecha de publicación",
+     "url": "cada año tiene su CSV en el catálogo y `uydatos` lo elige por nombre al bajar: la respuesta no repite una URL que el catálogo puede cambiar (recursos_catalogo la lista)"
+    },
+    "fuente": "INIA-GRAS, balance hídrico por grilla (IBH, ANR, PAD), catálogo de datos abiertos",
+    "licencia": "Licencia de DAG de Uruguay (odc-uy)",
+    "periodo": "2023-01/2023-12",
+    "publicado": null,
+    "sha256": "8ef2e090e0a37e7ea64b1af62b6fe3fde51f7692c57304bf84ef0bab593bcf57",
+    "url": null
+   }
+  ],
+  "unidad": "% (agua disponible / potencialmente disponible neta)",
+  "variable": "pad",
+  "vigente_hasta": "2027-12-25T20:01-03:00"
+ },
+ "pad_2024": {
+  "anio": 2024,
+  "bajado": "2026-12-25T20:01-03:00",
+  "celda": {
+   "distancia_km": 6.42,
+   "id": 54,
+   "lat": -31.33349999785424,
+   "lon": -58.0
+  },
+  "cita": "INIA-GRAS, balance hídrico por grilla (IBH, ANR, PAD), catálogo de datos abiertos, 2024-01/2024-12, descargado 2026-12-25T20:01-03:00, sha256 2564f202…",
+  "desactualizado": false,
+  "edad_horas": 7.1,
+  "fuente": "INIA-GRAS, balance hídrico por grilla (IBH, ANR, PAD), catálogo de datos abiertos",
+  "meses": [
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 62.7
+     },
+     {
+      "decada": 2,
+      "valor": 75.7
+     },
+     {
+      "decada": 3,
+      "valor": 62.5
+     }
+    ],
+    "mes": "2024-01",
+    "promedio": 66.8
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 36.3
+     },
+     {
+      "decada": 2,
+      "valor": 46.3
+     },
+     {
+      "decada": 3,
+      "valor": 35.6
+     }
+    ],
+    "mes": "2024-02",
+    "promedio": 39.5
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 56.5
+     },
+     {
+      "decada": 2,
+      "valor": 89.0
+     },
+     {
+      "decada": 3,
+      "valor": 84.6
+     }
+    ],
+    "mes": "2024-03",
+    "promedio": 77.0
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 96.0
+     },
+     {
+      "decada": 2,
+      "valor": 95.6
+     },
+     {
+      "decada": 3,
+      "valor": 98.6
+     }
+    ],
+    "mes": "2024-04",
+    "promedio": 96.7
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 99.2
+     },
+     {
+      "decada": 2,
+      "valor": 97.3
+     },
+     {
+      "decada": 3,
+      "valor": 98.7
+     }
+    ],
+    "mes": "2024-05",
+    "promedio": 98.4
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 93.6
+     },
+     {
+      "decada": 2,
+      "valor": 94.4
+     },
+     {
+      "decada": 3,
+      "valor": 95.8
+     }
+    ],
+    "mes": "2024-06",
+    "promedio": 94.6
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 88.8
+     },
+     {
+      "decada": 2,
+      "valor": 83.4
+     },
+     {
+      "decada": 3,
+      "valor": 76.2
+     }
+    ],
+    "mes": "2024-07",
+    "promedio": 82.6
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 83.0
+     },
+     {
+      "decada": 2,
+      "valor": 88.7
+     },
+     {
+      "decada": 3,
+      "valor": 95.7
+     }
+    ],
+    "mes": "2024-08",
+    "promedio": 89.4
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 86.6
+     },
+     {
+      "decada": 2,
+      "valor": 73.2
+     },
+     {
+      "decada": 3,
+      "valor": 92.6
+     }
+    ],
+    "mes": "2024-09",
+    "promedio": 84.1
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 93.1
+     },
+     {
+      "decada": 2,
+      "valor": 85.8
+     },
+     {
+      "decada": 3,
+      "valor": 86.7
+     }
+    ],
+    "mes": "2024-10",
+    "promedio": 88.5
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 84.1
+     },
+     {
+      "decada": 2,
+      "valor": 81.0
+     },
+     {
+      "decada": 3,
+      "valor": 91.2
+     }
+    ],
+    "mes": "2024-11",
+    "promedio": 85.4
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 86.8
+     },
+     {
+      "decada": 2,
+      "valor": 67.2
+     },
+     {
+      "decada": 3,
+      "valor": 51.8
+     }
+    ],
+    "mes": "2024-12",
+    "promedio": 68.1
+   }
+  ],
+  "nota": "Salida de un modelo de balance hídrico diario para una pastura en crecimiento, por celda de unos 30 km: no es una medición en un campo. La fuente no declara umbrales de sequía y acá no se clasifica ninguna celda. IBH y PAD van de 0 a 100 (cuanto menor, más estrés hídrico en IBH); ANR es escurrimiento más excesos, en milímetros. `decadas` son las tres décadas del mes y `promedio` el valor mensual que publica la fuente, que pondera por días. La celda es la del centroide más cercano al punto pedido; a más de 40 km de toda celda el punto se rechaza.",
+  "procedencia": [
+   {
+    "archivo": "inia_grilla/pad_2024.csv",
+    "bajado": "2026-12-25T20:01-03:00",
+    "bytes": 159834,
+    "descargado": "2026-12-25T20:01-03:00",
+    "faltantes": {
+     "publicado": "el catálogo declara la fecha de modificación del dataset (`metadata_modified`), pero este servidor no la consulta al responder y no es una fecha de publicación",
+     "url": "cada año tiene su CSV en el catálogo y `uydatos` lo elige por nombre al bajar: la respuesta no repite una URL que el catálogo puede cambiar (recursos_catalogo la lista)"
+    },
+    "fuente": "INIA-GRAS, balance hídrico por grilla (IBH, ANR, PAD), catálogo de datos abiertos",
+    "licencia": "Licencia de DAG de Uruguay (odc-uy)",
+    "periodo": "2024-01/2024-12",
+    "publicado": null,
+    "sha256": "2564f20270538b2a9b3d39e8abcfc8aef460d32d55eaf3a0fce77096f0046827",
+    "url": null
+   }
+  ],
+  "unidad": "% (agua disponible / potencialmente disponible neta)",
+  "variable": "pad",
+  "vigente_hasta": "2027-12-25T20:01-03:00"
+ },
+ "pad_2025": {
+  "anio": 2025,
+  "bajado": "2026-12-25T20:00-03:00",
+  "celda": {
+   "distancia_km": 6.42,
+   "id": 54,
+   "lat": -31.33349999785424,
+   "lon": -58.0
+  },
+  "cita": "INIA-GRAS, balance hídrico por grilla (IBH, ANR, PAD), catálogo de datos abiertos, 2025-01/2025-12, descargado 2026-12-25T20:00-03:00, sha256 69db1d40…",
+  "desactualizado": false,
+  "edad_horas": 7.1,
+  "fuente": "INIA-GRAS, balance hídrico por grilla (IBH, ANR, PAD), catálogo de datos abiertos",
+  "meses": [
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 28.8
+     },
+     {
+      "decada": 2,
+      "valor": 16.0
+     },
+     {
+      "decada": 3,
+      "valor": 13.9
+     }
+    ],
+    "mes": "2025-01",
+    "promedio": 19.4
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 10.8
+     },
+     {
+      "decada": 2,
+      "valor": 48.1
+     },
+     {
+      "decada": 3,
+      "valor": 88.9
+     }
+    ],
+    "mes": "2025-02",
+    "promedio": 46.4
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 87.3
+     },
+     {
+      "decada": 2,
+      "valor": 65.0
+     },
+     {
+      "decada": 3,
+      "valor": 52.5
+     }
+    ],
+    "mes": "2025-03",
+    "promedio": 67.8
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 83.6
+     },
+     {
+      "decada": 2,
+      "valor": 89.1
+     },
+     {
+      "decada": 3,
+      "valor": 74.4
+     }
+    ],
+    "mes": "2025-04",
+    "promedio": 82.3
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 69.0
+     },
+     {
+      "decada": 2,
+      "valor": 75.9
+     },
+     {
+      "decada": 3,
+      "valor": 94.4
+     }
+    ],
+    "mes": "2025-05",
+    "promedio": 80.3
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 95.1
+     },
+     {
+      "decada": 2,
+      "valor": 97.5
+     },
+     {
+      "decada": 3,
+      "valor": 94.5
+     }
+    ],
+    "mes": "2025-06",
+    "promedio": 95.7
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 88.9
+     },
+     {
+      "decada": 2,
+      "valor": 92.1
+     },
+     {
+      "decada": 3,
+      "valor": 97.1
+     }
+    ],
+    "mes": "2025-07",
+    "promedio": 92.8
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 93.8
+     },
+     {
+      "decada": 2,
+      "valor": 89.0
+     },
+     {
+      "decada": 3,
+      "valor": 90.4
+     }
+    ],
+    "mes": "2025-08",
+    "promedio": 91.0
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 94.8
+     },
+     {
+      "decada": 2,
+      "valor": 86.7
+     },
+     {
+      "decada": 3,
+      "valor": 85.2
+     }
+    ],
+    "mes": "2025-09",
+    "promedio": 88.9
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 67.8
+     },
+     {
+      "decada": 2,
+      "valor": 51.1
+     },
+     {
+      "decada": 3,
+      "valor": 66.3
+     }
+    ],
+    "mes": "2025-10",
+    "promedio": 61.9
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 74.2
+     },
+     {
+      "decada": 2,
+      "valor": 84.8
+     },
+     {
+      "decada": 3,
+      "valor": 76.0
+     }
+    ],
+    "mes": "2025-11",
+    "promedio": 78.3
+   },
+   {
+    "decadas": [
+     {
+      "decada": 1,
+      "valor": 62.7
+     },
+     {
+      "decada": 2,
+      "valor": 78.7
+     },
+     {
+      "decada": 3,
+      "valor": 83.5
+     }
+    ],
+    "mes": "2025-12",
+    "promedio": 75.2
+   }
+  ],
+  "nota": "Salida de un modelo de balance hídrico diario para una pastura en crecimiento, por celda de unos 30 km: no es una medición en un campo. La fuente no declara umbrales de sequía y acá no se clasifica ninguna celda. IBH y PAD van de 0 a 100 (cuanto menor, más estrés hídrico en IBH); ANR es escurrimiento más excesos, en milímetros. `decadas` son las tres décadas del mes y `promedio` el valor mensual que publica la fuente, que pondera por días. La celda es la del centroide más cercano al punto pedido; a más de 40 km de toda celda el punto se rechaza.",
+  "procedencia": [
+   {
+    "archivo": "inia_grilla/pad_2025.csv",
+    "bajado": "2026-12-25T20:00-03:00",
+    "bytes": 160322,
+    "descargado": "2026-12-25T20:00-03:00",
+    "faltantes": {
+     "publicado": "el catálogo declara la fecha de modificación del dataset (`metadata_modified`), pero este servidor no la consulta al responder y no es una fecha de publicación",
+     "url": "cada año tiene su CSV en el catálogo y `uydatos` lo elige por nombre al bajar: la respuesta no repite una URL que el catálogo puede cambiar (recursos_catalogo la lista)"
+    },
+    "fuente": "INIA-GRAS, balance hídrico por grilla (IBH, ANR, PAD), catálogo de datos abiertos",
+    "licencia": "Licencia de DAG de Uruguay (odc-uy)",
+    "periodo": "2025-01/2025-12",
+    "publicado": null,
+    "sha256": "69db1d40ddff1f2ddb5865dab1e35d38b58a317b9813ce8fb95de7df78bc0175",
+    "url": null
+   }
+  ],
+  "unidad": "% (agua disponible / potencialmente disponible neta)",
+  "variable": "pad",
+  "vigente_hasta": "2027-12-25T20:00-03:00"
+ },
+ "tierra": {
+  "anios": [
+   {
+    "anio": 2023,
+    "con_semestre": true,
+    "contratos": 136,
+    "hectareas": 74090.23,
+    "monto_usd": 6752172.67,
+    "precio_usd_ha": 91.13,
+    "sin_semestre": false
+   },
+   {
+    "anio": 2024,
+    "con_semestre": true,
+    "contratos": 180,
+    "hectareas": 91763.12,
+    "monto_usd": 7808938.17,
+    "precio_usd_ha": 85.1,
+    "sin_semestre": false
+   },
+   {
+    "anio": 2025,
+    "con_semestre": true,
+    "contratos": 161,
+    "hectareas": 98795.33,
+    "monto_usd": 8441940.35,
+    "precio_usd_ha": 85.45,
+    "sin_semestre": false
+   }
+  ],
+  "bajado": "2026-12-25T20:00-03:00",
+  "cita": "MGAP-DIEA, serie Precio de la tierra, catálogo de datos abiertos, 2023/2025, descargado 2026-12-25T20:00-03:00, sha256 6d4a9aee…",
+  "departamento": "Salto",
+  "desactualizado": false,
+  "edad_horas": 7.1,
+  "fuente": "MGAP-DIEA, serie Precio de la tierra (DGR), catalogodatos.gub.uy",
+  "nota": "Solo operaciones de 10 o más hectáreas inscriptas en la DGR; el precio es el monto total sobre la superficie total del año, no el promedio de los precios de cada contrato. `sin_semestre` marca los contratos que la fuente no ubica en un semestre (se suman al año). Un año o un departamento que falta no es un cero. Los montos son dólares corrientes, no constantes.",
+  "procedencia": [
+   {
+    "archivo": "diea/arrendamientos.xlsx",
+    "bajado": "2026-12-25T20:00-03:00",
+    "bytes": 43343,
+    "descargado": "2026-12-25T20:00-03:00",
+    "faltantes": {
+     "publicado": "el catálogo declara la fecha de modificación del dataset (`metadata_modified`), pero este servidor no la consulta al responder y no es una fecha de publicación"
+    },
+    "fuente": "MGAP-DIEA, serie Precio de la tierra, catálogo de datos abiertos",
+    "licencia": "Licencia de DAG de Uruguay (odc-uy)",
+    "periodo": "2023/2025",
+    "publicado": null,
+    "sha256": "6d4a9aee6b6935b5c9a2279637aa4eaf9283598327f36ae0e34ce94cef6fa935",
+    "url": "https://catalogodatos.gub.uy/dataset/eea3836f-3e3e-493d-bc4b-c739506d5eab/resource/89dd6d67-2d50-443c-b2c0-855195083fb2/download/arrendamientos-por-departamento.xlsx"
+   }
+  ],
+  "tipo": "arrendamientos",
+  "unidad_del_precio": "USD corrientes por hectárea y por año",
+  "vigente_hasta": "2027-01-24T20:00-03:00"
+ }
+}
