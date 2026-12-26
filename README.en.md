@@ -298,7 +298,7 @@ otherwise both stay connected and every tool appears twice.
 - [Provenance](docs/procedencia.md): the fields of every answer to cite and verify it.
 - [Remote server](docs/remoto.md): serving it for several clients, with its proxy and its rate limit.
 - [Notary offices](docs/escribanias.md): what can be asserted in a deed and what cannot.
-- [Flows and references](docs/flujos.md): the 17 prompts and the 15 resources.
+- [Flows and references](docs/flujos.md): the 18 prompts and the 15 resources.
 - [Cache](docs/cache.md): what expires, what does not, and why the first call is slow.
 - [Development](docs/desarrollo.md): tests, package layout and parallel sessions.
 - [Stability](docs/estabilidad.md): which change breaks a client and how much margin there is.

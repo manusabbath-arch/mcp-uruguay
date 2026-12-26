@@ -73,7 +73,7 @@ cálculos e índices: `buscar_datasets_catalogo`, `recursos_catalogo`, `feriados
 contador: `vencimientos_dgi`, `tasas_dgi` y `variacion_real` (`valor_bps` no: el sitio del BPS no
 acepta conexiones desde el servidor, que está fuera de Uruguay); y `que_puedo_consultar`, la puerta
 de entrada por perfil ([guía para conectarse](conectar.md)). El perfil general también expone las guías
-mediante recursos, 16 prompts y plantillas. `validar_documento` y el prompt `escribania` son solo
+mediante recursos, 17 prompts y plantillas. `validar_documento` y el prompt `escribania` son solo
 para stdio: no envíes cédulas ni RUT al servidor remoto, aunque una versión anterior los admita.
 Se atienden como mucho dos llamadas a la vez, con un turno por
 herramienta y la misma

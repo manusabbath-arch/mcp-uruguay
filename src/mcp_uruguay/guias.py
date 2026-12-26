@@ -800,6 +800,33 @@ def el_rio_en_salto(dias: int = 7) -> str:
     )
 
 
+def campo_en_salto(desde: int = 2023, hasta: int = 2025) -> str:
+    """Arrendamiento de la tierra, lluvia y agua en el suelo en Salto, año por año y sin mezclar alcances."""
+    return (
+        f"¿Cómo vienen el arrendamiento de la tierra, la lluvia y el agua en el suelo en Salto entre {desde} y "
+        f"{hasta}? Usá años completos y seguí este orden:\n\n"
+        f"1. `precio_tierra` con tipo `arrendamientos`, departamento `Salto`, desde `{desde}` y hasta `{hasta}`. "
+        "Es el departamento entero, en dólares corrientes por hectárea y por año, solo con operaciones de 10 o "
+        "más hectáreas: el monto total sobre la superficie total. Un promedio departamental no es la tasación "
+        "de un campo, y un año que falta no es un cero.\n"
+        f"2. `clima` con desde `{desde}`, hasta `{hasta}` y agregación `anio`: la estación de INIA en Salto "
+        "Grande. Si al año le falta un día, `lluvia_mm` viene null; `dias_con_dato` dice cuánto falta.\n"
+        "3. `observaciones_inumet` con variable `precipitacion`, estación `Salto` y agregación `suma`, una "
+        "consulta por año (del 1 de enero al 31 de diciembre): acepta hasta 400 días por consulta. Devuelve "
+        "días: el total del año lo sumás vos, y si hay un día en null no hay total, solo un piso con los días "
+        "que tienen dato. Decí cuántos días son.\n"
+        "4. `balance_hidrico` con lat `-31.38`, lon `-57.96` y variable `pad`, una consulta por año. Es la "
+        "salida de un modelo para una celda de unos 30 km, no una medición en un campo: informá la celda y su "
+        "distancia al punto. La fuente no declara umbrales de sequía, así que no clasifiques ningún mes. Si "
+        "hace falta el estrés hídrico, repetí con variable `ibh`.\n\n"
+        "Presentá cada serie con su alcance (departamento, estación o celda) y con su `fuente` y su `bajado`. "
+        "Las dos estaciones de lluvia no están en el mismo punto ni cortan el día a la misma hora: mostralas "
+        "por separado y no las promedies. Mostrá el precio y la lluvia juntos sin afirmar que uno explica al "
+        "otro: pocos años no sostienen esa conclusión. Si una herramienta rechaza, contá el motivo en vez de "
+        "estimar."
+    )
+
+
 def compras_del_estado(anio: int, producto: str) -> str:
     """Cuánto adjudicó el Estado de un producto en un año, sin dejar que un solo ítem engañe."""
     return (
@@ -1079,6 +1106,7 @@ PROMPTS = {
     ),
     "clima_de_salto": (clima_de_salto, "Lluvia y temperatura de Salto desde dos estaciones"),
     "el_rio_en_salto": (el_rio_en_salto, "El río en Salto contra la misma época de otros años"),
+    "campo_en_salto": (campo_en_salto, "Tierra, lluvia y agua en el suelo en Salto"),
     "compras_del_estado": (compras_del_estado, "Lo que el Estado adjudicó de un producto en un año"),
     "real_o_nominal": (real_o_nominal, "Si un monto subió en términos reales"),
     "ajuste_de_alquiler": (
