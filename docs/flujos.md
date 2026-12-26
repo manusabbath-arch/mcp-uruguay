@@ -1,8 +1,8 @@
-# Flujos y referencias: los 17 prompts y los 15 recursos
+# Flujos y referencias: los 18 prompts y los 15 recursos
 
 Recetas que el usuario elige, con el orden de las herramientas y lo que hay que desconfiar de cada paso, y las páginas de referencia que el cliente lee cuando las necesita.
 
-Además de las herramientas, el servidor local publica 17 **prompts** (recetas que el usuario elige, con el orden
+Además de las herramientas, el servidor local publica 18 **prompts** (recetas que el usuario elige, con el orden
 de las herramientas y lo que hay que desconfiar de cada paso) y quince **recursos** (páginas de referencia que
 el cliente lee cuando las necesita). Cada prompt se genera además como Agent Skill en `plugin/skills/`
 (`scripts/generar_skills.py`): la misma receta, con marcadores `<parametro>` en vez de un ejemplo fijo.
@@ -12,6 +12,7 @@ el cliente lee cuando las necesita). Cada prompt se genera además como Agent Sk
 | `combustible_en_pesos_constantes` | un combustible en pesos de un mismo mes, contra la paridad de importación y el volumen vendido |
 | `clima_de_salto` | lluvia y temperatura de Salto desde las dos estaciones públicas, sin promediarlas |
 | `el_rio_en_salto` | el río contra la misma época de otros años, con las advertencias de la unidad y de la cota |
+| `campo_en_salto` | arrendamiento de la tierra, lluvia y agua en el suelo en Salto, cada serie con su alcance y sin relacionarlas (caso resuelto: [demo-salto.md](demo-salto.md)) |
 | `compras_del_estado` | lo que el Estado adjudicó de un producto, sin dejar que un solo ítem engañe |
 | `real_o_nominal` | si un monto subió o bajó descontando la inflación |
 | `ajuste_de_alquiler` | un alquiler ajustado por el índice que dice el contrato, con los cuatro índices lado a lado y sin elegir |
@@ -24,7 +25,7 @@ el cliente lee cuando las necesita). Cada prompt se genera además como Agent Sk
 | `verificar_una_cifra` | contrastar una afirmación con el dato oficial y responder si coincide o no es comparable |
 | `dias_habiles_de_un_plazo` | los días hábiles de un rango, con las dos definiciones de hábil |
 | `constancia_de_consulta` | la constancia de una consulta para un expediente: pregunta, resultado, fuente, copia, advertencias y versión |
-| `escribania` | Solo en la instalación local (el remoto general ofrece los otros 16 prompts): datos públicos para una escritura en dólares: documentos, conversión a pesos y UI del día, hábiles, inmueble, leyes y lo que queda sin verificar |
+| `escribania` | Solo en la instalación local (el remoto general ofrece los otros 17 prompts): datos públicos para una escritura en dólares: documentos, conversión a pesos y UI del día, hábiles, inmueble, leyes y lo que queda sin verificar |
 
 | Recurso | Qué trae |
 |---|---|
