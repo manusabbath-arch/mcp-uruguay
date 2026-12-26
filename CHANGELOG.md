@@ -2,6 +2,9 @@
 
 ## Sin publicar
 
+- **El 405 del Parlamento depende del origen.** `uru://trampas` y el error de `asistencia_parlamentaria` y
+  `proyectos_parlamento` lo dicen con las dos mediciones: los runners de GitHub lo reciben y desde una conexión
+  en Uruguay responden. La corrida semanal ya no queda en rojo por ese código. Sigue el issue #2.
 - **`stock_ganadero` ya no muestra ruido binario.** Las cifras salen con tres decimales, que son cabezas enteras:
   6561.874 en lugar de 6561.873999999992. La planilla de DIEA ya trae ese ruido; el redondeo corrige menos de una cabeza.
 - Nueva herramienta `precio_racion`: alimentos balanceados de la Cámara Mercantil, USD/kg a retirar de planta.

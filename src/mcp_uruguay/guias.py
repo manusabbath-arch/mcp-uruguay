@@ -267,15 +267,16 @@ TRAMPAS: dict[str, str] = {
 # (dos bajadas frescas de 1.088.290 bytes) y salió de la lista. Si el CSV se corta otra vez, se
 # re-agrega con el issue #2, que sigue abierto para el seguimiento. Siete semanas después el
 # Parlamento pasó a 405 para `asistencia_parlamentaria` y `proyectos_parlamento`: entran en la lista.
+# El 405 depende del origen: el 2026-12-21 lo recibieron los runners de GitHub y el 2026-12-26 las dos
+# respondieron con datos desde una conexión en Uruguay, con la caché vacía.
+_PARLAMENTO_405 = (
+    "el Parlamento rechaza con 405 los pedidos desde algunos orígenes (los runners de GitHub el "
+    "2026-12-21; desde una conexión en Uruguay respondió el 2026-12-26); "
+    "issue #2: https://github.com/manusabbath-arch/mcp-uruguay/issues/2"
+)
 CAIDAS: dict[str, str] = {
-    "asistencia_parlamentaria": (
-        "el Parlamento responde 405 a clientes automáticos desde hace siete semanas (medido el 2026-12-14); "
-        "issue #2: https://github.com/manusabbath-arch/mcp-uruguay/issues/2"
-    ),
-    "proyectos_parlamento": (
-        "el Parlamento responde 405 a clientes automáticos desde hace siete semanas (medido el 2026-12-14); "
-        "issue #2: https://github.com/manusabbath-arch/mcp-uruguay/issues/2"
-    ),
+    "asistencia_parlamentaria": _PARLAMENTO_405,
+    "proyectos_parlamento": _PARLAMENTO_405,
 }
 
 
