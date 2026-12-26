@@ -175,7 +175,8 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-25: 182.317 (+2.156) con `stock_ganadero`: vacunos y ovinos por año y departamento. 69 herramientas.
 #: 2026-12-25: 185.945 (+3.628) con las dos series lecheras de INALE: índice y precios por destino. 71 herramientas.
 #: 2026-12-25: 187.659 (+1.714) con `precio_racion`. 72 herramientas.
-TOPE_LISTA_COMPLETA = 187_659
+#: 2026-12-25: 187.740 (+81) con `en_conflicto` en `leyes`: las leyes que la fuente publica con dos contenidos.
+TOPE_LISTA_COMPLETA = 187_740
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

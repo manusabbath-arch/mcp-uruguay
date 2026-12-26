@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import shutil
+from datetime import date
 from pathlib import Path
 
 import pytest
 from uydatos import impo_normas
+from uydatos import parlamento as lector
 
 from mcp_uruguay import herramientas as h
 
@@ -102,6 +104,17 @@ class TestAsistencia:
             h.asistencia_parlamentaria("senado", 40)
 
 
+@pytest.fixture
+def con_conflicto(monkeypatch):
+    """La forma que devuelve `uydatos` desde 0.22.20 cuando una ley viene dos veces y distinta."""
+    leer = lector.leer_leyes
+    versiones = [
+        {"numero": 20559, "fecha": date(2026, 12, dia), "texto_parlamento": "https://parlamento.gub.uy/ley/20559"}
+        for dia in (10, 16)
+    ]
+    monkeypatch.setattr(lector, "leer_leyes", lambda ruta: {**leer(ruta), "en_conflicto": versiones})
+
+
 class TestLeyes:
     def test_buscar_por_texto_sin_tildes(self, parlamento):
         r = h.leyes(buscar="rendicion")
@@ -129,6 +142,15 @@ class TestLeyes:
     def test_declara_lo_que_dejo_afuera(self, parlamento):
         r = h.leyes()
         assert r["total"] == 5 and r["duplicadas_descartadas"] == 1
+        assert r["en_conflicto"] == []
+
+    def test_una_ley_en_conflicto_no_tumba_la_herramienta(self, parlamento, con_conflicto):
+        r = h.leyes()
+        assert r["total"] == 5 and r["en_conflicto"] == [20559]
+
+    def test_pedir_la_ley_en_conflicto_dice_por_que_no_esta(self, parlamento, con_conflicto):
+        with pytest.raises(ValueError, match="20559.*2026-12-10 y 2026-12-16.*ley/20559"):
+            h.leyes(numero=20559)
 
 
 class TestProyectos:
