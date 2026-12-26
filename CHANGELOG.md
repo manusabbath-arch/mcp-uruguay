@@ -10,7 +10,7 @@
   en Uruguay responden. La corrida semanal ya no queda en rojo por ese código. Sigue el issue #2.
 - `norma_impo` dice que el Código General del Proceso se pide con tipo `codigo-general-proceso`, número `15982`,
   año `1988`, y ya no ofrece `codigos`, que IMPO contesta con error. La lectura de esa norma necesita
-  `uydatos>=0.22.21` (uy-datos-abiertos#198); este paquete todavía admite versiones anteriores.
+  `uydatos>=0.22.21` (uy-datos-abiertos#198), que pasa a ser el mínimo de este paquete.
 - **`stock_ganadero` ya no muestra ruido binario.** Las cifras salen con tres decimales, que son cabezas enteras:
   6561.874 en lugar de 6561.873999999992. La planilla de DIEA ya trae ese ruido; el redondeo corrige menos de una cabeza.
 - Nueva herramienta `precio_racion`: alimentos balanceados de la Cámara Mercantil, USD/kg a retirar de planta.
