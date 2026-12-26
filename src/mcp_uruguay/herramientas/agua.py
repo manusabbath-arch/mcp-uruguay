@@ -146,6 +146,99 @@ def _archivo_ose(area: str) -> Path:
     return ruta
 
 
+#: Filas que se juntan en memoria antes de volcarlas a los archivos del índice.
+_LOTE_INDICE_OSE = 50_000
+
+
+def _indice_ose(ruta: Path) -> dict[str, Path]:
+    """{localidad: CSV con solo sus filas} de una copia de OSE, armado una vez por copia.
+
+    Leer 96 MB para quedarse con las filas de una localidad costaba varios segundos por consulta
+    (línea base del 2026-12-26). El índice parte la copia, que ya pasó `ose.leer` entera al entrar a
+    la caché, en un CSV por localidad con el mismo encabezado; la consulta los lee con el mismo
+    lector, así que las filas son las mismas. Vive en una carpeta que lleva la fecha y el tamaño de
+    la copia: una copia nueva arma la suya y borra las anteriores. Se publica con un renombrado de
+    carpeta, de modo que nadie lee un índice a medias.
+    """
+    import csv
+    import shutil
+    import tempfile
+
+    estado = ruta.stat()
+    carpeta = ruta.with_name(f"{ruta.stem}.por-localidad.{estado.st_mtime_ns}-{estado.st_size}")
+    manifiesto = carpeta / "indice.json"
+    try:
+        return {n: carpeta / a for n, a in json.loads(manifiesto.read_text(encoding="utf-8")).items()}
+    except (OSError, ValueError):
+        pass
+    obra = Path(tempfile.mkdtemp(prefix=f".{ruta.stem}.armando-", dir=ruta.parent))
+    try:
+        archivos: dict[str, str] = {}
+        pendientes: dict[str, list[list[str]]] = {}
+        en_espera = 0
+
+        def volcar() -> None:
+            for localidad, filas in pendientes.items():
+                with (obra / archivos[localidad]).open("a", encoding="utf-8", newline="") as f:
+                    csv.writer(f, delimiter=ose.DELIMITADOR).writerows(filas)
+            pendientes.clear()
+
+        with ruta.open(encoding=ose.CODIFICACION, newline="") as f:
+            lector = csv.reader(f, delimiter=ose.DELIMITADOR)
+            encabezado = [c.replace("\ufeff", "").strip() for c in next(lector)]
+            i_loc = encabezado.index("LOCALIDAD")
+            for campos in lector:
+                if not any(c.strip() for c in campos):
+                    continue
+                if len(campos) != len(encabezado):
+                    raise ValueError(f"{ruta.name}: una fila no tiene las columnas del encabezado")
+                localidad = campos[i_loc].strip()
+                if localidad not in archivos:
+                    archivos[localidad] = f"{len(archivos):04d}.csv"
+                    pendientes[localidad] = [encabezado]
+                pendientes.setdefault(localidad, []).append(campos)
+                en_espera += 1
+                if en_espera >= _LOTE_INDICE_OSE:
+                    volcar()
+                    en_espera = 0
+        volcar()
+        (obra / "indice.json").write_text(json.dumps(archivos, ensure_ascii=False), encoding="utf-8")
+        try:
+            obra.replace(carpeta)
+        except OSError:
+            if not manifiesto.exists():  # no es que otro proceso lo publicó antes: es un fallo de disco
+                raise
+    finally:
+        shutil.rmtree(obra, ignore_errors=True)
+    for vieja in ruta.parent.glob(f"{ruta.stem}.por-localidad.*"):
+        if vieja != carpeta:
+            shutil.rmtree(vieja, ignore_errors=True)
+    return {n: carpeta / a for n, a in archivos.items()}
+
+
+def _filas_ose(ruta: Path, localidad: str) -> list[dict]:
+    """Los análisis de una localidad en una copia de OSE; lista vacía si ese archivo no la trae.
+
+    Sale del índice por localidad. Si el índice no se puede armar o leer (disco lleno, carpeta
+    borrada a mano), se lee la copia completa como antes: más lento, mismo resultado.
+    """
+    import csv
+
+    try:
+        chico = _indice_ose(ruta).get(localidad)
+        if chico is None:
+            return []
+        return ose.leer(chico, localidades=[localidad])
+    except (OSError, ValueError, csv.Error):
+        pass
+    try:
+        return ose.leer(ruta, localidades=[localidad])
+    except ose.OseInvalido as e:
+        if "ninguna fila" not in str(e):  # una localidad puede estar en un solo archivo
+            raise
+        return []
+
+
 def _localidades_ose(rutas: list[Path]) -> dict[str, str]:
     """{localidad: departamento} de los dos CSV, leyendo solo esas dos columnas.
 
@@ -297,12 +390,7 @@ def calidad_agua(localidad: str = "", parametro: str = "", desde: str = "", hast
     filas = []
     ultimo_de_cada: list[tuple[tuple[int, int], str]] = []  # (trimestre más nuevo del archivo, su sello)
     for r in rutas:
-        try:
-            del_archivo = ose.leer(r, localidades=[nombre])
-        except ose.OseInvalido as e:
-            if "ninguna fila" not in str(e):  # una localidad puede estar en un solo archivo
-                raise
-            continue
+        del_archivo = _filas_ose(r, nombre)
         if del_archivo:
             filas += del_archivo
             ultimo_de_cada.append((max((f["anio"], f["trimestre"]) for f in del_archivo), cache.sello(r)))
