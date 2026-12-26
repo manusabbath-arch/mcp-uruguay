@@ -2,6 +2,9 @@
 
 ## Sin publicar
 
+- Nuevo prompt `campo_en_salto` y caso resuelto [docs/demo-salto.md](docs/demo-salto.md) (también en inglés):
+  arrendamiento de la tierra, lluvia de dos estaciones y agua en el suelo en Salto, 2023 a 2025, cada serie con
+  su alcance. Lo regenera `scripts/demo_salto.py`. Son 18 prompts; el remoto general ofrece 17.
 - **El 405 del Parlamento depende del origen.** `uru://trampas` y el error de `asistencia_parlamentaria` y
   `proyectos_parlamento` lo dicen con las dos mediciones: los runners de GitHub lo reciben y desde una conexión
   en Uruguay responden. La corrida semanal ya no queda en rojo por ese código. Sigue el issue #2.
