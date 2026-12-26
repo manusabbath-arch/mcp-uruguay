@@ -86,7 +86,8 @@ from mcp_uruguay.servidor import servidor
 # 2026-12-25: 63.253 (+668) con `stock_ganadero`: tres argumentos y una tabla nueva. 69 herramientas.
 #: 2026-12-25: 64.339 (+1.086) con `poder_compra_leche` y `precio_industria_lactea`. 71 herramientas.
 #: 2026-12-25: 64.981 (+642) con `precio_racion`. 72 herramientas.
-TOPE_CARACTERES = 64_981
+#: 2026-12-26: 65.071 (+90) con la base del Código General del Proceso en `norma_impo`, ya sin `codigos`.
+TOPE_CARACTERES = 65_071
 TOPE_HERRAMIENTAS = 72
 
 
@@ -175,7 +176,8 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-25: 182.317 (+2.156) con `stock_ganadero`: vacunos y ovinos por año y departamento. 69 herramientas.
 #: 2026-12-25: 185.945 (+3.628) con las dos series lecheras de INALE: índice y precios por destino. 71 herramientas.
 #: 2026-12-25: 187.659 (+1.714) con `precio_racion`. 72 herramientas.
-TOPE_LISTA_COMPLETA = 187_659
+#: 2026-12-26: 187.750 (+91) con la base del Código General del Proceso en `norma_impo`.
+TOPE_LISTA_COMPLETA = 187_750
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():
