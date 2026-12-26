@@ -803,7 +803,8 @@ def clima(desde: str = "", hasta: str = "", agregacion: Literal["dia", "mes", "a
     temperaturas maxima y minima de cada dia, con la anomalia respecto de la normal 1971-2025. Con `agregacion`
     `mes` (desde y hasta en AAAA-MM) o `anio` (AAAA): una fila por periodo con la lluvia sumada y la
     temperatura promediada —la lluvia no se promedia ni la temperatura se suma—, y la lluvia en null
-    si al periodo le falta un dia. Se pasan las dos fechas o ninguna."""
+    si al periodo le falta un dia. Con una sola fecha, el otro extremo es el primer o el ultimo dato
+    de la serie y vale el mismo tope."""
     return h.clima(desde, hasta, agregacion)
 
 
