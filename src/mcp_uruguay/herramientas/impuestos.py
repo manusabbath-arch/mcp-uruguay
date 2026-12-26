@@ -388,8 +388,10 @@ def precio_tierra(
         )
     anios = diea_tierra.por_anio(filas, codigo)
     ultimo = anios[-1]["anio"]
-    ini = desde or max(anios[0]["anio"], ultimo - 9)
     fin = hasta or ultimo
+    # Los diez años por defecto terminan en `fin`: contados desde el último dato, un `hasta` viejo
+    # dejaba el rango invertido y el rechazo culpaba a la fuente de no tener años que sí tiene.
+    ini = desde or fin - 9
     elegidos = [a for a in anios if ini <= a["anio"] <= fin]
     if not elegidos:
         raise ValueError(f"entre {ini} y {fin} la fuente no tiene años: va de {anios[0]['anio']} a {ultimo}")

@@ -98,3 +98,24 @@ def test_la_copia_se_reusa_y_se_anota_en_la_procedencia(grilla, cache_temporal):
     (copia,) = copias
     assert copia["archivo"] == "inia_grilla/ibh_2025.csv"
     assert copia["bytes"] == (cache_temporal / "inia_grilla" / "ibh_2025.csv").stat().st_size
+
+
+def _catalogo_sin_el_archivo(variable: str, anio: int, destino: Path, url=None) -> Path:
+    raise inia_grilla.GrillaInvalida(
+        f"inia-{variable}-por-grilla: 0 recursos con el archivo inia_gras_{variable}{anio}.csv "
+        f"(hay ['inia_gras_pad{anio}.csv']): un recurso del catálogo puede apuntar al archivo de otra variable"
+    )
+
+
+def test_un_archivo_que_el_catalogo_no_publica_es_ausencia_de_la_fuente_y_no_del_pedido(hoy_2026, monkeypatch):
+    """ANR 2022, el 2026-12-26: el recurso del catálogo apunta al CSV de PAD. El pedido es válido."""
+    monkeypatch.setattr(inia_grilla, "descargar", _catalogo_sin_el_archivo)
+    with pytest.raises(cache.SinDatos, match="INIA no publica hoy ANR de 2022"):
+        h.balance_hidrico(*SALTO, variable="anr", anio=2022)
+
+
+def test_con_copia_propia_un_catalogo_roto_sirve_la_copia(grilla, hoy_2026, monkeypatch):
+    primera = h.balance_hidrico(*SALTO, anio=2025)
+    monkeypatch.setattr(inia_grilla, "descargar", _catalogo_sin_el_archivo)
+    monkeypatch.setattr(cache, "vencido", lambda *a, **k: True)
+    assert h.balance_hidrico(*SALTO, anio=2025)["meses"] == primera["meses"]

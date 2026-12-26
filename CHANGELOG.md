@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- **Tres rechazos que culpaban al pedido.** `balance_hidrico` responde `SIN_DATOS` cuando el catálogo de INIA no
+  ofrece el archivo de una variable y un año (hoy, ANR de 2022) en lugar de `PARAMETRO_INVALIDO`. `clima` con una
+  sola fecha dice hasta qué dato se completó el rango y qué extremo falta. `precio_tierra` con solo `hasta` trae
+  los diez años que terminan ahí. Vienen de [la auditoría del paquete comercial](docs/2026-12-26-auditoria-contratos-comerciales.md).
 - Nuevo prompt `campo_en_salto` y caso resuelto [docs/demo-salto.md](docs/demo-salto.md) (también en inglés):
   arrendamiento de la tierra, lluvia de dos estaciones y agua en el suelo en Salto, 2023 a 2025, cada serie con
   su alcance. Lo regenera `scripts/demo_salto.py`. Son 18 prompts; el remoto general ofrece 17.

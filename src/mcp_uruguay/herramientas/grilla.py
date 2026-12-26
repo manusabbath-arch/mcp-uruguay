@@ -11,12 +11,18 @@ el último cerrado; el año en curso se pide explícito.
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Literal, Optional
 
 from typing_extensions import NotRequired, TypedDict
 from uydatos import inia_grilla
 
 from mcp_uruguay import cache
+
+
+class _SinArchivoEnCatalogo(inia_grilla.GrillaInvalida):
+    """El catálogo de INIA no ofrece el CSV de esa variable y año: lo distingue de un CSV mal formado."""
+
 
 FUENTE_INIA_GRILLA = "INIA-GRAS, balance hídrico por grilla (IBH, ANR, PAD), catálogo de datos abiertos"
 
@@ -91,12 +97,27 @@ def balance_hidrico(lat: float, lon: float, variable: VariableGrilla = "ibh", an
         raise ValueError(f"año {anio}: todavía no se publicó (estamos en {este_anio})")
     if anio < inia_grilla.PRIMER_ANIO:
         raise ValueError(f"año {anio}: la serie empieza en {inia_grilla.PRIMER_ANIO}")
-    datos, ruta = cache.archivo(
-        cache.directorio() / "inia_grilla" / f"{variable}_{anio}.csv",
-        lambda p: inia_grilla.descargar(variable, anio, p),
-        lambda p: inia_grilla.leer(p, variable, anio),
-        cache.DIA,
-    )
+
+    def bajar(destino: Path) -> Path:
+        try:
+            return inia_grilla.descargar(variable, anio, destino)
+        except inia_grilla.GrillaInvalida as e:
+            raise _SinArchivoEnCatalogo(str(e)) from e
+
+    try:
+        datos, ruta = cache.archivo(
+            cache.directorio() / "inia_grilla" / f"{variable}_{anio}.csv",
+            bajar,
+            lambda p: inia_grilla.leer(p, variable, anio),
+            cache.DIA,
+        )
+    except _SinArchivoEnCatalogo as e:
+        # Variable y año ya se validaron arriba: lo que falta es el archivo en el catálogo de INIA.
+        # Llega acá solo sin copia propia; con una, `cache.archivo` la sirve marcada como vencida.
+        raise cache.SinDatos(
+            f"INIA no publica hoy {variable.upper()} de {anio}: su catálogo no ofrece ese archivo. "
+            f"El pedido es válido; otro año u otra variable pueden responder. Detalle: {e}"
+        ) from e
     parciales = ", ".join(datos["meses_parciales"])
     if not datos["meses"]:
         raise ValueError(f"año {anio}: todavía no hay ningún mes cerrado ({parciales} está a medio publicar)")
