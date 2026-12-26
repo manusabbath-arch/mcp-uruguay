@@ -1266,10 +1266,11 @@ def leyes(
 @herramienta("Texto oficial de una norma de IMPO por número", EN_RED)
 def norma_impo(anio: int, numero: str, tipo: str = "leyes") -> h.NormaImpo:
     """El articulado oficial de una norma del Banco de Datos de IMPO, por tipo (`leyes` por defecto; también
-    `constitucion`, `decretos`, `resoluciones`, `codigos`...), año y número: nombre, leyenda, fechas de
-    promulgación y publicación, firmantes, la ficha del Diario Oficial y cada artículo con su texto. Es la
-    fuente oficial del texto; `leyes` sigue siendo la búsqueda por título, fecha o número y enlaza acá. No
-    resuelve vigencia ni reformas: la concordancia puede actualizarse y `leyenda` lo dice."""
+    `constitucion`, `decretos`, `resoluciones`...), año y número: nombre, leyenda, fechas de promulgación y
+    publicación, firmantes, la ficha del Diario Oficial y cada artículo con su texto. El Código General del
+    Proceso se pide con tipo `codigo-general-proceso`, número `15982`, año `1988`. Es la fuente oficial del
+    texto; `leyes` sigue siendo la búsqueda por título, fecha o número y enlaza acá. No resuelve vigencia ni
+    reformas: la concordancia puede actualizarse y `leyenda` lo dice."""
     return h.norma_impo(anio, numero, tipo)
 
 

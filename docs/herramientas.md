@@ -746,10 +746,11 @@ Ejemplo: `{"escala":"Concordia","variable":"H","desde":"2026-11-01","hasta":"202
 ## `norma_impo` — Texto oficial de una norma de IMPO por número
 
 El articulado oficial de una norma del Banco de Datos de IMPO, por tipo (`leyes` por defecto; también
-`constitucion`, `decretos`, `resoluciones`, `codigos`...), año y número: nombre, leyenda, fechas de
-promulgación y publicación, firmantes, la ficha del Diario Oficial y cada artículo con su texto. Es la
-fuente oficial del texto; `leyes` sigue siendo la búsqueda por título, fecha o número y enlaza acá. No
-resuelve vigencia ni reformas: la concordancia puede actualizarse y `leyenda` lo dice.
+`constitucion`, `decretos`, `resoluciones`...), año y número: nombre, leyenda, fechas de promulgación y
+publicación, firmantes, la ficha del Diario Oficial y cada artículo con su texto. El Código General del
+Proceso se pide con tipo `codigo-general-proceso`, número `15982`, año `1988`. Es la fuente oficial del
+texto; `leyes` sigue siendo la búsqueda por título, fecha o número y enlaza acá. No resuelve vigencia ni
+reformas: la concordancia puede actualizarse y `leyenda` lo dice.
 
 Ejemplo: `{"anio":2026,"numero":"146","tipo":"decretos"}`
 
