@@ -145,3 +145,58 @@ def test_el_caso_guarda_el_alcance_y_la_cita_de_cada_fuente(demo, respuestas):
     for fuente in caso["fuentes"]:
         assert fuente["cita"] == respuestas[fuente["clave"]]["cita"]
         assert fuente["bajado"] == respuestas[fuente["clave"]]["bajado"]
+
+
+def test_el_caso_en_espanol_muestra_sin_dato_y_no_cero(demo, respuestas):
+    texto = demo.redactar(demo.armar(respuestas), "es")
+    assert "| 2025 | sin dato | 1.080,2 | 343 de 365 |" in texto
+    respuestas["tierra"]["anios"] = [a for a in respuestas["tierra"]["anios"] if a["anio"] != 2024]
+    texto = demo.redactar(demo.armar(respuestas), "es")
+    assert "| 2024 | sin dato | sin dato |" in texto
+
+
+def test_el_caso_dice_el_alcance_de_cada_cifra(demo, respuestas):
+    texto = demo.redactar(demo.armar(respuestas), "es")
+    assert "departamento de Salto" in texto
+    assert "INIA Salto Grande (-31,27 / -57,89)" in texto and "Salto G3" in texto
+    assert "celda 54" in texto and "6,42 km" in texto
+
+
+def test_el_caso_no_afirma_relacion_entre_lluvia_y_precio(demo, respuestas):
+    caso = demo.armar(respuestas)
+    es, en = demo.redactar(caso, "es"), demo.redactar(caso, "en")
+    assert "no se relacionan" in es and "correlaci" not in es.lower()
+    assert "are not related" in en and "correlat" not in en.lower()
+
+
+def test_el_caso_cita_fuente_y_descarga_de_cada_llamada(demo, respuestas):
+    caso = demo.armar(respuestas)
+    for idioma in ("es", "en"):
+        texto = demo.redactar(caso, idioma)
+        for fuente in caso["fuentes"]:
+            assert fuente["cita"] in texto
+
+
+def test_los_numeros_siguen_el_idioma(demo, respuestas):
+    caso = demo.armar(respuestas)
+    assert "| 2023 | 91,13 | 136 |" in demo.redactar(caso, "es")
+    assert "| 2023 | 91.13 | 136 |" in demo.redactar(caso, "en")
+    assert "1.430,9" in demo.redactar(caso, "es") and "1,430.9" in demo.redactar(caso, "en")
+
+
+def test_un_idioma_desconocido_se_rechaza(demo, respuestas):
+    with pytest.raises(ValueError, match="idioma"):
+        demo.redactar(demo.armar(respuestas), "pt")
+
+
+def _encabezados(texto: str) -> list[str]:
+    return [linea for linea in texto.splitlines() if linea.startswith("#")]
+
+
+@pytest.mark.parametrize(("idioma", "archivo"), [("es", "demo-salto.md"), ("en", "demo-salto.en.md")])
+def test_los_documentos_versionados_tienen_la_forma_que_escribe_el_script(demo, respuestas, idioma, archivo):
+    """Las cifras y fechas del documento son de otra descarga; la forma la fija el script."""
+    ruta = RAIZ / "docs" / archivo
+    assert ruta.exists(), f"falta docs/{archivo}: se genera con scripts/demo_salto.py"
+    escrito = ruta.read_text(encoding="utf-8")
+    assert _encabezados(escrito) == _encabezados(demo.redactar(demo.armar(respuestas), idioma))
