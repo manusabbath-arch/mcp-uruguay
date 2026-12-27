@@ -681,6 +681,15 @@ async def test_los_esquemas_declarados_anuncian_la_procedencia():
     assert "procedencia" in esquemas["validar_documento"]["properties"]
 
 
+async def test_norma_impo_dice_como_se_pide_el_codigo_general_del_proceso():
+    async with Client(servidor) as cliente:
+        descripcion = next(t.description for t in (await cliente.list_tools()).tools if t.name == "norma_impo")
+    for dato in ("`codigo-general-proceso`", "`15982`", "`1988`"):
+        assert dato in descripcion
+    # `codigos` is not an IMPO base: it answers 500, and offering it sent an agent there.
+    assert "`codigos`" not in descripcion
+
+
 def test_la_copia_vencida_no_borra_el_aviso_propio_de_la_herramienta():
     """`compras_estado` trae su propio `aviso` (un ítem domina el total). Si además se sirvió una
     copia vencida, la respuesta tiene que conservar los dos: antes el de la copia pisaba al otro."""

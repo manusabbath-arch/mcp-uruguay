@@ -3,8 +3,20 @@
 ## Sin publicar
 
 - **`leyes`: una ley que la fuente publica dos veces con contenido distinto ya no tumba la herramienta.** Se informa
-  en `en_conflicto`, y pedirla por número dice por qué no está. Necesita `uydatos` 0.22.20: con una versión anterior
-  el archivo entero se sigue rechazando.
+  en `en_conflicto`, y pedirla por número dice por qué no está. El arreglo del lector salió en `uydatos` 0.22.20.
+- **Tres rechazos que culpaban al pedido.** `balance_hidrico` responde `SIN_DATOS` cuando el catálogo de INIA no
+  ofrece el archivo de una variable y un año (hoy, ANR de 2022) en lugar de `PARAMETRO_INVALIDO`. `clima` con una
+  sola fecha dice hasta qué dato se completó el rango y qué extremo falta. `precio_tierra` con solo `hasta` trae
+  los diez años que terminan ahí. Vienen de [la auditoría del paquete comercial](docs/2026-12-26-auditoria-contratos-comerciales.md).
+- Nuevo prompt `campo_en_salto` y caso resuelto [docs/demo-salto.md](docs/demo-salto.md) (también en inglés):
+  arrendamiento de la tierra, lluvia de dos estaciones y agua en el suelo en Salto, 2023 a 2025, cada serie con
+  su alcance. Lo regenera `scripts/demo_salto.py`. Son 18 prompts; el remoto general ofrece 17.
+- **El 405 del Parlamento depende del origen.** `uru://trampas` y el error de `asistencia_parlamentaria` y
+  `proyectos_parlamento` lo dicen con las dos mediciones: los runners de GitHub lo reciben y desde una conexión
+  en Uruguay responden. La corrida semanal ya no queda en rojo por ese código. Sigue el issue #2.
+- `norma_impo` dice que el Código General del Proceso se pide con tipo `codigo-general-proceso`, número `15982`,
+  año `1988`, y ya no ofrece `codigos`, que IMPO contesta con error. La lectura de esa norma necesita
+  `uydatos>=0.22.21` (uy-datos-abiertos#198), que pasa a ser el mínimo de este paquete.
 - **`stock_ganadero` ya no muestra ruido binario.** Las cifras salen con tres decimales, que son cabezas enteras:
   6561.874 en lugar de 6561.873999999992. La planilla de DIEA ya trae ese ruido; el redondeo corrige menos de una cabeza.
 - Nueva herramienta `precio_racion`: alimentos balanceados de la Cámara Mercantil, USD/kg a retirar de planta.

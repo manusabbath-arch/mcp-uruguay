@@ -114,6 +114,7 @@ FLUJOS = {
     ),
     "clima_de_salto": ({"desde": "2026-01-01", "hasta": "2026-01-31"}, {"clima", "observaciones_inumet"}),
     "el_rio_en_salto": ({}, {"nivel_rio_comparado", "nivel_rio", "nivel_rio_ina"}),
+    "campo_en_salto": ({}, {"precio_tierra", "clima", "balance_hidrico", "observaciones_inumet"}),
     "compras_del_estado": ({"anio": 2025, "producto": "yerba"}, {"compras_estado"}),
     "real_o_nominal": (
         {"monto_inicial": 100.0, "mes_inicial": "2025-01", "monto_final": 110.0, "mes_final": "2026-01"},
@@ -156,6 +157,15 @@ FLUJOS = {
         {"nivel_rio_comparado", "nivel_rio_ina", "avisos_inumet", "observaciones_inumet", "nivel_rio"},
     ),
 }
+
+
+def test_campo_en_salto_advierte_los_limites():
+    texto = guias.PROMPTS["campo_en_salto"][0]()
+    assert "400 días" in texto  # el tope de `observaciones_inumet` por consulta
+    assert "modelo" in texto and "no una medición" in texto
+    assert "no es la tasación" in texto
+    assert "2023" in texto and "2025" in texto
+    assert "2019" in guias.PROMPTS["campo_en_salto"][0](desde=2019, hasta=2021)
 
 
 def test_hay_un_caso_por_cada_flujo():

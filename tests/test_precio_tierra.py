@@ -104,3 +104,13 @@ def test_cada_tipo_se_sirve_de_su_copia_dentro_del_ttl(diea):
     h.precio_tierra("arrendamientos", "Soriano", 2025, 2025)
     h.precio_tierra("compraventas", desde=2025, hasta=2025)
     assert diea == ["arrendamientos", "compraventas"]
+
+
+def test_solo_hasta_trae_los_diez_anios_que_terminan_ahi(diea):
+    r = h.precio_tierra("arrendamientos", hasta=2010)
+    assert [a["anio"] for a in r["anios"]] == list(range(2001, 2011))
+
+
+def test_solo_hasta_cerca_del_inicio_trae_lo_que_hay(diea):
+    r = h.precio_tierra("arrendamientos", hasta=2003)
+    assert [a["anio"] for a in r["anios"]] == [2000, 2001, 2002, 2003]
