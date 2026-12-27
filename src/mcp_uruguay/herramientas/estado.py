@@ -1856,6 +1856,7 @@ class Leyes(cache.Procedencia, TypedDict):
     leyes: list[Ley]
     duplicadas_descartadas: int
     sin_numero_descartadas: int
+    en_conflicto: list[int]
     nota: str
     fuente: str
     bajado: str
@@ -2004,6 +2005,15 @@ def leyes(
     ini = _fecha(desde, "desde") if desde else None
     fin = _fecha(hasta, "hasta") if hasta else None
     por_numero = [x for x in datos["leyes"] if x["numero"] == numero] if numero is not None else []
+    # `uydatos` anterior a 0.22.20 no trae la clave: rechazaba el archivo entero.
+    conflictos = datos.get("en_conflicto", [])
+    versiones = [x for x in conflictos if x["numero"] == numero]
+    if versiones:
+        fechas = " y ".join(x["fecha"].isoformat() for x in versiones)
+        raise ValueError(
+            f"ley {numero}: el archivo del Parlamento la publica con contenido distinto ({fechas}) y no se sabe cuál "
+            f"es el bueno. Verificarla en {versiones[0]['texto_parlamento']}"
+        )
     if numero is not None and not por_numero:
         numeros = [x["numero"] for x in datos["leyes"]]
         raise ValueError(
@@ -2046,9 +2056,11 @@ def leyes(
         ],
         "duplicadas_descartadas": datos["duplicadas"],
         "sin_numero_descartadas": len(datos["sin_numero"]),
+        "en_conflicto": sorted({x["numero"] for x in conflictos}),
         "nota": (
             "Leyes promulgadas desde 1985, de la más nueva a la más vieja. texto_impo es el texto actualizado en "
-            "IMPO. cantidad_que_cita y cantidad_que_la_citan son cantidades de leyes relacionadas, no listas."
+            "IMPO. cantidad_que_cita y cantidad_que_la_citan son cantidades de leyes relacionadas, no listas. "
+            "en_conflicto son números que la fuente publica con contenido distinto: no están en `leyes`."
         ),
         "fuente": FUENTE_PARLAMENTO,
         "bajado": cache.sello(ruta),
