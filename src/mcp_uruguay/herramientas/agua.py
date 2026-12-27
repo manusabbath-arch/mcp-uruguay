@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 from pathlib import Path
 from typing import Optional
@@ -148,6 +149,12 @@ def _archivo_ose(area: str) -> Path:
 
 #: Filas que se juntan en memoria antes de volcarlas a los archivos del índice.
 _LOTE_INDICE_OSE = 50_000
+#: Tras un armado fallido, cuánto se lee la copia completa antes de reintentar (disco lleno, permisos).
+_ESPERA_INDICE_OSE = cache.HORA
+#: Un armado tarda segundos: una carpeta de obra más vieja que esto quedó de un proceso que murió.
+_OBRA_ABANDONADA = cache.HORA
+#: Carpeta de índice que no se pudo armar -> `time.monotonic` del fallo. Solo en este proceso.
+_INDICES_FALLIDOS: dict[Path, float] = {}
 
 
 def _indice_ose(ruta: Path) -> dict[str, Path]:
@@ -163,6 +170,7 @@ def _indice_ose(ruta: Path) -> dict[str, Path]:
     import csv
     import shutil
     import tempfile
+    import time
 
     estado = ruta.stat()
     carpeta = ruta.with_name(f"{ruta.stem}.por-localidad.{estado.st_mtime_ns}-{estado.st_size}")
@@ -171,8 +179,17 @@ def _indice_ose(ruta: Path) -> dict[str, Path]:
         return {n: carpeta / a for n, a in json.loads(manifiesto.read_text(encoding="utf-8")).items()}
     except (OSError, ValueError):
         pass
-    obra = Path(tempfile.mkdtemp(prefix=f".{ruta.stem}.armando-", dir=ruta.parent))
+    fallo = _INDICES_FALLIDOS.get(carpeta)
+    if fallo is not None and time.monotonic() - fallo < _ESPERA_INDICE_OSE:
+        raise OSError(f"{ruta.name}: el índice por localidad falló hace poco")
+    # Lo que dejó un armado interrumpido se borra antes de armar: también libera disco.
+    for resto in ruta.parent.glob(f".{ruta.stem}.armando-*"):
+        with contextlib.suppress(OSError):  # otro proceso lo publicó o borró mientras tanto
+            if time.time() - resto.stat().st_mtime > _OBRA_ABANDONADA:
+                shutil.rmtree(resto, ignore_errors=True)
+    obra = None
     try:
+        obra = Path(tempfile.mkdtemp(prefix=f".{ruta.stem}.armando-", dir=ruta.parent))
         archivos: dict[str, str] = {}
         pendientes: dict[str, list[list[str]]] = {}
         en_espera = 0
@@ -208,8 +225,12 @@ def _indice_ose(ruta: Path) -> dict[str, Path]:
         except OSError:
             if not manifiesto.exists():  # no es que otro proceso lo publicó antes: es un fallo de disco
                 raise
+    except (OSError, ValueError, csv.Error):
+        _INDICES_FALLIDOS[carpeta] = time.monotonic()
+        raise
     finally:
-        shutil.rmtree(obra, ignore_errors=True)
+        if obra is not None:
+            shutil.rmtree(obra, ignore_errors=True)
     for vieja in ruta.parent.glob(f"{ruta.stem}.por-localidad.*"):
         if vieja != carpeta:
             shutil.rmtree(vieja, ignore_errors=True)
