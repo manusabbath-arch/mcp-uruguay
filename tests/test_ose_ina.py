@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -11,6 +12,7 @@ import pytest
 from uydatos import ina, ose, red
 
 from mcp_uruguay import herramientas as h
+from mcp_uruguay.herramientas import agua
 
 # --- OSE ---------------------------------------------------------------------------------------------
 
@@ -223,6 +225,69 @@ class TestCalidadAgua:
         assert len(destinos) == 2 and destinos[0] != destinos[1]
         assert all(d.name != "fisicoquimico.csv.nuevo" for d in destinos)
         assert all(d.parent == cache_temporal / "ose" for d in destinos)
+
+
+CSV_CON_SEPARADOR = {
+    **CSV_OSE,
+    "fisicoquimico": CSV_OSE["fisicoquimico"]
+    + _fila_ose(2024, 3, "Salto", "Salto", "Lab. Norte; anexo", "Fisicoquímico", "PH", "7,1", "S9")
+    + "\n\n",
+}
+
+
+class TestIndicePorLocalidad:
+    """Con la copia en la caché, una consulta lee las filas de su localidad y no el CSV completo."""
+
+    def _rutas(self, cache_temporal):
+        return [cache_temporal / "ose" / f"{area}.csv" for area in ose.ARCHIVOS]
+
+    def test_una_consulta_no_vuelve_a_leer_el_csv_completo(self, monkeypatch, cache_temporal):
+        OseFalso(monkeypatch)
+        primera = h.calidad_agua("Salto")
+        leidos, leer = [], ose.leer
+
+        def espia(ruta, **kw):
+            leidos.append(Path(ruta).name)
+            return leer(ruta, **kw)
+
+        monkeypatch.setattr(ose, "leer", espia)
+        assert h.calidad_agua("Salto")["trimestres"] == primera["trimestres"]
+        assert leidos and not {"fisicoquimico.csv", "bacteriologia.csv"} & set(leidos)
+
+    def test_las_filas_del_indice_son_las_que_da_el_lector_sobre_el_csv_completo(self, monkeypatch, cache_temporal):
+        OseFalso(monkeypatch, CSV_CON_SEPARADOR)
+        h.calidad_agua()
+        for ruta in self._rutas(cache_temporal):
+            for localidad in ("Salto", "Montevideo"):
+                assert agua._filas_ose(ruta, localidad) == ose.leer(ruta, localidades=[localidad])
+        salto = agua._filas_ose(cache_temporal / "ose" / "fisicoquimico.csv", "Salto")
+        assert "Lab. Norte; anexo" in {f["laboratorio"] for f in salto}
+
+    def test_una_localidad_que_no_esta_en_ese_archivo_no_tiene_filas(self, monkeypatch, cache_temporal):
+        OseFalso(monkeypatch)
+        h.calidad_agua()
+        assert agua._filas_ose(cache_temporal / "ose" / "bacteriologia.csv", "Paysandú") == []
+
+    def test_una_copia_nueva_rehace_el_indice_y_borra_el_anterior(self, monkeypatch, cache_temporal):
+        OseFalso(monkeypatch)
+        h.calidad_agua("Salto")
+        ruta = cache_temporal / "ose" / "fisicoquimico.csv"
+        antes = len(agua._filas_ose(ruta, "Salto"))
+        ruta.write_bytes(CSV_CON_SEPARADOR["fisicoquimico"].encode("utf-8"))
+        assert len(agua._filas_ose(ruta, "Salto")) == antes + 1
+        assert len(list(ruta.parent.glob("fisicoquimico.por-localidad.*"))) == 1
+
+    def test_si_el_indice_no_se_puede_armar_se_lee_el_csv_completo(self, monkeypatch, cache_temporal):
+        OseFalso(monkeypatch)
+        esperado = h.calidad_agua("Salto")["trimestres"]
+        for carpeta in (cache_temporal / "ose").glob("*.por-localidad.*"):
+            shutil.rmtree(carpeta)
+
+        def sin_disco(ruta):
+            raise OSError("disco lleno")
+
+        monkeypatch.setattr(agua, "_indice_ose", sin_disco)
+        assert h.calidad_agua("Salto")["trimestres"] == esperado
 
 
 # --- INA ---------------------------------------------------------------------------------------------
