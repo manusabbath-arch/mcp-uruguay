@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import tempfile
 import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -288,6 +289,44 @@ class TestIndicePorLocalidad:
 
         monkeypatch.setattr(agua, "_indice_ose", sin_disco)
         assert h.calidad_agua("Salto")["trimestres"] == esperado
+
+    def test_un_armado_que_falla_no_se_reintenta_en_cada_consulta(self, monkeypatch, cache_temporal):
+        OseFalso(monkeypatch)
+        intentos = []
+
+        def sin_disco(**kw):
+            intentos.append(kw["prefix"])
+            raise OSError("disco lleno")
+
+        monkeypatch.setattr(tempfile, "mkdtemp", sin_disco)
+        primera = h.calidad_agua("Salto")["trimestres"]
+        assert h.calidad_agua("Salto")["trimestres"] == primera
+        assert len(intentos) == len(ose.ARCHIVOS)
+
+        ruta = cache_temporal / "ose" / "fisicoquimico.csv"
+        ruta.write_bytes(CSV_CON_SEPARADOR["fisicoquimico"].encode("utf-8"))
+        agua._filas_ose(ruta, "Salto")
+        assert len(intentos) == len(ose.ARCHIVOS) + 1  # otra copia: se intenta de nuevo
+
+        ahora = time.monotonic()
+        monkeypatch.setattr(time, "monotonic", lambda: ahora + 2 * 3600)
+        agua._filas_ose(ruta, "Salto")
+        assert len(intentos) == len(ose.ARCHIVOS) + 2  # pasada la espera, también
+
+    def test_el_resto_de_un_armado_interrumpido_se_borra_y_el_armado_en_curso_no(self, monkeypatch, cache_temporal):
+        OseFalso(monkeypatch)
+        carpeta = cache_temporal / "ose"
+        viejo, en_curso = carpeta / ".fisicoquimico.armando-viejo", carpeta / ".fisicoquimico.armando-nuevo"
+        for obra in (viejo, en_curso):
+            obra.mkdir(parents=True)
+            (obra / "0000.csv").write_text("a medias", encoding="utf-8")
+        hace_dos_horas = time.time() - 2 * 3600
+        os.utime(viejo, (hace_dos_horas, hace_dos_horas))
+
+        h.calidad_agua("Salto")
+
+        assert not viejo.exists()
+        assert en_curso.exists()  # otro cliente puede estar armándolo ahora mismo
 
 
 # --- INA ---------------------------------------------------------------------------------------------
