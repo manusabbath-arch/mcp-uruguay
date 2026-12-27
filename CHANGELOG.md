@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 0.37.0 - 2026-12-27
 
 - **`leyes`: una ley que la fuente publica dos veces con contenido distinto ya no tumba la herramienta.** Se informa
   en `en_conflicto`, y pedirla por número dice por qué no está. El arreglo del lector salió en `uydatos` 0.22.20.
