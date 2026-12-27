@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- **`leyes`: una ley que la fuente publica dos veces con contenido distinto ya no tumba la herramienta.** Se informa
+  en `en_conflicto`, y pedirla por número dice por qué no está. El arreglo del lector salió en `uydatos` 0.22.20.
 - **`calidad_agua` ya no relee los 127 MB de OSE en cada consulta.** La copia se parte una vez en un CSV por
   localidad dentro de la caché y cada consulta lee solo el suyo, con el mismo lector: sobre la copia real, las
   filas de las 79 combinaciones de archivo y localidad son idénticas. Una consulta con caché baja de unos 7 s a
