@@ -185,8 +185,8 @@ equipo, pedíselo a quien administre.
   la lista de herramientas del conector.
 - **La respuesta trae un error o un aviso de copia vencida.** Es a propósito: el servidor rechaza antes que
   inventar un número. El error dice el motivo; repetilo en vez de buscar la cifra en otro lado.
-- **Ninguna de estas.** Abrí un issue en
-  [GitHub](https://github.com/manusabbath-arch/mcp-uruguay/issues) con el asistente, el paso y el mensaje.
+- **Ninguna de estas.** Abrí el
+  [formulario de comentario rápido](https://github.com/manusabbath-arch/mcp-uruguay/issues/new?template=quick-feedback.yml).
 
 Qué registra el servidor público: [privacidad del servidor remoto](privacidad-servidor-remoto.md). Para tareas
 de una profesión: [escribanía](perfil-escribano.md) y [estudio contable](perfil-contador.md).

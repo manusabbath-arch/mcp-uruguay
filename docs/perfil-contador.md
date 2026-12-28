@@ -127,4 +127,7 @@ Estas herramientas no están en el servidor remoto; están en la [instalación l
  En el remoto, `pesos_constantes` y `variacion_real` usan el IPC
 si se lo pedís.
 
+¿Algo no te cerró o faltó un dato? Contalo en el
+[formulario de comentario rápido](https://github.com/manusabbath-arch/mcp-uruguay/issues/new?template=quick-feedback.yml).
+
 [← Volver al README](../README.md)
