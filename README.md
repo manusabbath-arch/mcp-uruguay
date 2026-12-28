@@ -226,7 +226,7 @@ difícil auditar los resultados de un servidor MCP». Este servidor está hecho 
 
 `mcp-uruguay` es un proyecto independiente: **no es de Agesic ni de ningún organismo**. Si una cifra no
 coincide con la que publica el organismo, vale la del organismo, y acá hay un error para
-[reportar](https://github.com/manusabbath-arch/mcp-uruguay/issues/new). No es asesoramiento
+[reportar](https://github.com/manusabbath-arch/mcp-uruguay/issues/new?template=quick-feedback.yml). No es asesoramiento
 notarial, contable ni fiscal: el alcance y los límites están en el [aviso legal](AVISO-LEGAL.md), y
 la licencia y frecuencia de cada fuente en [FUENTES.md](FUENTES.md). Qué es cada número (unidad, período,
 si lo calculó el servidor) lo dice `contrato_datos`, descrito en [CONTRATO.md](CONTRATO.md).

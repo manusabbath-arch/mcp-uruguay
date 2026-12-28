@@ -116,4 +116,7 @@ Estas herramientas no están en el servidor remoto; están en la [instalación l
 - `geocodificar_direccion`: ubica una dirección (`crit-direccion-no-es-padron`: no identifica padrón,
   titularidad ni linderos).
 
+¿Algo no te cerró o faltó un dato? Contalo en el
+[formulario de comentario rápido](https://github.com/manusabbath-arch/mcp-uruguay/issues/new?template=quick-feedback.yml).
+
 [← Volver al README](../README.md)

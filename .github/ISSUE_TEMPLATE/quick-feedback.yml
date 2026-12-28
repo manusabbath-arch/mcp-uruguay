@@ -1,0 +1,38 @@
+name: Comentario rápido
+description: Una respuesta obligatoria y dos preguntas opcionales. Contar que no sirvió también sirve.
+title: "[Comentario] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Este issue es público.** No incluyas cédulas, RUT, padrones ni datos de clientes.
+  - type: dropdown
+    id: que_paso
+    attributes:
+      label: ¿Qué pasó?
+      options:
+        - No encontré el dato que buscaba
+        - El número no me cerró
+        - No pude instalarlo o conectarlo
+        - Fue lento o la fuente no respondió
+        - Me sirvió
+        - Lo probé y ya no lo necesito
+    validations:
+      required: true
+  - type: dropdown
+    id: dedicacion
+    attributes:
+      label: ¿A qué te dedicás?
+      description: Opcional.
+      options:
+        - escribanía
+        - contaduría
+        - periodismo
+        - investigación
+        - desarrollo
+        - otro
+  - type: textarea
+    id: detalle
+    attributes:
+      label: ¿Qué dato buscabas o qué cambiarías?
+      description: Opcional. Una frase alcanza.
