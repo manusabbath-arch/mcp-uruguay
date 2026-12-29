@@ -97,7 +97,7 @@ def test_las_recetas_declaran_argumentos_validos():
     assert tags, "no hay recetas"
     for tag in tags:
         tool = re.search(r'data-tool="([a-z_]+)"', tag).group(1)
-        args = set(re.findall(r'data-arg-([a-z_]+)=', tag))
+        args = set(re.findall(r"data-arg-([a-z_]+)=", tag))
         props = esquemas[tool]
         assert args <= props, f"{tool}: argumentos {args - props} no están en su esquema"
 
