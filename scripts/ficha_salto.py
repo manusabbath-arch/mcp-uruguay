@@ -51,22 +51,41 @@ def _version(texto: str) -> str:
     raise ValueError(f"versión {texto!r}: se espera una fecha AAAA-MM-DD")
 
 
+def _archivos(procedencia: dict) -> list[dict]:
+    """Nombre y huella de los archivos que sostienen la ficha, sin la ruta de la copia local.
+
+    `clima` declara todos los años que leyó, desde 1970: acá van solo los de la ficha.
+    """
+    varios = procedencia.get("archivos")
+    if varios:
+        anios = tuple(f"_{anio}.csv" for anio in demo_salto.ANIOS)
+        elegidos = [a for a in varios if a["archivo"].endswith(anios)]
+    else:
+        elegidos = [procedencia] if procedencia.get("sha256") else []
+    return [{"nombre": a["archivo"].rsplit("/", 1)[-1], "sha256": a["sha256"]} for a in elegidos]
+
+
 def _fuente(clave: str, herramienta: str, respuesta: dict) -> dict:
     """Atribución de una consulta. Lo que la respuesta no trae queda en `None`, y la ruta local no sale."""
     nota = comercial.NOTAS[herramienta]
     procedencia = (respuesta.get("procedencia") or [{}])[0]
+    url, periodo, cita = procedencia.get("url"), procedencia.get("periodo"), respuesta.get("cita")
+    if procedencia.get("archivos"):
+        # La cita del servidor lleva la huella del primer archivo (1970), que no respalda estos años.
+        cita = re.sub(r", sha256 \S+$", "", cita or "") or None
+        periodo = periodo or f"{demo_salto.ANIOS[0]}/{demo_salto.ANIOS[-1]}"
     return {
         "clave": clave,
         "herramienta": herramienta,
         "proveedor": nota["proveedor"],
         "conjunto_url": DATASET + CONJUNTOS[herramienta],
-        "archivo_url": procedencia.get("url"),
+        "archivo_url": url if url and "/download/" in url else None,
         "licencia": dict(nota["licencia"]),
         "cambios": nota["cambios"],
-        "periodo": procedencia.get("periodo"),
+        "periodo": periodo,
         "descargado": respuesta.get("bajado"),
-        "sha256": procedencia.get("sha256"),
-        "cita": respuesta.get("cita"),
+        "archivos": _archivos(procedencia),
+        "cita": cita,
     }
 
 
@@ -242,13 +261,15 @@ def _linea_fuente(d: dict, herramienta: str) -> str:
 
 def _bloque_fuente(fuente: dict) -> str:
     falta = "no disponible en esta copia"
-    archivo = _enlace(fuente["archivo_url"], fuente["archivo_url"]) if fuente["archivo_url"] else falta
+    archivos = "<br>".join(f"{escape(a['nombre'])}: {escape(a['sha256'] or falta)}" for a in fuente["archivos"])
+    if fuente["archivo_url"]:
+        descarga = _enlace(fuente["archivo_url"], "descargar de la fuente")
+        archivos = f"{archivos}<br>{descarga}" if archivos else descarga
     campos = (
         ("Período", escape(fuente["periodo"] or falta)),
         ("Descarga", escape(fuente["descargado"] or falta)),
         ("Conjunto", _enlace(fuente["conjunto_url"], fuente["conjunto_url"].rsplit("/", 1)[1])),
-        ("Archivo", archivo),
-        ("SHA-256", escape(fuente["sha256"] or falta)),
+        ("Archivo y SHA-256", archivos or falta),
         ("Licencia", _enlace(fuente["licencia"]["url"], fuente["licencia"]["nombre"])),
         ("Cambios", escape(fuente["cambios"])),
         ("Cita", escape(fuente["cita"] or falta)),
@@ -389,7 +410,13 @@ def escribir(respuestas: dict[str, dict], destino: Path, version: str, publicabl
     """Escribe `<destino>/<version>/` entera o nada. Una versión que ya existe se rechaza."""
     d = datos(respuestas, version)
     if publicable:
-        sin_huella = [f["clave"] for f in d["fuentes"] if not f["sha256"]]
+        # `clima` lee un archivo por año de la ficha; las demás consultas, uno.
+        esperados = {"clima": len(demo_salto.ANIOS)}
+        sin_huella = [
+            f["clave"]
+            for f in d["fuentes"]
+            if len(f["archivos"]) != esperados.get(f["clave"], 1) or not all(a["sha256"] for a in f["archivos"])
+        ]
         if sin_huella:
             raise ValueError(f"sin sha256 en {', '.join(sin_huella)}: la versión no se podría auditar")
     final = destino / d["version"]

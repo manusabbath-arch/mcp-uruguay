@@ -25,17 +25,27 @@ def respuestas() -> dict:
 
 @pytest.fixture
 def con_procedencia(respuestas) -> dict:
-    """El fixture no guarda `procedencia`; acá se agrega la forma que devuelve el servidor."""
+    """El fixture no guarda `procedencia`; acá se agrega la forma que devuelve el servidor.
+
+    `clima` lee un archivo por año desde 1970 y los agrupa en `archivos`; el resto lee uno solo.
+    """
     for i, respuesta in enumerate(respuestas.values()):
         respuesta["procedencia"] = [
             {
-                "url": f"https://catalogodatos.gub.uy/archivo-{i}.csv",
+                "url": f"https://catalogodatos.gub.uy/dataset/x/download/archivo-{i}.csv",
                 "periodo": f"período {i}",
                 "descargado": respuesta["bajado"],
                 "sha256": f"{i:064x}",
                 "archivo": "copia/local.csv",
             }
         ]
+    bloque = respuestas["clima"]["procedencia"][0]
+    del bloque["archivo"], bloque["sha256"]
+    bloque["url"] = "https://catalogodatos.gub.uy/api/3/action/package_show?id=x"
+    bloque["periodo"] = None
+    bloque["archivos"] = [
+        {"archivo": f"inia/ppt_tmax_tmin_sg_{anio}.csv", "sha256": f"{anio:064d}"} for anio in range(1970, 2027)
+    ]
     return respuestas
 
 
@@ -47,18 +57,29 @@ def test_la_ficha_conserva_las_cifras_de_la_demo(respuestas):
 
 
 def test_sin_procedencia_la_huella_queda_vacia_y_no_inventada(respuestas):
-    assert all(f["sha256"] is None for f in ficha.datos(respuestas, VERSION)["fuentes"])
+    assert all(f["archivos"] == [] for f in ficha.datos(respuestas, VERSION)["fuentes"])
 
 
 def test_la_procedencia_pasa_completa_y_sin_la_ruta_local(con_procedencia):
     d = ficha.datos(con_procedencia, VERSION)
-    assert [f["sha256"] for f in d["fuentes"]] == [r["procedencia"][0]["sha256"] for r in _en_orden(con_procedencia)]
-    assert d["fuentes"][0]["archivo_url"].startswith("https://")
+    por_clave = {f["clave"]: f for f in d["fuentes"]}
+    esperado = con_procedencia["tierra"]["procedencia"][0]["sha256"]
+    assert por_clave["tierra"]["archivos"] == [{"nombre": "local.csv", "sha256": esperado}]
+    assert "/download/" in por_clave["tierra"]["archivo_url"]
     assert "copia/local.csv" not in json.dumps(d)
 
 
-def _en_orden(respuestas: dict) -> list[dict]:
-    return [respuestas[clave] for clave, _, _ in ficha.demo_salto.llamadas()]
+def test_clima_lleva_la_huella_de_los_anios_de_la_ficha_y_no_la_de_1970(con_procedencia):
+    con_procedencia["clima"]["cita"] = "INIA, descargado hoy, sha256 ed7d319f…"
+    d = ficha.datos(con_procedencia, VERSION)
+    clima = next(f for f in d["fuentes"] if f["clave"] == "clima")
+    assert [a["nombre"][-8:-4] for a in clima["archivos"]] == ["2023", "2024", "2025"]
+    assert clima["cita"] == "INIA, descargado hoy" and clima["periodo"] == "2023/2025"
+
+
+def test_la_ficha_del_catalogo_no_se_presenta_como_archivo(con_procedencia):
+    clima = next(f for f in ficha.datos(con_procedencia, VERSION)["fuentes"] if f["clave"] == "clima")
+    assert clima["archivo_url"] is None
 
 
 def test_cada_fuente_enlaza_solo_el_conjunto_que_uso(respuestas):
@@ -140,8 +161,10 @@ def test_cada_fuente_lleva_su_atribucion(con_procedencia):
     d = ficha.datos(con_procedencia, VERSION)
     html = ficha.pagina(d)
     for fuente in d["fuentes"]:
-        for campo in ("proveedor", "conjunto_url", "archivo_url", "periodo", "descargado", "sha256", "cita"):
+        for campo in ("proveedor", "conjunto_url", "periodo", "descargado", "cita"):
             assert fuente[campo] in html, campo
+        assert fuente["archivo_url"] is None or fuente["archivo_url"] in html
+        assert fuente["archivos"] and all(a["nombre"] in html and a["sha256"] in html for a in fuente["archivos"])
         assert fuente["licencia"]["url"] in html and fuente["cambios"] in html
     assert d["avisos"] and all(aviso in html for aviso in d["avisos"])
 
@@ -226,3 +249,16 @@ def test_el_resumen_nombra_el_mes_mas_bajo(respuestas):
     for r in ("pad_2023", "pad_2024", "pad_2025"):
         respuestas[r]["meses"] = []
     assert "2023 (sin dato)" in _pagina(respuestas)
+
+
+def test_un_solo_archivo_sin_huella_tambien_frena_la_version(con_procedencia, tmp_path):
+    con_procedencia["clima"]["procedencia"][0]["archivos"][-2]["sha256"] = None  # 2025
+    with pytest.raises(ValueError, match="sha256.*clima"):
+        ficha.escribir(con_procedencia, tmp_path, VERSION, publicable=True)
+
+
+def test_si_falta_el_archivo_de_un_anio_no_hay_version(con_procedencia, tmp_path):
+    archivos = con_procedencia["clima"]["procedencia"][0]["archivos"]
+    con_procedencia["clima"]["procedencia"][0]["archivos"] = [a for a in archivos if "2024" not in a["archivo"]]
+    with pytest.raises(ValueError, match="sha256.*clima"):
+        ficha.escribir(con_procedencia, tmp_path, VERSION, publicable=True)
