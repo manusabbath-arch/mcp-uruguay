@@ -258,6 +258,27 @@ claude mcp add uruguay -- uvx mcp-uruguay
 }
 ```
 
+**Cursor** (en su `mcp.json`): sirve el bloque de arriba, o la instancia pública sin instalar nada:
+
+```json
+{
+  "mcpServers": {
+    "uruguay": {
+      "type": "http",
+      "url": "https://mcp.cuantocuestauruguay.com/mcp"
+    }
+  }
+}
+```
+
+**VS Code**
+
+```sh
+code --add-mcp '{"name":"uruguay","type":"stdio","command":"uvx","args":["mcp-uruguay"]}'
+```
+
+O la instancia pública: `code --add-mcp '{"name":"uruguay","type":"http","url":"https://mcp.cuantocuestauruguay.com/mcp"}'`.
+
 Después, preguntale al agente cosas como:
 
 - *"¿Cuánto valía el dólar el 4 de octubre de 2026?"*
@@ -293,8 +314,23 @@ El plugin fija la versión del servidor a la suya, así las skills y las herrami
 Si ya lo habías agregado con `claude mcp add`, sacá esa copia con `claude mcp remove uruguay`: si no, quedan las
 dos conectadas y cada herramienta aparece repetida.
 
+## Alternativas
+
+Hay otros servidores MCP con datos de Uruguay y conviene elegir según la pregunta. Lo que sigue sale de
+sus README al 2026-12-29; salvo la fila medida, no los probamos.
+
+| Servidor | Qué ofrece | En qué se diferencia este |
+|---|---|---|
+| [ine-uruguay-mcp](https://github.com/eduair94/ine-uruguay-mcp) | El catálogo de planillas del INE (342, de las cuales 228 legibles) detrás de cinco herramientas en cadena. Cita la planilla, los filtros, el período y las notas al pie. | Acá el INE son lectores directos de IPC, salarios, costo de construcción, desempleo y censo: una llamada por pregunta, con hora de descarga y sha256. No hay catálogo genérico del INE: si la planilla que buscás no es una de esas, usá el de ellos. [Medido el 2026-12-13](docs/2026-12-13-comparacion-ine.md) con cinco preguntas y una sola repetición: 5/5 con 1 llamada acá, 4/5 con 5,2 llamadas allá (la que falló fue por redondeo). |
+| [cambio-uruguay](https://github.com/eduair94/cambio-uruguay) | Cotizaciones en vivo de casas de cambio y bancos, alquileres, autos usados y precios. Instancia remota sin clave. | Acá la cotización es la oficial del BCU, no la de pizarra. Para saber dónde conviene cambiar hoy, el de ellos. |
+| [uruguay-mcp](https://github.com/Ellweb3/uruguay-mcp) | 84 herramientas en 17 módulos detrás de cinco meta-herramientas de descubrimiento; incluye Montevideo y transporte en tiempo real. | Acá cada herramienta se publica con su esquema de entrada y de salida, y la superficie `nucleo` hace de descubrimiento cuando hace falta. |
+| [mcp-datos-uruguay](https://github.com/okfn/mcp-datos-uruguay) | Definiciones declarativas de datasets del catálogo nacional para el servidor MCP de OKFN. En etapa alfa, según su README. | Acá cada fuente tiene un lector escrito y probado contra el archivo primario. |
+
+Si alguna fila quedó vieja o es injusta, [avisanos](https://github.com/manusabbath-arch/mcp-uruguay/issues/new/choose).
+
 ## Más
 
+- [Contribuir](CONTRIBUTING.md): cómo reportar un dato incorrecto, proponer una fuente y mandar un cambio.
 - [Procedencia](docs/procedencia.md): los campos de cada respuesta para citarla y verificarla.
 - [Servidor remoto](docs/remoto.md): servirlo para varios clientes, con su proxy y su límite.
 - [Staging offline](deploy/staging/README.md): verificar el piloto local sin publicar puertos ni consultar fuentes reales.

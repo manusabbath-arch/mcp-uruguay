@@ -1,0 +1,58 @@
+name: Dato incorrecto
+description: Una cifra, una fecha o un texto del servidor no coincide con lo que publica el organismo.
+title: "dato: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Si la cifra del servidor y la del organismo no coinciden, vale la del organismo.
+        No pegues datos personales ni credenciales.
+  - type: input
+    id: herramienta
+    attributes:
+      label: Herramienta
+      description: El nombre de la herramienta que devolvió el dato.
+      placeholder: cotizacion
+    validations:
+      required: true
+  - type: textarea
+    id: argumentos
+    attributes:
+      label: Argumentos de la llamada
+      description: Tal como se enviaron.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: respuesta
+    attributes:
+      label: Qué devolvió
+      description: El valor, y los campos `fuente` y `bajado` de la respuesta (y `cita`, si vino).
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Qué publica el organismo
+      description: El valor correcto y dónde se ve (enlace a la página o al archivo).
+    validations:
+      required: true
+  - type: dropdown
+    id: instalacion
+    attributes:
+      label: Cómo lo usás
+      options:
+        - Instancia pública (mcp.cuantocuestauruguay.com)
+        - Instalado con uvx o pip
+        - Extensión .mcpb de Claude Desktop
+        - Plugin de Claude Code
+        - Otro
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versión y cliente
+      description: Versión de mcp-uruguay, si la sabés, y el asistente o cliente MCP.
+      placeholder: 0.37.0, Claude Desktop

@@ -1,0 +1,30 @@
+name: Fuente que falta
+description: Una pregunta sobre datos públicos de Uruguay que hoy el servidor no puede responder.
+title: "fuente: "
+labels: ["dato-nuevo"]
+body:
+  - type: textarea
+    id: pregunta
+    attributes:
+      label: La pregunta que querías responder
+      description: Tal como se la harías a un asistente. Una pregunta concreta ayuda más que el nombre de un dataset.
+      placeholder: ¿Cuántos pasajeros pasaron por el aeropuerto de Carrasco en 2025?
+    validations:
+      required: true
+  - type: input
+    id: organismo
+    attributes:
+      label: Organismo que publica el dato
+      placeholder: Ministerio de Transporte y Obras Públicas
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Dónde está publicado
+      description: Enlace a la página, al archivo o al dataset del catálogo.
+  - type: textarea
+    id: uso
+    attributes:
+      label: Para qué lo necesitás
+      description: El trabajo en el que aparece la pregunta (opcional).
