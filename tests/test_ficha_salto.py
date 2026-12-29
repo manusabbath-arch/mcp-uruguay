@@ -212,3 +212,17 @@ def test_las_respuestas_guardadas_exigen_un_destino(capsys):
 def test_la_linea_de_comandos_escribe_una_vista_de_prueba(tmp_path):
     ficha.main(["--version", VERSION, "--respuestas", str(FIXTURE), "--destino", str(tmp_path)])
     assert "Vista de prueba" in (tmp_path / VERSION / "index.html").read_text(encoding="utf-8")
+
+
+def test_el_agua_en_el_suelo_va_un_mes_por_fila_para_que_entre_en_un_telefono(respuestas):
+    s = _seccion(_pagina(respuestas), "agua-suelo")
+    assert s.count('<th scope="row">') == 12 and s.count('<th scope="col">') == 4
+    assert '<th scope="row">enero</th><td>17,8</td><td>66,8</td><td>19,4</td>' in s
+
+
+def test_el_resumen_nombra_el_mes_mas_bajo(respuestas):
+    html = _pagina(respuestas)
+    assert "enero de 2023 (17,8\N{NO-BREAK SPACE}%), febrero de 2024 (39,5\N{NO-BREAK SPACE}%)" in html
+    for r in ("pad_2023", "pad_2024", "pad_2025"):
+        respuestas[r]["meses"] = []
+    assert "2023 (sin dato)" in _pagina(respuestas)

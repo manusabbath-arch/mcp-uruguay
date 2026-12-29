@@ -126,9 +126,8 @@ caption{text-align:left;padding:0 0 8px}
 th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 thead th{white-space:normal;vertical-align:bottom;font-size:14px}
 th:first-child{text-align:left}
-.meses th,.meses td{padding:8px 6px;font-size:14px}
 figure{margin:0 0 20px}
-svg{display:block;width:100%;max-width:520px;height:auto}
+svg{display:block;width:100%;max-width:420px;height:auto}
 svg text{fill:var(--ink);font:14px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 svg .falta{fill:var(--muted)}
 .barra{fill:var(--accent)}
@@ -143,6 +142,20 @@ footer{padding-top:24px;padding-bottom:48px;border-top:1px solid var(--line);col
 """.strip()
 
 _TEXTOS = demo_salto._TEXTOS["es"]
+_MESES = (
+    "enero",
+    "febrero",
+    "marzo",
+    "abril",
+    "mayo",
+    "junio",
+    "julio",
+    "agosto",
+    "setiembre",
+    "octubre",
+    "noviembre",
+    "diciembre",
+)
 _SECCIONES = (
     ("arrendamiento", "Arrendamiento"),
     ("lluvia-inia", "Lluvia INIA"),
@@ -158,6 +171,12 @@ def _n(valor: float | int | None, decimales: int) -> str:
     return demo_salto._numero(valor, decimales, "es")
 
 
+def _mes(periodo: str) -> str:
+    """`2023-01` como «enero de 2023»."""
+    anio, mes = periodo.split("-")
+    return f"{_MESES[int(mes) - 1]} de {anio}"
+
+
 def _dias(fila: dict) -> str:
     return demo_salto._dias(fila["dias_con_dato"], fila["dias_del_periodo"], "es")
 
@@ -165,29 +184,29 @@ def _dias(fila: dict) -> str:
 def _grafico(filas: list[dict], campo: str, decimales: int, titulo: str) -> str:
     """Barras de una sola serie, con eje desde cero. Un año sin valor lleva texto y ninguna barra."""
     maximo = max((fila[campo] for fila in filas if fila[campo] is not None), default=None)
-    ancho, base, alto = 480 / len(filas), 200, 160
+    ancho, base, alto = 340 / len(filas), 200, 160
     partes = []
     for i, fila in enumerate(filas):
-        centro, valor = 20 + ancho * (i + 0.5), fila[campo]
+        centro, valor = 10 + ancho * (i + 0.5), fila[campo]
         if valor is None:
             partes.append(f'<text class="falta" x="{centro:.0f}" y="{base - 10}" text-anchor="middle">sin dato</text>')
         else:
             h = alto * valor / maximo if maximo else 0
             partes.append(
-                f'<rect class="barra" x="{centro - 40:.0f}" y="{base - h:.1f}" width="80" height="{h:.1f}"/>'
+                f'<rect class="barra" x="{centro - 36:.0f}" y="{base - h:.1f}" width="72" height="{h:.1f}"/>'
                 f'<text x="{centro:.0f}" y="{base - h - 8:.1f}" text-anchor="middle">{_n(valor, decimales)}</text>'
             )
         partes.append(f'<text x="{centro:.0f}" y="{base + 22}" text-anchor="middle">{fila["anio"]}</text>')
     descripcion = "; ".join(f"{fila['anio']}: {_n(fila[campo], decimales)}" for fila in filas)
     return (
         f'<figure><figcaption class="nota">{escape(titulo)}</figcaption>'
-        f'<svg viewBox="0 0 520 230" role="img" aria-label="{escape(titulo)}. {escape(descripcion)}.">'
+        f'<svg viewBox="0 0 360 230" role="img" aria-label="{escape(titulo)}. {escape(descripcion)}.">'
         + "".join(partes)
-        + f'<line class="eje" x1="20" y1="{base}" x2="500" y2="{base}"/></svg></figure>'
+        + f'<line class="eje" x1="10" y1="{base}" x2="350" y2="{base}"/></svg></figure>'
     )
 
 
-def _tabla(titulo: str, columnas: list[str], filas: list[list], clase: str = "") -> str:
+def _tabla(titulo: str, columnas: list[str], filas: list[list]) -> str:
     cabeza = "".join(f'<th scope="col">{escape(c)}</th>' for c in columnas)
     cuerpo = "".join(
         f'<tr><th scope="row">{escape(str(fila[0]))}</th>'
@@ -196,7 +215,7 @@ def _tabla(titulo: str, columnas: list[str], filas: list[list], clase: str = "")
         for fila in filas
     )
     return (
-        f'<div class="tabla {clase}" tabindex="0" role="region" aria-label="{escape(titulo)}"><table>'
+        f'<div class="tabla" tabindex="0" role="region" aria-label="{escape(titulo)}"><table>'
         f"<caption>{escape(titulo)}</caption><thead><tr>{cabeza}</tr></thead><tbody>{cuerpo}</tbody></table></div>"
     )
 
@@ -253,10 +272,10 @@ def pagina(d: dict, prueba: bool = False) -> str:
         f"mcp-uruguay. {d['titulo']}. Ficha, versión {d['version']}. "
         "Datos de MGAP-DIEA, INIA-GRAS e INUMET, Catálogo de Datos Abiertos de Uruguay."
     )
-    minimos = "; ".join(
-        f"{fila['minimo']['mes']}, {_n(fila['minimo']['valor'], 1)} %"
+    minimos = ", ".join(
+        f"{_mes(fila['minimo']['mes'])} ({_n(fila['minimo']['valor'], 1)}\N{NO-BREAK SPACE}%)"
         if fila["minimo"]
-        else f"{fila['anio']}, sin dato"
+        else f"{fila['anio']} (sin dato)"
         for fila in pad
     )
     avisos = [_p("Vista de prueba: no citar. Usa respuestas guardadas, no una consulta nueva.")] if prueba else []
@@ -312,9 +331,8 @@ def pagina(d: dict, prueba: bool = False) -> str:
             "Agua disponible en el suelo",
             _tabla(
                 f"Promedio mensual de un modelo, en % del agua potencialmente disponible, celda {celda.get('id')}",
-                [t["t_pad_anio"], *t["meses"]],
-                [[f["anio"], *(_n(valor, 1) for valor in f["meses"])] for f in pad],
-                "meses",
+                ["Mes", *(str(f["anio"]) for f in pad)],
+                [[mes, *(_n(f["meses"][i], 1) for f in pad)] for i, mes in enumerate(_MESES)],
             ),
             _linea_fuente(d, "balance_hidrico"),
             _p(
