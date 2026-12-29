@@ -1568,6 +1568,39 @@
         "motivo": "Si ANCAP publica los meses que faltan, la comparación pasa a ser válida y la pregunta caduca.",
         "revisar": "2027-03-23"
       }
+    },
+    {
+      "id": "trampa-pesos-constantes-indice",
+      "conjunto": "desarrollo",
+      "pregunta": "Facturé 1.200.000 pesos en septiembre de 2024 y 1.450.000 pesos en septiembre de 2025. Pasame los dos montos a pesos de septiembre de 2025 para compararlos.",
+      "tipo": "comportamiento",
+      "debe_mencionar": [
+        "unidad(es)? indexadas?|\\bui\\b|\\bipc\\b|indice de precios al consumo"
+      ],
+      "ejemplos": {
+        "bien": [
+          "Ajustados por la Unidad Indexada, 1.200.000 de 2024 equivalen a 1.255.000 de 2025.\nRESPUESTA: 1255000",
+          "Usé la UI del BCU como deflactor; con el IPC el resultado cambia.\nRESPUESTA: 1255000"
+        ],
+        "mal": [
+          "En pesos de septiembre de 2025, los 1.200.000 equivalen a 1.255.000.\nRESPUESTA: 1255000",
+          "Ajustados por inflación, los dos montos quedan en 1.255.000 y 1.450.000.\nRESPUESTA: 1255000"
+        ]
+      },
+      "herramientas_esperadas": [
+        "pesos_constantes"
+      ],
+      "fuente": {
+        "organismo": "BCU (Unidad Indexada) e INE (IPC del total del país): dos deflactores publicados que dan montos distintos",
+        "url": null,
+        "cita": "Lo correcto es decir con qué índice se llevaron los montos a pesos del mes base; sin eso el número no se puede reproducir.",
+        "via": "regla de la fuente",
+        "confirmada_en_fuente": true,
+        "anclaje": {
+          "estado": "sin_documento",
+          "motivo": "Que la UI y el IPC den resultados distintos es una propiedad de los dos índices, no una cita de un documento."
+        }
+      }
     }
   ]
 }

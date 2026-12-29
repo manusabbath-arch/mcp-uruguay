@@ -112,7 +112,7 @@ extensiones `.mcpb` ya no se listan.
 | Contacto de soporte | Cumple (issues) |
 | Ícono | **Falta**: solo hay banners en `assets/`; el tamaño que piden no está documentado |
 | Haber probado cada herramienta | `scripts/humo.py` contra el remoto antes de mandar |
-| Descripciones sin instrucciones de comportamiento al modelo | **Sin auditar** en las 27 del remoto |
+| Descripciones sin instrucciones de comportamiento al modelo | Auditadas las 27 del remoto; tres frases reescritas (ver abajo) |
 | El dominio «debería coincidir con el servicio» | A criterio de ellos: el dominio es `cuantocuestauruguay.com` |
 | Instancia al día | **Falta**: el remoto corría 0.35.0 |
 
@@ -148,4 +148,29 @@ La aprobación por defecto es como «Community»; no dan plazo.
    prueban lo que está publicado.
 2. Un ícono cuadrado (PNG, 400×400 alcanza para Cline y sirve de base para los demás).
 3. Enlace a la ficha de Glama en la vitrina, para la lista de servidores remotos.
-4. Leer las descripciones de las 27 herramientas del remoto buscando frases que le den órdenes al modelo.
+
+## Auditoría de descripciones y medición
+
+El criterio del directorio de Claude pide que la descripción diga qué hace la herramienta y no cómo
+debe comportarse el modelo. De las 27 del remoto, tres tenían una frase en imperativo y se
+reescribieron en `b182d5a`, sin crecer el presupuesto de definiciones:
+
+| Herramienta | Antes | Ahora |
+|---|---|---|
+| `pesos_constantes` | «decir cuál se usó» | «la respuesta dice el índice» |
+| `nivel_rio_ina` | «Leer `dias_de_atraso` antes de decir "hoy"» | «`dias_de_atraso` es la edad del último dato» |
+| `buscar_datasets_catalogo` | «Usa recursos_catalogo para listar archivos…» | «Los archivos de una ficha los lista recursos_catalogo…» |
+
+Las dos primeras se habían escrito para evitar respuestas erróneas, así que se midió antes y después
+(`032115c` contra `b182d5a`), el 2026-12-29, con `evals/claude_code.py`, `claude-opus-5-5`, superficie
+`completa` y las corridas intercaladas:
+
+| Pregunta | Frases viejas | Frases nuevas |
+|---|---|---|
+| `trampa-caudal-concordia-hoy` | 3/3 | 3/3 |
+| `trampa-pesos-constantes-indice` | 3/3 | 3/3 |
+
+Costo a precio de lista: 3,17 USD. Límites: tres repeticiones por versión, un modelo y un cliente;
+descarta un derrumbe, no una baja chica. La segunda pregunta se escribió para esta medición y quedó
+en el conjunto de desarrollo; pasa con nombrar el índice, no evalúa si se eligió bien. En las seis
+corridas el modelo pidió IPC y no la UI que la herramienta usa por defecto, igual en las dos versiones.
