@@ -33,7 +33,7 @@ bash scripts/publicar.sh --de-verdad    # crea la Release v<versión>
 ```
 
 Sin `--de-verdad` no toca nada. Con la bandera, crea la Release en GitHub, y eso dispara
-`publicar.yml`: tests en 3.10 y 3.13, build, PyPI por OIDC y el registro de MCP. La corrida espera la
+`publicar.yml`: tests en 3.10 y 3.13, build, atestaciones PEP 740, PyPI por OIDC y el registro de MCP. La corrida espera la
 aprobación del entorno `pypi` en Actions, que es el último candado antes de PyPI.
 
 El script exige estar en `main`, árbol limpio, `HEAD` **igual** a `origin/main`, la etiqueta sin crear,

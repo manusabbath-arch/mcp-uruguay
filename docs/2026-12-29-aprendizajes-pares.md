@@ -40,7 +40,7 @@ desempleo y censo.
 | `readOnlyHint` en todas | Directorio de Claude | Cumple; ya tenía test |
 | Errores con indicación de qué hacer | Guía de Anthropic | Cumple: el sobre de `errores.py` lleva `codigo` y `sugerencia` |
 | Descripciones sin instrucciones de comportamiento al modelo | Directorio de Claude | No auditado: requiere leer las 72 con criterio |
-| Atestaciones PEP 740 en PyPI | PyPI | **No cumple**: los 84 archivos publicados tienen `provenance: null` |
+| Atestaciones PEP 740 en PyPI | PyPI | Los 84 archivos publicados hasta la 0.36.0 tienen `provenance: null`. `publicar.yml` ya las genera; falta comprobarlo en la próxima publicación |
 | Salud de la instancia remota | Práctica de pares | `/health` responde 200 |
 | Versión de la instancia remota | — | Corría 0.35.0 con el repo en 0.37.0 |
 | Server Card (SEP-2127) | Extensión beta | No hay; opcional |
@@ -50,7 +50,6 @@ desempleo y censo.
 - Avisar al autor de `ine-uruguay-mcp` que su tabla está desactualizada.
 - Altas en directorios donde no figura: catálogo MCP de Docker, PulseMCP, mcp.so, listas
   «awesome-mcp» y el directorio de conectores de Claude.
-- Atestaciones en `publicar.yml`: es un cambio en el flujo de publicación.
 - Activar el reporte privado de vulnerabilidades del repo (hoy desactivado) antes de anunciar un
   canal de seguridad.
 - Desplegar 0.37.0 en la instancia remota.
