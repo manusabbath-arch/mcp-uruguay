@@ -668,7 +668,7 @@ def pesos_constantes(
     """Lleva montos en pesos corrientes de distintos meses a pesos de un mes base. `indice`: UI (Unidad
     Indexada promedio del BCU, por defecto) o IPC (total del país, INE). `montos` es {"AAAA-MM": monto}
     o una lista [{"mes":"AAAA-MM","monto":1000}, ...]; `base` es "AAAA-MM" o "ultimo". Sirve para
-    comparar en términos reales: decir cuál se usó."""
+    comparar en términos reales; la respuesta dice el índice."""
     return h.pesos_constantes(montos, base, indice=indice)
 
 
@@ -879,7 +879,7 @@ def nivel_rio_ina(
     media de las medias diarias. `cobertura` lista los huecos y los días con dato por período (por mes si
     es diaria); no se rellena nada. La cadencia no es fija y la fuente no declara unidades. `calidad`
     marca lecturas (rango, plano) sin descartarlas; no prueba saltos, que bajo la represa son operación.
-    `nota` trae solo las advertencias de la consulta. Leer `dias_de_atraso` antes de decir "hoy": el
+    `nota` trae solo las advertencias de la consulta. `dias_de_atraso` es la edad del último dato: el
     caudal de Concordia viene con meses de atraso. Las alturas no son comparables con las de la estación
     Salto de la CTM (nivel_rio, nivel_rio_comparado)."""
     return h.nivel_rio_ina(escala, variable, desde, hasta, agregacion=agregacion)
@@ -1366,7 +1366,7 @@ def indicador_social(indicador: str, filtro: str = "") -> h.IndicadorSocial:
 @herramienta("Buscar datasets del catalogo de Uruguay", EN_RED)
 def buscar_datasets_catalogo(consulta: str, limite: int = 10, pagina: int = 1) -> h.BusquedaCatalogo:
     """Encuentra fuentes por tema en el catalogo nacional CKAN. Devuelve fichas y licencias, no cifras.
-    Usa recursos_catalogo para listar archivos y una herramienta de dominio para calcular datos ya cubiertos."""
+    Los archivos de una ficha los lista recursos_catalogo; las cifras, la herramienta del tema."""
     return h.buscar_datasets_catalogo(consulta, limite, pagina)
 
 
