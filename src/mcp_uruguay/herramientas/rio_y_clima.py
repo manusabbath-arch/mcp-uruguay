@@ -354,8 +354,8 @@ def clima(desde: str = "", hasta: str = "", agregacion: Literal["dia", "mes", "a
 
     Con `desde` y `hasta` (AAAA-MM-DD) devuelve los dias de ese rango; con `agregacion` `mes` o `anio`
     devuelve una fila por mes (AAAA-MM) o por ano (AAAA) con la lluvia sumada y la temperatura
-    promediada; sin ninguna de las dos, la tendencia de la serie completa. No se pueden pasar una sola
-    de las dos: una fecha sola no dice que se quiere, y adivinarlo desde aca seria inventar el rango.
+    promediada; sin ninguna de las dos, la tendencia de la serie completa. Con una sola, el extremo
+    que falta es el primer o el ultimo dato de la serie, y el tope de dias o de periodos vale igual.
     """
     if agregacion not in ("dia", "mes", "anio"):
         raise ValueError(f"agregacion {agregacion!r}: se espera dia, mes o anio")
@@ -399,6 +399,18 @@ def clima(desde: str = "", hasta: str = "", agregacion: Literal["dia", "mes", "a
     ini = _fecha_relativa(desde, "desde", hoy=hoy_, ultimo=serie[-1]["fecha"]) if hay_desde else serie[0]["fecha"]
     fin = _fecha_relativa(hasta, "hasta", hoy=hoy_, ultimo=serie[-1]["fecha"]) if hay_hasta else serie[-1]["fecha"]
     _orden(ini, fin)
+    if (fin - ini).days >= MAX_DIAS and hay_desde != hay_hasta:
+        # El extremo que falta lo puso la serie: «rango demasiado largo» a secas no dice cuál ni por qué.
+        dias = (fin - ini).days + 1
+        if hay_desde:
+            raise ValueError(
+                f"con solo `desde` el rango llega hasta el último dato ({fin}) y son {dias} días: "
+                f"hasta {MAX_DIAS} por consulta. Agregar `hasta`."
+            )
+        raise ValueError(
+            f"con solo `hasta` el rango empieza en el primer dato ({ini}) y son {dias} días: "
+            f"hasta {MAX_DIAS} por consulta. Agregar `desde`."
+        )
     return clima_salto(ini.isoformat(), fin.isoformat())
 
 

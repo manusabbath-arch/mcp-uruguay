@@ -11,9 +11,11 @@ nunca una URL o una licencia inventada.
 from __future__ import annotations
 
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 from mcp import Client
+from pydantic import TypeAdapter
 
 from mcp_uruguay import cache, contrato
 from mcp_uruguay.servidor import servidor
@@ -150,6 +152,11 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"meses": [{"mes": "2026-10"}, {"mes": "2026-11"}], "bajado": BAJADO},
         ["inac/hacienda.xlsx"],
     ),
+    "precio_racion": (
+        {"producto": "TERNEROS RECRIA"},
+        {"fecha": "2026-12-18", "bajado": BAJADO},
+        ["camara/raciones.xlsx"],
+    ),
     "llamados_abiertos": (
         {"inciso": 3},
         {"llamados": [{"cierra": "2026-12-15T10:00"}, {"cierra": "2027-01-20T10:00"}], "bajado": BAJADO},
@@ -238,6 +245,21 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"tipo": "arrendamientos", "departamento": "Soriano"},
         {"tipo": "arrendamientos", "anios": [{"anio": 2024}, {"anio": 2025}], "bajado": BAJADO},
         ["diea/arrendamientos.xlsx"],
+    ),
+    "poder_compra_leche": (
+        {},
+        {"meses": [{"mes": "2025-11"}, {"mes": "2026-11"}], "nota": "…", "fuente": "INALE", "bajado": BAJADO},
+        ["inale_poder_compra/poder_compra.xlsx"],
+    ),
+    "precio_industria_lactea": (
+        {},
+        {"meses": [{"mes": "2025-10"}, {"mes": "2026-10"}], "nota": "…", "fuente": "INALE", "bajado": BAJADO},
+        ["inale_industria/precio_industria.xlsx"],
+    ),
+    "stock_ganadero": (
+        {},
+        {"anios": [{"anio": 2018}, {"anio": 2025}], "bajado": BAJADO},
+        ["diea_anuario/existencias.xlsx"],
     ),
     "valor_bps": (
         {"indicador": "salario_minimo", "mes": "2026-11"},
@@ -445,7 +467,7 @@ async def test_las_muestras_cubren_las_herramientas_registradas():
     async with Client(servidor) as c:
         registradas = {t.name for t in (await c.list_tools()).tools}
     assert registradas == set(MUESTRAS) == set(contrato.ESPECIFICACIONES)
-    assert len(registradas) == 68
+    assert len(registradas) == 72
 
 
 # Medido el 2026-12-10: la carpeta de cache de estas seis herramientas no esta en `contrato._clasificar`, asi que
@@ -630,3 +652,65 @@ async def test_todos_los_esquemas_declaran_la_procedencia():
         propiedades = esquema.get("properties", {})
         assert "procedencia" in propiedades, f"{nombre}: el esquema no declara procedencia"
         assert propiedades["procedencia"].get("type") == "array", f"{nombre}: procedencia no es una lista"
+
+
+@pytest.mark.parametrize(
+    ("clave", "frase"),
+    [
+        ("impo_normas", "prohíben copiarla, reproducirla, cederla a terceros y comercializarla"),
+        ("inac_hacienda", "prohíben distribuir, publicar o explotar comercialmente"),
+        ("bcu", "prohíben redistribuirlo o comercializarlo sin autorización expresa"),
+    ],
+)
+@pytest.mark.parametrize("copias", [1, 2, 12])
+def test_una_fuente_con_terminos_restrictivos_lo_dice_en_los_dos_detalles(clave, frase, copias):
+    info = contrato.FUENTES[clave]
+    for detalle in ("completo", "minimo"):
+        bloques = [contrato._bloque(contrato.Cita(clave), None, {}, unica=True, detalle=detalle) for _ in range(copias)]
+        bloque = bloques[0] if copias == 1 else contrato._manifiesto(bloques, detalle)
+        TypeAdapter(list[cache.BloqueProcedencia]).validate_python([bloque])
+        assert bloque.get("licencia") is None
+        motivo = bloque["faltantes"]["licencia"]
+        if detalle == "completo":
+            assert frase in motivo and "https://" in motivo
+        else:
+            assert motivo == "licencia_restringida"
+    assert info.restringida
+
+
+def test_la_duda_sobre_los_valores_de_impo_se_declara_sin_darla_por_resuelta():
+    motivo = contrato.FUENTES["impo_valores"].motivo_licencia
+    assert "no está claro" in motivo and not contrato.FUENTES["impo_valores"].restringida
+
+
+@pytest.mark.parametrize("meses", [2, 12])
+@pytest.mark.parametrize("detalle", ["completo", "minimo"])
+def test_el_manifiesto_cumple_el_tipo_de_salida_en_los_dos_detalles(meses, detalle):
+    """#97: con `detalle="minimo"` el manifiesto de varias copias no cumplía `BloqueProcedencia` y el SDK,
+    que valida la salida contra el tipo declarado, devolvía un error genérico. 12 meses: más de 10 archivos."""
+    from mcp_uruguay.servidor import _con_procedencia
+
+    archivos = [f"bcu/2225_2025-{m:02d}.xml" for m in range(1, meses + 1)]
+    resultado = {"meses": [{"mes": f"2025-{m:02d}"} for m in range(1, meses + 1)], "bajado": BAJADO}
+    argumentos = {"moneda": "USD", "desde": "2025-01", "hasta": f"2025-{meses:02d}", "detalle": detalle}
+    r = _con_procedencia("cotizacion_mensual", argumentos, resultado, [_copia(a) for a in archivos], detalle=detalle)
+    assert any("archivos" in b for b in r["procedencia"])
+    tipo = TypeAdapter(list[cache.BloqueProcedencia])
+    assert tipo.validate_python(r["procedencia"]) == r["procedencia"]
+
+
+@pytest.mark.parametrize("detalle", ["completo", "minimo"])
+@pytest.mark.parametrize("nombre", sorted(MUESTRAS))
+def test_la_procedencia_de_cada_herramienta_cumple_el_tipo_de_salida(nombre, detalle):
+    """El servidor valida cada respuesta contra `BloqueProcedencia`: se prueba con las muestras de todas las
+    herramientas, como bloque suelto (1 copia), manifiesto de nombres (2) y rango resumido (12)."""
+    argumentos, resultado, archivos = MUESTRAS[nombre]
+    tipo = TypeAdapter(list[cache.BloqueProcedencia])
+    for veces in (1, 2, 12):
+        rutas = [Path(a) for a in archivos]
+        copias = [_copia(str(r.with_name(f"{r.stem}_{i}{r.suffix}"))) for r in rutas for i in range(veces)]
+        bloques = contrato.completar(nombre, resultado, argumentos, copias, detalle=detalle)
+        tipo.validate_python(bloques)
+        if detalle == "completo":  # el tipo las admite ausentes por el manifiesto compacto; acá no pueden faltar
+            for bloque in bloques:
+                assert {*CAMPOS, "fuente", "faltantes"} <= bloque.keys(), bloque

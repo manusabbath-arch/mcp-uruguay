@@ -1,6 +1,6 @@
 """Qué herramientas ve el cliente: la superficie del servidor, y cómo se encuentra una que no se ve.
 
-Cada herramienta que el servidor publica va en el `tools/list` de cada sesión: las 68 pesan unos 179.000
+Cada herramienta que el servidor publica va en el `tools/list` de cada sesión: las 72 pesan unos 188.000
 caracteres. Los clientes con búsqueda propia (Claude Code, OpenCode) difieren esas definiciones solos; los
 simples y los modelos chicos no. Por eso hay tres superficies, elegidas con `MCP_URUGUAY_SUPERFICIE`:
 
@@ -38,9 +38,11 @@ AGUA_AGRO = frozenset(
         "observaciones_inumet",
         "avisos_inumet",
         "balance_hidrico",
-        "precio_hacienda",
         "precio_tierra",
+        "stock_ganadero",
         "remision_leche",
+        "poder_compra_leche",
+        "precio_industria_lactea",
     }
 )
 
@@ -65,6 +67,16 @@ CATALOGO: dict[str, tuple[str, str]] = {
         "agro",
         "hacienda ganado novillo vaca vaquillona cordero oveja ovino precio kilo en pie balanza gancho frigorifico "
         "faena inac productor rural",
+    ),
+    "precio_racion": (
+        "agro",
+        "racion raciones alimento balanceado feedlot corral ternero lechera parrillero camara mercantil cmpp "
+        "usd kilo planta criadero",
+    ),
+    "stock_ganadero": (
+        "agro",
+        "stock ganadero existencias rodeo cuanto ganado cuantas vacas vacunos ovinos ovejas cabezas departamento "
+        "dicose diea mgap",
     ),
     "precio_tierra": (
         "agro",
@@ -112,6 +124,14 @@ CATALOGO: dict[str, tuple[str, str]] = {
     "remision_leche": (
         "agro",
         "leche remision tambos plantas inale litros solidos grasa proteina lacteo produccion tambo",
+    ),
+    "poder_compra_leche": (
+        "agro",
+        "poder de compra leche indice relacion de precios tambo lecheria rentabilidad margen inale insumos",
+    ),
+    "precio_industria_lactea": (
+        "agro",
+        "precio industria lactea leche equivalente exportacion mercado interno venta lacteos inale dolares litro",
     ),
     "variacion_real": (
         "moneda",

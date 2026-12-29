@@ -1,14 +1,83 @@
 # Cambios
 
-## Sin publicar
+## 0.37.0 - 2026-12-27
+
+- **`leyes`: una ley que la fuente publica dos veces con contenido distinto ya no tumba la herramienta.** Se informa
+  en `en_conflicto`, y pedirla por número dice por qué no está. El arreglo del lector salió en `uydatos` 0.22.20.
+- **`calidad_agua` ya no relee los 127 MB de OSE en cada consulta.** La copia se parte una vez en un CSV por
+  localidad dentro de la caché y cada consulta lee solo el suyo, con el mismo lector: sobre la copia real, las
+  filas de las 79 combinaciones de archivo y localidad son idénticas. Una consulta con caché baja de unos 7 s a
+  menos de 1 s. El índice ocupa unos 115 MB más en disco y se rehace solo cuando cambia la copia.
+  Si el índice no se puede armar, se lee la copia completa y no se reintenta durante una hora; las carpetas de
+  un armado interrumpido se borran en el siguiente.
+- **Tres rechazos que culpaban al pedido.** `balance_hidrico` responde `SIN_DATOS` cuando el catálogo de INIA no
+  ofrece el archivo de una variable y un año (hoy, ANR de 2022) en lugar de `PARAMETRO_INVALIDO`. `clima` con una
+  sola fecha dice hasta qué dato se completó el rango y qué extremo falta. `precio_tierra` con solo `hasta` trae
+  los diez años que terminan ahí. Vienen de [la auditoría del paquete comercial](docs/2026-12-26-auditoria-contratos-comerciales.md).
+- Nuevo prompt `campo_en_salto` y caso resuelto [docs/demo-salto.md](docs/demo-salto.md) (también en inglés):
+  arrendamiento de la tierra, lluvia de dos estaciones y agua en el suelo en Salto, 2023 a 2025, cada serie con
+  su alcance. Lo regenera `scripts/demo_salto.py`. Son 18 prompts; el remoto general ofrece 17.
+- **El 405 del Parlamento depende del origen.** `uru://trampas` y el error de `asistencia_parlamentaria` y
+  `proyectos_parlamento` lo dicen con las dos mediciones: los runners de GitHub lo reciben y desde una conexión
+  en Uruguay responden. La corrida semanal ya no queda en rojo por ese código. Sigue el issue #2.
+- `norma_impo` dice que el Código General del Proceso se pide con tipo `codigo-general-proceso`, número `15982`,
+  año `1988`, y ya no ofrece `codigos`, que IMPO contesta con error. La lectura de esa norma necesita
+  `uydatos>=0.22.21` (uy-datos-abiertos#198), que pasa a ser el mínimo de este paquete.
+- **`stock_ganadero` ya no muestra ruido binario.** Las cifras salen con tres decimales, que son cabezas enteras:
+  6561.874 en lugar de 6561.873999999992. La planilla de DIEA ya trae ese ruido; el redondeo corrige menos de una cabeza.
+- Nueva herramienta `precio_racion`: alimentos balanceados de la Cámara Mercantil, USD/kg a retirar de planta.
+  Fuera del piloto: la Cámara no declara licencia. Pide `uydatos>=0.22.19`. El GET del XLSX puede devolver WAF HTML.
+
+- `validar_documento` y el prompt `escribania` quedan solo en stdio. El remoto ya no propone enviar
+  cédulas ni RUT para comprobar el dígito verificador. La URL pública baja de 28 a 27 herramientas.
+
+## 0.36.0 - 2026-12-25
+
+- Nuevas herramientas `poder_compra_leche` (índice de poder de compra de la leche, desde 2014-03) y
+  `precio_industria_lactea` (precio de venta de la industria por litro de leche equivalente, desde 2016-01), ambas
+  de INALE. Sus términos consideran pública la información y no declaran licencia. Entran al paquete público de
+  agua y agro, que queda en 28 herramientas MCP y 15 operaciones JSON.
+- Nueva herramienta `stock_ganadero`: vacunos y ovinos al 30 de junio por año (2018 a 2025), del país o de un
+  departamento, según el cuadro 10 del Anuario Estadístico Agropecuario 2026 de DIEA-MGAP. La ficha no declara
+  licencia. Entra al paquete público de agua y agro. Pide `uydatos>=0.22.18`.
+- **Pruebas de extremo a extremo por stdio y humo del wheel.** El servidor corre en otro proceso con las fuentes
+  falsas, y el paquete construido se instala y se llama antes de publicarlo.
+
+## 0.35.0 - 2026-12-25
+
+- **`detalle="minimo"` ya no falla con procedencia de varios archivos.** El tipo de salida pedía claves que el
+  modo compacto omite, y la llamada devolvía un error genérico. Cierra #97.
+- **La procedencia de IMPO, INAC y el BCU ya no dice que la fuente no declara licencia.** Las condiciones del
+  Banco de Datos de IMPO y del sitio del BCU y los términos del portal de INAC restringen redistribuir. `licencia` sigue en `null` (no son
+  licencias abiertas) y `faltantes.licencia` lo explica con el enlace; con `detalle="minimo"` sale
+  `licencia_restringida` en lugar de `sin_licencia`. Para los valores de IMPO (`ajuste_alquiler`) declara la
+  duda, que se lee con `detalle="completo"`. `FUENTES.md` cita las cláusulas.
+- **`precio_hacienda` sale de la URL pública (25 herramientas).** Los términos del portal de INAC exigen permiso
+  previo por escrito para redistribuir sus datos. Sigue en la instalación local, y las instrucciones remotas y `remision_leche` ya no la nombran. Vale desde el próximo
+  despliegue: la instancia en 0.34.0 todavía la sirve.
+- **`calidad_agua` avisa cuando un pH es imposible.** Melo, segundo trimestre de 2017, trae un pH de 251,0 y salía como
+  `max_exacto` sin ninguna advertencia. Ahora ese trimestre suma `fuera_de_escala`, con el valor y la muestra, y la
+  `nota` explica la marca. El máximo sigue siendo el que publicó OSE, y los trimestres sin valores imposibles no
+  cambian. Exige `uydatos` 0.22.17. Cierra #94.
+- **`balance_hidrico` ya responde el año en curso.** Un mes a medio publicar hacía rechazar el año entero. Ahora
+  trae los meses cerrados y la `nota` dice cuál falta; si todavía no hay ninguno cerrado, se rechaza con el motivo.
+- **`adjudicacion` ya no llama tarifa a un monto que es el total.** El aviso miraba solo la unidad: la compra 1352439
+  (24 MENSUAL y 60 HORA) lo traía, aunque cantidad por precio más IVA da el monto publicado. Ahora avisa solo si la
+  cantidad es 1 en una unidad de tiempo, y dice que *puede* ser una tarifa, porque ARCE no lo aclara. Suma MENSUAL y
+  ANUAL, que es como ARCE escribe los abonos y las licencias y no avisaban.
+- **Las trampas de la evaluación se corrigen en los dos sentidos.** Una respuesta inventada aprobaba si usaba una
+  palabra del tema. Ahora tiene que avisar y no puede afirmar lo que la pregunta prohíbe (`no_debe_afirmar`), y cada
+  trampa trae ejemplos buenos y malos que un test comprueba. Hay ocho trampas nuevas, con su fuente guardada o el
+  motivo por el que no hay documento. Los resultados de trampas anteriores no son comparables. No cambia ninguna
+  herramienta. Véase [evals](evals/README.md).
+
+## 0.34.0 - 2026-12-23
 
 - **`valor_bps` sale de la URL pública (26 herramientas).** El sitio del BPS no acepta conexiones desde el
   VPS, que está fuera de Uruguay, mientras que desde una conexión uruguaya abre bien: el precalentado del
   2026-12-23 en 0.33.0 dio timeout a los 187 s en los cuatro indicadores, y los clientes cortan cerca de los
   60 s. Sigue en la instalación local. `--precalentar-piloto` ya no lo baja y `docs/perfil-contador.md` lo
   pasa a «Con la instalación local».
-
-## 0.34.0 - 2026-12-23
 
 - **Estado observado del paquete comercial.** `/v1/estado-datos.json` y `uru://estado-comercial`
   resumen la última respuesta comercial validada: período devuelto, descargas declaradas, registros

@@ -7,7 +7,7 @@
   },
   "name": "mcp-uruguay",
   "display_name": "Uruguay: datos públicos",
-  "version": "0.34.0",
+  "version": "0.37.0",
   "description": "Datos públicos de Uruguay y la región, de la fuente primaria y con la fecha de la copia: BCU, INE, ANCAP, INIA, INUMET, el río Uruguay (Salto Grande, INA y DINAGUA), OSE, compras del Estado, elecciones, Parlamento, impuestos, salarios y RUT.",
   "long_description": "Servidor MCP construido sobre [uydatos](https://github.com/manusabbath-arch/uy-datos-abiertos), lectores estrictos que **rechazan en vez de arreglar**: ante un dato que no cumple, devuelven el motivo y no un número plausible pero falso. Cada respuesta trae `fuente` y `bajado` para citar el dato. Es de solo lectura y no es un servicio oficial: si una cifra no coincide con la del organismo, vale la del organismo.",
   "author": {
@@ -76,6 +76,14 @@
       "description": "Remisión de leche a plantas y composición (INALE)"
     },
     {
+      "name": "poder_compra_leche",
+      "description": "Poder de compra de la leche (INALE)"
+    },
+    {
+      "name": "precio_industria_lactea",
+      "description": "Precio de venta de la industria láctea (INALE)"
+    },
+    {
       "name": "balance_hidrico",
       "description": "Balance hídrico por celda de 30 km (INIA-GRAS)"
     },
@@ -128,12 +136,20 @@
       "description": "Ajuste de un alquiler entre dos meses (CRA, IPC, UR o URA)"
     },
     {
+      "name": "stock_ganadero",
+      "description": "Stock ganadero: vacunos y ovinos por departamento (DIEA)"
+    },
+    {
       "name": "precio_tierra",
       "description": "Precio de la tierra: arrendamientos y compraventas por departamento (DIEA)"
     },
     {
       "name": "precio_hacienda",
       "description": "Precio de la hacienda gorda por mes (INAC)"
+    },
+    {
+      "name": "precio_racion",
+      "description": "Precio de raciones a retirar de planta (Cámara Mercantil)"
     },
     {
       "name": "valor_bps",

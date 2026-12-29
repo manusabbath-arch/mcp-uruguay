@@ -121,6 +121,7 @@ PERFILES: dict[str, _Perfil] = {
             ("balance_hidrico", "el balance hídrico que modela INIA-GRAS en una celda de 30 km"),
             ("observaciones_inumet", "observaciones de siete estaciones de INUMET, agregadas por día"),
             ("precio_hacienda", "el precio mensual de la hacienda gorda (INAC)"),
+            ("precio_racion", "el precio de raciones a retirar de planta (Cámara Mercantil)"),
             ("remision_leche", "litros de leche remitidos a planta y su composición (INALE)"),
             ("ipc_uruguay", "el IPC mensual del INE"),
             ("desempleo_ine", "la tasa de desempleo de la ECH del INE, por área"),
@@ -168,6 +169,20 @@ NOTA = (
     "con la instalación local (uvx mcp-uruguay). La instancia pública puede ir en una versión anterior. Cada "
     "respuesta trae su fuente y su fecha de descarga: citarlas junto al número."
 )
+
+
+def sin_documentos(datos: QuePuedoConsultar) -> QuePuedoConsultar:
+    """El piloto no sugiere enviar documentos, ni siquiera como pregunta de ejemplo."""
+    alternativa: PreguntaModelo = {
+        "pregunta": "¿Cuál fue el promedio mensual del dólar del BCU en enero de 2026?",
+        "herramientas": ["cotizacion_mensual"],
+        "en_remoto": True,
+    }
+    return {
+        **datos,
+        "herramientas": [h for h in datos["herramientas"] if h["nombre"] != "validar_documento"],
+        "preguntas": [alternativa if "validar_documento" in p["herramientas"] else p for p in datos["preguntas"]],
+    }
 
 
 def consultar(perfil: str, remotas: Collection[str]) -> QuePuedoConsultar:

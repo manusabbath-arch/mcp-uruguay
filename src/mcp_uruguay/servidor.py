@@ -99,7 +99,7 @@ servidor_piloto = MCPServer(
     version=__version__,
     instructions=(
         "Datos públicos de Uruguay, leídos de la fuente primaria. Este servidor público trae el paquete "
-        "de agua y agro (ríos, clima, agua potable, balance hídrico, hacienda, tierra y leche), el catálogo "
+        "de agua y agro (ríos, clima, agua potable, balance hídrico, tierra y leche), el catálogo "
         "de datos abiertos y cálculos locales e índices. Cita la fuente, la fecha de descarga y la "
         "cobertura. Una ausencia de mediciones nunca equivale a cero."
     ),
@@ -137,9 +137,7 @@ _HERRAMIENTAS_PILOTO = {
     # Catálogo del observatorio.
     "buscar_datasets_catalogo",
     "recursos_catalogo",
-    # Cálculos locales: no salen a la red y no pesan (medido el 2026-12-13 con la caché vacía:
-    # 3 a 118 ms, 0 KB de caché).
-    "validar_documento",
+    # El cálculo de documentos no sale por HTTP: el propio argumento sería un identificador.
     "feriados",
     "semana",
     # Índices y cotizaciones: salen a la red la primera vez y quedan en caché (149 a 391 ms fríos,
@@ -469,7 +467,7 @@ def _agente_de(ctx: Context) -> Optional[str]:
     return encabezados.get("user-agent") if encabezados is not None else None
 
 
-def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
+def herramienta(titulo: str, anotaciones: ToolAnnotations, *, adaptar_piloto: Optional[Callable] = None) -> Callable:
     """Registra la función y convierte en `ToolError` (con el motivo visible) los errores esperables.
 
     Los `ValueError` de los lectores ya son mensajes escritos para quien llama: "respuesta mala del
@@ -529,6 +527,8 @@ def herramienta(titulo: str, anotaciones: ToolAnnotations) -> Callable:
                     grupo.cancel_scope.cancel()
             if error is not None:
                 raise error
+            if adaptar_piloto is not None and ctx.mcp_server is servidor_piloto:
+                resultado = adaptar_piloto(resultado)
             return _compacta(resultado)
 
         # El SDK inyecta el `Context` según la firma: la función registrada lo declara, y el esquema
@@ -731,8 +731,22 @@ def indice_salarios(desde: str = "", hasta: str = "") -> h.IndiceSalarios:
 def remision_leche(desde: str = "", hasta: str = "") -> h.RemisionLeche:
     """Litros de leche cruda remitidos a plantas industriales y su composición (sólidos, grasa y proteína) por
     mes, según INALE; sin fechas, los últimos 13. Grasa y proteína son fracciones, no porcentajes. No es la
-    producción total de leche ni el precio. Para el ganado: `precio_hacienda`."""
+    producción total de leche ni el precio."""
     return h.remision_leche(desde, hasta)
+
+
+@herramienta("Poder de compra de la leche (INALE)", EN_RED)
+def poder_compra_leche(desde: str = "", hasta: str = "") -> h.PoderCompraLeche:
+    """Índice de poder de compra de la leche por mes, según INALE, en pesos y en dólares, base marzo 2014 y
+    marzo 2024 = 100; sin fechas, los últimos 13. Es un índice, no un monto de dinero."""
+    return h.poder_compra_leche(desde, hasta)
+
+
+@herramienta("Precio de venta de la industria láctea (INALE)", EN_RED)
+def precio_industria_lactea(desde: str = "", hasta: str = "") -> h.PrecioIndustriaLactea:
+    """Precio de venta de la industria por litro de leche equivalente (promedio, mercado interno y
+    exportación), por mes, según INALE; sin fechas, los últimos 13. No es el precio pagado al productor."""
+    return h.precio_industria_lactea(desde, hasta)
 
 
 @herramienta("Balance hídrico por celda de 30 km (INIA-GRAS)", EN_RED)
@@ -743,7 +757,7 @@ def balance_hidrico(
     (`lat`, `lon`), mes a mes: ibh (evapotranspiración real sobre potencial, 0 a 100), anr (escurrimiento y
     excesos, mm) o pad (agua disponible en el suelo, 0 a 100). Es un modelo, no una medición; la fuente no
     declara umbrales de sequía. `anio` por defecto es el último cerrado; el año en curso se pide explícito y
-    puede rechazarse mientras el mes está a medio publicar. Para lluvia y temperatura de una estación:
+    trae solo los meses cerrados. Para lluvia y temperatura de una estación:
     `clima`."""
     return h.balance_hidrico(lat, lon, variable, anio)
 
@@ -789,7 +803,7 @@ def clima(desde: str = "", hasta: str = "", agregacion: Literal["dia", "mes", "a
     temperaturas maxima y minima de cada dia, con la anomalia respecto de la normal 1971-2025. Con `agregacion`
     `mes` (desde y hasta en AAAA-MM) o `anio` (AAAA): una fila por periodo con la lluvia sumada y la
     temperatura promediada —la lluvia no se promedia ni la temperatura se suma—, y la lluvia en null
-    si al periodo le falta un dia. Se pasan las dos fechas o ninguna."""
+    si al periodo le falta un dia. Una fecha sola completa el rango."""
     return h.clima(desde, hasta, agregacion)
 
 
@@ -915,6 +929,14 @@ def ajuste_alquiler(
     return h.ajuste_alquiler(monto, desde, hasta, indice)
 
 
+@herramienta("Stock ganadero: vacunos y ovinos por departamento (DIEA)", EN_RED)
+def stock_ganadero(departamento: str = "", desde: int = 0, hasta: int = 0) -> h.StockGanadero:
+    """Cuántos vacunos y ovinos hay, en miles de cabezas al 30 de junio, por año (2018 a 2025), del país o de un
+    `departamento`, según el Anuario 2026 de DIEA-MGAP. Sin `departamento` trae además los 19 departamentos del
+    último año pedido. `desde` y `hasta` son años. Son existencias: no es precio, faena ni producción."""
+    return h.stock_ganadero(departamento, desde, hasta)
+
+
 @herramienta("Precio de la tierra: arrendamientos y compraventas por departamento (DIEA)", EN_RED)
 def precio_tierra(
     tipo: Literal["arrendamientos", "compraventas"] = "arrendamientos",
@@ -938,6 +960,14 @@ def precio_hacienda(
     pie y en 4ta balanza (ovinos, en gancho). Sin fechas, los últimos 12 meses; `desde` y `hasta` son AAAA-MM.
     No hay precio semanal ni de hacienda de reposición."""
     return h.precio_hacienda(categoria, desde, hasta)
+
+
+@herramienta("Precio de raciones a retirar de planta (Cámara Mercantil)", EN_RED)
+def precio_racion(fecha: str = "", producto: str = "") -> h.PrecioRacion:
+    """Precio de alimentos balanceados en Uruguay (Cámara Mercantil), en USD corrientes por kilo a retirar
+    de planta. Sin `fecha`, la última de la planilla; `producto` filtra por nombre. No es el precio de la
+    hacienda ni de los granos. La Cámara no declara licencia."""
+    return h.precio_racion(fecha, producto)
 
 
 @herramienta("Salario mínimo, BPC, BFC o UR vigentes en un mes (BPS)", EN_RED)
@@ -1142,7 +1172,7 @@ def adjudicaciones_recientes(
 def adjudicacion(id: str) -> h.DetalleAdjudicacion:
     """Una compra de ARCE por su id (1371708 o i492735, el de la URL de la publicación): estado de la
     resolución, monto total, proveedores participantes e ítems con adjudicatario, cantidad, unidad y precio.
-    Avisa cuando el monto es una tarifa (por HORA, por MES) y no el total del contrato."""
+    Avisa cuando un importe puede ser una tarifa (1 HORA, 1 MES) y no el total."""
     return h.adjudicacion(id)
 
 
@@ -1236,10 +1266,11 @@ def leyes(
 @herramienta("Texto oficial de una norma de IMPO por número", EN_RED)
 def norma_impo(anio: int, numero: str, tipo: str = "leyes") -> h.NormaImpo:
     """El articulado oficial de una norma del Banco de Datos de IMPO, por tipo (`leyes` por defecto; también
-    `constitucion`, `decretos`, `resoluciones`, `codigos`...), año y número: nombre, leyenda, fechas de
-    promulgación y publicación, firmantes, la ficha del Diario Oficial y cada artículo con su texto. Es la
-    fuente oficial del texto; `leyes` sigue siendo la búsqueda por título, fecha o número y enlaza acá. No
-    resuelve vigencia ni reformas: la concordancia puede actualizarse y `leyenda` lo dice."""
+    `constitucion`, `decretos`, `resoluciones`...), año y número: nombre, leyenda, fechas de promulgación y
+    publicación, firmantes, la ficha del Diario Oficial y cada artículo con su texto. El Código General del
+    Proceso se pide con tipo `codigo-general-proceso`, número `15982`, año `1988`. Es la fuente oficial del
+    texto; `leyes` sigue siendo la búsqueda por título, fecha o número y enlaza acá. No resuelve vigencia ni
+    reformas: la concordancia puede actualizarse y `leyenda` lo dice."""
     return h.norma_impo(anio, numero, tipo)
 
 
@@ -1286,7 +1317,7 @@ def semana(fecha: str) -> h.SemanaTyped:
     return h.semana(fecha)
 
 
-@herramienta("Qué puedo consultar según mi trabajo", LOCAL)
+@herramienta("Qué puedo consultar según mi trabajo", LOCAL, adaptar_piloto=perfiles.sin_documentos)
 def que_puedo_consultar(perfil: Literal["escribano", "contador", "periodista", "investigador"]) -> QuePuedoConsultar:
     """Para empezar: las herramientas que le sirven a un perfil y 3 preguntas modelo para copiar.
     `en_remoto` dice si se usa en la URL pública o solo con la instalación local."""
@@ -1424,10 +1455,14 @@ def estado_fuentes() -> h.EstadoFuentes:
 
 
 def _registrar_guias(destino: MCPServer) -> None:
-    """Los flujos (prompts) y las referencias (recursos): se publican igual en toda superficie."""
+    """El flujo que pide documentos y la guía para validarlos quedan en stdio."""
     for nombre, (funcion, titulo) in guias.PROMPTS.items():
+        if destino is servidor_piloto and nombre == "escribania":
+            continue
         destino.prompt(name=nombre, title=titulo, description=(funcion.__doc__ or "").strip())(funcion)
     for uri, (funcion, titulo, descripcion) in guias.RECURSOS.items():
+        if destino is servidor_piloto and uri == "uru://trampas":
+            funcion = guias.trampas_piloto
         destino.resource(
             uri,
             name=uri.removeprefix("uru://").replace("/", "-"),

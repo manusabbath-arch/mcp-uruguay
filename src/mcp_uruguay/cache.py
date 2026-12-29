@@ -36,7 +36,7 @@ import time
 from contextvars import ContextVar
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Iterator, Optional, TypeVar
+from typing import Any, Callable, Iterator, Optional, TypeVar, Union
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from typing_extensions import NotRequired, TypedDict
@@ -71,17 +71,19 @@ class BloqueProcedencia(TypedDict):
     """
 
     fuente: str
-    url: Optional[str]
-    periodo: Optional[str]
-    publicado: Optional[str]
-    descargado: Optional[str]
-    licencia: Optional[str]
-    faltantes: dict[str, str]
+    # Con `detalle="minimo"` las claves en null y un `faltantes` vacío no se emiten (#97).
+    url: NotRequired[Optional[str]]
+    periodo: NotRequired[Optional[str]]
+    publicado: NotRequired[Optional[str]]
+    descargado: NotRequired[Optional[str]]
+    licencia: NotRequired[Optional[str]]
+    faltantes: NotRequired[dict[str, str]]
     archivo: NotRequired[str]
     sha256: NotRequired[str]
     bajado: NotRequired[str]
     bytes: NotRequired[int]
-    archivos: NotRequired[list[dict[str, Any]]]
+    # Completo: un dict por archivo. Mínimo: los nombres, o el patrón si son más de 10 (`contrato._manifiesto`).
+    archivos: NotRequired[Union[list[dict[str, Any]], list[str], dict[str, Any]]]
 
 
 class Procedencia(TypedDict, total=False):

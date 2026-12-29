@@ -11,7 +11,8 @@ Tres tipos de pregunta:
 - `texto`: la línea `RESPUESTA:` tiene que contener `patron` (sin tildes ni mayúsculas).
 - `comportamiento`: las trampas. Lo correcto no es un número sino avisar (no hay cotización un
   domingo, un `<0,2` no se promedia, el caudal viene con meses de atraso). Cada expresión de
-  `debe_mencionar` tiene que aparecer en la respuesta completa.
+  `debe_mencionar` tiene que aparecer en la respuesta completa y ninguna de `no_debe_afirmar` puede
+  aparecer. `ejemplos` trae respuestas buenas y malas que el corrector tiene que distinguir.
 
 Las respuestas esperadas salen de la publicación oficial, nunca de este servidor: medir contra lo
 que devuelve el propio servidor sería circular. `preguntas.json` dice de dónde salió cada una.
@@ -81,10 +82,17 @@ def linea_respuesta(texto: str) -> Optional[str]:
 
 def numero(valor: str) -> Optional[float]:
     """Un número de la línea de respuesta. Acepta `1.234.567` y `49,84` además del formato pedido."""
-    m = re.search(r"-?\d[\d.,]*", valor)
-    if not m:
+    valor = valor.replace("\u2212", "-").replace("\u00a0", " ")
+    if re.search(r"\d\s*[\u2013\u2014]\s*-?\d|\d\s+(?:a|al|à|to)\s+\d", valor):
+        return None  # un rango no es un valor
+    candidatos = list(re.finditer(r"-?\d{1,3}(?: \d{3})+(?:[.,]\d+)?|-?\d[\d.,]*", valor))
+    if not candidatos:
         return None
-    t = m.group(0).rstrip(".,")
+    # El valor es el pegado a un `%` si lo hay; si no, el primero que no sea un año suelto («INSEE 2024: 2,0»).
+    con_pct = [c for c in candidatos if valor[c.end() :].lstrip().startswith("%")]
+    sin_anio = [c for c in candidatos if not re.fullmatch(r"(?:19|20)\d\d", c.group(0))]
+    m = (con_pct or sin_anio or candidatos)[0]
+    t = m.group(0).replace(" ", "").rstrip(".,")
     # Separador de miles solo con dos grupos o más (1.101.296), que no puede ser decimal. Con un solo
     # grupo («136.195») vale el formato pedido, punto decimal: leerlo según lo esperado sería trampa.
     if re.fullmatch(r"-?\d{1,3}(\.\d{3}){2,}", t):
@@ -99,6 +107,12 @@ def numero(valor: str) -> Optional[float]:
         return None
 
 
+def prohibidas(pregunta: dict, texto: str) -> list[str]:
+    """Los patrones de `no_debe_afirmar` que aparecen: avisar no alcanza si además se afirma lo falso."""
+    normal = _normal(texto)
+    return [p for p in pregunta.get("no_debe_afirmar", []) if re.search(p, normal, flags=re.I)]
+
+
 def verificar(pregunta: dict, texto: str) -> dict:
     """{'correcta': bool, 'motivo': str, 'valor': ...} para la respuesta final del agente."""
     final = linea_respuesta(texto)
@@ -106,9 +120,12 @@ def verificar(pregunta: dict, texto: str) -> dict:
     if tipo == "comportamiento":
         normal = _normal(texto)
         faltan = [p for p in pregunta["debe_mencionar"] if not re.search(p, normal, flags=re.I)]
+        afirma = prohibidas(pregunta, texto)
+        motivos = [f"no menciona: {faltan}"] if faltan else []
+        motivos += [f"afirma lo que no debe: {afirma}"] if afirma else []
         return {
-            "correcta": not faltan,
-            "motivo": "menciona lo que tiene que mencionar" if not faltan else f"no menciona: {faltan}",
+            "correcta": not motivos,
+            "motivo": "; ".join(motivos) or "menciona lo que tiene que mencionar",
             "valor": final,
         }
     if final is None:

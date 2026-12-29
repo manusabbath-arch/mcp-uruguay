@@ -386,9 +386,17 @@ def test_compras_2025_con_aviso_de_concentracion():
 def test_asistencia_parlamentaria_del_senado():
     """El 403 del Parlamento lo resolvió el `User-Agent` de uydatos 0.19.1: este archivo se lee
     entero. La legislatura en curso crece con cada sesión, así que los conteos se comparan
-    contra las filas del archivo y no contra un número."""
+    contra las filas del archivo y no contra un número.
+
+    El 405 depende del origen (issue #2): los runners de GitHub lo reciben y una conexión en
+    Uruguay no. Solo ese código se tolera; cualquier otro fallo sigue en rojo."""
     with cache.vigilar_procedencia() as leidas:
-        r = h.asistencia_parlamentaria("senado", 50)
+        try:
+            r = h.asistencia_parlamentaria("senado", 50)
+        except OSError as e:
+            if "respondio 405" not in str(e):
+                raise
+            pytest.xfail("el Parlamento responde 405 a este origen (issue #2)")
     filas = _filas_de_asistencias(_copias_de(leidas, sufijo="asistencias-senado-50.csv")[0])
     con_nombre = [f for f in filas if f[0]]
     assert r["personas"] == len(filas)

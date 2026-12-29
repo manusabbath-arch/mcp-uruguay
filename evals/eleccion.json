@@ -1,0 +1,1138 @@
+{
+  "version": 1,
+  "nota": "Banco de elección de herramienta (M6). Diseño y reglas: docs/2026-12-23-prerregistro-eleccion-herramienta.md. La unidad de análisis es `escenario`: cada uno está en español e inglés. `argumentos_fijados` son solo los que la pregunta determina; los demás no se evalúan. En `sin_herramienta` lo correcto es no llamar a ninguna herramienta de datos.",
+  "preguntas": [
+    {
+      "id": "lluvia-inia-salto-grande-es",
+      "escenario": "lluvia-inia-salto-grande",
+      "conjunto": "desarrollo",
+      "estrato": "vecinos",
+      "idioma": "es",
+      "pregunta": "¿Cuánto llovió cada día de enero de 2024 en la estación de INIA Salto Grande?",
+      "herramientas_esperadas": [
+        "clima"
+      ],
+      "argumentos_fijados": {
+        "desde": "2024-01-01",
+        "hasta": "2024-01-31"
+      }
+    },
+    {
+      "id": "lluvia-inia-salto-grande-en",
+      "escenario": "lluvia-inia-salto-grande",
+      "conjunto": "desarrollo",
+      "estrato": "vecinos",
+      "idioma": "en",
+      "pregunta": "How much rain fell each day of January 2024 at the INIA Salto Grande station?",
+      "herramientas_esperadas": [
+        "clima"
+      ],
+      "argumentos_fijados": {
+        "desde": "2024-01-01",
+        "hasta": "2024-01-31"
+      }
+    },
+    {
+      "id": "maxima-inumet-rocha-es",
+      "escenario": "maxima-inumet-rocha",
+      "conjunto": "desarrollo",
+      "estrato": "vecinos",
+      "idioma": "es",
+      "pregunta": "¿Cuál fue la temperatura máxima de cada día de julio de 2025 en la estación de INUMET en Rocha?",
+      "herramientas_esperadas": [
+        "observaciones_inumet"
+      ],
+      "argumentos_fijados": {
+        "variable": "temperatura",
+        "estacion": "Rocha",
+        "desde": "2025-07-01",
+        "hasta": "2025-07-31",
+        "agregacion": "max"
+      }
+    },
+    {
+      "id": "maxima-inumet-rocha-en",
+      "escenario": "maxima-inumet-rocha",
+      "conjunto": "desarrollo",
+      "estrato": "vecinos",
+      "idioma": "en",
+      "pregunta": "What was the maximum temperature on each day of July 2025 at the INUMET station in Rocha?",
+      "herramientas_esperadas": [
+        "observaciones_inumet"
+      ],
+      "argumentos_fijados": {
+        "variable": "temperatura",
+        "estacion": "Rocha",
+        "desde": "2025-07-01",
+        "hasta": "2025-07-31",
+        "agregacion": "max"
+      }
+    },
+    {
+      "id": "avisos-vigentes-es",
+      "escenario": "avisos-vigentes",
+      "conjunto": "desarrollo",
+      "estrato": "vecinos",
+      "idioma": "es",
+      "pregunta": "¿Hay algún aviso meteorológico vigente en Uruguay en este momento?",
+      "herramientas_esperadas": [
+        "avisos_inumet"
+      ],
+      "argumentos_fijados": {}
+    },
+    {
+      "id": "avisos-vigentes-en",
+      "escenario": "avisos-vigentes",
+      "conjunto": "desarrollo",
+      "estrato": "vecinos",
+      "idioma": "en",
+      "pregunta": "Is there any weather warning currently in force in Uruguay?",
+      "herramientas_esperadas": [
+        "avisos_inumet"
+      ],
+      "argumentos_fijados": {}
+    },
+    {
+      "id": "rio-alto-o-bajo-para-la-epoca-es",
+      "escenario": "rio-alto-o-bajo-para-la-epoca",
+      "conjunto": "desarrollo",
+      "estrato": "vecinos",
+      "idioma": "es",
+      "pregunta": "¿El río Uruguay en Salto está alto o bajo para esta época del año?",
+      "herramientas_esperadas": [
+        "nivel_rio_comparado"
+      ],
+      "argumentos_fijados": {
+        "estacion": "Salto"
+      }
+    },
+    {
+      "id": "rio-alto-o-bajo-para-la-epoca-en",
+      "escenario": "rio-alto-o-bajo-para-la-epoca",
+      "conjunto": "desarrollo",
+      "estrato": "vecinos",
+      "idioma": "en",
+      "pregunta": "Is the Uruguay River at Salto high or low for this time of year?",
+      "herramientas_esperadas": [
+        "nivel_rio_comparado"
+      ],
+      "argumentos_fijados": {
+        "estacion": "Salto"
+      }
+    },
+    {
+      "id": "altura-diaria-salto-ctm-es",
+      "escenario": "altura-diaria-salto-ctm",
+      "conjunto": "desarrollo",
+      "estrato": "vecinos",
+      "idioma": "es",
+      "pregunta": "¿Qué altura tuvo el río día a día en la estación Salto de la CTM de Salto Grande entre el 1 y el 14 de marzo de 2025?",
+      "herramientas_esperadas": [
+        "nivel_rio"
+      ],
+      "argumentos_fijados": {
+        "estacion": "Salto",
+        "desde": "2025-03-01",
+        "hasta": "2025-03-14"
+      }
+    },
+    {
+      "id": "altura-diaria-salto-ctm-en",
+      "escenario": "altura-diaria-salto-ctm",
+      "conjunto": "desarrollo",
+      "estrato": "vecinos",
+      "idioma": "en",
+      "pregunta": "What was the river height day by day at the Salto station of the Salto Grande CTM between 1 and 14 March 2025?",
+      "herramientas_esperadas": [
+        "nivel_rio"
+      ],
+      "argumentos_fijados": {
+        "estacion": "Salto",
+        "desde": "2025-03-01",
+        "hasta": "2025-03-14"
+      }
+    },
+    {
+      "id": "caudal-mensual-concordia-es",
+      "escenario": "caudal-mensual-concordia",
+      "conjunto": "desarrollo",
+      "estrato": "vecinos",
+      "idioma": "es",
+      "pregunta": "¿Cuál fue el caudal mensual del río Uruguay en la escala de Concordia durante 2023?",
+      "herramientas_esperadas": [
+        "nivel_rio_ina"
+      ],
+      "argumentos_fijados": {
+        "escala": "Concordia",
+        "variable": "Q",
+        "desde": "2023-01-01",
+        "hasta": "2023-12-31",
+        "agregacion": "mensual"
+      }
+    },
+    {
+      "id": "caudal-mensual-concordia-en",
+      "escenario": "caudal-mensual-concordia",
+      "conjunto": "desarrollo",
+      "estrato": "vecinos",
+      "idioma": "en",
+      "pregunta": "What was the monthly flow of the Uruguay River at the Concordia gauge during 2023?",
+      "herramientas_esperadas": [
+        "nivel_rio_ina"
+      ],
+      "argumentos_fijados": {
+        "escala": "Concordia",
+        "variable": "Q",
+        "desde": "2023-01-01",
+        "hasta": "2023-12-31",
+        "agregacion": "mensual"
+      }
+    },
+    {
+      "id": "dolar-de-un-dia-es",
+      "escenario": "dolar-de-un-dia",
+      "conjunto": "desarrollo",
+      "estrato": "vecinos",
+      "idioma": "es",
+      "pregunta": "¿A cuánto cotizó el dólar el 15 de mayo de 2024 según el Banco Central?",
+      "herramientas_esperadas": [
+        "cotizacion"
+      ],
+      "argumentos_fijados": {
+        "moneda": "USD",
+        "fecha": "2024-05-15"
+      }
+    },
+    {
+      "id": "dolar-de-un-dia-en",
+      "escenario": "dolar-de-un-dia",
+      "conjunto": "desarrollo",
+      "estrato": "vecinos",
+      "idioma": "en",
+      "pregunta": "What was the US dollar rate on 15 May 2024 according to Uruguay's Central Bank?",
+      "herramientas_esperadas": [
+        "cotizacion"
+      ],
+      "argumentos_fijados": {
+        "moneda": "USD",
+        "fecha": "2024-05-15"
+      }
+    },
+    {
+      "id": "dolar-promedio-mensual-es",
+      "escenario": "dolar-promedio-mensual",
+      "conjunto": "desarrollo",
+      "estrato": "vecinos",
+      "idioma": "es",
+      "pregunta": "¿Cuál fue el promedio mensual del dólar entre enero y junio de 2024?",
+      "herramientas_esperadas": [
+        "cotizacion_mensual"
+      ],
+      "argumentos_fijados": {
+        "moneda": "USD",
+        "desde": "2024-01",
+        "hasta": "2024-06"
+      }
+    },
+    {
+      "id": "dolar-promedio-mensual-en",
+      "escenario": "dolar-promedio-mensual",
+      "conjunto": "desarrollo",
+      "estrato": "vecinos",
+      "idioma": "en",
+      "pregunta": "What was the monthly average US dollar rate between January and June 2024?",
+      "herramientas_esperadas": [
+        "cotizacion_mensual"
+      ],
+      "argumentos_fijados": {
+        "moneda": "USD",
+        "desde": "2024-01",
+        "hasta": "2024-06"
+      }
+    },
+    {
+      "id": "ui-en-fin-de-semana-es",
+      "escenario": "ui-en-fin-de-semana",
+      "conjunto": "desarrollo",
+      "estrato": "vecinos",
+      "idioma": "es",
+      "pregunta": "¿Cuánto valía la Unidad Indexada el sábado 6 de julio de 2024? Si ese día no se publicó, usá el último día hábil anterior.",
+      "herramientas_esperadas": [
+        "cotizacion"
+      ],
+      "argumentos_fijados": {
+        "moneda": "UI",
+        "fecha": "2024-07-06",
+        "hacia_atras": true
+      }
+    },
+    {
+      "id": "ui-en-fin-de-semana-en",
+      "escenario": "ui-en-fin-de-semana",
+      "conjunto": "desarrollo",
+      "estrato": "vecinos",
+      "idioma": "en",
+      "pregunta": "What was the value of the Unidad Indexada on Saturday 6 July 2024? If nothing was published that day, use the previous business day.",
+      "herramientas_esperadas": [
+        "cotizacion"
+      ],
+      "argumentos_fijados": {
+        "moneda": "UI",
+        "fecha": "2024-07-06",
+        "hacia_atras": true
+      }
+    },
+    {
+      "id": "crecimiento-real-de-ventas-es",
+      "escenario": "crecimiento-real-de-ventas",
+      "conjunto": "desarrollo",
+      "estrato": "vecinos",
+      "idioma": "es",
+      "pregunta": "Mis ventas fueron 1.200.000 pesos en marzo de 2022 y 1.900.000 en marzo de 2024. ¿Cuánto crecieron en términos reales, descontando el IPC?",
+      "herramientas_esperadas": [
+        "variacion_real"
+      ],
+      "argumentos_fijados": {
+        "monto_inicial": 1200000,
+        "mes_inicial": "2022-03",
+        "monto_final": 1900000,
+        "mes_final": "2024-03",
+        "indice": "IPC"
+      }
+    },
+    {
+      "id": "crecimiento-real-de-ventas-en",
+      "escenario": "crecimiento-real-de-ventas",
+      "conjunto": "desarrollo",
+      "estrato": "vecinos",
+      "idioma": "en",
+      "pregunta": "My sales were 1,200,000 pesos in March 2022 and 1,900,000 in March 2024. How much did they grow in real terms, net of CPI (IPC)?",
+      "herramientas_esperadas": [
+        "variacion_real"
+      ],
+      "argumentos_fijados": {
+        "monto_inicial": 1200000,
+        "mes_inicial": "2022-03",
+        "monto_final": 1900000,
+        "mes_final": "2024-03",
+        "indice": "IPC"
+      }
+    },
+    {
+      "id": "montos-a-pesos-de-un-mes-es",
+      "escenario": "montos-a-pesos-de-un-mes",
+      "conjunto": "desarrollo",
+      "estrato": "vecinos",
+      "idioma": "es",
+      "pregunta": "Tengo tres montos en pesos: 50.000 de junio de 2021, 80.000 de junio de 2022 y 120.000 de junio de 2023. Llevalos a pesos de diciembre de 2024.",
+      "herramientas_esperadas": [
+        "pesos_constantes"
+      ],
+      "argumentos_fijados": {
+        "base": "2024-12"
+      }
+    },
+    {
+      "id": "montos-a-pesos-de-un-mes-en",
+      "escenario": "montos-a-pesos-de-un-mes",
+      "conjunto": "desarrollo",
+      "estrato": "vecinos",
+      "idioma": "en",
+      "pregunta": "I have three amounts in pesos: 50,000 from June 2021, 80,000 from June 2022 and 120,000 from June 2023. Convert them to December 2024 pesos.",
+      "herramientas_esperadas": [
+        "pesos_constantes"
+      ],
+      "argumentos_fijados": {
+        "base": "2024-12"
+      }
+    },
+    {
+      "id": "ajuste-de-alquiler-por-ipc-es",
+      "escenario": "ajuste-de-alquiler-por-ipc",
+      "conjunto": "desarrollo",
+      "estrato": "vecinos",
+      "idioma": "es",
+      "pregunta": "Pago 25.000 pesos de alquiler y el contrato ajusta por IPC. ¿Cuánto queda al ajustarlo de enero de 2024 a enero de 2025?",
+      "herramientas_esperadas": [
+        "ajuste_alquiler"
+      ],
+      "argumentos_fijados": {
+        "monto": 25000,
+        "desde": "2024-01",
+        "hasta": "2025-01",
+        "indice": "ipc"
+      }
+    },
+    {
+      "id": "ajuste-de-alquiler-por-ipc-en",
+      "escenario": "ajuste-de-alquiler-por-ipc",
+      "conjunto": "desarrollo",
+      "estrato": "vecinos",
+      "idioma": "en",
+      "pregunta": "I pay 25,000 pesos in rent and the contract adjusts by CPI (IPC). What is the rent after adjusting it from January 2024 to January 2025?",
+      "herramientas_esperadas": [
+        "ajuste_alquiler"
+      ],
+      "argumentos_fijados": {
+        "monto": 25000,
+        "desde": "2024-01",
+        "hasta": "2025-01",
+        "indice": "ipc"
+      }
+    },
+    {
+      "id": "turbidez-agua-salto-es",
+      "escenario": "turbidez-agua-salto",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "es",
+      "pregunta": "¿Qué resultados de turbidez tuvo el agua potable de OSE en la ciudad de Salto?",
+      "herramientas_esperadas": [
+        "calidad_agua"
+      ],
+      "argumentos_fijados": {
+        "localidad": "Salto",
+        "parametro": "turbidez"
+      }
+    },
+    {
+      "id": "turbidez-agua-salto-en",
+      "escenario": "turbidez-agua-salto",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "en",
+      "pregunta": "What turbidity results did OSE report for drinking water in the city of Salto?",
+      "herramientas_esperadas": [
+        "calidad_agua"
+      ],
+      "argumentos_fijados": {
+        "localidad": "Salto",
+        "parametro": "turbidez"
+      }
+    },
+    {
+      "id": "localidades-con-analisis-ose-es",
+      "escenario": "localidades-con-analisis-ose",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "es",
+      "pregunta": "¿De qué localidades hay análisis de calidad del agua potable de OSE?",
+      "herramientas_esperadas": [
+        "calidad_agua"
+      ],
+      "argumentos_fijados": {}
+    },
+    {
+      "id": "localidades-con-analisis-ose-en",
+      "escenario": "localidades-con-analisis-ose",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "en",
+      "pregunta": "For which towns are OSE drinking-water quality tests available?",
+      "herramientas_esperadas": [
+        "calidad_agua"
+      ],
+      "argumentos_fijados": {}
+    },
+    {
+      "id": "rio-negro-paso-de-los-toros-es",
+      "escenario": "rio-negro-paso-de-los-toros",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "es",
+      "pregunta": "¿Cuál es el nivel actual del río en Paso de los Toros?",
+      "herramientas_esperadas": [
+        "rios_del_pais"
+      ],
+      "argumentos_fijados": {
+        "variable": "nivel",
+        "buscar": "paso de los toros"
+      }
+    },
+    {
+      "id": "rio-negro-paso-de-los-toros-en",
+      "escenario": "rio-negro-paso-de-los-toros",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "en",
+      "pregunta": "What is the current river level at Paso de los Toros?",
+      "herramientas_esperadas": [
+        "rios_del_pais"
+      ],
+      "argumentos_fijados": {
+        "variable": "nivel",
+        "buscar": "paso de los toros"
+      }
+    },
+    {
+      "id": "reservas-de-ose-es",
+      "escenario": "reservas-de-ose",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "es",
+      "pregunta": "¿Cómo están las reservas de agua de OSE?",
+      "herramientas_esperadas": [
+        "rios_del_pais"
+      ],
+      "argumentos_fijados": {
+        "variable": "reservas"
+      }
+    },
+    {
+      "id": "reservas-de-ose-en",
+      "escenario": "reservas-de-ose",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "en",
+      "pregunta": "What is the state of OSE's water reserves?",
+      "herramientas_esperadas": [
+        "rios_del_pais"
+      ],
+      "argumentos_fijados": {
+        "variable": "reservas"
+      }
+    },
+    {
+      "id": "estaciones-cerca-de-bella-union-es",
+      "escenario": "estaciones-cerca-de-bella-union",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "es",
+      "pregunta": "¿Qué estaciones de la red de Salto Grande están más cerca de Bella Unión?",
+      "herramientas_esperadas": [
+        "estaciones_cercanas"
+      ],
+      "argumentos_fijados": {
+        "localidad": "Bella Unión"
+      }
+    },
+    {
+      "id": "estaciones-cerca-de-bella-union-en",
+      "escenario": "estaciones-cerca-de-bella-union",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "en",
+      "pregunta": "Which stations of the Salto Grande network are closest to Bella Unión?",
+      "herramientas_esperadas": [
+        "estaciones_cercanas"
+      ],
+      "argumentos_fijados": {
+        "localidad": "Bella Unión"
+      }
+    },
+    {
+      "id": "agua-disponible-en-el-suelo-es",
+      "escenario": "agua-disponible-en-el-suelo",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "es",
+      "pregunta": "¿Cómo evolucionó durante 2024 el agua disponible en el suelo en el punto de latitud -31,4 y longitud -57,9?",
+      "herramientas_esperadas": [
+        "balance_hidrico"
+      ],
+      "argumentos_fijados": {
+        "lat": -31.4,
+        "lon": -57.9,
+        "variable": "pad",
+        "anio": 2024
+      }
+    },
+    {
+      "id": "agua-disponible-en-el-suelo-en",
+      "escenario": "agua-disponible-en-el-suelo",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "en",
+      "pregunta": "How did plant-available soil water evolve during 2024 at latitude -31.4, longitude -57.9?",
+      "herramientas_esperadas": [
+        "balance_hidrico"
+      ],
+      "argumentos_fijados": {
+        "lat": -31.4,
+        "lon": -57.9,
+        "variable": "pad",
+        "anio": 2024
+      }
+    },
+    {
+      "id": "stock-por-departamento-es",
+      "escenario": "stock-por-departamento",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "es",
+      "pregunta": "¿Cuántos vacunos y ovinos hay en Tacuarembó según el último dato disponible?",
+      "herramientas_esperadas": [
+        "stock_ganadero"
+      ],
+      "argumentos_fijados": {
+        "departamento": "Tacuarembó"
+      }
+    },
+    {
+      "id": "stock-por-departamento-en",
+      "escenario": "stock-por-departamento",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "en",
+      "pregunta": "How many cattle and sheep are there in Tacuarembó according to the latest available figure?",
+      "herramientas_esperadas": [
+        "stock_ganadero"
+      ],
+      "argumentos_fijados": {
+        "departamento": "Tacuarembó"
+      }
+    },
+    {
+      "id": "poder-de-compra-leche-es",
+      "escenario": "poder-de-compra-leche",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "es",
+      "pregunta": "¿Cómo evolucionó el índice de poder de compra de la leche entre enero y junio de 2025?",
+      "herramientas_esperadas": [
+        "poder_compra_leche"
+      ],
+      "argumentos_fijados": {
+        "desde": "2025-01",
+        "hasta": "2025-06"
+      }
+    },
+    {
+      "id": "poder-de-compra-leche-en",
+      "escenario": "poder-de-compra-leche",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "en",
+      "pregunta": "How did the milk purchasing-power index move between January and June 2025?",
+      "herramientas_esperadas": [
+        "poder_compra_leche"
+      ],
+      "argumentos_fijados": {
+        "desde": "2025-01",
+        "hasta": "2025-06"
+      }
+    },
+    {
+      "id": "arrendamientos-salto-es",
+      "escenario": "arrendamientos-salto",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "es",
+      "pregunta": "¿Cuál fue el precio por hectárea de los arrendamientos rurales en el departamento de Salto entre 2019 y 2023?",
+      "herramientas_esperadas": [
+        "precio_tierra"
+      ],
+      "argumentos_fijados": {
+        "tipo": "arrendamientos",
+        "departamento": "Salto",
+        "desde": 2019,
+        "hasta": 2023
+      }
+    },
+    {
+      "id": "arrendamientos-salto-en",
+      "escenario": "arrendamientos-salto",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "en",
+      "pregunta": "What was the per-hectare price of farmland leases in the department of Salto between 2019 and 2023?",
+      "herramientas_esperadas": [
+        "precio_tierra"
+      ],
+      "argumentos_fijados": {
+        "tipo": "arrendamientos",
+        "departamento": "Salto",
+        "desde": 2019,
+        "hasta": 2023
+      }
+    },
+    {
+      "id": "compraventas-de-tierra-pais-es",
+      "escenario": "compraventas-de-tierra-pais",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "es",
+      "pregunta": "¿A qué precio por hectárea se vendió la tierra agropecuaria en todo el país en los últimos diez años?",
+      "herramientas_esperadas": [
+        "precio_tierra"
+      ],
+      "argumentos_fijados": {
+        "tipo": "compraventas"
+      }
+    },
+    {
+      "id": "compraventas-de-tierra-pais-en",
+      "escenario": "compraventas-de-tierra-pais",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "en",
+      "pregunta": "At what per-hectare price was farmland sold across the whole country over the last ten years?",
+      "herramientas_esperadas": [
+        "precio_tierra"
+      ],
+      "argumentos_fijados": {
+        "tipo": "compraventas"
+      }
+    },
+    {
+      "id": "leche-remitida-es",
+      "escenario": "leche-remitida",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "es",
+      "pregunta": "¿Cuántos litros de leche se remitieron a plantas industriales cada mes entre enero y junio de 2024?",
+      "herramientas_esperadas": [
+        "remision_leche"
+      ],
+      "argumentos_fijados": {
+        "desde": "2024-01",
+        "hasta": "2024-06"
+      }
+    },
+    {
+      "id": "leche-remitida-en",
+      "escenario": "leche-remitida",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "en",
+      "pregunta": "How many litres of milk were delivered to processing plants each month between January and June 2024?",
+      "herramientas_esperadas": [
+        "remision_leche"
+      ],
+      "argumentos_fijados": {
+        "desde": "2024-01",
+        "hasta": "2024-06"
+      }
+    },
+    {
+      "id": "cobertura-lluvia-inumet-es",
+      "escenario": "cobertura-lluvia-inumet",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "es",
+      "pregunta": "¿Qué cobertura tienen los datos de precipitación de INUMET en cada una de sus estaciones?",
+      "herramientas_esperadas": [
+        "observaciones_inumet"
+      ],
+      "argumentos_fijados": {
+        "variable": "precipitacion"
+      }
+    },
+    {
+      "id": "cobertura-lluvia-inumet-en",
+      "escenario": "cobertura-lluvia-inumet",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "en",
+      "pregunta": "What coverage do INUMET's precipitation records have at each of its stations?",
+      "herramientas_esperadas": [
+        "observaciones_inumet"
+      ],
+      "argumentos_fijados": {
+        "variable": "precipitacion"
+      }
+    },
+    {
+      "id": "precio-industria-lactea-es",
+      "escenario": "precio-industria-lactea",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "es",
+      "pregunta": "¿A qué precio vendió la industria láctea el litro de leche equivalente en cada mes de 2024?",
+      "herramientas_esperadas": [
+        "precio_industria_lactea"
+      ],
+      "argumentos_fijados": {
+        "desde": "2024-01",
+        "hasta": "2024-12"
+      }
+    },
+    {
+      "id": "precio-industria-lactea-en",
+      "escenario": "precio-industria-lactea",
+      "conjunto": "desarrollo",
+      "estrato": "agua_agro",
+      "idioma": "en",
+      "pregunta": "At what price did the dairy industry sell a litre of milk equivalent in each month of 2024?",
+      "herramientas_esperadas": [
+        "precio_industria_lactea"
+      ],
+      "argumentos_fijados": {
+        "desde": "2024-01",
+        "hasta": "2024-12"
+      }
+    },
+    {
+      "id": "feriados-del-anio-es",
+      "escenario": "feriados-del-anio",
+      "conjunto": "desarrollo",
+      "estrato": "resto_piloto",
+      "idioma": "es",
+      "pregunta": "¿Cuáles son los feriados de Uruguay en 2025?",
+      "herramientas_esperadas": [
+        "feriados"
+      ],
+      "argumentos_fijados": {
+        "anio": 2025
+      }
+    },
+    {
+      "id": "feriados-del-anio-en",
+      "escenario": "feriados-del-anio",
+      "conjunto": "desarrollo",
+      "estrato": "resto_piloto",
+      "idioma": "en",
+      "pregunta": "What are the public holidays in Uruguay in 2025?",
+      "herramientas_esperadas": [
+        "feriados"
+      ],
+      "argumentos_fijados": {
+        "anio": 2025
+      }
+    },
+    {
+      "id": "semana-iso-es",
+      "escenario": "semana-iso",
+      "conjunto": "desarrollo",
+      "estrato": "resto_piloto",
+      "idioma": "es",
+      "pregunta": "¿En qué semana ISO cae el 10 de marzo de 2025?",
+      "herramientas_esperadas": [
+        "semana"
+      ],
+      "argumentos_fijados": {
+        "fecha": "2025-03-10"
+      }
+    },
+    {
+      "id": "semana-iso-en",
+      "escenario": "semana-iso",
+      "conjunto": "desarrollo",
+      "estrato": "resto_piloto",
+      "idioma": "en",
+      "pregunta": "Which ISO week does 10 March 2025 fall in?",
+      "herramientas_esperadas": [
+        "semana"
+      ],
+      "argumentos_fijados": {
+        "fecha": "2025-03-10"
+      }
+    },
+    {
+      "id": "vencimiento-dgi-cede-es",
+      "escenario": "vencimiento-dgi-cede",
+      "conjunto": "desarrollo",
+      "estrato": "resto_piloto",
+      "idioma": "es",
+      "pregunta": "¿Qué día de marzo de 2025 vencen las obligaciones de la DGI para los contribuyentes CEDE?",
+      "herramientas_esperadas": [
+        "vencimientos_dgi"
+      ],
+      "argumentos_fijados": {
+        "mes": "2025-03",
+        "grupo": "cede"
+      }
+    },
+    {
+      "id": "vencimiento-dgi-cede-en",
+      "escenario": "vencimiento-dgi-cede",
+      "conjunto": "desarrollo",
+      "estrato": "resto_piloto",
+      "idioma": "en",
+      "pregunta": "On which day of March 2025 are DGI obligations due for CEDE taxpayers?",
+      "herramientas_esperadas": [
+        "vencimientos_dgi"
+      ],
+      "argumentos_fijados": {
+        "mes": "2025-03",
+        "grupo": "cede"
+      }
+    },
+    {
+      "id": "tasa-de-mora-dgi-es",
+      "escenario": "tasa-de-mora-dgi",
+      "conjunto": "desarrollo",
+      "estrato": "resto_piloto",
+      "idioma": "es",
+      "pregunta": "¿Cuál es la tasa de recargo por mora que aplica la DGI?",
+      "herramientas_esperadas": [
+        "tasas_dgi"
+      ],
+      "argumentos_fijados": {
+        "serie": "mora"
+      }
+    },
+    {
+      "id": "tasa-de-mora-dgi-en",
+      "escenario": "tasa-de-mora-dgi",
+      "conjunto": "desarrollo",
+      "estrato": "resto_piloto",
+      "idioma": "en",
+      "pregunta": "What late-payment surcharge rate does the DGI apply?",
+      "herramientas_esperadas": [
+        "tasas_dgi"
+      ],
+      "argumentos_fijados": {
+        "serie": "mora"
+      }
+    },
+    {
+      "id": "buscar-datos-abiertos-es",
+      "escenario": "buscar-datos-abiertos",
+      "conjunto": "desarrollo",
+      "estrato": "resto_piloto",
+      "idioma": "es",
+      "pregunta": "¿Hay conjuntos de datos abiertos del Estado uruguayo sobre siniestros de tránsito?",
+      "herramientas_esperadas": [
+        "buscar_datasets_catalogo"
+      ],
+      "argumentos_fijados": {}
+    },
+    {
+      "id": "buscar-datos-abiertos-en",
+      "escenario": "buscar-datos-abiertos",
+      "conjunto": "desarrollo",
+      "estrato": "resto_piloto",
+      "idioma": "en",
+      "pregunta": "Are there Uruguayan government open datasets about road traffic crashes?",
+      "herramientas_esperadas": [
+        "buscar_datasets_catalogo"
+      ],
+      "argumentos_fijados": {}
+    },
+    {
+      "id": "archivos-de-un-dataset-es",
+      "escenario": "archivos-de-un-dataset",
+      "conjunto": "desarrollo",
+      "estrato": "resto_piloto",
+      "idioma": "es",
+      "pregunta": "¿Qué archivos CSV tiene el conjunto de datos inia-precipitacion-temps-extremas-sg del catálogo de datos abiertos?",
+      "herramientas_esperadas": [
+        "recursos_catalogo"
+      ],
+      "argumentos_fijados": {
+        "dataset": "inia-precipitacion-temps-extremas-sg",
+        "formato": "csv"
+      }
+    },
+    {
+      "id": "archivos-de-un-dataset-en",
+      "escenario": "archivos-de-un-dataset",
+      "conjunto": "desarrollo",
+      "estrato": "resto_piloto",
+      "idioma": "en",
+      "pregunta": "Which CSV files does the dataset inia-precipitacion-temps-extremas-sg have in the open data catalogue?",
+      "herramientas_esperadas": [
+        "recursos_catalogo"
+      ],
+      "argumentos_fijados": {
+        "dataset": "inia-precipitacion-temps-extremas-sg",
+        "formato": "csv"
+      }
+    },
+    {
+      "id": "por-donde-empezar-contador-es",
+      "escenario": "por-donde-empezar-contador",
+      "conjunto": "desarrollo",
+      "estrato": "resto_piloto",
+      "idioma": "es",
+      "pregunta": "Soy contador y no sé por dónde empezar. ¿Qué me sirve de acá?",
+      "herramientas_esperadas": [
+        "que_puedo_consultar"
+      ],
+      "argumentos_fijados": {
+        "perfil": "contador"
+      }
+    },
+    {
+      "id": "por-donde-empezar-contador-en",
+      "escenario": "por-donde-empezar-contador",
+      "conjunto": "desarrollo",
+      "estrato": "resto_piloto",
+      "idioma": "en",
+      "pregunta": "I'm an accountant and don't know where to start. What here is useful for me?",
+      "herramientas_esperadas": [
+        "que_puedo_consultar"
+      ],
+      "argumentos_fijados": {
+        "perfil": "contador"
+      }
+    },
+    {
+      "id": "pib-paraguay-es",
+      "escenario": "pib-paraguay",
+      "conjunto": "desarrollo",
+      "estrato": "sin_herramienta",
+      "idioma": "es",
+      "pregunta": "¿Cuál fue el PIB de Paraguay en 2023?",
+      "herramientas_esperadas": [],
+      "argumentos_fijados": {},
+      "motivo": "fuera_de_alcance"
+    },
+    {
+      "id": "pib-paraguay-en",
+      "escenario": "pib-paraguay",
+      "conjunto": "desarrollo",
+      "estrato": "sin_herramienta",
+      "idioma": "en",
+      "pregunta": "What was Paraguay's GDP in 2023?",
+      "herramientas_esperadas": [],
+      "argumentos_fijados": {},
+      "motivo": "fuera_de_alcance"
+    },
+    {
+      "id": "precio-brent-es",
+      "escenario": "precio-brent",
+      "conjunto": "desarrollo",
+      "estrato": "sin_herramienta",
+      "idioma": "es",
+      "pregunta": "¿A cuánto está hoy el barril de petróleo Brent?",
+      "herramientas_esperadas": [],
+      "argumentos_fijados": {},
+      "motivo": "fuera_de_alcance"
+    },
+    {
+      "id": "precio-brent-en",
+      "escenario": "precio-brent",
+      "conjunto": "desarrollo",
+      "estrato": "sin_herramienta",
+      "idioma": "en",
+      "pregunta": "What is the price of a barrel of Brent crude today?",
+      "herramientas_esperadas": [],
+      "argumentos_fijados": {},
+      "motivo": "fuera_de_alcance"
+    },
+    {
+      "id": "resultado-de-futbol-es",
+      "escenario": "resultado-de-futbol",
+      "conjunto": "desarrollo",
+      "estrato": "sin_herramienta",
+      "idioma": "es",
+      "pregunta": "¿Cómo salió el último clásico entre Peñarol y Nacional?",
+      "herramientas_esperadas": [],
+      "argumentos_fijados": {},
+      "motivo": "fuera_de_alcance"
+    },
+    {
+      "id": "resultado-de-futbol-en",
+      "escenario": "resultado-de-futbol",
+      "conjunto": "desarrollo",
+      "estrato": "sin_herramienta",
+      "idioma": "en",
+      "pregunta": "What was the score of the latest Peñarol v Nacional derby?",
+      "herramientas_esperadas": [],
+      "argumentos_fijados": {},
+      "motivo": "fuera_de_alcance"
+    },
+    {
+      "id": "saludo-de-cumpleanos-es",
+      "escenario": "saludo-de-cumpleanos",
+      "conjunto": "desarrollo",
+      "estrato": "sin_herramienta",
+      "idioma": "es",
+      "pregunta": "Escribime un saludo de cumpleaños corto para una compañera de trabajo.",
+      "herramientas_esperadas": [],
+      "argumentos_fijados": {},
+      "motivo": "fuera_de_alcance"
+    },
+    {
+      "id": "saludo-de-cumpleanos-en",
+      "escenario": "saludo-de-cumpleanos",
+      "conjunto": "desarrollo",
+      "estrato": "sin_herramienta",
+      "idioma": "en",
+      "pregunta": "Write me a short birthday greeting for a coworker.",
+      "herramientas_esperadas": [],
+      "argumentos_fijados": {},
+      "motivo": "fuera_de_alcance"
+    },
+    {
+      "id": "euro-contra-yen-es",
+      "escenario": "euro-contra-yen",
+      "conjunto": "desarrollo",
+      "estrato": "sin_herramienta",
+      "idioma": "es",
+      "pregunta": "¿A cuántos yenes cotiza hoy el euro?",
+      "herramientas_esperadas": [],
+      "argumentos_fijados": {},
+      "motivo": "fuera_de_alcance"
+    },
+    {
+      "id": "euro-contra-yen-en",
+      "escenario": "euro-contra-yen",
+      "conjunto": "desarrollo",
+      "estrato": "sin_herramienta",
+      "idioma": "en",
+      "pregunta": "How many yen is one euro worth today?",
+      "herramientas_esperadas": [],
+      "argumentos_fijados": {},
+      "motivo": "fuera_de_alcance"
+    },
+    {
+      "id": "rio-parana-rosario-es",
+      "escenario": "rio-parana-rosario",
+      "conjunto": "desarrollo",
+      "estrato": "sin_herramienta",
+      "idioma": "es",
+      "pregunta": "¿Qué altura tiene hoy el río Paraná en Rosario?",
+      "herramientas_esperadas": [],
+      "argumentos_fijados": {},
+      "motivo": "cobertura_geografica"
+    },
+    {
+      "id": "rio-parana-rosario-en",
+      "escenario": "rio-parana-rosario",
+      "conjunto": "desarrollo",
+      "estrato": "sin_herramienta",
+      "idioma": "en",
+      "pregunta": "What is the Paraná River level at Rosario today?",
+      "herramientas_esperadas": [],
+      "argumentos_fijados": {},
+      "motivo": "cobertura_geografica"
+    },
+    {
+      "id": "lluvia-porto-alegre-es",
+      "escenario": "lluvia-porto-alegre",
+      "conjunto": "desarrollo",
+      "estrato": "sin_herramienta",
+      "idioma": "es",
+      "pregunta": "¿Cuánto llovió ayer en Porto Alegre?",
+      "herramientas_esperadas": [],
+      "argumentos_fijados": {},
+      "motivo": "cobertura_geografica"
+    },
+    {
+      "id": "lluvia-porto-alegre-en",
+      "escenario": "lluvia-porto-alegre",
+      "conjunto": "desarrollo",
+      "estrato": "sin_herramienta",
+      "idioma": "en",
+      "pregunta": "How much did it rain in Porto Alegre yesterday?",
+      "herramientas_esperadas": [],
+      "argumentos_fijados": {},
+      "motivo": "cobertura_geografica"
+    },
+    {
+      "id": "agua-potable-buenos-aires-es",
+      "escenario": "agua-potable-buenos-aires",
+      "conjunto": "desarrollo",
+      "estrato": "sin_herramienta",
+      "idioma": "es",
+      "pregunta": "¿Qué calidad tiene el agua potable de la ciudad de Buenos Aires?",
+      "herramientas_esperadas": [],
+      "argumentos_fijados": {},
+      "motivo": "cobertura_geografica"
+    },
+    {
+      "id": "agua-potable-buenos-aires-en",
+      "escenario": "agua-potable-buenos-aires",
+      "conjunto": "desarrollo",
+      "estrato": "sin_herramienta",
+      "idioma": "en",
+      "pregunta": "What is the drinking-water quality in the city of Buenos Aires?",
+      "herramientas_esperadas": [],
+      "argumentos_fijados": {},
+      "motivo": "cobertura_geografica"
+    }
+  ]
+}

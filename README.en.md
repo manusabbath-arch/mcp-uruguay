@@ -47,14 +47,14 @@ in Claude, or in Claude Code:
 claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp
 ```
 
-That public instance serves 26 tools: the water and agriculture package (rivers, weather, drinking
-water, water balance, cattle, land and milk), the open data catalogue, the calculations that never
-touch the network — ID and RUT validation, holidays, ISO week — and rates and indices — the dollar,
+That public instance serves 27 tools: the water and agriculture package (rivers, weather, drinking
+water, water balance, land and milk), the open data catalogue, calendar calculations
+— holidays and ISO week — and rates and indices — the dollar,
 monthly average, constant pesos and rent adjustment — the accountant kit — DGI due dates and interest
 rates and real change — plus `que_puedo_consultar`, which suggests
 what to ask for a given profession.
 
-**With all 68 tools**, on your machine (needs [uv](https://docs.astral.sh/uv/)):
+**With all 72 tools**, on your machine (needs [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 claude mcp add uruguay -- uvx mcp-uruguay
@@ -63,6 +63,8 @@ claude mcp add uruguay -- uvx mcp-uruguay
 On Claude Desktop, just open the `.mcpb` from the
 [latest Release](https://github.com/manusabbath-arch/mcp-uruguay/releases/latest). Other clients,
 see [Install](#install).
+
+**From the terminal or Hermes:** [query with `mcp2cli` and install the skill](docs/cli.md) (Spanish).
 
 **Does it improve the answers?** With the plugin, Claude answered **24 of 24** test questions
 correctly; without it, with web search, **16 of 24**. That is eight cases with a single model and it
@@ -89,7 +91,8 @@ The shortest path is to ask the agent one of these and look at the answer. They 
 If the answer is not enough, the server says so instead of estimating: the error names the missing
 data, and the `uru://trampas` resource lists the known traps of each source.
 
-In `validar_documento`, an invalid document returns a structured answer with `valido: false` and
+`validar_documento` and the `escribania` prompt are local-only. Do not send ID or RUT numbers
+to the remote server. In `validar_documento`, an invalid document returns a structured answer with `valido: false` and
 its `estado`. `normalizado` is text if there are normalised digits (even when the check digit is
 wrong), or `null` if there are none. A rejection of this kind is not an execution error.
 
@@ -128,7 +131,11 @@ reason in `faltantes`. [What `procedencia` carries](docs/procedencia.md) (in Spa
 | `nivel_rio_comparado` | Is the river high or low for the season? Against the same days of each year since 2017 | CTM Salto Grande |
 | `nivel_rio_ina` | Height or flow of the Uruguay River on the Prefecture scales (Concordia since 1931, Salto Grande upstream and downstream), with alert levels, how many days late the data is and quality marks on the raw readings (range, flat) | INA (Argentina) |
 | `precio_hacienda` | Fat cattle price (steer, cow, heifer, sheep) per month, in USD per kilo | INAC |
+| `precio_racion` | Compound feed price (poultry, pigs, calves, dairy) in USD per kilo, pickup at plant | Cámara Mercantil |
 | `precio_tierra` | Farm leases or sales per year, for the country or a department: contracts, hectares, USD amount and price per hectare (operations of 10 hectares or more) | MGAP-DIEA |
+| `stock_ganadero` | Cattle and sheep stocks on 30 June, for the country or a department, 2018 to 2025 | MGAP-DIEA |
+| `poder_compra_leche` | Milk purchasing power index per month, in pesos and dollars (March 2014 and 2024 base) | INALE |
+| `precio_industria_lactea` | Dairy industry sale price per litre of milk equivalent, by destination and month; not the producer price | INALE |
 | `valor_bps` | National minimum wage, BPC, BFC or UR in force in a month according to BPS (with each change since another month), with pre-1993 new pesos declared | BPS |
 | `bps_menu` | The "BPS en Cifras" dashboard menu: nodes with id, parent and name | BPS (Observatory) |
 | `bps_paneles` | The dashboard panels with their indicator blocks | BPS (Observatory) |
@@ -291,7 +298,7 @@ otherwise both stay connected and every tool appears twice.
 - [Provenance](docs/procedencia.md): the fields of every answer to cite and verify it.
 - [Remote server](docs/remoto.md): serving it for several clients, with its proxy and its rate limit.
 - [Notary offices](docs/escribanias.md): what can be asserted in a deed and what cannot.
-- [Flows and references](docs/flujos.md): the 17 prompts and the 15 resources.
+- [Flows and references](docs/flujos.md): the 18 prompts and the 15 resources.
 - [Cache](docs/cache.md): what expires, what does not, and why the first call is slow.
 - [Development](docs/desarrollo.md): tests, package layout and parallel sessions.
 - [Stability](docs/estabilidad.md): which change breaks a client and how much margin there is.

@@ -39,11 +39,13 @@ from uydatos import (
     arce_adjudicaciones,
     arce_llamados,
     bps_valores,
+    camara_raciones,
     capas,
     censo,
     compras,
     dgi_tasas,
     dgi_vencimientos,
+    diea_anuario_existencias,
     diea_tierra,
     dinagua,
     elecciones,
@@ -107,6 +109,7 @@ class Fuente:
     motivo_publicado: str = _MOTIVO_PUBLICADO
     en_vivo: bool = False  # la respuesta sale de una consulta hecha ahora, sin copia en el disco
     local: bool = False  # un cálculo: no se descarga nada
+    restringida: bool = False  # sus términos prohíben reusar: en modo compacto no es un `sin_licencia` más
 
 
 FUENTES: dict[str, Fuente] = {
@@ -116,6 +119,12 @@ FUENTES: dict[str, Fuente] = {
             "el BCU se consulta por un web service SOAP (POST) en cotizaciones.bcu.gub.uy; "
             "no hay URL GET que repita la consulta"
         ),
+        motivo_licencia=(
+            "no es una licencia abierta: las condiciones de uso del sitio del BCU prohíben redistribuirlo o "
+            "comercializarlo sin autorización expresa, salvo la información regulatoria, y no aclaran si las "
+            "cotizaciones entran en esa excepción (https://www.bcu.gub.uy/Paginas/Condiciones-de-uso.aspx)"
+        ),
+        restringida=True,
     ),
     "indec": Fuente("INDEC (Argentina), serie de tiempo del IPC nacional, vía datos.gob.ar"),
     "ibge": Fuente("IBGE (Brasil), API SIDRA, tabla 1737 (IPCA)"),
@@ -170,12 +179,45 @@ FUENTES: dict[str, Fuente] = {
         licencia="odc-uy",
         motivo_publicado=_MOTIVO_PUBLICADO_CKAN,
     ),
-    "inac_hacienda": Fuente("INAC, serie mensual de precios de hacienda, planilla del sitio de INAC"),
+    "diea_existencias": Fuente(
+        "MGAP-DIEA, Anuario Estadístico Agropecuario 2026, existencias por departamento",
+    ),
+    "inac_hacienda": Fuente(
+        "INAC, serie mensual de precios de hacienda, planilla del sitio de INAC",
+        motivo_licencia=(
+            "no es una licencia abierta: los términos del portal de INAC prohíben distribuir, publicar o explotar "
+            "comercialmente sus datos sin permiso previo por escrito (https://www.inac.uy/innovaportal/v/14571/37/"
+            "innova.bs/terminos-y-condiciones-de-uso-del-portal-del-instituto-nacional-de-carnes-inac)"
+        ),
+        restringida=True,
+    ),
+    "camara_raciones": Fuente(
+        "Cámara Mercantil de Productos del País, alimentos balanceados, planilla del sitio",
+        motivo_licencia="la Cámara no declara licencia ni términos de reuso en su sitio",
+        motivo_url=(
+            "la URL del .xlsx lleva la fecha (AAAA.MM.DD.xlsx) y cambia con cada publicación; `uydatos` la "
+            "resuelve al bajar. Un HTTP 200 puede ser HTML de WAF, no el XLSX"
+        ),
+    ),
     "inale_leche": Fuente(
         "INALE, remisión de leche a plantas y composición, planilla del sitio de INALE",
         motivo_url=(
             "la URL del .xls lleva el año y el mes de la subida y cambia cada mes: una dirección fija se "
             "rompería en silencio, y `uydatos` la resuelve al bajar"
+        ),
+    ),
+    "inale_poder_compra": Fuente(
+        "INALE, índice de poder de compra de la leche, planilla del sitio de INALE",
+        motivo_url=(
+            "la URL del .xlsx lleva el año y el mes de la subida y cambia cuando INALE republica; `uydatos` la "
+            "resuelve al bajar"
+        ),
+    ),
+    "inale_industria": Fuente(
+        "INALE, precio de venta de la industria por litro de leche equivalente, planilla del sitio de INALE",
+        motivo_url=(
+            "la URL del .xlsx lleva el año y el mes de la subida y cambia cuando INALE republica; `uydatos` la "
+            "resuelve al bajar"
         ),
     ),
     "arce_llamados": Fuente("ARCE, RSS de llamados de compras estatales"),
@@ -197,8 +239,22 @@ FUENTES: dict[str, Fuente] = {
     ),
     "dgi_vencimientos": Fuente("DGI, calendario general de vencimientos, página oficial"),
     "dgi_tasas": Fuente("DGI, tasas de interés mensuales (recargos, facilidades y reducida), página oficial"),
-    "impo_valores": Fuente("IMPO, valores de la UR, la URA y el CRA fijados por decreto"),
-    "impo_normas": Fuente("IMPO, Banco de Datos Jurídico Normativo, datos abiertos JSON"),
+    "impo_valores": Fuente(
+        "IMPO, valores de la UR, la URA y el CRA fijados por decreto",
+        motivo_licencia=(
+            "la página de valores no declara condiciones propias; las del Banco de Datos de IMPO prohíben copiar y "
+            "ceder, y no está claro si alcanzan esta página (https://www.impo.com.uy/politica-de-privacidad-y-seguridad/)"
+        ),
+    ),
+    "impo_normas": Fuente(
+        "IMPO, Banco de Datos Jurídico Normativo, datos abiertos JSON",
+        motivo_licencia=(
+            "no es una licencia abierta: las condiciones del Banco de Datos de IMPO declaran la información de uso "
+            "personal e intransferible y prohíben copiarla, reproducirla, cederla a terceros y comercializarla "
+            "(https://www.impo.com.uy/politica-de-privacidad-y-seguridad/)"
+        ),
+        restringida=True,
+    ),
     "ine_ipc": Fuente("INE, IPC del total del país, planilla del sitio del INE"),
     "ine_ech": Fuente("INE, tasa de desempleo por área geográfica (ECH0013), planilla del sitio del INE"),
     "ine_icc": Fuente("INE, Índice del Costo de la Construcción de Vivienda (ICCV), planilla del sitio del INE"),
@@ -640,8 +696,15 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
         lambda r, a: _rango(_de(r.get("meses"), "mes")),
         lambda r, a: inac_hacienda.PAGINA,
     ),
+    "precio_racion": _simple(
+        "camara_raciones",
+        lambda r, a: r.get("fecha"),
+        lambda r, a: camara_raciones.PAGINA,
+    ),
     "balance_hidrico": _simple("inia_grilla", lambda r, a: _rango(_de(r.get("meses"), "mes"))),
     "remision_leche": _simple("inale_leche", lambda r, a: _rango(_de(r.get("meses"), "mes"))),
+    "poder_compra_leche": _simple("inale_poder_compra", lambda r, a: _rango(_de(r.get("meses"), "mes"))),
+    "precio_industria_lactea": _simple("inale_industria", lambda r, a: _rango(_de(r.get("meses"), "mes"))),
     "llamados_abiertos": _simple(
         "arce_llamados",
         lambda r, a: _rango([x["cierra"][:10] for x in r.get("llamados") or []]),
@@ -670,6 +733,11 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
             url=diea_tierra.URL_COMPRAVENTAS if r.get("tipo") == "compraventas" else diea_tierra.URL_ARRENDAMIENTOS,
         )
     ],
+    "stock_ganadero": _simple(
+        "diea_existencias",
+        lambda r, a: _rango([str(x["anio"]) for x in r.get("anios") or []]),
+        lambda r, a: diea_anuario_existencias.URL,
+    ),
     "valor_bps": lambda r, a: [
         Cita(
             "bps_valores",
@@ -874,6 +942,8 @@ def _clasificar(archivo: str) -> Optional[str]:
         "ina": "ina",
         "inac": "inac_hacienda",
         "inale": "inale_leche",
+        "inale_poder_compra": "inale_poder_compra",
+        "inale_industria": "inale_industria",
         "ose": "ose",
         "comisiones": "parlamento_comisiones",
         "llamados": "arce_llamados",
@@ -890,6 +960,8 @@ def _clasificar(archivo: str) -> Optional[str]:
         "impo_normas": "impo_normas",
         "inumet_avisos": "inumet_avisos",
         "diea": "diea_tierra",
+        "diea_anuario": "diea_existencias",
+        "camara": "camara_raciones",
         "dinagua": "dinagua",
         "bps": "bps_valores",
         "bps_observatorio": "bps_observatorio",
@@ -927,6 +999,12 @@ _FALTANTES_CORTOS = {
     "descargado": "sin_descargado",
     "licencia": "sin_licencia",
 }
+_LICENCIA_RESTRINGIDA = "licencia_restringida"
+
+
+def _codigo_corto(campo: str, motivo: str) -> str:
+    """El motivo como código. `licencia_restringida` ya lo es y no vuelve a `sin_licencia`."""
+    return motivo if motivo == _LICENCIA_RESTRINGIDA else _FALTANTES_CORTOS.get(campo, motivo)
 
 
 def _bloque(
@@ -971,7 +1049,9 @@ def _bloque(
         faltantes["licencia"] = info.motivo_licencia
 
     if detalle == "minimo":
-        faltantes = {clave: _FALTANTES_CORTOS.get(clave, motivo) for clave, motivo in faltantes.items()}
+        if info.restringida:
+            faltantes["licencia"] = _LICENCIA_RESTRINGIDA
+        faltantes = {clave: _codigo_corto(clave, motivo) for clave, motivo in faltantes.items()}
     bloque: dict[str, Any] = {
         "fuente": info.fuente,
         "url": url,
@@ -1029,7 +1109,7 @@ def _manifiesto(bloques: list[dict[str, Any]], detalle: str) -> dict[str, Any]:
             }
         else:
             bloque["archivos"] = nombres
-        bloque["faltantes"] = {k: _FALTANTES_CORTOS.get(k, v) for k, v in faltantes.items() if v}
+        bloque["faltantes"] = {k: _codigo_corto(k, v) for k, v in faltantes.items() if v}
         # Modo compacto: sin claves en null ni motivos largos. La cita se arma con la fuente y el sha
         # del manifiesto completo; acá lo que se busca es el nombre del archivo y su procedencia.
         bloque = {k: v for k, v in bloque.items() if v is not None}

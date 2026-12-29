@@ -24,6 +24,7 @@ ESPERADAS = {
     "remision_leche",
     "balance_hidrico",
     "precio_hacienda",
+    "precio_racion",
     "agenda_comisiones",
     "comision_parlamentaria",
     "llamados_abiertos",
@@ -49,6 +50,9 @@ ESPERADAS = {
     "bps_paneles",
     "bps_indicador",
     "precio_tierra",
+    "stock_ganadero",
+    "poder_compra_leche",
+    "precio_industria_lactea",
     "avisos_inumet",
     "variacion_real",
     "validar_documento",
@@ -625,6 +629,7 @@ async def test_los_esquemas_declarados_anuncian_la_procedencia():
         "remision_leche",
         "balance_hidrico",
         "precio_hacienda",
+        "precio_racion",
         "agenda_comisiones",
         "comision_parlamentaria",
         "llamados_abiertos",
@@ -650,6 +655,9 @@ async def test_los_esquemas_declarados_anuncian_la_procedencia():
         "bps_paneles",
         "bps_indicador",
         "precio_tierra",
+        "stock_ganadero",
+        "poder_compra_leche",
+        "precio_industria_lactea",
         "avisos_inumet",
         "calidad_agua",
         "variacion_real",
@@ -671,6 +679,15 @@ async def test_los_esquemas_declarados_anuncian_la_procedencia():
     assert not sin_procedencia, f"estos esquemas no declaran procedencia: {sin_procedencia}"
     # el contrato de procedencia cubre las 33 herramientas, también las que no leen copias del disco
     assert "procedencia" in esquemas["validar_documento"]["properties"]
+
+
+async def test_norma_impo_dice_como_se_pide_el_codigo_general_del_proceso():
+    async with Client(servidor) as cliente:
+        descripcion = next(t.description for t in (await cliente.list_tools()).tools if t.name == "norma_impo")
+    for dato in ("`codigo-general-proceso`", "`15982`", "`1988`"):
+        assert dato in descripcion
+    # `codigos` is not an IMPO base: it answers 500, and offering it sent an agent there.
+    assert "`codigos`" not in descripcion
 
 
 def test_la_copia_vencida_no_borra_el_aviso_propio_de_la_herramienta():

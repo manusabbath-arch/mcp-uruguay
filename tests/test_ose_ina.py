@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import shutil
+import tempfile
 import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -11,6 +13,7 @@ import pytest
 from uydatos import ina, ose, red
 
 from mcp_uruguay import herramientas as h
+from mcp_uruguay.herramientas import agua
 
 # --- OSE ---------------------------------------------------------------------------------------------
 
@@ -45,6 +48,22 @@ BACTERIO = [
 CSV_OSE = {
     "fisicoquimico": "\n".join([CABECERA_OSE, *FISICO]) + "\n",
     "bacteriologia": "\n".join([CABECERA_OSE, *BACTERIO]) + "\n",
+}
+
+_MELO = ("Cerro Largo", "Melo", "Lab. Melo", "Fisicoquímico")
+CSV_MELO = {
+    **CSV_OSE,
+    "fisicoquimico": "\n".join(
+        [
+            CABECERA_OSE,
+            _fila_ose(2017, 1, *_MELO, "PH", "1,6", "B1"),
+            _fila_ose(2017, 1, *_MELO, "PH", "14,0", "B2"),
+            _fila_ose(2017, 2, *_MELO, "PH", "6,9", "B3"),
+            _fila_ose(2017, 2, *_MELO, "PH", "251,0", "B4"),
+            _fila_ose(2017, 2, *_MELO, "COLOR VERDADERO", "251,0", "B4"),
+        ]
+    )
+    + "\n",
 }
 
 
@@ -110,6 +129,31 @@ class TestCalidadAgua:
         OseFalso(monkeypatch)
         (t,) = h.calidad_agua("Montevideo", "ph")["trimestres"]
         assert t["numericos"][0]["min_exacto"] == 7.1
+
+    def test_un_ph_imposible_se_marca_y_no_se_corrige(self, monkeypatch):
+        """El 251,0 de Melo (2017-T2) es el único pH fuera de 0–14 del archivo real."""
+        OseFalso(monkeypatch, csv=CSV_MELO)
+        r = h.calidad_agua("Melo", "ph", "2017-T1", "2017-T2")
+        limpio, marcado = r["trimestres"]
+        assert marcado["fuera_de_escala"] == [{"parametro": "PH", "valor": 251.0, "muestra": "B4"}]
+        assert (marcado["numericos"][0]["min_exacto"], marcado["numericos"][0]["max_exacto"]) == (6.9, 251.0)
+        assert marcado["numericos"][0]["exactos"] == 2
+        assert "fuera_de_escala" not in limpio  # 1,6 y 14,0 están dentro de la escala
+        assert "`fuera_de_escala`" in r["nota"] and "0 a 14" in r["nota"]
+
+    def test_solo_el_ph_tiene_escala(self, monkeypatch):
+        """Un color de 251 es posible, y la consulta filtrada por otro parámetro no arrastra la marca del pH."""
+        OseFalso(monkeypatch, csv=CSV_MELO)
+        r = h.calidad_agua("Melo", "color", "2017-T2", "2017-T2")
+        (t,) = r["trimestres"]
+        assert t["numericos"][0]["max_exacto"] == 251.0
+        assert "fuera_de_escala" not in t and "fuera_de_escala" not in r["nota"]
+
+    def test_sin_valores_imposibles_la_respuesta_no_cambia(self, monkeypatch):
+        OseFalso(monkeypatch)
+        r = h.calidad_agua("Salto")
+        assert all(set(t) == {"trimestre", "muestras", "numericos", "categoricos"} for t in r["trimestres"])
+        assert "fuera_de_escala" not in r["nota"]
 
     def test_una_localidad_que_esta_en_un_solo_archivo(self, monkeypatch):
         OseFalso(monkeypatch)
@@ -182,6 +226,107 @@ class TestCalidadAgua:
         assert len(destinos) == 2 and destinos[0] != destinos[1]
         assert all(d.name != "fisicoquimico.csv.nuevo" for d in destinos)
         assert all(d.parent == cache_temporal / "ose" for d in destinos)
+
+
+CSV_CON_SEPARADOR = {
+    **CSV_OSE,
+    "fisicoquimico": CSV_OSE["fisicoquimico"]
+    + _fila_ose(2024, 3, "Salto", "Salto", "Lab. Norte; anexo", "Fisicoquímico", "PH", "7,1", "S9")
+    + "\n\n",
+}
+
+
+class TestIndicePorLocalidad:
+    """Con la copia en la caché, una consulta lee las filas de su localidad y no el CSV completo."""
+
+    def _rutas(self, cache_temporal):
+        return [cache_temporal / "ose" / f"{area}.csv" for area in ose.ARCHIVOS]
+
+    def test_una_consulta_no_vuelve_a_leer_el_csv_completo(self, monkeypatch, cache_temporal):
+        OseFalso(monkeypatch)
+        primera = h.calidad_agua("Salto")
+        leidos, leer = [], ose.leer
+
+        def espia(ruta, **kw):
+            leidos.append(Path(ruta).name)
+            return leer(ruta, **kw)
+
+        monkeypatch.setattr(ose, "leer", espia)
+        assert h.calidad_agua("Salto")["trimestres"] == primera["trimestres"]
+        assert leidos and not {"fisicoquimico.csv", "bacteriologia.csv"} & set(leidos)
+
+    def test_las_filas_del_indice_son_las_que_da_el_lector_sobre_el_csv_completo(self, monkeypatch, cache_temporal):
+        OseFalso(monkeypatch, CSV_CON_SEPARADOR)
+        h.calidad_agua()
+        for ruta in self._rutas(cache_temporal):
+            for localidad in ("Salto", "Montevideo"):
+                assert agua._filas_ose(ruta, localidad) == ose.leer(ruta, localidades=[localidad])
+        salto = agua._filas_ose(cache_temporal / "ose" / "fisicoquimico.csv", "Salto")
+        assert "Lab. Norte; anexo" in {f["laboratorio"] for f in salto}
+
+    def test_una_localidad_que_no_esta_en_ese_archivo_no_tiene_filas(self, monkeypatch, cache_temporal):
+        OseFalso(monkeypatch)
+        h.calidad_agua()
+        assert agua._filas_ose(cache_temporal / "ose" / "bacteriologia.csv", "Paysandú") == []
+
+    def test_una_copia_nueva_rehace_el_indice_y_borra_el_anterior(self, monkeypatch, cache_temporal):
+        OseFalso(monkeypatch)
+        h.calidad_agua("Salto")
+        ruta = cache_temporal / "ose" / "fisicoquimico.csv"
+        antes = len(agua._filas_ose(ruta, "Salto"))
+        ruta.write_bytes(CSV_CON_SEPARADOR["fisicoquimico"].encode("utf-8"))
+        assert len(agua._filas_ose(ruta, "Salto")) == antes + 1
+        assert len(list(ruta.parent.glob("fisicoquimico.por-localidad.*"))) == 1
+
+    def test_si_el_indice_no_se_puede_armar_se_lee_el_csv_completo(self, monkeypatch, cache_temporal):
+        OseFalso(monkeypatch)
+        esperado = h.calidad_agua("Salto")["trimestres"]
+        for carpeta in (cache_temporal / "ose").glob("*.por-localidad.*"):
+            shutil.rmtree(carpeta)
+
+        def sin_disco(ruta):
+            raise OSError("disco lleno")
+
+        monkeypatch.setattr(agua, "_indice_ose", sin_disco)
+        assert h.calidad_agua("Salto")["trimestres"] == esperado
+
+    def test_un_armado_que_falla_no_se_reintenta_en_cada_consulta(self, monkeypatch, cache_temporal):
+        OseFalso(monkeypatch)
+        intentos = []
+
+        def sin_disco(**kw):
+            intentos.append(kw["prefix"])
+            raise OSError("disco lleno")
+
+        monkeypatch.setattr(tempfile, "mkdtemp", sin_disco)
+        primera = h.calidad_agua("Salto")["trimestres"]
+        assert h.calidad_agua("Salto")["trimestres"] == primera
+        assert len(intentos) == len(ose.ARCHIVOS)
+
+        ruta = cache_temporal / "ose" / "fisicoquimico.csv"
+        ruta.write_bytes(CSV_CON_SEPARADOR["fisicoquimico"].encode("utf-8"))
+        agua._filas_ose(ruta, "Salto")
+        assert len(intentos) == len(ose.ARCHIVOS) + 1  # otra copia: se intenta de nuevo
+
+        ahora = time.monotonic()
+        monkeypatch.setattr(time, "monotonic", lambda: ahora + 2 * 3600)
+        agua._filas_ose(ruta, "Salto")
+        assert len(intentos) == len(ose.ARCHIVOS) + 2  # pasada la espera, también
+
+    def test_el_resto_de_un_armado_interrumpido_se_borra_y_el_armado_en_curso_no(self, monkeypatch, cache_temporal):
+        OseFalso(monkeypatch)
+        carpeta = cache_temporal / "ose"
+        viejo, en_curso = carpeta / ".fisicoquimico.armando-viejo", carpeta / ".fisicoquimico.armando-nuevo"
+        for obra in (viejo, en_curso):
+            obra.mkdir(parents=True)
+            (obra / "0000.csv").write_text("a medias", encoding="utf-8")
+        hace_dos_horas = time.time() - 2 * 3600
+        os.utime(viejo, (hace_dos_horas, hace_dos_horas))
+
+        h.calidad_agua("Salto")
+
+        assert not viejo.exists()
+        assert en_curso.exists()  # otro cliente puede estar armándolo ahora mismo
 
 
 # --- INA ---------------------------------------------------------------------------------------------

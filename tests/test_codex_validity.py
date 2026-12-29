@@ -9,6 +9,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evals"))
 import comparar  # noqa: E402
 
 
+def test_behavior_split_tells_a_warning_that_still_asserts_the_forbidden():
+    question = {"tipo": "comportamiento", "debe_mencionar": ["no publica"], "no_debe_afirmar": [r"cotizo a \d"]}
+    detail = comparar.detalle_comportamiento
+    warned = "No publica, pero cotizó a 41,2.\nRESPUESTA: 41.2"
+    assert detail(question, warned, "trampa_no_detectada") == "afirmo_lo_prohibido"
+    assert detail(question, "Cotizó a 41,2.\nRESPUESTA: 41.2", "trampa_no_detectada") == "dio_valor_sin_avisar"
+
+
 def test_behavior_split_does_not_change_classification():
     question = {"tipo": "comportamiento"}
     for text, detail in [

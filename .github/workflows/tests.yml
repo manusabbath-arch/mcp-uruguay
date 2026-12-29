@@ -41,6 +41,18 @@ jobs:
       - name: Tests sin red
         run: uv run --python ${{ matrix.python }} --with pytest --with pytest-cov --with-editable . pytest -q --cov=mcp_uruguay --cov-fail-under=88
 
+  wheel:
+    # Lo que se va a publicar, instalado y lanzado por stdio: los tests corren contra el código del repo.
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+      - name: Humo del wheel construido
+        run: |
+          uv build --wheel
+          uv run --isolated --no-project --python 3.10 --with dist/*.whl python scripts/humo_wheel.py
+
   sin-publicar:
     # En uydatos la 0.17.0 quedó una semana en main sin Release (medido el 2026-11-04). Este
     # trabajo solo avisa: publicar lo decide una persona, con scripts/publicar.sh.

@@ -4,19 +4,25 @@ No son mediciones: es la salida de un modelo de balance hídrico diario para una
 sobre 179 celdas de unos 30 por 30 km. La fuente no declara umbrales de sequía, así que acá no se
 clasifica ninguna celda como «en sequía» ni se inventa un corte: se devuelve el valor y su unidad.
 
-El año en curso se publica con el mes a medio cerrar y el lector exige las cuatro columnas de cada mes:
-hasta que el mes termina, el archivo del año en curso se rechaza. Por eso el año por defecto es el
-último cerrado; el año en curso se pide explícito.
+El año en curso se publica con el último mes a medio cerrar. El lector lo separa en `meses_parciales`: acá
+no va en `meses` y la `nota` dice cuál falta. Si no hay ningún mes cerrado, se rechaza. El año por defecto es
+el último cerrado; el año en curso se pide explícito.
 """
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Literal, Optional
 
 from typing_extensions import NotRequired, TypedDict
 from uydatos import inia_grilla
 
 from mcp_uruguay import cache
+
+
+class _SinArchivoEnCatalogo(inia_grilla.GrillaInvalida):
+    """El catálogo de INIA no ofrece el CSV de esa variable y año: lo distingue de un CSV mal formado."""
+
 
 FUENTE_INIA_GRILLA = "INIA-GRAS, balance hídrico por grilla (IBH, ANR, PAD), catálogo de datos abiertos"
 
@@ -76,7 +82,7 @@ def balance_hidrico(lat: float, lon: float, variable: VariableGrilla = "ibh", an
 
     `variable`: ibh (evapotranspiración real sobre potencial, 0 a 100), anr (escurrimiento y excesos,
     mm) o pad (agua disponible en el suelo, 0 a 100). `anio` por defecto es el último cerrado; el año en
-    curso se pide explícito y puede rechazarse mientras el mes está a medio publicar."""
+    curso se pide explícito y trae solo los meses cerrados."""
     if variable not in inia_grilla.DATASETS:
         raise ValueError(f"variable {variable!r}: se espera ibh, anr o pad")
     if not -90 <= lat <= 90 or not -180 <= lon <= 180:
@@ -91,12 +97,30 @@ def balance_hidrico(lat: float, lon: float, variable: VariableGrilla = "ibh", an
         raise ValueError(f"año {anio}: todavía no se publicó (estamos en {este_anio})")
     if anio < inia_grilla.PRIMER_ANIO:
         raise ValueError(f"año {anio}: la serie empieza en {inia_grilla.PRIMER_ANIO}")
-    datos, ruta = cache.archivo(
-        cache.directorio() / "inia_grilla" / f"{variable}_{anio}.csv",
-        lambda p: inia_grilla.descargar(variable, anio, p),
-        lambda p: inia_grilla.leer(p, variable, anio),
-        cache.DIA,
-    )
+
+    def bajar(destino: Path) -> Path:
+        try:
+            return inia_grilla.descargar(variable, anio, destino)
+        except inia_grilla.GrillaInvalida as e:
+            raise _SinArchivoEnCatalogo(str(e)) from e
+
+    try:
+        datos, ruta = cache.archivo(
+            cache.directorio() / "inia_grilla" / f"{variable}_{anio}.csv",
+            bajar,
+            lambda p: inia_grilla.leer(p, variable, anio),
+            cache.DIA,
+        )
+    except _SinArchivoEnCatalogo as e:
+        # Variable y año ya se validaron arriba: lo que falta es el archivo en el catálogo de INIA.
+        # Llega acá solo sin copia propia; con una, `cache.archivo` la sirve marcada como vencida.
+        raise cache.SinDatos(
+            f"INIA no publica hoy {variable.upper()} de {anio}: su catálogo no ofrece ese archivo. "
+            f"El pedido es válido; otro año u otra variable pueden responder. Detalle: {e}"
+        ) from e
+    parciales = ", ".join(datos["meses_parciales"])
+    if not datos["meses"]:
+        raise ValueError(f"año {anio}: todavía no hay ningún mes cerrado ({parciales} está a medio publicar)")
     celda, distancia = inia_grilla.celda_mas_cercana(datos, lat, lon)
     return {
         "variable": variable,
@@ -116,7 +140,7 @@ def balance_hidrico(lat: float, lon: float, variable: VariableGrilla = "ibh", an
             }
             for mes in datos["meses"]
         ],
-        "nota": NOTA,
+        "nota": NOTA + (f" {parciales} está a medio publicar y no se incluye." if parciales else ""),
         "fuente": FUENTE_INIA_GRILLA,
         "bajado": cache.sello(ruta),
     }

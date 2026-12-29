@@ -129,7 +129,7 @@ def _hash_canonico(objeto: Any) -> str:
     return hashlib.sha256(texto.encode("utf-8")).hexdigest()
 
 
-def claves_experimento(*, motor, modelo, esfuerzo, panel, instrucciones) -> dict:
+def claves_experimento(*, motor, modelo, esfuerzo, panel, instrucciones, ciego=None) -> dict:
     """Lo que define el experimento más allá de los hashes: condiciones que no se pueden mezclar."""
     return {
         "motor": motor,
@@ -137,6 +137,7 @@ def claves_experimento(*, motor, modelo, esfuerzo, panel, instrucciones) -> dict
         "esfuerzo": esfuerzo,
         "panel": panel,
         "instrucciones": bool(instrucciones),
+        "ciego": ciego,  # el factor del control ciego: una corrida con dato alterado no se mezcla con una normal
     }
 
 
@@ -162,6 +163,7 @@ DIFERENCIAS_CLAVE = (
     ("experimento", "esfuerzo"),
     ("experimento", "panel"),
     ("experimento", "instrucciones"),
+    ("experimento", "ciego"),
 )
 
 

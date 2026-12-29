@@ -8,7 +8,7 @@
 
 Una compra de ARCE por su id (1371708 o i492735, el de la URL de la publicación): estado de la
 resolución, monto total, proveedores participantes e ítems con adjudicatario, cantidad, unidad y precio.
-Avisa cuando el monto es una tarifa (por HORA, por MES) y no el total del contrato.
+Avisa cuando un importe puede ser una tarifa (1 HORA, 1 MES) y no el total.
 
 Ejemplo: `{"id":"id"}`
 
@@ -108,7 +108,7 @@ El balance hídrico de una pastura que modela INIA-GRAS en la celda de unos 30 k
 (`lat`, `lon`), mes a mes: ibh (evapotranspiración real sobre potencial, 0 a 100), anr (escurrimiento y
 excesos, mm) o pad (agua disponible en el suelo, 0 a 100). Es un modelo, no una medición; la fuente no
 declara umbrales de sequía. `anio` por defecto es el último cerrado; el año en curso se pide explícito y
-puede rechazarse mientras el mes está a medio publicar. Para lluvia y temperatura de una estación:
+trae solo los meses cerrados. Para lluvia y temperatura de una estación:
 `clima`.
 
 Ejemplo: `{"lat":-31.39,"lon":-57.96,"variable":"ibh","anio":2025}`
@@ -287,7 +287,7 @@ cada una con su error estandar. Con `desde` y `hasta` (AAAA-MM-DD, hasta 400 dia
 temperaturas maxima y minima de cada dia, con la anomalia respecto de la normal 1971-2025. Con `agregacion`
 `mes` (desde y hasta en AAAA-MM) o `anio` (AAAA): una fila por periodo con la lluvia sumada y la
 temperatura promediada —la lluvia no se promedia ni la temperatura se suma—, y la lluvia en null
-si al periodo le falta un dia. Se pasan las dos fechas o ninguna.
+si al periodo le falta un dia. Una fecha sola completa el rango.
 
 Ejemplo: `{"desde":"2026-11-01","hasta":"2026-11-30","agregacion":"dia"}`
 
@@ -746,10 +746,11 @@ Ejemplo: `{"escala":"Concordia","variable":"H","desde":"2026-11-01","hasta":"202
 ## `norma_impo` — Texto oficial de una norma de IMPO por número
 
 El articulado oficial de una norma del Banco de Datos de IMPO, por tipo (`leyes` por defecto; también
-`constitucion`, `decretos`, `resoluciones`, `codigos`...), año y número: nombre, leyenda, fechas de
-promulgación y publicación, firmantes, la ficha del Diario Oficial y cada artículo con su texto. Es la
-fuente oficial del texto; `leyes` sigue siendo la búsqueda por título, fecha o número y enlaza acá. No
-resuelve vigencia ni reformas: la concordancia puede actualizarse y `leyenda` lo dice.
+`constitucion`, `decretos`, `resoluciones`...), año y número: nombre, leyenda, fechas de promulgación y
+publicación, firmantes, la ficha del Diario Oficial y cada artículo con su texto. El Código General del
+Proceso se pide con tipo `codigo-general-proceso`, número `15982`, año `1988`. Es la fuente oficial del
+texto; `leyes` sigue siendo la búsqueda por título, fecha o número y enlaza acá. No resuelve vigencia ni
+reformas: la concordancia puede actualizarse y `leyenda` lo dice.
 
 Ejemplo: `{"anio":2026,"numero":"146","tipo":"decretos"}`
 
@@ -834,6 +835,19 @@ Ejemplo: `{"montos":[{"mes":"2025-01","monto":1000}],"base":"ultimo","indice":"U
 | `indice` | `string` | no |
 | `detalle` | `string` | no |
 
+## `poder_compra_leche` — Poder de compra de la leche (INALE)
+
+Índice de poder de compra de la leche por mes, según INALE, en pesos y en dólares, base marzo 2014 y
+marzo 2024 = 100; sin fechas, los últimos 13. Es un índice, no un monto de dinero.
+
+Ejemplo: `{}`
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `desde` | `string` | no |
+| `hasta` | `string` | no |
+| `detalle` | `string` | no |
+
 ## `precio_hacienda` — Precio de la hacienda gorda por mes (INAC)
 
 Precio de la hacienda para faena en Uruguay (INAC), promedio de cada mes en USD corrientes por kilo, en
@@ -847,6 +861,33 @@ Ejemplo: `{"categoria":"novillo"}`
 | `categoria` | `string` | no |
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
+| `detalle` | `string` | no |
+
+## `precio_industria_lactea` — Precio de venta de la industria láctea (INALE)
+
+Precio de venta de la industria por litro de leche equivalente (promedio, mercado interno y
+exportación), por mes, según INALE; sin fechas, los últimos 13. No es el precio pagado al productor.
+
+Ejemplo: `{}`
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `desde` | `string` | no |
+| `hasta` | `string` | no |
+| `detalle` | `string` | no |
+
+## `precio_racion` — Precio de raciones a retirar de planta (Cámara Mercantil)
+
+Precio de alimentos balanceados en Uruguay (Cámara Mercantil), en USD corrientes por kilo a retirar
+de planta. Sin `fecha`, la última de la planilla; `producto` filtra por nombre. No es el precio de la
+hacienda ni de los granos. La Cámara no declara licencia.
+
+Ejemplo: `{"producto":"TERNEROS RECRIA"}`
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `fecha` | `string` | no |
+| `producto` | `string` | no |
 | `detalle` | `string` | no |
 
 ## `precio_tierra` — Precio de la tierra: arrendamientos y compraventas por departamento (DIEA)
@@ -929,7 +970,7 @@ Ejemplo: `{"dataset":"ancap-precio-combustible-pe"}`
 
 Litros de leche cruda remitidos a plantas industriales y su composición (sólidos, grasa y proteína) por
 mes, según INALE; sin fechas, los últimos 13. Grasa y proteína son fracciones, no porcentajes. No es la
-producción total de leche ni el precio. Para el ganado: `precio_hacienda`.
+producción total de leche ni el precio.
 
 Ejemplo: `{}`
 
@@ -1008,6 +1049,21 @@ Ejemplo: `{"indicador":"UI","desde":"2026-01","hasta":"2026-06","agregacion":"me
 | `desde` | `string` | no |
 | `hasta` | `string` | no |
 | `agregacion` | `string` | no |
+| `detalle` | `string` | no |
+
+## `stock_ganadero` — Stock ganadero: vacunos y ovinos por departamento (DIEA)
+
+Cuántos vacunos y ovinos hay, en miles de cabezas al 30 de junio, por año (2018 a 2025), del país o de un
+`departamento`, según el Anuario 2026 de DIEA-MGAP. Sin `departamento` trae además los 19 departamentos del
+último año pedido. `desde` y `hasta` son años. Son existencias: no es precio, faena ni producción.
+
+Ejemplo: `{}`
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `departamento` | `string` | no |
+| `desde` | `integer` | no |
+| `hasta` | `integer` | no |
 | `detalle` | `string` | no |
 
 ## `tasas_dgi` — Tasas de interés mensuales de la DGI (mora, facilidades, reducida)

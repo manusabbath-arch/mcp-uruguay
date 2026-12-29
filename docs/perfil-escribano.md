@@ -1,6 +1,6 @@
 # Para escribanías: cinco tareas paso a paso
 
-Cinco tareas de una escribanía resueltas con el [servidor remoto](conectar.md), y lo que el servidor no hace.
+Cuatro tareas con el [servidor remoto](conectar.md) y una solo con la instalación local (tarea 3).
 Las reglas de fondo están en [escribanías y estudios](escribanias.md) y en [criterios de uso](criterios.md).
 
 En todas las tareas:
@@ -48,6 +48,8 @@ Si lo que necesitás es actualizar montos de distintos meses, eso es `pesos_cons
 del mes y no el valor de un día (`crit-ui-promedio-del-mes`).
 
 ## 3. Comprobar el RUT o la cédula de un compareciente
+
+**Solo con la instalación local.** No envíes cédulas ni RUT al conector remoto.
 
 **Preguntá:** «Validá el dígito verificador de este RUT: (el número).» Para varios a la vez: «Validá estas
 cédulas: (la lista).»

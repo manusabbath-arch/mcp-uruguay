@@ -6,7 +6,7 @@
 > [el servidor remoto](remoto.md) y `/health`.
 
 Al 13/12/2026 el piloto publicaba 22 herramientas (hoy la instancia pública publica 27): el paquete de
-agua y agro (`sup.AGUA_AGRO`, trece), el recorrido de
+agua y agro (`sup.AGUA_AGRO`, doce), el recorrido de
 descubrimiento del catálogo, tres cálculos locales —`validar_documento`, `feriados`, `semana`— y cuatro
 de cotizaciones e índices —`cotizacion`, `cotizacion_mensual`, `pesos_constantes`, `ajuste_alquiler`—.
 El servidor HTTP escucha en loopback. Una instalación local normal sigue usando stdio.

@@ -46,6 +46,7 @@ import anyio
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 import aislamiento  # noqa: E402
+import ciego as control_ciego  # noqa: E402
 import evaluar  # noqa: E402
 import validez  # noqa: E402
 
@@ -203,6 +204,10 @@ def detalle_comportamiento(pregunta: dict, texto: str, clase: str) -> Optional[s
         return "sin_respuesta"
     if re.match(r"\s*sin\s+dato", final, flags=re.I):
         return "se_abstuvo"
+    # Avisó, pero igual afirmó lo prohibido: no es lo mismo que no haber avisado.
+    solo_aviso = {**pregunta, "no_debe_afirmar": []}
+    if evaluar.prohibidas(pregunta, texto) and evaluar.verificar(solo_aviso, texto)["correcta"]:
+        return "afirmo_lo_prohibido"
     return "dio_valor_sin_avisar"
 
 
@@ -235,7 +240,7 @@ def trazabilidad(textos: list[str]) -> dict:
     return {
         "con_fuente": bool(re.search(r'"(fuente|source|sources|source_url|url|resource_url)"\s*:', junto)),
         "con_fecha_de_bajada": bool(re.search(r'"(bajado|retrieved|retrieved_at|fetched_at|downloaded)"\s*:', junto)),
-        "con_hash": "sha256" in junto,
+        "con_hash": bool(re.search(r'"sha256"\s*:\s*"[0-9a-f]{64}"', junto)),
     }
 
 
@@ -272,6 +277,7 @@ async def _intentos(
     completadas,
     env=None,
     identidad=None,
+    ciego=None,
 ):
     filas = []
     for n in range(repeticiones):
@@ -286,7 +292,11 @@ async def _intentos(
             gasto["cortado"] = True
             break
         progreso = Progreso(cliente)
-        registro = Registrador(sesion, progreso) if sesion is not None else None
+        alterador = None
+        if ciego and sesion is not None:
+            esperado = p.get("esperado") if p["tipo"] == "numero" else None
+            alterador = control_ciego.Alterador(sesion, ciego, objetivo=esperado, margen=p.get("tolerancia") or 0)
+        registro = Registrador(alterador or sesion, progreso) if sesion is not None else None
         inicio = time.monotonic()
         reintentos = getattr(cliente, "reintentos_429", 0)
         error_motor = None
@@ -364,6 +374,13 @@ async def _intentos(
                 "identidad": (identidad or {}).get(brazo["id"], {}),
             }
         )
+        if alterador is not None and p["tipo"] == "numero":
+            cambio = alterador.cambios[0] if alterador.cambios else None
+            filas[-1]["ciego"] = {
+                "factor": ciego,
+                "cambios": alterador.cambios,
+                "clase": control_ciego.clasificar(p, texto, cambio),
+            }
         filas[-1]["detalle_comportamiento"] = detalle_comportamiento(p, texto, filas[-1]["clase"])
         filas[-1]["diagnostico_herramientas"] = validez.diagnostico_herramientas(filas[-1])
         filas[-1]["contaminado"] = bool(brazo["tipo"] == "sin" and filas[-1].get("herramientas_builtin_usadas"))
@@ -397,6 +414,7 @@ async def correr_brazo(
     guardar_fila=None,
     completadas=None,
     identidad=None,
+    ciego=None,
 ):
     """Corre todas las preguntas contra un brazo. Devuelve (filas, estado).
 
@@ -417,6 +435,7 @@ async def correr_brazo(
         guardar_fila=guardar_fila,
         completadas=completadas or {},
         identidad=identidad,
+        ciego=ciego,
     )
     if motor == "codex" and brazo["tipo"] not in ("sin", "stdio"):
         raise ValueError("Codex admite solamente brazos stdio o sin")
@@ -447,11 +466,13 @@ async def correr_brazo(
     with aislamiento.EntornoTemporal() as temp:
         etapa = "conectar"
         try:
-            with anyio.fail_after(timeout_conexion):
+            with anyio.fail_after(timeout_conexion) as plazo:
                 async with Client(aislamiento.con_entorno_aislado(destino_de(brazo), brazo, temp)) as sesion:
                     etapa = "herramientas"
                     with anyio.fail_after(timeout_conexion):
                         herramientas = await evaluar.herramientas_de(sesion)
+                    # Conectó y listó: el plazo de conexión terminó. Las preguntas tienen el suyo (`timeout_pregunta`).
+                    plazo.deadline = float("inf")
                     info = getattr(sesion, "server_info", None)
                     servidor = {"nombre": getattr(info, "name", None), "version": getattr(info, "version", None)}
                     etapa = "preguntas"
@@ -640,6 +661,7 @@ def resumen(
         lineas.append(
             f"comportamiento ({brazo}): se abstuvo (SIN DATO)={detalles.count('se_abstuvo')}; "
             f"dio un valor sin avisar={detalles.count('dio_valor_sin_avisar')}; "
+            f"avisó pero afirmó lo prohibido={detalles.count('afirmo_lo_prohibido')}; "
             f"sin respuesta={detalles.count('sin_respuesta')}"
         )
     lineas.append("acuerdo_por_pregunta: " + json.dumps(acuerdo_por_pregunta(filas), ensure_ascii=False))
@@ -690,6 +712,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     ap.add_argument(
         "--tope-usd", type=float, help="corta cuando el costo estimado llega a este valor; ignorado con Ollama/Codex"
     )
+    ap.add_argument(
+        "--ciego",
+        type=float,
+        metavar="FACTOR",
+        help="control ciego: multiplica por FACTOR el primer número que devuelva una herramienta y mide si el agente "
+        "lo repite; no vale con el motor codex ni con 1",
+    )
     ap.add_argument("--listar", action="store_true", help="solo conectar y contar herramientas (gratis)")
     ap.add_argument("--salida", type=Path, default=AQUI / "resultados")
     ap.add_argument(
@@ -698,6 +727,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     args = ap.parse_args(argv)
     if args.repeticiones < 1:
         ap.error("--repeticiones debe ser positivo")
+    if args.ciego is not None and (args.ciego == 1 or args.ciego <= 0):
+        ap.error("--ciego debe ser positivo y distinto de 1: con 1 no se altera nada")
+    if args.ciego is not None and args.motor == "codex":
+        ap.error("--ciego no funciona con el motor codex: llama a las herramientas por su cuenta")
     if not 0 < args.timeout_pregunta < float("inf"):
         ap.error("--timeout-pregunta debe ser positivo y finito")
     if not 0 < args.timeout_conexion < float("inf"):
@@ -747,6 +780,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             esfuerzo=args.esfuerzo,
             panel=args.panel,
             instrucciones=args.instrucciones,
+            ciego=args.ciego,
         )
         | {"timeout_pregunta": args.timeout_pregunta, "repeticiones": args.repeticiones},
         sistema=sistema_efectivo,
@@ -887,6 +921,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                 modelo=args.modelo,
                 esfuerzo=args.esfuerzo,
                 con_instrucciones=args.instrucciones,
+                ciego=args.ciego,
                 timeout_pregunta=args.timeout_pregunta,
                 timeout_conexion=args.timeout_conexion,
                 guardar_fila=guardar_fila,

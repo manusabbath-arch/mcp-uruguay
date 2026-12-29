@@ -54,16 +54,16 @@ Claude, o en Claude Code:
 claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp
 ```
 
-Esa instancia pública atiende 26 herramientas: el paquete de agua y agro (ríos, clima, agua potable,
-balance hídrico, hacienda, tierra y leche), el catálogo de datos abiertos, los cálculos que no salen a
-la red —cédula y RUT, feriados, semana del año— y las cotizaciones e índices —dólar, promedio mensual,
+Esa instancia pública atiende 27 herramientas: el paquete de agua y agro (ríos, clima, agua potable,
+balance hídrico, tierra y leche), el catálogo de datos abiertos, los cálculos de calendario
+—feriados y semana del año— y las cotizaciones e índices —dólar, promedio mensual,
 pesos constantes y ajuste de alquiler—, el kit del contador —vencimientos y tasas de la DGI y variación
 real—, más `que_puedo_consultar`, que dice qué preguntar según tu
 trabajo ([detalle](docs/remoto.md)). Sin experiencia técnica: [Conectá mcp-uruguay](docs/conectar.md) paso
 a paso en Claude, ChatGPT y Mistral, y las guías para [escribanos](docs/perfil-escribano.md) y
 [contadores](docs/perfil-contador.md).
 
-**Con las 68 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
+**Con las 72 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 claude mcp add uruguay -- uvx mcp-uruguay
@@ -72,6 +72,8 @@ claude mcp add uruguay -- uvx mcp-uruguay
 En Claude Desktop alcanza con abrir el `.mcpb` de la
 [última Release](https://github.com/manusabbath-arch/mcp-uruguay/releases/latest). Otros clientes, en
 [Instalación](#instalación).
+
+**Desde la terminal o Hermes:** [consultá con `mcp2cli` e instalá la skill](docs/cli.md).
 
 **¿Mejora las respuestas?** Con el plugin, Claude respondió bien **24 de 24** preguntas de prueba; sin él,
 con búsqueda web, **16 de 24**. Son ocho casos con un solo modelo y miden servidor y skills juntos: el
@@ -97,7 +99,8 @@ contra las fuentes reales y cada una dice su procedencia y su límite:
 Si la respuesta no alcanza, el servidor lo dice en vez de estimar: el error nombra el dato que
 falta y el recurso `uru://trampas` lista las trampas conocidas de cada fuente.
 
-En `validar_documento`, un documento inválido devuelve una respuesta estructurada con
+`validar_documento` y el prompt `escribania` son exclusivos de la instalación local. No envíes
+cédulas ni RUT al servidor remoto. En `validar_documento`, un documento inválido devuelve una respuesta estructurada con
 `valido: false` y su `estado`. `normalizado` es texto si hay dígitos normalizados (aunque el
 dígito verificador sea incorrecto), o `null` si no los hay. Un rechazo de este tipo no es
 un error de ejecución del servidor.
@@ -137,7 +140,11 @@ en `faltantes`. [Qué trae `procedencia`](docs/procedencia.md).
 | `nivel_rio_comparado` | ¿El río está alto o bajo para la época? Contra los mismos días de cada año desde 2017 | CTM Salto Grande |
 | `nivel_rio_ina` | Altura o caudal del río Uruguay en las escalas de Prefectura (Concordia desde 1931, Salto Grande Arriba y Abajo), con los niveles de alerta, cuántos días de atraso trae el dato y marcas de calidad de las lecturas crudas (rango, plano) | INA (Argentina) |
 | `precio_hacienda` | Precio de la hacienda gorda (novillo, vaca, vaquillona, ovinos) por mes, en USD por kilo | INAC |
+| `precio_racion` | Precio de raciones (aves, cerdos, terneros, lecheras) en USD por kilo a retirar de planta | Cámara Mercantil |
 | `precio_tierra` | Arrendamientos o compraventas de campos por año, de todo el país o de un departamento: contratos, hectáreas, monto en USD y precio por hectárea (de operaciones de 10 o más hectáreas) | MGAP-DIEA |
+| `stock_ganadero` | Existencias de vacunos y ovinos al 30 de junio, del país o de un departamento, de 2018 a 2025 | MGAP-DIEA |
+| `poder_compra_leche` | Índice de poder de compra de la leche por mes, en pesos y dólares (base marzo 2014 y 2024) | INALE |
+| `precio_industria_lactea` | Precio de venta de la industria por litro de leche equivalente, por destino y mes; no es el precio al productor | INALE |
 | `valor_bps` | El salario mínimo nacional, la BPC, la BFC o la UR vigentes en un mes según el BPS (con cada cambio desde otro mes), con los nuevos pesos de antes de 1993 declarados | BPS |
 | `bps_menu` | El menú del tablero «BPS en Cifras»: nodos con id, padre y nombre | BPS (Observatorio) |
 | `bps_paneles` | Los paneles del tablero con sus bloques de indicadores | BPS (Observatorio) |
@@ -189,7 +196,7 @@ en `faltantes`. [Qué trae `procedencia`](docs/procedencia.md).
 
 ## Qué herramientas se publican
 
-Cada herramienta viaja en el `tools/list` de cada sesión: las 68 pesan unos 180.000 caracteres. Los clientes que difieren definiciones solos no necesitan nada; para los demás hay una superficie reducida, que se elige con `MCP_URUGUAY_SUPERFICIE` (`completa` o `nucleo`) y `MCP_URUGUAY_MODULOS`.
+Cada herramienta viaja en el `tools/list` de cada sesión: las 72 pesan unos 188.000 caracteres. Los clientes que difieren definiciones solos no necesitan nada; para los demás hay una superficie reducida, que se elige con `MCP_URUGUAY_SUPERFICIE` (`completa` o `nucleo`) y `MCP_URUGUAY_MODULOS`.
 
 Módulos: `agro`, `agua`, `catalogo`, `clima`, `combustibles`, `estado`, `impuestos`, `indicadores`, `moneda`, `parlamento`, `rio`, `sistema`, `territorio`, `trabajo`, `utilidades`.
 
@@ -292,7 +299,7 @@ dos conectadas y cada herramienta aparece repetida.
 - [Servidor remoto](docs/remoto.md): servirlo para varios clientes, con su proxy y su límite.
 - [Staging offline](deploy/staging/README.md): verificar el piloto local sin publicar puertos ni consultar fuentes reales.
 - [Escribanías](docs/escribanias.md): qué se puede afirmar en una escritura y qué no.
-- [Flujos y referencias](docs/flujos.md): los 17 prompts y los 15 recursos.
+- [Flujos y referencias](docs/flujos.md): los 18 prompts y los 15 recursos.
 - [Caché](docs/cache.md): qué vence, qué no, y por qué la primera llamada tarda.
 - [Snapshot](docs/snapshot.md): empaquetar e instalar sin red las fuentes pesadas con sha256.
 - [Desarrollo](docs/desarrollo.md): tests, organización del paquete y sesiones en paralelo.

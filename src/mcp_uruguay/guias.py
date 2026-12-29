@@ -51,7 +51,7 @@ TRAMPAS: dict[str, str] = {
         "no trae montos: van en `adjudicacion`"
     ),
     "adjudicacion": (
-        "un monto por HORA o por MES es una tarifa, no el contrato; sin efecto o rechazadas no traen ítems; "
+        "un monto por 1 HORA o 1 MES puede ser una tarifa y no el contrato; sin efecto o rechazadas no traen ítems; "
         "un proveedor extranjero no trae RUT"
     ),
     "proyectos_fdi": (
@@ -124,15 +124,30 @@ TRAMPAS: dict[str, str] = {
     "balance_hidrico": (
         "es la salida de un modelo para una pastura, no una medición en un campo; la fuente no declara "
         "umbrales de sequía y no se clasifica; la celda más cercana está a 30 km y el año en curso se publica "
-        "con el mes a medio cerrar (se rechaza hasta que el mes termina)"
+        "con el mes a medio cerrar (no se incluye, y la `nota` dice cuál falta)"
     ),
     "precio_hacienda": (
         "en pie, 4ta balanza y en gancho son bases distintas y no se comparan; es el promedio mensual en USD "
         "corrientes, no el precio de la semana, y una celda vacía no es cero"
     ),
+    "precio_racion": (
+        "es USD/kg a retirar de planta, no el gordo ni el grano; USD 0.000 es cero publicado; la hoja ENGLISH "
+        "no se lee; el GET puede devolver HTML de WAF"
+    ),
     "remision_leche": (
         "es la remisión a plantas, no la producción total de leche; grasa y proteína son fracciones (0,0352 = "
         "3,52 %) aunque la planilla diga «%»; una parte de la serie es estimada y la fuente no dice qué meses"
+    ),
+    "stock_ganadero": (
+        "son miles de cabezas, no cabezas, al 30 de junio; el total del país es la suma de los departamentos; son "
+        "existencias y no dicen nada de precio ni de faena; la serie llega a 2025 (edición 2026 del Anuario)"
+    ),
+    "poder_compra_leche": (
+        "es un índice (base 100), no pesos ni dólares; no es la rentabilidad de un tambo en particular"
+    ),
+    "precio_industria_lactea": (
+        "es lo que vende la industria por litro de leche equivalente, no lo que cobra el tambo; los pesos no "
+        "siempre son dólares por tipo de cambio"
     ),
     "precio_tierra": (
         "solo operaciones de 10 o más hectáreas; el precio es monto total sobre superficie total y en arrendamientos "
@@ -252,15 +267,16 @@ TRAMPAS: dict[str, str] = {
 # (dos bajadas frescas de 1.088.290 bytes) y salió de la lista. Si el CSV se corta otra vez, se
 # re-agrega con el issue #2, que sigue abierto para el seguimiento. Siete semanas después el
 # Parlamento pasó a 405 para `asistencia_parlamentaria` y `proyectos_parlamento`: entran en la lista.
+# El 405 depende del origen: el 2026-12-21 lo recibieron los runners de GitHub y el 2026-12-26 las dos
+# respondieron con datos desde una conexión en Uruguay, con la caché vacía.
+_PARLAMENTO_405 = (
+    "el Parlamento rechaza con 405 los pedidos desde algunos orígenes (los runners de GitHub el "
+    "2026-12-21; desde una conexión en Uruguay respondió el 2026-12-26); "
+    "issue #2: https://github.com/manusabbath-arch/mcp-uruguay/issues/2"
+)
 CAIDAS: dict[str, str] = {
-    "asistencia_parlamentaria": (
-        "el Parlamento responde 405 a clientes automáticos desde hace siete semanas (medido el 2026-12-14); "
-        "issue #2: https://github.com/manusabbath-arch/mcp-uruguay/issues/2"
-    ),
-    "proyectos_parlamento": (
-        "el Parlamento responde 405 a clientes automáticos desde hace siete semanas (medido el 2026-12-14); "
-        "issue #2: https://github.com/manusabbath-arch/mcp-uruguay/issues/2"
-    ),
+    "asistencia_parlamentaria": _PARLAMENTO_405,
+    "proyectos_parlamento": _PARLAMENTO_405,
 }
 
 
@@ -298,7 +314,15 @@ def estado() -> str:
 
 def trampas() -> str:
     """Una página con la trampa de cada herramienta, en el orden en que las declara el servidor."""
-    filas = "\n".join(f"- `{nombre}`: {texto}" for nombre, texto in TRAMPAS.items())
+    return _trampas(TRAMPAS)
+
+
+def trampas_piloto() -> str:
+    return _trampas({k: v for k, v in TRAMPAS.items() if k != "validar_documento"})
+
+
+def _trampas(trampas: dict[str, str]) -> str:
+    filas = "\n".join(f"- `{nombre}`: {texto}" for nombre, texto in trampas.items())
     if CAIDAS:
         caidas = "\n".join(f"- `{nombre}`: {texto}" for nombre, texto in CAIDAS.items())
         filas += f"\n\n## Fuentes que hoy no responden\n\n{caidas}"
@@ -777,6 +801,33 @@ def el_rio_en_salto(dias: int = 7) -> str:
     )
 
 
+def campo_en_salto(desde: int = 2023, hasta: int = 2025) -> str:
+    """Arrendamiento de la tierra, lluvia y agua en el suelo en Salto, año por año y sin mezclar alcances."""
+    return (
+        f"¿Cómo vienen el arrendamiento de la tierra, la lluvia y el agua en el suelo en Salto entre {desde} y "
+        f"{hasta}? Usá años completos y seguí este orden:\n\n"
+        f"1. `precio_tierra` con tipo `arrendamientos`, departamento `Salto`, desde `{desde}` y hasta `{hasta}`. "
+        "Es el departamento entero, en dólares corrientes por hectárea y por año, solo con operaciones de 10 o "
+        "más hectáreas: el monto total sobre la superficie total. Un promedio departamental no es la tasación "
+        "de un campo, y un año que falta no es un cero.\n"
+        f"2. `clima` con desde `{desde}`, hasta `{hasta}` y agregación `anio`: la estación de INIA en Salto "
+        "Grande. Si al año le falta un día, `lluvia_mm` viene null; `dias_con_dato` dice cuánto falta.\n"
+        "3. `observaciones_inumet` con variable `precipitacion`, estación `Salto` y agregación `suma`, una "
+        "consulta por año (del 1 de enero al 31 de diciembre): acepta hasta 400 días por consulta. Devuelve "
+        "días: el total del año lo sumás vos, y si hay un día en null no hay total, solo un piso con los días "
+        "que tienen dato. Decí cuántos días son.\n"
+        "4. `balance_hidrico` con lat `-31.38`, lon `-57.96` y variable `pad`, una consulta por año. Es la "
+        "salida de un modelo para una celda de unos 30 km, no una medición en un campo: informá la celda y su "
+        "distancia al punto. La fuente no declara umbrales de sequía, así que no clasifiques ningún mes. Si "
+        "hace falta el estrés hídrico, repetí con variable `ibh`.\n\n"
+        "Presentá cada serie con su alcance (departamento, estación o celda) y con su `fuente` y su `bajado`. "
+        "Las dos estaciones de lluvia no están en el mismo punto ni cortan el día a la misma hora: mostralas "
+        "por separado y no las promedies. Mostrá el precio y la lluvia juntos sin afirmar que uno explica al "
+        "otro: pocos años no sostienen esa conclusión. Si una herramienta rechaza, contá el motivo en vez de "
+        "estimar."
+    )
+
+
 def compras_del_estado(anio: int, producto: str) -> str:
     """Cuánto adjudicó el Estado de un producto en un año, sin dejar que un solo ítem engañe."""
     return (
@@ -1056,6 +1107,7 @@ PROMPTS = {
     ),
     "clima_de_salto": (clima_de_salto, "Lluvia y temperatura de Salto desde dos estaciones"),
     "el_rio_en_salto": (el_rio_en_salto, "El río en Salto contra la misma época de otros años"),
+    "campo_en_salto": (campo_en_salto, "Tierra, lluvia y agua en el suelo en Salto"),
     "compras_del_estado": (compras_del_estado, "Lo que el Estado adjudicó de un producto en un año"),
     "real_o_nominal": (real_o_nominal, "Si un monto subió en términos reales"),
     "ajuste_de_alquiler": (

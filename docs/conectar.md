@@ -10,7 +10,7 @@ https://mcp.cuantocuestauruguay.com/mcp
 ```
 
 No pide cuenta ni clave. Es un servidor MCP remoto (Streamable HTTP): el asistente le hace las preguntas y recibe
-cada número con su fuente y la fecha en que se bajó.
+cada número con su fuente y la fecha en que se bajó. No envíes cédulas ni RUT al conector remoto.
 
 La instancia publicada puede estar en una versión anterior a la de este repositorio. Si una herramienta que
 nombra esta guía no aparece, la instancia todavía no la tiene: ver [el servidor remoto](remoto.md).
@@ -172,7 +172,7 @@ equipo, pedíselo a quien administre.
 
 1. ¿Qué publicó OSE sobre la calidad del agua potable en Paysandú? (La primera consulta de agua tarda: baja un archivo grande.)
 2. ¿Cuál fue el precio del novillo gordo de INAC en los últimos 12 meses?
-3. Validá el dígito verificador de esta cédula: (una cédula tuya o de prueba).
+3. ¿A qué semana ISO corresponde el 15 de enero de 2027?
 
 ## Si algo falla
 

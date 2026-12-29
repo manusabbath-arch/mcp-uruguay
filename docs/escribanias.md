@@ -6,7 +6,7 @@ Qué se puede afirmar con estas herramientas en una escritura o un expediente, y
   Una fecha de descarga no es la fecha de la cotización ni demuestra vigencia jurídica.
   Un cálculo local puede tener `descargado: null`, con el motivo en `faltantes`.
   Si aparecen `copia_vencida` o un error, se deben informar, no ocultar ni reemplazar por cero.
-- `validar_documento` comprueba el dígito verificador; no identifica a una persona, no consulta
+- `validar_documento` (solo instalación local) comprueba el dígito verificador; no identifica a una persona, no consulta
   la inscripción de una empresa y no acredita su actividad ni su situación ante DGI o BPS.
   La normalización puede completar un número corto con ceros: no equivale a una consulta registral.
 - Para una conversión diaria se usan las cotizaciones de `cotizacion`, conservando la fecha de cada

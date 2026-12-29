@@ -182,3 +182,17 @@ def test_todas_las_herramientas_publican_un_ejemplo_de_llamada():
     assert not sin_ejemplo, sin_ejemplo
     clima = next(t for t in tools if t.name == "clima")
     assert set(clima.input_schema["examples"][0]) >= {"desde", "hasta", "agregacion"}
+
+
+def test_clima_con_desde_solo_y_rango_largo_dice_hasta_donde_se_completo(monkeypatch):
+    serie = [{"fecha": date(2024, 1, 1)}, {"fecha": date(2026, 1, 31)}]
+    monkeypatch.setattr(rio_y_clima, "_clima", lambda: (serie, "2026-01-31T10:00-03:00"))
+    with pytest.raises(ValueError, match=r"solo `desde`.*último dato \(2026-01-31\).*762 días.*`hasta`"):
+        rio_y_clima.clima(desde="2024-01-01")
+
+
+def test_clima_con_hasta_solo_y_rango_largo_dice_desde_donde_se_completo(monkeypatch):
+    serie = [{"fecha": date(2024, 1, 1)}, {"fecha": date(2026, 1, 31)}]
+    monkeypatch.setattr(rio_y_clima, "_clima", lambda: (serie, "2026-01-31T10:00-03:00"))
+    with pytest.raises(ValueError, match=r"solo `hasta`.*primer dato \(2024-01-01\).*762 días.*`desde`"):
+        rio_y_clima.clima(hasta="2026-01-31")

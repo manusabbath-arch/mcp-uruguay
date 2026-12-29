@@ -10,10 +10,14 @@ from __future__ import annotations
 
 from mcp_uruguay.herramientas.agro import (  # noqa: F401
     FUENTE_HACIENDA,
+    FUENTE_RACION,
     CategoriaHacienda,
+    LineaRacion,
     MesHacienda,
     PrecioHacienda,
+    PrecioRacion,
     precio_hacienda,
+    precio_racion,
 )
 
 # Cada dominio vive en su módulo; esta fachada los reexporta con los nombres de siempre, así que
@@ -135,6 +139,13 @@ from mcp_uruguay.herramientas.fdi import (  # noqa: F401
     ProyectosFdi,
     proyectos_fdi,
 )
+from mcp_uruguay.herramientas.ganado import (  # noqa: F401
+    FUENTE_DIEA_EXISTENCIAS,
+    AnioGanado,
+    DepartamentoGanado,
+    StockGanadero,
+    stock_ganadero,
+)
 from mcp_uruguay.herramientas.geografia import (  # noqa: F401
     FUENTES_CAPAS,
     CapaGeografica,
@@ -181,8 +192,16 @@ from mcp_uruguay.herramientas.ine import (  # noqa: F401
 )
 from mcp_uruguay.herramientas.leche import (  # noqa: F401
     FUENTE_INALE,
+    FUENTE_INALE_INDUSTRIA,
+    FUENTE_INALE_PODER_COMPRA,
     MesLeche,
+    MesPoderCompra,
+    MesPrecioIndustria,
+    PoderCompraLeche,
+    PrecioIndustriaLactea,
     RemisionLeche,
+    poder_compra_leche,
+    precio_industria_lactea,
     remision_leche,
 )
 from mcp_uruguay.herramientas.monedas import (  # noqa: F401

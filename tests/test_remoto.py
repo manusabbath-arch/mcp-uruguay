@@ -10,6 +10,7 @@ import time
 import urllib.error
 from typing import Optional
 
+import anyio
 import pytest
 
 pytest.importorskip("starlette")
@@ -50,7 +51,6 @@ def test_http_publica_solo_el_piloto_y_oculta_errores_locales(tmp_path, monkeypa
             "clima",
             "nivel_rio",
             "calidad_agua",
-            "validar_documento",
             "feriados",
             "semana",
             "cotizacion",
@@ -64,8 +64,10 @@ def test_http_publica_solo_el_piloto_y_oculta_errores_locales(tmp_path, monkeypa
             "observaciones_inumet",
             "avisos_inumet",
             "balance_hidrico",
-            "precio_hacienda",
             "precio_tierra",
+            "stock_ganadero",
+            "poder_compra_leche",
+            "precio_industria_lactea",
             "remision_leche",
             "que_puedo_consultar",
             "vencimientos_dgi",
@@ -85,6 +87,26 @@ def test_http_publica_solo_el_piloto_y_oculta_errores_locales(tmp_path, monkeypa
         assert bien.json()["result"]["structuredContent"]["total"] == 0
         r = _rpc(cliente, "tools/call", {"name": "diagnostico", "arguments": {}})
         assert r.json()["result"]["isError"]
+
+
+def test_http_no_ejecuta_validacion_de_documentos():
+    with TestClient(construir_app(servidor_piloto), base_url="http://127.0.0.1:8420") as cliente:
+        r = _rpc(cliente, "tools/call", {"name": "validar_documento", "arguments": {"numero": "1", "tipo": "ci"}})
+        assert r.json()["result"]["isError"]
+
+
+@pytest.mark.anyio
+async def test_el_piloto_no_recomienda_validar_documentos():
+    async with Client(servidor_piloto) as c:
+        assert "validar_documento" not in c.instructions
+        assert "validar_documento" not in str(await c.list_tools())
+        assert "escribania" not in {p.name for p in (await c.list_prompts()).prompts}
+        for recurso in (await c.list_resources()).resources:
+            assert "validar_documento" not in (await c.read_resource(str(recurso.uri))).contents[0].text
+        for perfil in ("escribano", "contador"):
+            r = await c.call_tool("que_puedo_consultar", {"perfil": perfil})
+            assert not r.is_error and "validar_documento" not in str(r.structured_content)
+            assert len(r.structured_content["preguntas"]) == 3
 
 
 def _caida(codigo: int) -> OSError:
@@ -444,3 +466,15 @@ async def test_el_servidor_publico_se_presenta_como_mcp_uruguay():
     prefijo = "https://raw.githubusercontent.com/manusabbath-arch/mcp-uruguay/main/"
     assert ICONOS[0].src.startswith(prefijo)
     assert (raiz / ICONOS[0].src.removeprefix(prefijo)).is_file()
+
+
+def test_el_remoto_no_anuncia_ni_recomienda_la_hacienda_que_no_publica():
+    """`precio_hacienda` salió del modo remoto por los términos de INAC: nada de lo que se anuncia ahí la nombra."""
+
+    async def pedir():
+        async with Client(servidor_piloto) as c:
+            return c.instructions, (await c.list_tools()).tools
+
+    instrucciones, herramientas = anyio.run(pedir)
+    assert "hacienda" not in instrucciones
+    assert [t.name for t in herramientas if "precio_hacienda" in (t.description or "")] == []

@@ -63,7 +63,7 @@ def _mes_corrido(mes: str, meses: int) -> str:
 def tareas_piloto() -> list[tuple[str, Callable[[], object]]]:
     """Llena la caché de las herramientas del piloto que salen a la red.
 
-    Las tres locales (`validar_documento`, `feriados`, `semana`) no tienen nada que calentar.
+    Las locales (`feriados`, `semana`, `que_puedo_consultar`) no tienen nada que calentar.
     `ajuste_alquiler` tampoco está: el CRA exige un `desde` exactamente doce meses antes del último
     mes publicado, y fijarlo acá lo dejaría viejo al mes siguiente. Su primera consulta paga la
     descarga, que son 258 KB y 190 ms medidos con la caché vacía.

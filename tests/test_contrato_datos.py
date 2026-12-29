@@ -134,10 +134,6 @@ MUESTRAS: dict[str, tuple[dict, dict]] = {
         {"lat": -31.7, "lon": -55.9},
         {"unidad": "mm", "meses": [{"mes": "2025-01", "promedio": 10.0, "decadas": [9.0, 10.0, 11.0]}]},
     ),
-    "precio_hacienda": (
-        {},
-        {"unidad": "USD corrientes por kilo", "meses": [{"mes": "2026-11", "precios": {"novillo": 2.1}}]},
-    ),
     "precio_tierra": (
         {},
         {
@@ -149,6 +145,38 @@ MUESTRAS: dict[str, tuple[dict, dict]] = {
         {},
         {"meses": [{"mes": "2026-10", "litros": 1.0, "solidos_kg": 2.0, "grasa": 0.03, "proteina": 0.03}]},
     ),
+    "poder_compra_leche": (
+        {},
+        {
+            "meses": [
+                {
+                    "mes": "2026-11",
+                    "poder_compra_pesos_2014": 73.0,
+                    "poder_compra_pesos_2024": 88.0,
+                    "poder_compra_usd_2014": 73.0,
+                    "poder_compra_usd_2024": 88.0,
+                }
+            ]
+        },
+    ),
+    "precio_industria_lactea": (
+        {},
+        {
+            "meses": [
+                {
+                    "mes": "2026-10",
+                    "tipo_cambio": 40.0,
+                    "promedio_usd": 0.6,
+                    "promedio_pesos": 24.0,
+                    "interno_usd": 1.0,
+                    "interno_pesos": 43.0,
+                    "exportacion_usd": 0.5,
+                    "exportacion_pesos": 21.0,
+                }
+            ]
+        },
+    ),
+    "stock_ganadero": ({}, {"anios": [{"anio": 2025, "vacunos_miles": 11582.2, "ovinos_miles": 4800.0}]}),
     "tasas_dgi": (
         {"serie": "mora"},
         {
@@ -196,8 +224,8 @@ SIN_VALORES = {
 }
 
 
-def test_cubre_exactamente_las_herramientas_del_remoto():
-    assert set(cd.ESPECIFICACIONES) == _HERRAMIENTAS_PILOTO == set(MUESTRAS)
+def test_cubre_el_remoto_y_conserva_el_contrato_local_de_documentos():
+    assert set(cd.ESPECIFICACIONES) == _HERRAMIENTAS_PILOTO | {"validar_documento"} == set(MUESTRAS)
 
 
 @pytest.mark.parametrize("nombre", sorted(MUESTRAS))
@@ -235,9 +263,9 @@ def test_una_serie_sin_datos_en_la_respuesta_no_se_describe():
 
 
 def test_la_publicacion_y_la_url_salen_de_la_procedencia():
-    procedencia = [{"fuente": contrato.FUENTES["inac_hacienda"].fuente, "url": "https://x", "publicado": "2026-12-01"}]
-    argumentos, resultado = MUESTRAS["precio_hacienda"]
-    (serie,) = cd.describir("precio_hacienda", resultado, argumentos, procedencia)["series"]
+    procedencia = [{"fuente": contrato.FUENTES["inia_grilla"].fuente, "url": "https://x", "publicado": "2026-12-01"}]
+    argumentos, resultado = MUESTRAS["balance_hidrico"]
+    (serie,) = cd.describir("balance_hidrico", resultado, argumentos, procedencia)["series"]
     assert serie["url_fuente"] == "https://x" and serie["fecha_publicacion"] == "2026-12-01"
     assert "url_fuente" not in serie["faltantes"] and "fecha_publicacion" not in serie["faltantes"]
 
@@ -288,8 +316,7 @@ def test_el_remoto_lo_devuelve_y_el_esquema_lo_declara(monkeypatch):
         assert "contrato_datos" in (herramienta.output_schema or {}).get("properties", {}), nombre
 
 
-def test_fuera_del_remoto_no_se_publica_todavia():
-    """La v1.0 cubre las del remoto; las demás no pagan la clave en `tools/list`."""
+def test_el_esquema_local_declara_solo_los_contratos_disponibles():
 
     async def listar():
         async with Client(servidor) as c:
@@ -297,7 +324,7 @@ def test_fuera_del_remoto_no_se_publica_todavia():
 
     for nombre, herramienta in anyio.run(listar).items():
         propiedades = (herramienta.output_schema or {}).get("properties", {})
-        assert ("contrato_datos" in propiedades) == (nombre in _HERRAMIENTAS_PILOTO), nombre
+        assert ("contrato_datos" in propiedades) == (nombre in cd.ESPECIFICACIONES), nombre
 
 
 def test_un_null_conserva_su_lugar_y_no_desfasa_los_periodos():
