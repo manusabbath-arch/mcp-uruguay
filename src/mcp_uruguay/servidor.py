@@ -667,8 +667,8 @@ def pesos_constantes(
 ) -> h.PesosConstantes:
     """Lleva montos en pesos corrientes de distintos meses a pesos de un mes base. `indice`: UI (Unidad
     Indexada promedio del BCU, por defecto) o IPC (total del país, INE). `montos` es {"AAAA-MM": monto}
-    o una lista [{"mes":"AAAA-MM","monto":1000}, ...]; `base` es "AAAA-MM" o "ultimo". Sirve para
-    comparar en términos reales; la respuesta dice el índice."""
+    o una lista [{"mes":"AAAA-MM","monto":1000}, ...]; `base` es "AAAA-MM" o "ultimo". Compara en
+    términos reales; la respuesta dice el índice."""
     return h.pesos_constantes(montos, base, indice=indice)
 
 
