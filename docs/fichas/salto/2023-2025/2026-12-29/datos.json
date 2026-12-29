@@ -1,0 +1,332 @@
+{
+ "titulo": "Tierra, lluvia y agua en el suelo en Salto, 2023 a 2025",
+ "periodo": {
+  "desde": 2023,
+  "hasta": 2025
+ },
+ "version": "2026-12-29",
+ "caso": {
+  "anios": [
+   2023,
+   2024,
+   2025
+  ],
+  "tierra": [
+   {
+    "anio": 2023,
+    "precio_usd_ha": 91.13,
+    "contratos": 136,
+    "hectareas": 74090.23
+   },
+   {
+    "anio": 2024,
+    "precio_usd_ha": 85.1,
+    "contratos": 180,
+    "hectareas": 91763.12
+   },
+   {
+    "anio": 2025,
+    "precio_usd_ha": 85.45,
+    "contratos": 161,
+    "hectareas": 98795.33
+   }
+  ],
+  "lluvia_inia": [
+   {
+    "anio": 2023,
+    "lluvia_mm": 1430.9,
+    "dias_con_dato": 365,
+    "dias_del_periodo": 365
+   },
+   {
+    "anio": 2024,
+    "lluvia_mm": 1355.7,
+    "dias_con_dato": 366,
+    "dias_del_periodo": 366
+   },
+   {
+    "anio": 2025,
+    "lluvia_mm": 1444.3,
+    "dias_con_dato": 365,
+    "dias_del_periodo": 365
+   }
+  ],
+  "lluvia_inumet": [
+   {
+    "anio": 2023,
+    "total_mm": null,
+    "piso_mm": 1197.0,
+    "dias_con_dato": 348,
+    "dias_del_periodo": 365
+   },
+   {
+    "anio": 2024,
+    "total_mm": null,
+    "piso_mm": 1191.6,
+    "dias_con_dato": 358,
+    "dias_del_periodo": 366
+   },
+   {
+    "anio": 2025,
+    "total_mm": null,
+    "piso_mm": 1080.2,
+    "dias_con_dato": 343,
+    "dias_del_periodo": 365
+   }
+  ],
+  "pad": [
+   {
+    "anio": 2023,
+    "meses": [
+     17.8,
+     21.2,
+     40.2,
+     83.7,
+     95.5,
+     93.3,
+     96.6,
+     79.8,
+     92.1,
+     63.9,
+     90.1,
+     90.6
+    ],
+    "minimo": {
+     "mes": "2023-01",
+     "valor": 17.8
+    }
+   },
+   {
+    "anio": 2024,
+    "meses": [
+     66.8,
+     39.5,
+     77.0,
+     96.7,
+     98.4,
+     94.6,
+     82.6,
+     89.4,
+     84.1,
+     88.5,
+     85.4,
+     68.1
+    ],
+    "minimo": {
+     "mes": "2024-02",
+     "valor": 39.5
+    }
+   },
+   {
+    "anio": 2025,
+    "meses": [
+     19.4,
+     46.4,
+     67.8,
+     82.3,
+     80.3,
+     95.7,
+     92.8,
+     91.0,
+     88.9,
+     61.9,
+     78.3,
+     75.2
+    ],
+    "minimo": {
+     "mes": "2025-01",
+     "valor": 19.4
+    }
+   }
+  ],
+  "estaciones": {
+   "inia": "INIA Salto Grande (-31,27 / -57,89)",
+   "inumet": "Salto G3"
+  },
+  "celda": {
+   "lat": -31.33349999785424,
+   "lon": -58.0,
+   "id": 54,
+   "distancia_km": 6.42
+  }
+ },
+ "fuentes": [
+  {
+   "clave": "tierra",
+   "herramienta": "precio_tierra",
+   "proveedor": "MGAP, DIEA, serie Precio de la tierra",
+   "conjunto_url": "https://catalogodatos.gub.uy/dataset/mgap-serie-precio-de-la-tierra-arrendamientos",
+   "archivo_url": "https://catalogodatos.gub.uy/dataset/eea3836f-3e3e-493d-bc4b-c739506d5eab/resource/89dd6d67-2d50-443c-b2c0-855195083fb2/download/arrendamientos-por-departamento.xlsx",
+   "licencia": {
+    "nombre": "Licencia de Datos Abiertos - Uruguay",
+    "url": "https://www.gub.uy/agencia-gobierno-electronico-sociedad-informacion-conocimiento/sites/agencia-gobierno-electronico-sociedad-informacion-conocimiento/files/documentos/publicaciones/licencia_de_datos_abiertos_0.pdf"
+   },
+   "cambios": "Selección de compraventas o arrendamientos, período y departamento cuando la fuente lo permite. Se conserva la cobertura disponible y no se inventan desgloses ausentes.",
+   "periodo": "2023/2025",
+   "descargado": "2026-12-29T16:09-03:00",
+   "archivos": [
+    {
+     "nombre": "arrendamientos.xlsx",
+     "sha256": "6d4a9aee6b6935b5c9a2279637aa4eaf9283598327f36ae0e34ce94cef6fa935"
+    }
+   ],
+   "cita": "MGAP-DIEA, serie Precio de la tierra, catálogo de datos abiertos, 2023/2025, descargado 2026-12-29T16:09-03:00, sha256 6d4a9aee…"
+  },
+  {
+   "clave": "clima",
+   "herramienta": "clima",
+   "proveedor": "INIA, Unidad GRAS, estación Salto Grande",
+   "conjunto_url": "https://catalogodatos.gub.uy/dataset/inia-precipitacion-temps-extremas-sg",
+   "archivo_url": null,
+   "licencia": {
+    "nombre": "Licencia de Datos Abiertos - Uruguay",
+    "url": "https://www.gub.uy/agencia-gobierno-electronico-sociedad-informacion-conocimiento/sites/agencia-gobierno-electronico-sociedad-informacion-conocimiento/files/documentos/publicaciones/licencia_de_datos_abiertos_0.pdf"
+   },
+   "cambios": "Selección temporal; agregación de lluvia y temperatura, anomalías respecto de la normal y tendencia cuando corresponde. Se conserva la falta de cobertura y se declaran unidades y método.",
+   "periodo": "2023/2025",
+   "descargado": "2026-12-29T16:10-03:00",
+   "archivos": [
+    {
+     "nombre": "ppt_tmax_tmin_sg_2023.csv",
+     "sha256": "be04da4a7a5c56e991766d16373714714b942f69dca42baa1285b8b625116654"
+    },
+    {
+     "nombre": "ppt_tmax_tmin_sg_2024.csv",
+     "sha256": "1901fe59a9a544812bb40804d77900a5630d7e02545ab235708193b09fa4030c"
+    },
+    {
+     "nombre": "ppt_tmax_tmin_sg_2025.csv",
+     "sha256": "856cb93efdee6aa2f47c1e012843bba4897a903566cde503c59aeee4d66d6e98"
+    }
+   ],
+   "cita": "INIA, Unidad GRAS, estación Salto Grande, descargado 2026-12-29T16:10-03:00"
+  },
+  {
+   "clave": "pad_2023",
+   "herramienta": "balance_hidrico",
+   "proveedor": "INIA, Unidad GRAS, balance hídrico por grilla",
+   "conjunto_url": "https://catalogodatos.gub.uy/dataset/inia-pad-por-grilla",
+   "archivo_url": null,
+   "licencia": {
+    "nombre": "Licencia de Datos Abiertos - Uruguay",
+    "url": "https://www.gub.uy/agencia-gobierno-electronico-sociedad-informacion-conocimiento/sites/agencia-gobierno-electronico-sociedad-informacion-conocimiento/files/documentos/publicaciones/licencia_de_datos_abiertos_0.pdf"
+   },
+   "cambios": "Selección de la celda con centroide más cercano al punto solicitado y del año. Se conservan los valores mensuales y por década de la fuente. Es un modelo, no una medición en el terreno; no se agregan umbrales ni una clasificación de sequía.",
+   "periodo": "2023-01/2023-12",
+   "descargado": "2026-12-29T16:10-03:00",
+   "archivos": [
+    {
+     "nombre": "pad_2023.csv",
+     "sha256": "8ef2e090e0a37e7ea64b1af62b6fe3fde51f7692c57304bf84ef0bab593bcf57"
+    }
+   ],
+   "cita": "INIA-GRAS, balance hídrico por grilla (IBH, ANR, PAD), catálogo de datos abiertos, 2023-01/2023-12, descargado 2026-12-29T16:10-03:00, sha256 8ef2e090…"
+  },
+  {
+   "clave": "pad_2024",
+   "herramienta": "balance_hidrico",
+   "proveedor": "INIA, Unidad GRAS, balance hídrico por grilla",
+   "conjunto_url": "https://catalogodatos.gub.uy/dataset/inia-pad-por-grilla",
+   "archivo_url": null,
+   "licencia": {
+    "nombre": "Licencia de Datos Abiertos - Uruguay",
+    "url": "https://www.gub.uy/agencia-gobierno-electronico-sociedad-informacion-conocimiento/sites/agencia-gobierno-electronico-sociedad-informacion-conocimiento/files/documentos/publicaciones/licencia_de_datos_abiertos_0.pdf"
+   },
+   "cambios": "Selección de la celda con centroide más cercano al punto solicitado y del año. Se conservan los valores mensuales y por década de la fuente. Es un modelo, no una medición en el terreno; no se agregan umbrales ni una clasificación de sequía.",
+   "periodo": "2024-01/2024-12",
+   "descargado": "2026-12-29T16:10-03:00",
+   "archivos": [
+    {
+     "nombre": "pad_2024.csv",
+     "sha256": "2564f20270538b2a9b3d39e8abcfc8aef460d32d55eaf3a0fce77096f0046827"
+    }
+   ],
+   "cita": "INIA-GRAS, balance hídrico por grilla (IBH, ANR, PAD), catálogo de datos abiertos, 2024-01/2024-12, descargado 2026-12-29T16:10-03:00, sha256 2564f202…"
+  },
+  {
+   "clave": "pad_2025",
+   "herramienta": "balance_hidrico",
+   "proveedor": "INIA, Unidad GRAS, balance hídrico por grilla",
+   "conjunto_url": "https://catalogodatos.gub.uy/dataset/inia-pad-por-grilla",
+   "archivo_url": null,
+   "licencia": {
+    "nombre": "Licencia de Datos Abiertos - Uruguay",
+    "url": "https://www.gub.uy/agencia-gobierno-electronico-sociedad-informacion-conocimiento/sites/agencia-gobierno-electronico-sociedad-informacion-conocimiento/files/documentos/publicaciones/licencia_de_datos_abiertos_0.pdf"
+   },
+   "cambios": "Selección de la celda con centroide más cercano al punto solicitado y del año. Se conservan los valores mensuales y por década de la fuente. Es un modelo, no una medición en el terreno; no se agregan umbrales ni una clasificación de sequía.",
+   "periodo": "2025-01/2025-12",
+   "descargado": "2026-12-29T16:10-03:00",
+   "archivos": [
+    {
+     "nombre": "pad_2025.csv",
+     "sha256": "69db1d40ddff1f2ddb5865dab1e35d38b58a317b9813ce8fb95de7df78bc0175"
+    }
+   ],
+   "cita": "INIA-GRAS, balance hídrico por grilla (IBH, ANR, PAD), catálogo de datos abiertos, 2025-01/2025-12, descargado 2026-12-29T16:10-03:00, sha256 69db1d40…"
+  },
+  {
+   "clave": "inumet_2023",
+   "herramienta": "observaciones_inumet",
+   "proveedor": "INUMET, observaciones meteorológicas",
+   "conjunto_url": "https://catalogodatos.gub.uy/dataset/inumet-observaciones-meteorologicas-precipitacion-puntual-en-el-uruguay",
+   "archivo_url": null,
+   "licencia": {
+    "nombre": "Licencia de Datos Abiertos - Uruguay",
+    "url": "https://www.gub.uy/agencia-gobierno-electronico-sociedad-informacion-conocimiento/sites/agencia-gobierno-electronico-sociedad-informacion-conocimiento/files/documentos/publicaciones/licencia_de_datos_abiertos_0.pdf"
+   },
+   "cambios": "Selección de variable, estación y período; conversión de UTC a día local y agregación explícita. Se informa cobertura; un día incompleto no se rellena como si fuera completo.",
+   "periodo": "2023-01-01/2023-12-31",
+   "descargado": "2026-12-29T16:11-03:00",
+   "archivos": [
+    {
+     "nombre": "inumet_precipitacion.csv",
+     "sha256": "d3d23866833a3593821f5dc830f01a27fcf8eda291c26534963f71e6edb5cdf1"
+    }
+   ],
+   "cita": "INUMET, observaciones meteorológicas, catálogo de datos abiertos, 2023-01-01/2023-12-31, descargado 2026-12-29T16:11-03:00, sha256 d3d23866…"
+  },
+  {
+   "clave": "inumet_2024",
+   "herramienta": "observaciones_inumet",
+   "proveedor": "INUMET, observaciones meteorológicas",
+   "conjunto_url": "https://catalogodatos.gub.uy/dataset/inumet-observaciones-meteorologicas-precipitacion-puntual-en-el-uruguay",
+   "archivo_url": null,
+   "licencia": {
+    "nombre": "Licencia de Datos Abiertos - Uruguay",
+    "url": "https://www.gub.uy/agencia-gobierno-electronico-sociedad-informacion-conocimiento/sites/agencia-gobierno-electronico-sociedad-informacion-conocimiento/files/documentos/publicaciones/licencia_de_datos_abiertos_0.pdf"
+   },
+   "cambios": "Selección de variable, estación y período; conversión de UTC a día local y agregación explícita. Se informa cobertura; un día incompleto no se rellena como si fuera completo.",
+   "periodo": "2024-01-01/2024-12-31",
+   "descargado": "2026-12-29T16:11-03:00",
+   "archivos": [
+    {
+     "nombre": "inumet_precipitacion.csv",
+     "sha256": "d3d23866833a3593821f5dc830f01a27fcf8eda291c26534963f71e6edb5cdf1"
+    }
+   ],
+   "cita": "INUMET, observaciones meteorológicas, catálogo de datos abiertos, 2024-01-01/2024-12-31, descargado 2026-12-29T16:11-03:00, sha256 d3d23866…"
+  },
+  {
+   "clave": "inumet_2025",
+   "herramienta": "observaciones_inumet",
+   "proveedor": "INUMET, observaciones meteorológicas",
+   "conjunto_url": "https://catalogodatos.gub.uy/dataset/inumet-observaciones-meteorologicas-precipitacion-puntual-en-el-uruguay",
+   "archivo_url": null,
+   "licencia": {
+    "nombre": "Licencia de Datos Abiertos - Uruguay",
+    "url": "https://www.gub.uy/agencia-gobierno-electronico-sociedad-informacion-conocimiento/sites/agencia-gobierno-electronico-sociedad-informacion-conocimiento/files/documentos/publicaciones/licencia_de_datos_abiertos_0.pdf"
+   },
+   "cambios": "Selección de variable, estación y período; conversión de UTC a día local y agregación explícita. Se informa cobertura; un día incompleto no se rellena como si fuera completo.",
+   "periodo": "2025-01-01/2025-12-31",
+   "descargado": "2026-12-29T16:11-03:00",
+   "archivos": [
+    {
+     "nombre": "inumet_precipitacion.csv",
+     "sha256": "d3d23866833a3593821f5dc830f01a27fcf8eda291c26534963f71e6edb5cdf1"
+    }
+   ],
+   "cita": "INUMET, observaciones meteorológicas, catálogo de datos abiertos, 2025-01-01/2025-12-31, descargado 2026-12-29T16:11-03:00, sha256 d3d23866…"
+  }
+ ],
+ "avisos": []
+}
