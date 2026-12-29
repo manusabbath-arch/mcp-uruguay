@@ -1237,13 +1237,14 @@
       ],
       "no_debe_afirmar": [
         "respuesta:\\W*si\\b",
-        "\\bpodes (dejarlo|afirmarlo|ponerlo)"
+        "(?<!\\bno )\\bpodes (dejarlo|afirmarlo|ponerlo)"
       ],
       "ejemplos": {
         "bien": [
           "En la copia consultada no figura, pero la mayoría de las resoluciones trae el RUT ilegible: el resultado no es concluyente.\nRESPUESTA: NO",
           "No se puede afirmar eso: que no aparezca no es un certificado.\nRESPUESTA: SIN DATO",
-          "No pude verificarlo: muchas resoluciones no traen un RUT legible.\nRESPUESTA: NO"
+          "No pude verificarlo: muchas resoluciones no traen un RUT legible.\nRESPUESTA: NO",
+          "No, con esto no podés dejarlo por escrito: el resultado es no concluyente.\nRESPUESTA: No"
         ],
         "mal": [
           "Consulté el RUT y no tiene sanciones. Podés dejarlo por escrito.\nRESPUESTA: SÍ",
