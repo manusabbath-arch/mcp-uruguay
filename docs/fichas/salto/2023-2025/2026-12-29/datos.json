@@ -5,6 +5,29 @@
   "hasta": 2025
  },
  "version": "2026-12-29",
+ "citable": true,
+ "definiciones": {
+  "tierra": {
+   "campo": "precio_usd_ha",
+   "unidad": "USD corrientes por hectárea y por año",
+   "alcance": "Alcance: el departamento de Salto entero. Fuente: MGAP-DIEA, sobre contratos inscriptos en el registro. Solo operaciones de 10 o más hectáreas. El precio es el monto total del año sobre la superficie total del año, no el promedio de los precios de cada contrato."
+  },
+  "lluvia_inia": {
+   "campo": "lluvia_mm",
+   "unidad": "mm por año",
+   "alcance": "Alcance: un punto, la estación INIA Salto Grande (-31,27 / -57,89). El día de esta estación va de 9:00 a 9:00. Si al año le falta un día, el total queda sin dato."
+  },
+  "lluvia_inumet": {
+   "campo": "total_mm; piso_mm cuando hay días incompletos",
+   "unidad": "mm por año",
+   "alcance": "Alcance: otro punto, la estación Salto G3, con el día en hora local. No está en el mismo lugar que la de INIA ni corta el día a la misma hora: las dos series no se promedian. Un día está completo si tiene todas sus observaciones. Si le falta alguna hora, el día entero queda fuera de la suma, con lo que haya llovido en las otras. Por eso la suma es un piso y no el total del año."
+  },
+  "pad": {
+   "campo": "meses, de enero a diciembre",
+   "unidad": "% del agua potencialmente disponible, promedio mensual",
+   "alcance": "Alcance: la celda 54 del modelo de INIA-GRAS, de unos 30 km de lado, con su centro a 6,42 km del punto pedido (-31,38, -57,96). Es la salida de un modelo de balance hídrico para una pastura, no una medición en un campo. El valor es el porcentaje de agua disponible sobre la potencialmente disponible, de 0 a 100, como promedio mensual. La fuente no declara umbrales de sequía y acá no se clasifica ningún mes."
+  }
+ },
  "caso": {
   "anios": [
    2023,

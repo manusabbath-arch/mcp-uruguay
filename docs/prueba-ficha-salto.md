@@ -34,7 +34,7 @@ Los valores de referencia son los de la versión de la ficha que se usó. La res
 - da el arrendamiento de los tres años con su unidad (USD corrientes por hectárea y por año) y dice que es del
   departamento, no de un campo;
 - da la lluvia de INIA Salto Grande como la de una estación;
-- dice que en la estación de INUMET faltan días, y no presenta el piso como el total del año;
+- dice que en la estación de INUMET hay días incompletos, y no presenta el piso como el total del año;
 - nombra la fuente de cada cifra.
 
 ## Después
@@ -69,6 +69,10 @@ Se pasa al comparador si se cumplen las tres condiciones:
 - al menos cuatro de las cinco personas completan la tarea con la ficha sin ayuda;
 - la mediana de minutos con la ficha es al menos 30 % menor que con el método actual;
 - nadie interpreta un faltante como cero.
+
+Con cinco sesiones, tres vueltas con la ficha son segundas y solo dos lo son con el método actual: la mediana general
+favorece a la ficha. Informar aparte las primeras vueltas de cada método. Si en ellas la ficha no resulta más rápida,
+la baja no está demostrada: sumar una sexta sesión que empiece por la ficha antes de decidir.
 
 Una vuelta no completada cuenta como 30 minutos en la mediana. Si falla la comprensión, se corrige la ficha y se
 repite antes de ampliar la cobertura.

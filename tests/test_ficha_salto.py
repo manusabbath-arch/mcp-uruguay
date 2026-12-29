@@ -175,9 +175,8 @@ def test_dice_la_version_y_como_citarla(respuestas):
 
 
 def test_la_vista_de_prueba_se_marca(respuestas):
-    d = ficha.datos(respuestas, VERSION)
-    assert "Vista de prueba: no citar" in ficha.pagina(d, prueba=True)
-    assert "Vista de prueba" not in ficha.pagina(d)
+    assert "Vista de prueba: no citar" in ficha.pagina(ficha.datos(respuestas, VERSION, citable=False))
+    assert "Vista de prueba" not in _pagina(respuestas)
 
 
 @pytest.mark.parametrize("ancla", ["arrendamiento", "lluvia-inia", "lluvia-inumet", "agua-suelo"])
@@ -262,3 +261,80 @@ def test_si_falta_el_archivo_de_un_anio_no_hay_version(con_procedencia, tmp_path
     con_procedencia["clima"]["procedencia"][0]["archivos"] = [a for a in archivos if "2024" not in a["archivo"]]
     with pytest.raises(ValueError, match="sha256.*clima"):
         ficha.escribir(con_procedencia, tmp_path, VERSION, publicable=True)
+
+
+def test_inumet_habla_de_dias_incompletos_y_no_de_dias_sin_medir(respuestas):
+    """A esos días les faltan horas: la estación midió, y el día entero queda fuera de la suma."""
+    html = _pagina(respuestas)
+    s = _seccion(html, "lluvia-inumet")
+    assert "Días completos" in s and "Días con dato" not in s
+    assert "le falta alguna hora" in s and "queda fuera de la suma" in s
+    assert "ningún año tiene todos sus días completos" in html
+
+
+def test_con_todos_los_dias_completos_el_resumen_no_promete_un_piso(respuestas):
+    for anio in ficha.demo_salto.ANIOS:
+        for dia in respuestas[f"inumet_{anio}"]["series"][0]["dias"]:
+            dia["valor"] = 1.0
+    resumen = _pagina(respuestas).split("<nav", 1)[0]
+    assert "los 3 años tienen todos sus días completos" in resumen and "piso" not in resumen
+
+
+def test_con_meses_faltantes_el_minimo_dice_cuantos_meses_mira(respuestas):
+    respuestas["pad_2023"]["meses"] = [m for m in respuestas["pad_2023"]["meses"] if m["mes"] != "2023-01"]
+    assert "febrero de 2023 (21,2\N{NO-BREAK SPACE}%, entre 11 meses con dato)" in _pagina(respuestas)
+
+
+def test_datos_json_dice_si_es_citable_y_define_cada_serie(respuestas):
+    assert ficha.datos(respuestas, VERSION)["citable"] is True
+    d = ficha.datos(respuestas, VERSION, citable=False)
+    assert d["citable"] is False
+    series = d["definiciones"]
+    assert set(series) == {"tierra", "lluvia_inia", "lluvia_inumet", "pad"} <= set(d["caso"])
+    assert series["tierra"]["unidad"] == "USD corrientes por hectárea y por año"
+    assert "10 o más hectáreas" in series["tierra"]["alcance"]
+    assert series["pad"]["unidad"].startswith("%") and "modelo" in series["pad"]["alcance"]
+
+
+def test_la_vista_de_prueba_no_entra_en_la_carpeta_citable(capsys):
+    with pytest.raises(SystemExit):
+        ficha.main(["--version", VERSION, "--respuestas", str(FIXTURE), "--destino", str(ficha.DESTINO)])
+    assert "citables" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("version", ["1999-01-01", "2026-12-24", "2099-01-01"])
+def test_una_version_citable_no_es_anterior_a_su_descarga_ni_futura(con_procedencia, tmp_path, version):
+    with pytest.raises(ValueError, match="versión"):
+        ficha.escribir(con_procedencia, tmp_path, version, publicable=True)
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    ("clave", "campo", "herramienta"),
+    [
+        ("clima", "estacion", "clima"),
+        ("inumet_2023", "estacion", "observaciones_inumet"),
+        ("pad_2024", "celda", "balance_hidrico"),
+    ],
+)
+def test_sin_estacion_o_celda_se_rechaza(respuestas, clave, campo, herramienta):
+    respuestas[clave][campo] = None
+    with pytest.raises(ValueError, match=herramienta):
+        ficha.datos(respuestas, VERSION)
+
+
+def test_un_anio_de_otra_estacion_o_celda_se_rechaza(respuestas):
+    respuestas["inumet_2023"]["estacion"] = "Otra"
+    with pytest.raises(ValueError, match="observaciones_inumet"):
+        ficha.datos(respuestas, VERSION)
+
+
+def test_una_fuente_sin_series_se_rechaza_nombrandola(respuestas):
+    respuestas["inumet_2024"]["series"] = []
+    with pytest.raises(ValueError, match="observaciones_inumet.*inumet_2024"):
+        ficha.datos(respuestas, VERSION)
+
+
+def test_el_cierre_no_cuenta_mal_las_series(respuestas):
+    html = _pagina(respuestas)
+    assert "Las tres series" not in html and "Las series se muestran juntas y no se relacionan entre sí" in html

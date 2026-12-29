@@ -51,8 +51,8 @@ footer{padding-top:24px;padding-bottom:48px;border-top:1px solid var(--line);col
 <main>
 <h1>Tierra, lluvia y agua en el suelo en Salto, 2023 a 2025</h1>
 <p class="meta">Datos de 2023 a 2025. Versión de la ficha: 2026-12-29.</p>
-<ul><li><strong>Arrendamiento</strong>, departamento de Salto, en USD corrientes por hectárea y por año: 91,13 (2023), 85,10 (2024), 85,45 (2025).</li><li><strong>Lluvia</strong> en INIA Salto Grande (-31,27 / -57,89), en milímetros por año: 1.430,9 (2023), 1.355,7 (2024), 1.444,3 (2025).</li><li><strong>Lluvia</strong> en Salto G3, de INUMET: 0 de 3 años tienen todos sus días. Al resto le falta algún día y solo se conoce un piso.</li><li><strong>Agua disponible en el suelo</strong>, según un modelo: el mes más bajo de cada año fue enero de 2023 (17,8 %), febrero de 2024 (39,5 %), enero de 2025 (19,4 %).</li></ul>
-<p>Las tres series se muestran juntas y no se relacionan entre sí: tres años no alcanzan para afirmar que la lluvia explica el precio.</p>
+<ul><li><strong>Arrendamiento</strong>, departamento de Salto, en USD corrientes por hectárea y por año: 91,13 (2023), 85,10 (2024), 85,45 (2025).</li><li><strong>Lluvia</strong> en INIA Salto Grande (-31,27 / -57,89), en milímetros por año: 1.430,9 (2023), 1.355,7 (2024), 1.444,3 (2025).</li><li><strong>Lluvia</strong> en Salto G3, de INUMET: ningún año tiene todos sus días completos. Donde falta alguno no hay total anual, solo un piso.</li><li><strong>Agua disponible en el suelo</strong>, según un modelo: el mes más bajo de cada año fue enero de 2023 (17,8 %), febrero de 2024 (39,5 %), enero de 2025 (19,4 %).</li></ul>
+<p>Las series se muestran juntas y no se relacionan entre sí: tres años no alcanzan para afirmar que la lluvia explica el precio.</p>
 <nav aria-label="Secciones"><ul><li><a href="#arrendamiento">Arrendamiento</a></li><li><a href="#lluvia-inia">Lluvia INIA</a></li><li><a href="#lluvia-inumet">Lluvia INUMET</a></li><li><a href="#agua-suelo">Agua en el suelo</a></li><li><a href="#limites">Límites</a></li><li><a href="#fuentes">Fuentes</a></li><li><a href="#citar">Citar</a></li></ul></nav>
 <section id="arrendamiento">
 <h2>Arrendamiento de la tierra</h2>
@@ -70,9 +70,9 @@ footer{padding-top:24px;padding-bottom:48px;border-top:1px solid var(--line);col
 </section>
 <section id="lluvia-inumet">
 <h2>Lluvia en la estación de INUMET</h2>
-<div class="tabla" tabindex="0" role="region" aria-label="Lluvia medida en Salto G3"><table><caption>Lluvia medida en Salto G3</caption><thead><tr><th scope="col">Año</th><th scope="col">Total del año (mm)</th><th scope="col">Piso: suma de los días con dato (mm)</th><th scope="col">Días con dato</th></tr></thead><tbody><tr><th scope="row">2023</th><td>sin dato</td><td>1.197,0</td><td>348 de 365</td></tr><tr><th scope="row">2024</th><td>sin dato</td><td>1.191,6</td><td>358 de 366</td></tr><tr><th scope="row">2025</th><td>sin dato</td><td>1.080,2</td><td>343 de 365</td></tr></tbody></table></div>
+<div class="tabla" tabindex="0" role="region" aria-label="Lluvia medida en Salto G3"><table><caption>Lluvia medida en Salto G3</caption><thead><tr><th scope="col">Año</th><th scope="col">Total del año (mm)</th><th scope="col">Piso: suma de los días completos (mm)</th><th scope="col">Días completos</th></tr></thead><tbody><tr><th scope="row">2023</th><td>sin dato</td><td>1.197,0</td><td>348 de 365</td></tr><tr><th scope="row">2024</th><td>sin dato</td><td>1.191,6</td><td>358 de 366</td></tr><tr><th scope="row">2025</th><td>sin dato</td><td>1.080,2</td><td>343 de 365</td></tr></tbody></table></div>
 <p class="nota">Fuente: <a href="https://catalogodatos.gub.uy/dataset/inumet-observaciones-meteorologicas-precipitacion-puntual-en-el-uruguay">INUMET, observaciones meteorológicas</a>. Descarga: 2026-12-29.</p>
-<p class="nota">Alcance: otro punto, la estación Salto G3, con el día en hora local. No está en el mismo lugar que la de INIA ni corta el día a la misma hora: las dos series no se promedian. La columna de suma es un piso (lo que llovió en los días con dato), no el total del año.</p>
+<p class="nota">Alcance: otro punto, la estación Salto G3, con el día en hora local. No está en el mismo lugar que la de INIA ni corta el día a la misma hora: las dos series no se promedian. Un día está completo si tiene todas sus observaciones. Si le falta alguna hora, el día entero queda fuera de la suma, con lo que haya llovido en las otras. Por eso la suma es un piso y no el total del año.</p>
 </section>
 <section id="agua-suelo">
 <h2>Agua disponible en el suelo</h2>

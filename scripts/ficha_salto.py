@@ -41,6 +41,13 @@ CONJUNTOS = {
     "observaciones_inumet": "inumet-observaciones-meteorologicas-precipitacion-puntual-en-el-uruguay",
 }
 
+_INUMET = (
+    "Alcance: otro punto, la estación {estacion}, con el día en hora local. No está en el mismo lugar que la de INIA "
+    "ni corta el día a la misma hora: las dos series no se promedian. Un día está completo si tiene todas sus "
+    "observaciones. Si le falta alguna hora, el día entero queda fuera de la suma, con lo que haya llovido en las "
+    "otras. Por eso la suma es un piso y no el total del año."
+)
+
 
 def _version(texto: str) -> str:
     try:
@@ -100,10 +107,56 @@ def _avisos(clave: str, herramienta: str, respuesta: dict) -> list[str]:
     return avisos
 
 
-def datos(respuestas: dict[str, dict], version: str) -> dict:
+def _lugar(respuestas: dict[str, dict], herramienta: str, campo: str) -> None:
+    """La página rotula los años con una sola estación o celda: si alguno no la trae o difiere, se rechaza."""
+    claves = [clave for clave, nombre, _ in demo_salto.llamadas() if nombre == herramienta]
+    lugares = [respuestas.get(clave, {}).get(campo) for clave in claves]
+    if any(lugar is None or lugar != lugares[0] for lugar in lugares):
+        raise ValueError(f"{herramienta}: `{campo}` falta o cambia entre {', '.join(claves)}")
+
+
+def _definiciones(caso: dict) -> dict:
+    """Unidad y alcance de cada serie, para quien lee `datos.json` sin la página."""
+    t, celda = demo_salto._TEXTOS["es"], caso["celda"]
+    return {
+        "tierra": {
+            "campo": "precio_usd_ha",
+            "unidad": "USD corrientes por hectárea y por año",
+            "alcance": t["p_tierra"],
+        },
+        "lluvia_inia": {
+            "campo": "lluvia_mm",
+            "unidad": "mm por año",
+            "alcance": t["p_inia"].format(estacion=caso["estaciones"]["inia"]),
+        },
+        "lluvia_inumet": {
+            "campo": "total_mm; piso_mm cuando hay días incompletos",
+            "unidad": "mm por año",
+            "alcance": _INUMET.format(estacion=caso["estaciones"]["inumet"]),
+        },
+        "pad": {
+            "campo": "meses, de enero a diciembre",
+            "unidad": "% del agua potencialmente disponible, promedio mensual",
+            "alcance": t["p_pad"].format(
+                celda=celda.get("id"),
+                distancia=demo_salto._numero(celda.get("distancia_km"), 2, "es"),
+                lat=demo_salto._numero(demo_salto.PUNTO[0], 2, "es"),
+                lon=demo_salto._numero(demo_salto.PUNTO[1], 2, "es"),
+            ),
+        },
+    }
+
+
+def datos(respuestas: dict[str, dict], version: str, citable: bool = True) -> dict:
     """Todo lo que muestra la ficha. Es también el contenido de `datos.json`."""
     version = _version(version)
+    for clave, herramienta, _ in demo_salto.llamadas():
+        if herramienta == "observaciones_inumet" and respuestas.get(clave, {}).get("series") == []:
+            raise ValueError(f"{herramienta} ({clave}) no devolvió ninguna serie")
     caso = demo_salto.armar(respuestas)
+    _lugar(respuestas, "clima", "estacion")
+    _lugar(respuestas, "observaciones_inumet", "estacion")
+    _lugar(respuestas, "balance_hidrico", "celda")
     del caso["fuentes"]  # va abajo, con la atribución completa
     desde, hasta = caso["anios"][0], caso["anios"][-1]
     consultas = [(clave, herramienta) for clave, herramienta, _ in demo_salto.llamadas()]
@@ -111,6 +164,8 @@ def datos(respuestas: dict[str, dict], version: str) -> dict:
         "titulo": f"Tierra, lluvia y agua en el suelo en Salto, {desde} a {hasta}",
         "periodo": {"desde": desde, "hasta": hasta},
         "version": version,
+        "citable": citable,
+        "definiciones": _definiciones(caso),
         "caso": caso,
         "fuentes": [_fuente(clave, herramienta, respuestas[clave]) for clave, herramienta in consultas],
         "avisos": [a for clave, herramienta in consultas for a in _avisos(clave, herramienta, respuestas[clave])],
@@ -194,6 +249,12 @@ def _mes(periodo: str) -> str:
     """`2023-01` como «enero de 2023»."""
     anio, mes = periodo.split("-")
     return f"{_MESES[int(mes) - 1]} de {anio}"
+
+
+def _parcial(fila: dict) -> str:
+    """Aclara el mínimo de un año al que le faltan meses: el faltante podría ser más bajo."""
+    con_dato = sum(1 for valor in fila["meses"] if valor is not None)
+    return "" if con_dato == 12 else f", entre {con_dato} meses con dato"
 
 
 def _dias(fila: dict) -> str:
@@ -282,32 +343,45 @@ def _bloque_fuente(fuente: dict) -> str:
     )
 
 
-def pagina(d: dict, prueba: bool = False) -> str:
+def pagina(d: dict) -> str:
     """La ficha como documento HTML completo, sin recursos externos ni scripts."""
     caso, t = d["caso"], _TEXTOS
     inia, inumet = str(caso["estaciones"]["inia"]), str(caso["estaciones"]["inumet"])
     celda = caso["celda"] or {}
     tierra, lluvia, pad = caso["tierra"], caso["lluvia_inia"], caso["pad"]
-    completos = sum(1 for fila in caso["lluvia_inumet"] if fila["total_mm"] is not None)
+    completos, n = sum(1 for fila in caso["lluvia_inumet"] if fila["total_mm"] is not None), len(caso["anios"])
+    if completos == n:
+        cobertura = f"los {n} años tienen todos sus días completos."
+    else:
+        cuantos = f"solo {completos} de {n} años" if completos else "ningún año"
+        cobertura = (
+            f"{cuantos} {'tienen' if completos > 1 else 'tiene'} todos sus días completos. "
+            "Donde falta alguno no hay total anual, solo un piso."
+        )
+    cierre = (
+        "Las series se muestran juntas y no se relacionan entre sí: tres años no alcanzan para afirmar que la "
+        "lluvia explica el precio."
+    )
     cita = (
         f"mcp-uruguay. {d['titulo']}. Ficha, versión {d['version']}. "
         "Datos de MGAP-DIEA, INIA-GRAS e INUMET, Catálogo de Datos Abiertos de Uruguay."
     )
     minimos = ", ".join(
-        f"{_mes(fila['minimo']['mes'])} ({_n(fila['minimo']['valor'], 1)}\N{NO-BREAK SPACE}%)"
+        f"{_mes(fila['minimo']['mes'])} ({_n(fila['minimo']['valor'], 1)}\N{NO-BREAK SPACE}%{_parcial(fila)})"
         if fila["minimo"]
         else f"{fila['anio']} (sin dato)"
         for fila in pad
     )
-    avisos = [_p("Vista de prueba: no citar. Usa respuestas guardadas, no una consulta nueva.")] if prueba else []
+    avisos = (
+        [_p("Vista de prueba: no citar. Usa respuestas guardadas, no una consulta nueva.")] if not d["citable"] else []
+    )
     avisos += [_p(aviso) for aviso in d["avisos"]]
     resumen = (
         f"<li><strong>Arrendamiento</strong>, departamento de Salto, en USD corrientes por hectárea y por año: "
         f"{demo_salto._serie(tierra, 'precio_usd_ha', 2, 'es')}.</li>"
         f"<li><strong>Lluvia</strong> en {escape(inia)}, en milímetros por año: "
         f"{demo_salto._serie(lluvia, 'lluvia_mm', 1, 'es')}.</li>"
-        f"<li><strong>Lluvia</strong> en {escape(inumet)}, de INUMET: {completos} de {len(caso['lluvia_inumet'])} años "
-        "tienen todos sus días. Al resto le falta algún día y solo se conoce un piso.</li>"
+        f"<li><strong>Lluvia</strong> en {escape(inumet)}, de INUMET: {cobertura}</li>"
         f"<li><strong>Agua disponible en el suelo</strong>, según un modelo: el mes más bajo de cada año fue "
         f"{escape(minimos)}.</li>"
     )
@@ -341,11 +415,11 @@ def pagina(d: dict, prueba: bool = False) -> str:
             "Lluvia en la estación de INUMET",
             _tabla(
                 f"Lluvia medida en {inumet}",
-                ["Año", "Total del año (mm)", "Piso: suma de los días con dato (mm)", "Días con dato"],
+                ["Año", "Total del año (mm)", "Piso: suma de los días completos (mm)", "Días completos"],
                 [[f["anio"], _n(f["total_mm"], 1), _n(f["piso_mm"], 1), _dias(f)] for f in caso["lluvia_inumet"]],
             ),
             _linea_fuente(d, "observaciones_inumet"),
-            _p(t["p_inumet"].format(estacion=inumet), "nota"),
+            _p(d["definiciones"]["lluvia_inumet"]["alcance"], "nota"),
         ),
         _seccion(
             "agua-suelo",
@@ -356,15 +430,7 @@ def pagina(d: dict, prueba: bool = False) -> str:
                 [[mes, *(_n(f["meses"][i], 1) for f in pad)] for i, mes in enumerate(_MESES)],
             ),
             _linea_fuente(d, "balance_hidrico"),
-            _p(
-                t["p_pad"].format(
-                    celda=celda.get("id"),
-                    distancia=_n(celda.get("distancia_km"), 2),
-                    lat=_n(demo_salto.PUNTO[0], 2),
-                    lon=_n(demo_salto.PUNTO[1], 2),
-                ),
-                "nota",
-            ),
+            _p(d["definiciones"]["pad"]["alcance"], "nota"),
         ),
         _seccion(
             "limites",
@@ -398,7 +464,7 @@ def pagina(d: dict, prueba: bool = False) -> str:
         f'<p class="meta">Datos de {d["periodo"]["desde"]} a {d["periodo"]["hasta"]}. '
         f"Versión de la ficha: {d['version']}.</p>\n"
         + (f'<div class="aviso" role="note">{"".join(avisos)}</div>\n' if avisos else "")
-        + f"<ul>{resumen}</ul>\n{_p(t['r_cierre'])}\n"
+        + f"<ul>{resumen}</ul>\n{_p(cierre)}\n"
         + f'<nav aria-label="Secciones"><ul>{navegacion}</ul></nav>\n'
         + "\n".join(secciones)
         + "\n</main>\n<footer>Este sitio no es oficial: ante una diferencia vale la cifra del organismo.</footer>\n"
@@ -408,8 +474,11 @@ def pagina(d: dict, prueba: bool = False) -> str:
 
 def escribir(respuestas: dict[str, dict], destino: Path, version: str, publicable: bool) -> Path:
     """Escribe `<destino>/<version>/` entera o nada. Una versión que ya existe se rechaza."""
-    d = datos(respuestas, version)
+    d = datos(respuestas, version, citable=publicable)
     if publicable:
+        bajada = max(f["descargado"] or "" for f in d["fuentes"])[:10]
+        if not bajada <= d["version"] <= date.today().isoformat():
+            raise ValueError(f"versión {d['version']}: tiene que ir de la última descarga ({bajada}) a hoy")
         # `clima` lee un archivo por año de la ficha; las demás consultas, uno.
         esperados = {"clima": len(demo_salto.ANIOS)}
         sin_huella = [
@@ -427,7 +496,7 @@ def escribir(respuestas: dict[str, dict], destino: Path, version: str, publicabl
     try:
         provisoria.chmod(0o755)
         contenido = {
-            "index.html": pagina(d, prueba=not publicable),
+            "index.html": pagina(d),
             "datos.json": json.dumps(d, ensure_ascii=False, indent=1) + "\n",
         }
         for nombre, texto in contenido.items():
@@ -448,6 +517,8 @@ def main(argumentos: list[str] | None = None) -> None:
     if opciones.respuestas:
         if not opciones.destino:
             analizador.error("--respuestas exige --destino: una vista de prueba no va con las versiones citables")
+        if opciones.destino.resolve() == DESTINO.resolve():
+            analizador.error("--destino es la carpeta de las versiones citables: elegir otra para la vista de prueba")
         respuestas = json.loads(opciones.respuestas.read_text(encoding="utf-8"))
     else:
         import anyio
