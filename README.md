@@ -12,6 +12,7 @@
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
 ![MCP](https://img.shields.io/badge/MCP-servidor-1F6FB2)
 ![Solo lectura](https://img.shields.io/badge/herramientas-solo%20lectura-1F6FB2)
+[![Glama](https://glama.ai/mcp/servers/manusabbath-arch/mcp-uruguay/badges/score.svg)](https://glama.ai/mcp/servers/manusabbath-arch/mcp-uruguay)
 
 **Probalo sin instalar** · [Vitrina](https://mcp.cuantocuestauruguay.com/) · [Instalación](#instalación) · [Herramientas](#herramientas)
 
