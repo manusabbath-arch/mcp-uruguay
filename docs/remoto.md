@@ -2,6 +2,12 @@
 
 Cómo servirlo desde una máquina propia para varios clientes, con sus variables, su límite de pedidos y las protecciones del proxy.
 
+`GET /health` informa `estado`, `version`, `schema_version` y `revision`. Esta última identifica
+el commit del paquete que construyó el flujo de publicación o el que declaró una instalación desde Git.
+Si no hay evidencia (por ejemplo, desarrollo local), vale `null`. No identifica la configuración ni
+las fuentes disponibles: consultá `tools/list` para comprobar qué se expone. Versiones anteriores
+pueden omitir la clave.
+
 **Instancia pública, sin instalar nada:** `https://mcp.cuantocuestauruguay.com/mcp` (Streamable HTTP, sin
 cuenta ni clave). En Claude Code: `claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp`;
 en Claude, como conector personalizado con esa URL. La instancia publicada puede estar en una versión

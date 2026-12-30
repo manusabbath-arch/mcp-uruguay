@@ -12,6 +12,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![MCP](https://img.shields.io/badge/MCP-server-1F6FB2)
 ![Read-only](https://img.shields.io/badge/tools-read--only-1F6FB2)
+[![Glama](https://glama.ai/mcp/servers/manusabbath-arch/mcp-uruguay/badges/score.svg)](https://glama.ai/mcp/servers/manusabbath-arch/mcp-uruguay)
 
 **Try it without installing** · [Showcase](https://mcp.cuantocuestauruguay.com/) · [Install](#install) · [Tools](#tools)
 
@@ -256,6 +257,27 @@ claude mcp add uruguay -- uvx mcp-uruguay
 }
 ```
 
+**Cursor** (in its `mcp.json`): the block above works, or the public instance with nothing to install:
+
+```json
+{
+  "mcpServers": {
+    "uruguay": {
+      "type": "http",
+      "url": "https://mcp.cuantocuestauruguay.com/mcp"
+    }
+  }
+}
+```
+
+**VS Code**
+
+```sh
+code --add-mcp '{"name":"uruguay","type":"stdio","command":"uvx","args":["mcp-uruguay"]}'
+```
+
+Or the public instance: `code --add-mcp '{"name":"uruguay","type":"http","url":"https://mcp.cuantocuestauruguay.com/mcp"}'`.
+
 Then ask the agent things like:
 
 - *"What was the dollar worth on October 4, 2026?"*
@@ -293,8 +315,23 @@ The plugin pins the server version to its own, so skills and tools match. Update
 If you already added it with `claude mcp add`, remove that copy with `claude mcp remove uruguay`:
 otherwise both stay connected and every tool appears twice.
 
+## Alternatives
+
+There are other MCP servers with Uruguayan data, and the right one depends on the question. What follows
+comes from their READMEs as of 2026-12-29; except for the measured row, we have not run them.
+
+| Server | What it offers | How this one differs |
+|---|---|---|
+| [ine-uruguay-mcp](https://github.com/eduair94/ine-uruguay-mcp) | The INE spreadsheet catalogue (342 sheets, 228 of them readable) behind five chained tools. It cites the sheet, the filters, the period and the footnotes. | Here INE means direct readers for consumer prices, wages, construction cost, unemployment and the census: one call per question, with retrieval time and sha256. There is no generic INE catalogue: if the sheet you need is not one of those, use theirs. [Measured on 2026-12-13](docs/2026-12-13-comparacion-ine.md) with five questions and a single run: 5/5 with 1 call here, 4/5 with 5.2 calls there (the miss was a rounding one). |
+| [cambio-uruguay](https://github.com/eduair94/cambio-uruguay) | Live rates from exchange houses and banks, rentals, used cars and prices. Keyless hosted instance. | Here the rate is the official Central Bank one, not the counter rate. To find where to exchange today, use theirs. |
+| [uruguay-mcp](https://github.com/Ellweb3/uruguay-mcp) | 84 tools in 17 modules behind five discovery meta-tools; includes Montevideo and real-time transport. | Here every tool is published with its input and output schema, and the `nucleo` surface does the discovery when needed. |
+| [mcp-datos-uruguay](https://github.com/okfn/mcp-datos-uruguay) | Declarative dataset definitions from the national catalogue for the OKFN MCP server. Alpha stage, per its README. | Here each source has a reader written and tested against the primary file. |
+
+If a row is stale or unfair, [tell us](https://github.com/manusabbath-arch/mcp-uruguay/issues/new/choose).
+
 ## More
 
+- [Contributing](CONTRIBUTING.md): how to report a wrong figure, propose a source and send a change (in Spanish).
 - [Provenance](docs/procedencia.md): the fields of every answer to cite and verify it.
 - [Remote server](docs/remoto.md): serving it for several clients, with its proxy and its rate limit.
 - [Notary offices](docs/escribanias.md): what can be asserted in a deed and what cannot.

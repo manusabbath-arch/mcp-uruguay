@@ -77,3 +77,46 @@ def test_los_lectores_de_la_vitrina_son_los_de_uydatos_instalado():
     cifras = {int(n) for n in re.findall(r"(\d+) lectores", html)}
     assert cifras == {len(fuentes.FUENTES)}
     assert "Ver los lectores en GitHub" in html
+
+
+def _esquemas_publicos() -> dict[str, set[str]]:
+    async def lista() -> dict[str, set[str]]:
+        async with Client(servidor) as c:
+            tools = (await c.list_tools()).tools
+        out: dict[str, set[str]] = {}
+        for t in tools:
+            schema = t.input_schema
+            if hasattr(schema, "model_dump"):
+                schema = schema.model_dump(by_alias=True)
+            out[t.name] = set(schema.get("properties", {}))
+        return out
+
+    return anyio.run(lista)
+
+
+def test_las_recetas_del_playground_son_herramientas_del_piloto():
+    html = _html()
+    tools = set(re.findall(r'data-tool="([a-z_]+)"', html))
+    assert tools, "el playground no declara recetas"
+    assert tools <= set(_HERRAMIENTAS_PILOTO), tools - set(_HERRAMIENTAS_PILOTO)
+
+
+def test_las_recetas_declaran_argumentos_validos():
+    esquemas = _esquemas_publicos()
+    html = _html()
+    tags = re.findall(r'<div[^>]*data-tool="[a-z_]+"[^>]*>', html)
+    assert tags, "no hay recetas"
+    for tag in tags:
+        tool = re.search(r'data-tool="([a-z_]+)"', tag).group(1)
+        args = set(re.findall(r"data-arg-([a-z_]+)=", tag))
+        props = esquemas[tool]
+        assert args <= props, f"{tool}: argumentos {args - props} no están en su esquema"
+
+
+def test_existe_la_seccion_probar_con_recetas_y_boton_ejecutar():
+    html = _html()
+    assert 'id="probar"' in html
+    sec = html.split('id="probar"', 1)[1].split("</section>", 1)[0]
+    n_recetas = len(re.findall(r'data-tool="[a-z_]+"', sec))
+    assert n_recetas >= 5, f"solo {n_recetas} recetas"
+    assert sec.count("Ejecutar") >= 5

@@ -42,10 +42,23 @@ jobs:
           # y fallaban en 3.10 y 3.11, y se publicó igual porque acá corrían sólo en 3.13.
           uv run --python 3.10 --with pytest --with-editable . pytest -q
           uv run --python 3.13 --with pytest --with-editable . pytest -q
+      - name: Identificar el commit del paquete
+        run: printf 'REVISION = "%s"\n' "$(git rev-parse HEAD)" > src/mcp_uruguay/_revision.py
       - name: Construir
         run: uv build && uvx twine check dist/*
+      - name: Verificar la revisión en el wheel instalado
+        run: |
+          uv run --isolated --no-project --with dist/*.whl python -I -c \
+            'import sys, mcp_uruguay as m; assert m.REVISION == sys.argv[1]' "$(git rev-parse HEAD)"
       - name: El wheel construido arranca y responde por stdio
         run: uv run --isolated --no-project --with dist/*.whl python scripts/humo_wheel.py
+      - name: Atestaciones PEP 740 de lo construido
+        # `uv publish` sube las atestaciones que encuentra junto a cada archivo de `dist/`, pero no las
+        # genera: hasta la 0.36.0 los archivos llegaban a PyPI con `provenance: null`. Este paso las firma
+        # con la misma identidad OIDC que publica (por eso va en este trabajo, que tiene `id-token`), y PyPI
+        # las verifica contra el publicador de confianza. Si falla, no se publica nada.
+        # Al subir de versión: el SHA es el commit de la etiqueta, `gh api repos/astral-sh/attest-action/git/ref/tags/<etiqueta>`.
+        uses: astral-sh/attest-action@feb3cb0c981e24ce823147a4d0027be06c8276d5  # v0.0.8
       - name: Publicar en PyPI
         run: uv publish --trusted-publishing always
       - name: Publicar en el registro de MCP

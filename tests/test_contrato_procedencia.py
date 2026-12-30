@@ -22,7 +22,7 @@ from mcp_uruguay.servidor import servidor
 
 pytestmark = pytest.mark.anyio
 
-CAMPOS = ("url", "periodo", "publicado", "descargado", "licencia")
+CAMPOS = ("url", "periodo", "publicado", "descargado", "bajado", "licencia")
 BAJADO = "2026-12-01T10:00-03:00"
 
 

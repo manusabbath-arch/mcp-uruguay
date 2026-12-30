@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 from mcp import Client
@@ -99,6 +100,17 @@ async def test_todas_son_de_solo_lectura():
         herramientas = (await c.list_tools()).tools
     assert all(t.annotations and t.annotations.read_only_hint for t in herramientas)
     assert not any(t.annotations.destructive_hint for t in herramientas)
+
+
+async def test_cumple_lo_que_pide_un_directorio_de_conectores():
+    """El directorio de conectores de Claude pide título y un nombre de 64 caracteres como máximo por
+    herramienta; la especificación limita el nombre a letras, dígitos, `_`, `-` y `.`."""
+    async with Client(servidor) as c:
+        herramientas = (await c.list_tools()).tools
+    sin_titulo = sorted(t.name for t in herramientas if not (t.title or (t.annotations and t.annotations.title)))
+    assert not sin_titulo, f"sin título: {sin_titulo}"
+    mal_nombre = sorted(t.name for t in herramientas if not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", t.name))
+    assert not mal_nombre, f"nombre fuera de norma: {mal_nombre}"
 
 
 async def test_una_llamada_devuelve_datos_estructurados():

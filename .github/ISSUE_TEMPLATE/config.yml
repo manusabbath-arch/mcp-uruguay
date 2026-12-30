@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Conectar el servidor a un asistente
+    url: https://github.com/manusabbath-arch/mcp-uruguay/blob/main/docs/conectar.md
+    about: Pasos para Claude, ChatGPT y Mistral, y qué hacer si algo falla.
