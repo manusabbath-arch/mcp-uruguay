@@ -245,13 +245,19 @@ def _seguridad_para_transport(permitidos: set[str]) -> TransportSecuritySettings
     El SDK valida `Host` y `Origin` en su ruta `/mcp` con una lista propia que solo atiende localhost;
     sin esto, un host declarado pasaría nuestra capa y el SDK lo seguiría rechazando (y a la inversa:
     una IP de escucha distinta de localhost se rechazaría sin haberlo pedido).
+
+    `Origin` cubre los dos esquemas y las dos formas de puerto: un navegador manda `https://host`
+    sin puerto (el puerto por defecto no aparece) o `https://host:PUERTO` si no es el estándar; el
+    SDK matchea exacto o por patrón `:*`, que exige un puerto explícito. Sin el esquema `https` la
+    vitrina (`docs/vitrina.html`), que consulta `/mcp` con `fetch` desde el mismo origen, recibiría
+    «Invalid Origin header».
     """
     patrones: list[str] = []
     origenes: list[str] = []
     for host in sorted(permitidos):
         nombre = f"[{host}]" if ":" in host else host  # IPv6 va entre corchetes en los encabezados
         patrones.extend((nombre, f"{nombre}:*"))
-        origenes.append(f"http://{nombre}:*")
+        origenes.extend((f"http://{nombre}", f"https://{nombre}", f"http://{nombre}:*", f"https://{nombre}:*"))
     return TransportSecuritySettings(
         enable_dns_rebinding_protection=True,
         allowed_hosts=patrones,
