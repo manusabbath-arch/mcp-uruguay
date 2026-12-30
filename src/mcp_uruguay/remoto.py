@@ -20,7 +20,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from mcp_uruguay import SCHEMA_VERSION, __version__
+from mcp_uruguay import REVISION, SCHEMA_VERSION, __version__
 
 if TYPE_CHECKING:
     from mcp.server.mcpserver import MCPServer
@@ -266,8 +266,14 @@ def _seguridad_para_transport(permitidos: set[str]) -> TransportSecuritySettings
 
 
 async def salud(request: Request) -> JSONResponse:
-    """Liveness para monitoreo: sin datos, sin red, sin límite (el limitador la salta)."""
-    return JSONResponse({"estado": "ok", "version": __version__, "schema_version": SCHEMA_VERSION})
+    """Liveness para monitoreo: sin datos, sin red, sin límite (el limitador la salta).
+
+    `revision` identifica el commit exacto desplegado (o `null` en dev sin hornear); `version` sola
+    no alcanza porque dos artefactos pueden compartir versión y diferir en código.
+    """
+    return JSONResponse(
+        {"estado": "ok", "version": __version__, "schema_version": SCHEMA_VERSION, "revision": REVISION}
+    )
 
 
 def construir_app(servidor: "MCPServer") -> "Starlette":
