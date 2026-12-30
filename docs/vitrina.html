@@ -31,8 +31,11 @@
   --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
+:root[data-theme="dark"]{
+  --bg:#0f1418;--surface:#161d23;--ink:#e8ecef;--muted:#9aa7b2;--line:#27313a;--accent:#6fb3ea;--accent-soft:#16283a;--on-accent:#0f1418;--sun:#e2a516;--sun-ink:#14202b;--sun-soft:#3a3010;--easy-text:#e8ecef;--ok:#5cc28f;--warn:#e39a62
+}
 @media (prefers-color-scheme:dark){
-  :root{--bg:#0f1418;--surface:#161d23;--ink:#e8ecef;--muted:#9aa7b2;--line:#27313a;--accent:#6fb3ea;--accent-soft:#16283a;--on-accent:#0f1418;--sun:#e2a516;--sun-ink:#14202b;--sun-soft:#3a3010;--easy-text:#e8ecef;--ok:#5cc28f;--warn:#e39a62}
+  :root:not([data-theme="light"]){--bg:#0f1418;--surface:#161d23;--ink:#e8ecef;--muted:#9aa7b2;--line:#27313a;--accent:#6fb3ea;--accent-soft:#16283a;--on-accent:#0f1418;--sun:#e2a516;--sun-ink:#14202b;--sun-soft:#3a3010;--easy-text:#e8ecef;--ok:#5cc28f;--warn:#e39a62}
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -175,6 +178,44 @@ nav a.easy-nav{color:var(--sun-ink);background:var(--sun);padding:6px 12px;borde
   .hero .receipt{margin-top:8px}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* Toggle claro/oscuro */
+.btn-tema{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:6px 12px;font:600 13px var(--sans);cursor:pointer;min-height:40px;margin-left:12px;white-space:nowrap}
+.btn-tema:hover{border-color:var(--accent)}
+/* Playground «Probá sin instalar» */
+.recetas{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:980px){.recetas{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.recetas{grid-template-columns:1fr}}
+.receta{display:flex;flex-direction:column;gap:10px}
+.receta .pregunta{margin:0;color:var(--ink);font-weight:500}
+.receta .call{font:13px/1.5 var(--mono);color:var(--muted);word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:block}
+.receta .run{align-self:flex-start}
+.res{margin-top:2px}
+.res .big{font-size:22px;font-weight:700;margin-bottom:4px}
+.res .sub{color:var(--muted);font-size:14px}
+.res .src{font-size:12px;color:var(--muted);border-top:1px dashed var(--line);margin-top:8px;padding-top:6px}
+.res .warn{font-size:13px;color:var(--warn);margin-top:6px}
+.res .lat{font-size:12px;color:var(--muted);margin-top:6px}
+.res details{margin-top:8px;font-size:13px}
+.res details summary{cursor:pointer;color:var(--accent)}
+.res details pre{font-size:12px;max-height:260px;overflow:auto;background:#0f1720;color:#e6edf3}
+.res.cargando{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}
+.spinner{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);animation:girar .8s linear infinite;flex:none}
+@keyframes girar{to{transform:rotate(360deg)}}
+.res.rechazo .big{color:var(--warn)}
+.res.error .big{color:var(--warn)}
+.res .retry{margin-top:8px}
+/* Resaltado de búsqueda */
+.tg mark{background:var(--sun-soft);color:inherit;border-radius:3px;padding:0 1px}
+/* Resaltado de sintaxis */
+pre .tk-str{color:#e8c06a}
+pre .tk-key{color:#9ec5ea}
+pre .tk-num{color:#f2a9a0}
+pre .tk-bool{color:#d0a0ff}
+pre .tk-com{color:#7d8b98;font-style:italic}
+pre .tk-kw{color:#7ee0c8}
+pre .tk-fn{color:#9ec5ea}
+pre .tk-cmd{color:#7ee0c8}
+pre .tk-flag{color:#e8c06a}
 </style>
 
 <script>
@@ -203,6 +244,7 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
       <a class="opt" href="#catalogo">Catálogo</a>
       <a class="opt" href="#herramientas">Qué responde</a>
       <a href="#instalar" class="easy-nav">Sin instalar</a>
+      <button type="button" id="tema" class="btn-tema" aria-label="Cambiar entre tema claro y oscuro">☾ Oscuro</button>
     </nav>
   </div>
 </header>
@@ -243,6 +285,51 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
     </div>
   </aside>
 </div>
+
+<section id="probar">
+  <div class="wrap">
+    <h2>Probá sin instalar</h2>
+    <p class="sub">Consultas reales contra la instancia pública, ahora mismo. Sin cuenta, sin programa, sin escribir código. Cada botón hace una llamada real y tarda lo que tarda la fuente.</p>
+    <div class="recetas" id="recetas">
+      <div class="card receta" data-receta="dolar" data-tool="cotizacion" data-arg-moneda="USD" data-arg-fecha="2026-10-04" data-arg-hacia_atras="true">
+        <p class="pregunta">¿A cuánto cotizó el dólar el 4 de octubre de 2026 (domingo)?</p>
+        <code class="call">cotizacion({"moneda":"USD","fecha":"2026-10-04","hacia_atras":true})</code>
+        <button type="button" class="btn primary run">Ejecutar</button>
+        <div class="res" aria-live="polite"></div>
+      </div>
+      <div class="card receta" data-receta="pesos" data-tool="pesos_constantes" data-arg-montos='{"2020-01":1000}' data-arg-base="2026-11">
+        <p class="pregunta">¿Cuánto valen 1.000 pesos de enero de 2020 hoy?</p>
+        <code class="call">pesos_constantes({"2020-01":1000}, base="2026-11")</code>
+        <button type="button" class="btn primary run">Ejecutar</button>
+        <div class="res" aria-live="polite"></div>
+      </div>
+      <div class="card receta" data-receta="alquiler" data-tool="ajuste_alquiler" data-arg-monto="20000" data-arg-desde="2025-12" data-arg-hasta="2026-11" data-arg-indice="ipc">
+        <p class="pregunta">¿Un alquiler de $20.000 ajustado por IPC?</p>
+        <code class="call">ajuste_alquiler(monto=20000, desde="2025-12", hasta="2026-11", indice="ipc")</code>
+        <button type="button" class="btn primary run">Ejecutar</button>
+        <div class="res" aria-live="polite"></div>
+      </div>
+      <div class="card receta" data-receta="rio" data-tool="nivel_rio" data-arg-estacion="Salto">
+        <p class="pregunta">¿Cómo viene el río en Salto?</p>
+        <code class="call">nivel_rio(estacion="Salto")</code>
+        <button type="button" class="btn primary run">Ejecutar</button>
+        <div class="res" aria-live="polite"></div>
+      </div>
+      <div class="card receta" data-receta="lluvia" data-tool="clima" data-arg-desde="2025" data-arg-hasta="2025" data-arg-agregacion="anio">
+        <p class="pregunta">¿Cuánto llovió en Salto en 2025?</p>
+        <code class="call">clima(desde="2025", hasta="2025", agregacion="anio")</code>
+        <button type="button" class="btn primary run">Ejecutar</button>
+        <div class="res" aria-live="polite"></div>
+      </div>
+      <div class="card receta" data-receta="rechazo" data-tool="pesos_constantes" data-arg-montos='{"2020-01":1000}' data-arg-base="2030-01">
+        <p class="pregunta">Pedir pesos de un mes del futuro: la instancia rechaza en vez de inventar.</p>
+        <code class="call">pesos_constantes({"2020-01":1000}, base="2030-01")</code>
+        <button type="button" class="btn line run">Ejecutar</button>
+        <div class="res" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+</section>
 
 <section id="preguntas">
   <div class="wrap">
@@ -331,7 +418,7 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
       <p class="note">Proyecto independiente: no es de Agesic ni de ningún organismo. Si una cifra no coincide con la del organismo, vale la del organismo y acá hay un error para <a href="https://github.com/manusabbath-arch/mcp-uruguay/issues/new" data-out="reportar_error">reportar</a>.</p>
     </div>
     <div class="codebox">
-<pre>"procedencia": [{
+<pre data-lang="json">"procedencia": [{
   "fuente": "Banco Central del Uruguay (BCU), cotizaciones",
   "periodo": "2026-10-02",
   "descargado": "2026-10-09T20:45-03:00",
@@ -514,13 +601,13 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
 
     <div class="panel" id="p-code" role="tabpanel" aria-labelledby="tab-code">
       <p>Necesita <a href="https://docs.astral.sh/uv/" data-out="uv">uv</a>. No hace falta clonar nada.</p>
-      <div class="codebox"><pre>claude mcp add uruguay -- uvx mcp-uruguay</pre><button class="copy" aria-live="polite" data-copy="claude mcp add uruguay -- uvx mcp-uruguay" data-install="claude_code">Copiar</button></div>
+      <div class="codebox"><pre data-lang="sh">claude mcp add uruguay -- uvx mcp-uruguay</pre><button class="copy" aria-live="polite" data-copy="claude mcp add uruguay -- uvx mcp-uruguay" data-install="claude_code">Copiar</button></div>
       <p class="note" style="margin-top:12px">La primera consulta de clima o compras puede tardar más de un minuto mientras baja los archivos. Para evitarlo, una vez: <code>uvx mcp-uruguay --precalentar</code></p>
     </div>
 
     <div class="panel" id="p-plugin" role="tabpanel" aria-labelledby="tab-plugin">
       <p>Instala juntos el servidor y las recetas (skills). También necesita uv. Dentro de Claude Code:</p>
-      <div class="codebox"><pre>/plugin marketplace add manusabbath-arch/mcp-uruguay
+      <div class="codebox"><pre data-lang="sh">/plugin marketplace add manusabbath-arch/mcp-uruguay
 /plugin install uruguay</pre><button class="copy" aria-live="polite" data-copy="/plugin marketplace add manusabbath-arch/mcp-uruguay
 /plugin install uruguay" data-install="plugin">Copiar</button></div>
       <p class="note" style="margin-top:12px">Para arrancar, <code>/uruguay:empezar</code> ofrece las tres preguntas de ejemplo.</p>
@@ -528,7 +615,7 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
 
     <div class="panel" id="p-json" role="tabpanel" aria-labelledby="tab-json">
       <p>Cursor, Windsurf, OpenCode o Claude Desktop a mano: agregá esto a la configuración MCP de tu cliente.</p>
-      <div class="codebox"><pre>{
+      <div class="codebox"><pre data-lang="json">{
   "mcpServers": {
     "uruguay": {
       "command": "uvx",
@@ -545,7 +632,7 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
 }' data-install="json">Copiar</button></div>
       <p class="note" style="margin-top:12px">¿Tu modelo es chico o el cliente no difiere herramientas? Con <code>MCP_URUGUAY_SUPERFICIE=nucleo</code> publica 13 herramientas en vez de 72.</p>
       <p style="margin-top:16px">Otro cliente que tome la URL como servidor remoto (Cursor, por ejemplo):</p>
-      <div class="codebox"><pre>{
+      <div class="codebox"><pre data-lang="json">{
   "mcpServers": {
     "uruguay": {
       "url": "https://mcp.cuantocuestauruguay.com/mcp"
@@ -571,7 +658,7 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
       </ol>
       <p class="note" style="margin-top:10px">Los pasos y las capturas, verificados en pantalla el 18/12/2026, están en <a href="https://github.com/manusabbath-arch/mcp-uruguay/blob/main/docs/conectar.md">la guía para conectar</a>.</p>
       <p style="margin-top:14px">En Claude Code:</p>
-      <div class="codebox"><pre>claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp</pre><button class="copy" aria-live="polite" data-copy="claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp" data-install="remota_claude_code">Copiar</button></div>
+      <div class="codebox"><pre data-lang="sh">claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp</pre><button class="copy" aria-live="polite" data-copy="claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp" data-install="remota_claude_code">Copiar</button></div>
       <p class="note" style="margin-top:12px">La instancia pública trae 27 herramientas: el paquete de agua y agro (ríos, clima, agua potable, balance hídrico, tierra, leche, stock ganadero e índices lecheros), el catálogo de datos abiertos, dos de calendario —<code>feriados</code> y <code>semana</code>—, cuatro de índices —<code>cotizacion</code>, <code>cotizacion_mensual</code>, <code>pesos_constantes</code>, <code>ajuste_alquiler</code>—, el kit del contador —<code>vencimientos_dgi</code>, <code>tasas_dgi</code>, <code>variacion_real</code>— y <code>que_puedo_consultar</code>. Puede estar en una versión anterior; si falta una herramienta, es por eso. Para las 72, instalalo con alguna de las otras pestañas.</p>
     </div>
   </div>
@@ -587,8 +674,8 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
       <a class="btn" href="https://github.com/manusabbath-arch/uy-datos-abiertos" data-out="repo_uydatos">Ver los 46 lectores en GitHub</a>
     </div>
     <div>
-      <div class="codebox" style="margin-bottom:12px"><pre>pip install uydatos</pre><button class="copy" aria-live="polite" data-copy="pip install uydatos" data-install="pip">Copiar</button></div>
-      <div class="codebox"><pre>from uydatos.rut import validar_rut, validar_ci
+      <div class="codebox" style="margin-bottom:12px"><pre data-lang="sh">pip install uydatos</pre><button class="copy" aria-live="polite" data-copy="pip install uydatos" data-install="pip">Copiar</button></div>
+      <div class="codebox"><pre data-lang="python">from uydatos.rut import validar_rut, validar_ci
 
 validar_rut(12345678919.0)
 # ('dv_ok_estructura_rara', '012345678919')
@@ -675,13 +762,45 @@ validar_ci("1.234.567-3")
   var empty = document.getElementById('tool-empty');
   var urlBtn = document.getElementById('tool-url');
   var soloUrl = false;
+  function escapeRe(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function resaltarTokens(){
+    var f = q ? q.value.trim().toLowerCase() : '';
+    var tokens = f ? f.split(/\s+/) : [];
+    var re = tokens.length ? new RegExp('(' + tokens.map(escapeRe).join('|') + ')', 'gi') : null;
+    document.querySelectorAll('#tools .tg li').forEach(function(li){
+      if(!li.dataset.clean){ li.dataset.clean = li.innerHTML; }
+      li.innerHTML = li.dataset.clean;
+      if(!re) return;
+      var walker = document.createTreeWalker(li, NodeFilter.SHOW_TEXT);
+      var nodes = [];
+      while(walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach(function(node){
+        var parts = node.nodeValue.split(re);
+        if(parts.length < 2) return;
+        var frag = document.createDocumentFragment();
+        parts.forEach(function(p, i){
+          if(p === '') return;
+          if(i % 2 === 1){
+            var m = document.createElement('mark');
+            m.textContent = p;
+            frag.appendChild(m);
+          } else {
+            frag.appendChild(document.createTextNode(p));
+          }
+        });
+        node.parentNode.replaceChild(frag, node);
+      });
+    });
+  }
   function filtrarHerramientas(){
     var f = q ? q.value.trim().toLowerCase() : '';
+    var tokens = f ? f.split(/\s+/) : [];
     var vis = 0;
     document.querySelectorAll('.tg').forEach(function(g){
       var any = false;
       g.querySelectorAll('li').forEach(function(li){
-        var coincide = !f || li.textContent.toLowerCase().indexOf(f) !== -1;
+        var text = li.textContent.toLowerCase();
+        var coincide = tokens.every(function(t){ return text.indexOf(t) !== -1; });
         var deUrl = !soloUrl || li.dataset.url === '1';
         var ok = coincide && deUrl;
         li.classList.toggle('hid', !ok);
@@ -690,6 +809,7 @@ validar_ci("1.234.567-3")
       g.classList.toggle('hid', !any);
     });
     if(empty) empty.hidden = vis>0;
+    resaltarTokens();
   }
   if(q) q.addEventListener('input', filtrarHerramientas);
   if(urlBtn){
@@ -713,19 +833,230 @@ validar_ci("1.234.567-3")
   document.querySelectorAll('[data-out]').forEach(function(el){
     el.addEventListener('click', function(){ ev('enlace_salida', { destino: el.dataset.out, url: el.href }); });
   });
-  // Estado de la instancia pública: /health en el mismo origen.
+  // ---- helpers ----
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function fmtNum(n, min, max){
+    var num = Number(n);
+    if(isNaN(num)) return String(n);
+    try{ return num.toLocaleString('es-UY', {minimumFractionDigits:min, maximumFractionDigits:max}); }
+    catch(e){ return String(num); }
+  }
+  function fmtPesos(n){ return '$ ' + fmtNum(n, 2, 2); }
+
+  // ---- resaltado de sintaxis (mini-highlighter propio, sin dependencias) ----
+  var REGLAS = {
+    json: [
+      {re: /"(?:\\.|[^"\\])*"(?=\s*:)/, cls: 'tk-key'},
+      {re: /"(?:\\.|[^"\\])*"/, cls: 'tk-str'},
+      {re: /-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b/, cls: 'tk-num'},
+      {re: /\b(?:true|false|null)\b/, cls: 'tk-bool'}
+    ],
+    python: [
+      {re: /#[^\n]*/, cls: 'tk-com'},
+      {re: /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/, cls: 'tk-str'},
+      {re: /\b(?:def|return|from|import|if|elif|else|for|while|class|None|True|False|and|or|not|in|is|lambda|as|with|try|except|finally|raise|pass|continue|break|yield|global|nonlocal|del|assert)\b/, cls: 'tk-kw'},
+      {re: /\b[A-Za-z_]\w*(?=\()/, cls: 'tk-fn'},
+      {re: /\b\d+(?:\.\d+)?\b/, cls: 'tk-num'}
+    ],
+    sh: [
+      {re: /#[^\n]*/, cls: 'tk-com'},
+      {re: /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/, cls: 'tk-str'},
+      {re: /--[a-z][a-z-]*/, cls: 'tk-flag'},
+      {re: /\b(?:claude|uvx|uv|pip|opencode|mcp|install|add|python|plugin|marketplace)\b/, cls: 'tk-cmd'}
+    ],
+    js: [
+      {re: /\/\/[^\n]*|\/\*[\s\S]*?\*\//, cls: 'tk-com'},
+      {re: /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/, cls: 'tk-str'},
+      {re: /\b(?:var|let|const|function|return|if|else|for|while|new|typeof|true|false|null|undefined|this|class|import|export|from|await|async|try|catch|finally|throw|switch|case|default|break|continue)\b/, cls: 'tk-kw'},
+      {re: /\b\d+(?:\.\d+)?\b/, cls: 'tk-num'}
+    ]
+  };
+  function resaltar(pre){
+    var lang = pre.getAttribute('data-lang');
+    var reglas = REGLAS[lang];
+    if(!reglas) return;
+    var src = reglas.map(function(r){ return '(' + r.re.source + ')'; }).join('|');
+    var re = new RegExp(src, 'g');
+    pre.innerHTML = esc(pre.textContent).replace(re, function(){
+      for(var i = 0; i < reglas.length; i++){
+        if(arguments[i+1] !== undefined) return '<span class="' + reglas[i].cls + '">' + arguments[0] + '</span>';
+      }
+      return arguments[0];
+    });
+  }
+  document.querySelectorAll('pre[data-lang]').forEach(resaltar);
+
+  // ---- toggle claro/oscuro ----
+  var tema = document.getElementById('tema');
+  function temaActual(){
+    var dt = document.documentElement.getAttribute('data-theme');
+    if(dt) return dt === 'dark';
+    return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+  function pintarTema(){ if(tema) tema.textContent = temaActual() ? '☀ Claro' : '☾ Oscuro'; }
+  (function(){
+    var g = null;
+    try{ g = localStorage.getItem('vitrina-tema'); }catch(e){}
+    if(g === 'light' || g === 'dark'){ document.documentElement.setAttribute('data-theme', g); }
+    pintarTema();
+  })();
+  if(tema){
+    tema.addEventListener('click', function(){
+      var t = temaActual() ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+      try{ localStorage.setItem('vitrina-tema', t); }catch(e){}
+      pintarTema();
+      ev('tema', { tema: t });
+    });
+  }
+
+  // ---- playground «Probá sin instalar» ----
+  var EXTRACTORES = {
+    dolar: function(d){
+      if(!d || d.valor_en_pesos == null) return null;
+      return { big: '$ ' + fmtNum(d.valor_en_pesos, 0, 3) + ' el dólar', sub: (d.nombre_bcu || '') + (d.fecha_cotizacion ? ' · ' + d.fecha_cotizacion : '') };
+    },
+    pesos: function(d){
+      var v = d && d.montos_en_pesos_de_la_base ? d.montos_en_pesos_de_la_base['2020-01'] : null;
+      if(v == null) return null;
+      return { big: fmtPesos(v), sub: d.metodo || '' };
+    },
+    alquiler: function(d){
+      if(!d || d.monto_ajustado == null) return null;
+      return { big: fmtPesos(d.monto_ajustado), sub: d.variacion_pct != null ? '+' + d.variacion_pct + ' %' : '' };
+    },
+    rio: function(d){
+      var dias = d && d.dias;
+      var ult = dias && dias.length ? dias[dias.length - 1] : null;
+      if(!ult || ult.media == null) return null;
+      return { big: fmtNum(ult.media, 0, 2) + ' m', sub: ult.dia || '' };
+    },
+    lluvia: function(d){
+      var p = d && d.periodos && d.periodos.length ? d.periodos[0] : null;
+      if(!p || p.lluvia_mm == null) return null;
+      return { big: fmtNum(p.lluvia_mm, 0, 1) + ' mm', sub: d.agregacion || '' };
+    }
+  };
+  function buildArgs(receta){
+    var args = {};
+    Array.prototype.forEach.call(receta.attributes, function(a){
+      var m = a.name.match(/^data-arg-(.+)$/);
+      if(!m) return;
+      var v = a.value;
+      try{ v = JSON.parse(v); }catch(e){}
+      args[m[1]] = v;
+    });
+    return args;
+  }
+  function parseRespuesta(payload){
+    var content = payload && payload.result && payload.result.content;
+    var text = content && content.length ? content[0].text : null;
+    if(text == null) return { rechazo: true, error: { mensaje: 'Respuesta inesperada del servidor' } };
+    var esError = !!(payload.result && payload.result.isError) || /^Error executing tool/.test(text);
+    if(esError){
+      var mm = text.match(/^Error executing tool[^:]*:\s*([\s\S]*)$/);
+      var err = null;
+      try{ err = JSON.parse(mm ? mm[1] : text); }
+      catch(e){ err = { mensaje: text }; }
+      return { rechazo: true, error: err || {} };
+    }
+    try{ return { ok: true, data: JSON.parse(text) }; }
+    catch(e){ return { rechazo: true, error: { mensaje: 'No se pudo leer la respuesta del servidor' } }; }
+  }
+  function pintarCargando(el){ el.innerHTML = '<span class="spinner" aria-hidden="true"></span> Consultando la fuente…'; }
+  function pintarOk(el, d, ext, ms){
+    var r = ext ? ext(d) : null;
+    var big = r && r.big ? r.big : 'Ver JSON completo';
+    var sub = r && r.sub ? r.sub : '';
+    var warn = d && (d.aviso || d.copia_vencida) ? (d.aviso || d.copia_vencida) : '';
+    var h = '<div class="big">' + esc(big) + '</div>';
+    if(sub) h += '<div class="sub">' + esc(sub) + '</div>';
+    h += '<div class="src">Fuente: ' + esc(d && d.fuente ? d.fuente : '—') + (d && d.bajado ? ' · bajado ' + esc(d.bajado) : '') + '</div>';
+    if(warn) h += '<div class="warn">' + esc(warn) + '</div>';
+    h += '<details><summary>Ver JSON completo (con procedencia)</summary><pre data-lang="json">' + esc(JSON.stringify(d, null, 2)) + '</pre></details>';
+    h += '<div class="lat">en ' + ms + ' ms</div>';
+    el.innerHTML = h;
+    var pre = el.querySelector('pre[data-lang]');
+    if(pre) resaltar(pre);
+  }
+  function pintarRechazo(el, err, ms){
+    var h = '<div class="big">' + esc(err && err.mensaje ? err.mensaje : 'Rechazado') + '</div>';
+    if(err && err.codigo) h += '<div class="sub">' + esc(err.codigo) + '</div>';
+    if(err && err.sugerencia) h += '<div class="sub">' + esc(err.sugerencia) + '</div>';
+    h += '<div class="lat">en ' + ms + ' ms · rechazado: no inventa</div>';
+    h += '<button type="button" class="btn line retry">Reintentar</button>';
+    el.innerHTML = h;
+  }
+  function pintarError(el, ms){
+    var h = '<div class="big">No se pudo llegar a la instancia pública desde acá</div>';
+    h += '<div class="lat">en ' + ms + ' ms</div>';
+    h += '<button type="button" class="btn line retry">Reintentar</button>';
+    el.innerHTML = h;
+  }
+  function ejecutar(receta){
+    var el = receta.querySelector('.res');
+    var tool = receta.dataset.tool;
+    var args = buildArgs(receta);
+    var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+    el.className = 'res cargando';
+    pintarCargando(el);
+    ev('playground_ejecutar', { herramienta: tool });
+    fetch('/mcp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method: 'tools/call', params: { name: tool, arguments: args } })
+    }).then(function(r){
+      if(!r.ok) throw new Error('http ' + r.status);
+      return r.json();
+    }).then(function(payload){
+      var ms = Math.round((window.performance && performance.now ? performance.now() : Date.now()) - t0);
+      var p = parseRespuesta(payload);
+      if(p.rechazo){ el.className = 'res rechazo'; pintarRechazo(el, p.error, ms); }
+      else { el.className = 'res ok'; pintarOk(el, p.data, EXTRACTORES[receta.dataset.receta], ms); }
+    }).catch(function(){
+      var ms = Math.round((window.performance && performance.now ? performance.now() : Date.now()) - t0);
+      el.className = 'res error';
+      pintarError(el, ms);
+    });
+  }
+  var recetas = document.getElementById('recetas');
+  if(recetas){
+    recetas.addEventListener('click', function(e){
+      var run = e.target.closest('.run');
+      var retry = e.target.closest('.retry');
+      var card = run ? run.closest('.receta') : (retry ? retry.closest('.receta') : null);
+      if(card) ejecutar(card);
+    });
+  }
+
+  // ---- frescura en vivo: /health (versión) + tools/list (nº de herramientas) ----
   var salud = document.getElementById('salud');
   if(salud && window.fetch){
-    fetch('/health', {cache:'no-store'}).then(function(r){
-      return r.ok ? r.json() : Promise.reject(new Error('http'));
-    }).then(function(d){
-      if(!d || d.estado !== 'ok') throw new Error('estado');
-      salud.classList.add('ok');
-      salud.innerHTML = '<i aria-hidden="true"></i>Instancia pública activa: responde ahora';
-    }).catch(function(){
-      salud.classList.add('err');
-      salud.innerHTML = '<i aria-hidden="true"></i>No se pudo comprobar la instancia pública desde este navegador';
-    });
+    var version = null;
+    var nTools = null;
+    var faltan = 2;
+    function pintarSalud(){
+      if(faltan > 0) return;
+      if(version || nTools != null){
+        salud.classList.add('ok');
+        var txt = 'Instancia pública';
+        if(version) txt += ' ' + esc(version);
+        if(nTools != null) txt += ' · ' + nTools + ' herramientas';
+        txt += ' · según la instancia ahora';
+        salud.innerHTML = '<i aria-hidden="true"></i>' + txt;
+      } else {
+        salud.innerHTML = '<i aria-hidden="true"></i>Instancia pública';
+      }
+    }
+    fetch('/health', {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : Promise.reject(); })
+      .then(function(d){ if(d && d.estado === 'ok' && d.version) version = d.version; })
+      .catch(function(){})
+      .then(function(){ faltan--; pintarSalud(); });
+    fetch('/mcp', {method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json, text/event-stream'}, body: JSON.stringify({jsonrpc:'2.0', id:1, method:'tools/list'})})
+      .then(function(r){ return r.ok ? r.json() : Promise.reject(); })
+      .then(function(p){ var t = p && p.result && p.result.tools; if(Array.isArray(t)) nTools = t.length; })
+      .catch(function(){})
+      .then(function(){ faltan--; pintarSalud(); });
   }
 })();
 </script>
