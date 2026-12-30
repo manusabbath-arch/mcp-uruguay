@@ -85,12 +85,22 @@ class TestDesempleoIne:
             ("2025", 7.45107444830836),
         ]
 
-    def test_un_solo_extremo_se_rechaza_antes_de_bajar(self, monkeypatch):
+    def test_un_solo_extremo_se_completa_con_la_serie(self, ech_en_cache):
+        con_desde = h.desempleo_ine(desde="2026-08")
+        assert [p["periodo"] for p in con_desde["puntos"]] == ["2026-08", "2026-09", "2026-10"]
+        con_hasta = h.desempleo_ine(hasta="2007-01")
+        assert [con_hasta["puntos"][0]["periodo"], con_hasta["puntos"][-1]["periodo"]] == ["2006-01", "2007-01"]
+        trimestral = h.desempleo_ine(periodicidad="trimestral", hasta="2007-T1")
+        assert [trimestral["puntos"][0]["periodo"], trimestral["puntos"][-1]["periodo"]] == ["2006-T1", "2007-T1"]
+        anual = h.desempleo_ine(periodicidad="anual", hasta="2007")
+        assert [anual["puntos"][0]["periodo"], anual["puntos"][-1]["periodo"]] == ["2006", "2007"]
+
+    def test_un_argumento_invalido_se_rechaza_antes_de_bajar(self, monkeypatch):
         monkeypatch.setattr(ine_ech, "descargar", _sin_red)
-        with pytest.raises(ValueError, match="desde vacío"):
-            h.desempleo_ine(desde="", hasta="2026-03")
-        with pytest.raises(ValueError, match="hasta vacío"):
-            h.desempleo_ine(desde="2026-01", hasta="")
+        with pytest.raises(ValueError, match="desde: '2026-T1' no es un mes AAAA-MM"):
+            h.desempleo_ine(desde="2026-T1")
+        with pytest.raises(ValueError, match="invertido"):
+            h.desempleo_ine(desde="2026-03", hasta="2026-01")
 
     def test_una_zona_o_una_frecuencia_inexistente_se_rechaza(self, ech_en_cache):
         with pytest.raises(ValueError, match="zona"):

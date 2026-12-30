@@ -14,7 +14,7 @@ from uydatos import feriados as _feriados
 
 from mcp_uruguay import cache
 from mcp_uruguay.herramientas.alquileres import FUENTE_IPC
-from mcp_uruguay.herramientas.comun import VariacionReal, _fecha, _fecha_relativa, _mes, _orden, _pide_ultimo
+from mcp_uruguay.herramientas.comun import VariacionReal, _fecha_relativa, _mes, _orden, _pide_ultimo
 
 Moneda = Literal["USD", "UI", "ARS", "BRL"]
 
@@ -205,19 +205,19 @@ def cotizacion(
     hoy: Optional[date] = None,
     serie_dolar: SerieDolar = "billete",
 ) -> Cotizacion:
-    dia = _fecha(fecha, "fecha")
-    codigo = _codigo(moneda, serie_dolar)
     hoy_ = hoy or cache.hoy()
+    dia = _fecha_relativa(fecha, "fecha", hoy=hoy_)
+    codigo = _codigo(moneda, serie_dolar)
     if dia > hoy_:
         raise ValueError(f"fecha {dia} es posterior a hoy ({hoy_}): el BCU no publica el futuro")
     desde = dia - timedelta(days=bcu.MAX_DIAS_ATRAS) if hacia_atras else dia
-    serie, bajado = _bcu_serie(codigo, desde, dia, hoy=hoy)
+    serie, bajado = _bcu_serie(codigo, desde, dia, hoy=hoy_)
     valor = bcu.cotizacion_del_dia(serie, dia, hacia_atras=hacia_atras)
     if valor is None and dia == hoy_:
         # La cotización del día se publica durante la mañana: si todavía no está, se reintenta una vez
         # antes de responder. Un fallo de red en el reintento no tapa lo que ya se sabe.
         try:
-            serie, bajado = _bcu_serie(codigo, desde, dia, hoy=hoy, forzar=True)
+            serie, bajado = _bcu_serie(codigo, desde, dia, hoy=hoy_, forzar=True)
         except (OSError, bcu.BcuInvalido):
             pass
         else:
@@ -257,21 +257,35 @@ def cotizacion(
 
 def cotizacion_mensual(
     moneda: Moneda,
-    desde: str,
-    hasta: str,
+    desde: str = "",
+    hasta: str = "",
     hoy: Optional[date] = None,
     serie_dolar: SerieDolar = "billete",
 ) -> CotizacionMensual:
-    ini, fin = _mes(desde, "desde"), _fin_de_mes(_mes(hasta, "hasta"))
-    _orden(ini, fin)
-    if (fin.year - ini.year) * 12 + fin.month - ini.month >= MAX_MESES:
+    hoy_ = hoy or cache.hoy()
+    inicio, fin = desde.strip(), hasta.strip()
+    d = _mes(inicio, "desde") if inicio else None
+    h = _mes(fin, "hasta") if fin else None
+    if d is not None and h is not None:
+        ini, fin_m = d, h
+        _orden(ini, fin_m)
+    elif d is None and h is None:
+        fin_m = date(hoy_.year, hoy_.month, 1)
+        ini = _mes_menos(fin_m, 12)  # el mes en curso y los doce anteriores
+    elif d is not None:
+        ini, fin_m = d, date(hoy_.year, hoy_.month, 1)
+        _orden(ini, fin_m)
+    else:
+        fin_m = h
+        ini = _mes_menos(fin_m, MAX_MESES - 1)  # el tramo consultable que termina en `hasta`
+    if (fin_m.year - ini.year) * 12 + fin_m.month - ini.month >= MAX_MESES:
         raise ValueError(f"rango demasiado largo: hasta {MAX_MESES} meses por consulta")
+    fin_dia = _fin_de_mes(fin_m)
     codigo = _codigo(moneda, serie_dolar)
-    serie, bajado = _bcu_serie(codigo, ini, fin, hoy=hoy)
-    hoy = hoy or cache.hoy()
+    serie, bajado = _bcu_serie(codigo, ini, fin_dia, hoy=hoy_)
     meses = bcu.promedio_mensual(serie)
     for m in meses:
-        m["completo"] = m["mes"] != f"{hoy:%Y-%m}"
+        m["completo"] = m["mes"] != f"{hoy_:%Y-%m}"
     return {
         "moneda": moneda,
         "nombre_bcu": bcu.MONEDAS[codigo],
@@ -285,7 +299,7 @@ def cotizacion_mensual(
         )
         + (
             f" `hasta` {hasta} es posterior a hoy: la respuesta llega a {meses[-1]['mes']}."
-            if meses and fin > _fin_de_mes(hoy)
+            if meses and fin_dia > _fin_de_mes(hoy_)
             else ""
         ),
         "fuente": FUENTE_BCU,
@@ -494,24 +508,28 @@ def ipca_brasil(desde: str, hasta: str) -> IpcaBrasil:
 def ipc_uruguay(desde: str = "", hasta: str = "") -> IpcUruguay:
     """El IPC del total del país del INE, como índice mensual (base octubre 2022 = 100).
 
-    Sin fechas devuelve el último mes publicado; con las dos, el rango inclusivo. Un solo extremo,
-    un rango invertido o un rango sin ningún mes publicado se rechazan con el motivo."""
+    Sin fechas devuelve el último mes publicado; con las dos, el rango inclusivo. Con un solo
+    extremo, el que falta se completa con el inicio o el fin publicado de la planilla. Un rango
+    invertido o un rango sin ningún mes publicado se rechazan con el motivo."""
     inicio, fin = desde.strip(), hasta.strip()
-    if bool(inicio) != bool(fin):
-        vacio = "desde" if not inicio else "hasta"
-        raise ValueError(f"{vacio} vacío: se piden los dos meses AAAA-MM o ninguno (para el último publicado)")
-    if inicio:
-        desde_mes, hasta_mes = _mes(inicio, "desde"), _mes(fin, "hasta")
-        _orden(desde_mes, hasta_mes)
-        inicio, fin = desde_mes.strftime("%Y-%m"), hasta_mes.strftime("%Y-%m")
+    d = _mes(inicio, "desde") if inicio else None
+    h = _mes(fin, "hasta") if fin else None
+    if d is not None and h is not None:
+        _orden(d, h)
+        inicio, fin = d.strftime("%Y-%m"), h.strftime("%Y-%m")
     serie, bajado = _ipc_ine()
     if not serie:
         raise ValueError("IPC del INE: la planilla llegó sin ningún mes")
     cobertura = f"{min(serie)} a {max(serie)}"
-    if not inicio:
+    if d is None and h is None:
         ultimo = max(serie)
         puntos = [{"periodo": ultimo, "valor": serie[ultimo]}]
     else:
+        if d is None:
+            d = _mes(min(serie), "desde")
+        if h is None:
+            h = _mes(max(serie), "hasta")
+        inicio, fin = d.strftime("%Y-%m"), h.strftime("%Y-%m")
         puntos = [{"periodo": mes, "valor": serie[mes]} for mes in sorted(serie) if inicio <= mes <= fin]
         if not puntos:
             raise ValueError(

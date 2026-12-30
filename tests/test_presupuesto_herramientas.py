@@ -87,7 +87,9 @@ from mcp_uruguay.servidor import servidor
 #: 2026-12-25: 64.339 (+1.086) con `poder_compra_leche` y `precio_industria_lactea`. 71 herramientas.
 #: 2026-12-25: 64.981 (+642) con `precio_racion`. 72 herramientas.
 #: 2026-12-26: 65.071 (+90) con la base del Código General del Proceso en `norma_impo`, ya sin `codigos`.
-TOPE_CARACTERES = 65_071
+#: 2026-12-30: 66.041 (+970) con rangos de un solo extremo y fechas relativas en las herramientas restantes;
+#: las descripciones dicen cómo se completa el extremo que falta y `cotizacion_mensual` ya no exige `desde`/`hasta`.
+TOPE_CARACTERES = 66_041
 TOPE_HERRAMIENTAS = 72
 
 
@@ -178,7 +180,8 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-25: 187.659 (+1.714) con `precio_racion`. 72 herramientas.
 #: 2026-12-26: 187.750 (+91) con la base del Código General del Proceso en `norma_impo`.
 #: 2026-12-27: 187.831 (+81) con `en_conflicto` en `leyes`: las leyes que la fuente publica con dos contenidos.
-TOPE_LISTA_COMPLETA = 187_831
+#: 2026-12-30: 188.811 (+980) con los rangos de un solo extremo y las fechas relativas de las herramientas restantes.
+TOPE_LISTA_COMPLETA = 188_811
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

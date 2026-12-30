@@ -50,7 +50,8 @@ def remision_leche(desde: str = "", hasta: str = "") -> RemisionLeche:
     """Litros de leche remitidos a plantas y su composición, mes a mes, según INALE.
 
     Sin fechas, los últimos 13 meses; con `desde` y `hasta` (AAAA-MM), el rango inclusivo de hasta 240
-    meses. La serie va de 2002-01 al último mes publicado."""
+    meses. Con un solo extremo, el que falta se completa con el inicio o el fin de la serie publicada.
+    La serie va de 2002-01 al último mes publicado."""
     rango = _rango_meses(desde, hasta)
     filas, ruta = cache.archivo(
         cache.directorio() / "inale" / "remision.xls",
@@ -142,7 +143,8 @@ class PrecioIndustriaLactea(cache.Procedencia, TypedDict):
 def poder_compra_leche(desde: str = "", hasta: str = "") -> PoderCompraLeche:
     """Índice de poder de compra de la leche de INALE, mes a mes.
 
-    Sin fechas, los últimos 13 meses; con `desde` y `hasta` (AAAA-MM), el rango inclusivo."""
+    Sin fechas, los últimos 13 meses; con `desde` y `hasta` (AAAA-MM), el rango inclusivo. Con un
+    solo extremo, el que falta se completa con el inicio o el fin de la serie publicada."""
     rango = _rango_meses(desde, hasta)
     filas, ruta = cache.archivo(
         cache.directorio() / "inale_poder_compra" / "poder_compra.xlsx",
@@ -162,7 +164,8 @@ def poder_compra_leche(desde: str = "", hasta: str = "") -> PoderCompraLeche:
 def precio_industria_lactea(desde: str = "", hasta: str = "") -> PrecioIndustriaLactea:
     """Precio de venta de la industria láctea por destino, mes a mes, según INALE.
 
-    Sin fechas, los últimos 13 meses; con `desde` y `hasta` (AAAA-MM), el rango inclusivo."""
+    Sin fechas, los últimos 13 meses; con `desde` y `hasta` (AAAA-MM), el rango inclusivo. Con un
+    solo extremo, el que falta se completa con el inicio o el fin de la serie publicada."""
     rango = _rango_meses(desde, hasta)
     filas, ruta = cache.archivo(
         cache.directorio() / "inale_industria" / "precio_industria.xlsx",

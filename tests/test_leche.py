@@ -54,12 +54,19 @@ def test_la_serie_llega_a_2002(inale):
         ({"desde": "2026-05", "hasta": "2026-01"}, "posterior"),
         ({"desde": "2015-01", "hasta": "2026-12"}, "va de 2002-01"),
         ({"desde": "2002-01", "hasta": "2027-12"}, "hasta 240"),
-        ({"hasta": "2026-10"}, "los dos extremos"),
+        ({"desde": "2002-01"}, "hasta 240"),
     ],
 )
 def test_lo_que_no_se_puede_responder_se_rechaza_con_motivo(inale, argumentos, motivo):
     with pytest.raises(ValueError, match=motivo):
         h.remision_leche(**argumentos)
+
+
+def test_un_solo_extremo_se_completa_con_la_serie(inale):
+    con_desde = h.remision_leche("2026-08")
+    assert [p["mes"] for p in con_desde["meses"]] == ["2026-08", "2026-09", "2026-10"]
+    con_hasta = h.remision_leche(hasta="2002-02")
+    assert [p["mes"] for p in con_hasta["meses"]] == ["2002-01", "2002-02"]
 
 
 def test_la_copia_se_reusa_y_se_anota_en_la_procedencia(inale, cache_temporal):

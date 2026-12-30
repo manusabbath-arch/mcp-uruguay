@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import calendar
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Literal, Optional
 
@@ -452,6 +452,13 @@ def _inumet(variable: str) -> tuple[list[dict], Path, int]:
     return serie, ruta, _serie_inumet[variable][2]
 
 
+def _dia_local(valor: date | datetime) -> date:
+    """El día local (UTC-3) de una marca de tiempo de INUMET, o la fecha tal cual si ya es `date`."""
+    if isinstance(valor, datetime):
+        return (valor + timedelta(hours=inumet.DESFASE_LOCAL)).date()
+    return valor
+
+
 def observaciones_inumet(
     variable: str, estacion: str = "", desde: str = "", hasta: str = "", agregacion: str = ""
 ) -> ObservacionesInumet:
@@ -461,16 +468,20 @@ def observaciones_inumet(
     `estacion` (el nombre, o una parte: "salto" resuelve "Salto G3"), `desde`, `hasta` y `agregacion`:
     una fila por dia local. La agregacion no tiene valor por defecto: para la temperatura el dia es
     el `max` o el `min`, para la lluvia la `suma`, y elegir por quien llama es lo que esto no hace.
+    `desde`/`hasta` aceptan `hoy`, `ayer` y `ultimo_habil`; con un solo extremo, el que falta se completa
+    con el primer o el ultimo dia de la serie ya descargada.
     """
     if variable not in INUMET_VARIABLES:
         raise ValueError(f"variable {variable!r} desconocida; las horarias son {', '.join(INUMET_VARIABLES)}")
+    palabras_ultimo = ("ultimo", "último")
+    hay_desde, hay_hasta = bool(desde.strip()), bool(hasta.strip())
     if not estacion:
         if desde or hasta or agregacion:
             raise ValueError("observaciones_inumet: `desde`, `hasta` y `agregacion` piden tambien `estacion`.")
     else:
-        if not (desde and hasta and agregacion):
+        if not agregacion or not (hay_desde or hay_hasta):
             raise ValueError(
-                "observaciones_inumet: con `estacion` van tambien `desde`, `hasta` (AAAA-MM-DD) y `agregacion` "
+                "observaciones_inumet: con `estacion` van tambien `desde` o `hasta` (AAAA-MM-DD) y `agregacion` "
                 f"({', '.join(inumet.AGREGACIONES)}): no se adivina ninguna."
             )
         if agregacion not in inumet.AGREGACIONES:
@@ -483,11 +494,15 @@ def observaciones_inumet(
                 f"o una humedad da un número sin unidad física. Se suma solo {', '.join(SUMABLES_INUMET)}; para "
                 f"{variable}, max, min o promedio."
             )
-        ini, fin = _fecha(desde, "desde"), _fecha(hasta, "hasta")
-        if fin < ini:
-            raise ValueError("hasta es anterior a desde")
-        if (fin - ini).days >= MAX_DIAS:
-            raise ValueError(f"rango demasiado largo: hasta {MAX_DIAS} dias por consulta")
+        d_ultimo = hay_desde and desde.strip().lower() in palabras_ultimo
+        h_ultimo = hay_hasta and hasta.strip().lower() in palabras_ultimo
+        ini = _fecha_relativa(desde, "desde") if hay_desde and not d_ultimo else None
+        fin = _fecha_relativa(hasta, "hasta") if hay_hasta and not h_ultimo else None
+        if ini is not None and fin is not None:
+            if fin < ini:
+                raise ValueError("hasta es anterior a desde")
+            if (fin - ini).days >= MAX_DIAS:
+                raise ValueError(f"rango demasiado largo: hasta {MAX_DIAS} dias por consulta")
         buscado = _sin_tildes(estacion)
         candidatas = [e for e in inumet.ESTACIONES if buscado in _sin_tildes(e)]
         if len(candidatas) != 1:
@@ -512,7 +527,16 @@ def observaciones_inumet(
         "bajado": cache.sello(ruta),
     }
     if estacion:
-        ultima = inumet.resumen(serie)["estaciones"][nombre]["ultima"]
+        fila = inumet.resumen(serie)["estaciones"][nombre]
+        ultima = fila["ultima"]
+        if ini is None:
+            ini = _dia_local(ultima) if d_ultimo else _dia_local(fila["primera"])
+        if fin is None:
+            fin = _dia_local(ultima)
+        if fin < ini:
+            raise ValueError("hasta es anterior a desde")
+        if (fin - ini).days >= MAX_DIAS:
+            raise ValueError(f"rango demasiado largo: hasta {MAX_DIAS} dias por consulta")
         base["nota"] += (
             f" La copia es una foto diaria, con datos hasta {ultima.isoformat()}: lo posterior no está y el último "
             "día puede seguir incompleto."

@@ -129,13 +129,21 @@ class TestIpcUruguay:
             ("2022-12", 99.4653644),
         ]
 
-    def test_un_extremo_vacio_se_rechaza_antes_de_bajar(self, monkeypatch):
-        """Un rango con un solo extremo no es el último mes ni el rango: se rechaza sin tocar la red."""
+    def test_un_extremo_se_completa_con_la_serie(self, ipc_uruguay_en_cache):
+        """Un solo extremo se completa con el inicio o el fin publicado de la planilla."""
+        con_hasta = h.ipc_uruguay(hasta="2022-12")
+        assert [p["periodo"] for p in con_hasta["puntos"]][:2] == ["2022-01", "2022-02"]
+        assert con_hasta["puntos"][-1]["periodo"] == "2022-12"
+        con_desde = h.ipc_uruguay(desde="2026-10")
+        assert [p["periodo"] for p in con_desde["puntos"]] == ["2026-10", "2026-11"]
+
+    def test_un_argumento_invalido_se_rechaza_antes_de_bajar(self, monkeypatch):
+        """La validación que no depende de la serie sigue rechazando sin tocar la red."""
         monkeypatch.setattr(ine_ipc, "descargar", _sin_red)
-        with pytest.raises(ValueError, match="desde vacío"):
-            h.ipc_uruguay("", "2022-12")
-        with pytest.raises(ValueError, match="hasta vacío"):
-            h.ipc_uruguay("2022-10", "")
+        with pytest.raises(ValueError, match="invertido"):
+            h.ipc_uruguay("2026-03", "2025-12")
+        with pytest.raises(ValueError, match="no es un mes AAAA-MM"):
+            h.ipc_uruguay("2022/10", "")
 
     def test_un_rango_invertido_se_rechaza(self, ipc_uruguay_en_cache):
         with pytest.raises(ValueError, match="invertido"):

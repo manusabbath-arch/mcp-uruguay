@@ -63,15 +63,27 @@ def test_una_serie_que_no_habia_empezado_es_nula_y_no_cero(inac):
     ("argumentos", "motivo"),
     [
         ({"categoria": "cerdo"}, "categoria"),
-        ({"desde": "2026-01"}, "los dos extremos"),
         ({"desde": "2026-05", "hasta": "2026-01"}, "posterior"),
         ({"desde": "2030-01", "hasta": "2030-02"}, "1998-11 a 2026-11"),
         ({"desde": "2000-01", "hasta": "2026-11"}, "hasta 120"),
+        ({"desde": "2030-01"}, "1998-11 a 2026-11"),
+        ({"desde": "2000-01"}, "hasta 120"),
     ],
 )
 def test_lo_que_no_se_puede_responder_se_rechaza_con_motivo(inac, argumentos, motivo):
     with pytest.raises(ValueError, match=motivo):
         h.precio_hacienda(**argumentos)
+
+
+def test_un_solo_extremo_se_completa_con_la_serie(inac):
+    con_desde = h.precio_hacienda("novillo", "2026-08")
+    assert [m["mes"] for m in con_desde["meses"]] == ["2026-08", "2026-09", "2026-10", "2026-11"]
+    con_hasta = h.precio_hacienda("novillo", "", "2005-12")
+    assert [con_hasta["meses"][0]["mes"], con_hasta["meses"][-1]["mes"], len(con_hasta["meses"])] == [
+        "1998-11",
+        "2005-12",
+        86,
+    ]
 
 
 def test_la_copia_se_reusa(inac):
