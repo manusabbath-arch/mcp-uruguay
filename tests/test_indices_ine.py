@@ -73,12 +73,23 @@ class TestCostoConstruccion:
             ({"desde": "2026-05", "hasta": "2026-01"}, "posterior"),
             ({"desde": "2020-01", "hasta": "2026-12"}, "va de 2023-06"),
             ({"desde": "2007-01", "hasta": "2027-12"}, "hasta 240"),
-            ({"desde": "2026-01"}, "los dos extremos"),
+            ({"desde": "2027-01"}, "va de 2023-06"),
         ],
     )
     def test_lo_que_no_se_puede_responder_se_rechaza_con_motivo(self, ine, argumentos, motivo):
         with pytest.raises(ValueError, match=motivo):
             h.costo_construccion(**argumentos)
+
+    def test_un_solo_extremo_se_completa_con_la_serie(self, ine):
+        con_desde = h.costo_construccion("general", "2026-08")
+        assert [p["mes"] for p in con_desde["meses"]] == ["2026-08", "2026-09", "2026-10"]
+        assert "factor" in con_desde and "variacion_pct" in con_desde
+        con_hasta = h.costo_construccion("general", "", "2023-07")
+        assert [p["mes"] for p in con_hasta["meses"]] == ["2023-06", "2023-07"]
+
+    def test_el_tope_se_calcula_despues_de_completar(self, ine):
+        with pytest.raises(ValueError, match="hasta 240"):
+            h.costo_construccion("publica", hasta="2023-01")  # 1976-01..2023-01 supera el tope
 
     def test_la_copia_se_reusa_y_se_anota_en_la_procedencia(self, ine, cache_temporal):
         h.costo_construccion()
@@ -108,13 +119,19 @@ class TestIndiceSalarios:
         ("argumentos", "motivo"),
         [
             ({"desde": "1960-01", "hasta": "1970-12"}, "va de 1968-01"),
-            ({"hasta": "2026-10"}, "los dos extremos"),
             ({"desde": "2026-10", "hasta": "2026-01"}, "posterior"),
         ],
     )
     def test_lo_que_no_se_puede_responder_se_rechaza_con_motivo(self, ine, argumentos, motivo):
         with pytest.raises(ValueError, match=motivo):
             h.indice_salarios(**argumentos)
+
+    def test_un_solo_extremo_se_completa_con_la_serie(self, ine):
+        con_desde = h.indice_salarios("2026-08")
+        assert [p["mes"] for p in con_desde["meses"]] == ["2026-08", "2026-09", "2026-10"]
+        assert "factor" in con_desde and "variacion_pct" in con_desde
+        con_hasta = h.indice_salarios("", "1968-03")
+        assert [p["mes"] for p in con_hasta["meses"]] == ["1968-01", "1968-02", "1968-03"]
 
     def test_la_copia_se_reusa(self, ine):
         h.indice_salarios()

@@ -77,6 +77,35 @@ def test_sin_estacion_rechaza_las_fechas(temperatura):
         h.observaciones_inumet("temperatura", desde="2026-01-01")
 
 
+def test_acepta_fechas_relativas(temperatura, monkeypatch):
+    from datetime import date
+
+    from mcp_uruguay import cache
+
+    monkeypatch.setattr(cache, "hoy", lambda: date(2026, 1, 2))
+    hoy = h.observaciones_inumet("temperatura", "Salto", "hoy", "hoy", "max")
+    assert [d["fecha"] for d in hoy["series"][0]["dias"]] == ["2026-01-02"]
+    ayer = h.observaciones_inumet("temperatura", "Salto", "ayer", "ayer", "max")
+    assert ayer["series"][0]["dias"][0]["valor"] == 33.0
+
+
+def test_ultimo_habil_en_desde_y_hasta(temperatura, monkeypatch):
+    from datetime import date
+
+    from mcp_uruguay import cache
+
+    monkeypatch.setattr(cache, "hoy", lambda: date(2026, 1, 4))  # domingo
+    r = h.observaciones_inumet("temperatura", "Salto", "ultimo_habil", "ultimo_habil", "max")
+    assert [d["fecha"] for d in r["series"][0]["dias"]] == ["2026-01-02"]
+
+
+def test_un_solo_extremo_se_completa_con_la_serie_descargada(temperatura):
+    con_desde = h.observaciones_inumet("temperatura", "Salto", desde="2026-01-02", agregacion="max")
+    assert [d["fecha"] for d in con_desde["series"][0]["dias"]] == ["2026-01-02"]
+    con_hasta = h.observaciones_inumet("temperatura", "Salto", hasta="2026-01-01", agregacion="max")
+    assert [(d["fecha"], d["valor"]) for d in con_hasta["series"][0]["dias"]] == [("2026-01-01", 33.0)]
+
+
 def test_estacion_ambigua_o_inexistente(temperatura):
     with pytest.raises(ValueError, match="0 coincidencias"):
         h.observaciones_inumet("temperatura", "Tacuarembo", "2026-01-01", "2026-01-02", "max")

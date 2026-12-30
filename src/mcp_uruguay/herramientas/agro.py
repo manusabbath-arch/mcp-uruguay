@@ -57,19 +57,18 @@ def _columnas(categoria: str) -> dict[str, str]:
 
 def precio_hacienda(categoria: str = "novillo", desde: str = "", hasta: str = "") -> PrecioHacienda:
     """USD/kg por mes de una categoría. Sin fechas, los últimos 12 meses; con `desde` y `hasta`
-    (AAAA-MM), el rango inclusivo, de hasta 120 meses."""
+    (AAAA-MM), el rango inclusivo, de hasta 120 meses. Con un solo extremo, el que falta se completa
+    con el inicio o el fin de la serie publicada."""
     if categoria not in ("novillo", "vaca", "vaquillona", "ovinos"):
         raise ValueError(f"categoria {categoria!r}: se espera novillo, vaca, vaquillona u ovinos")
     inicio, fin = desde.strip(), hasta.strip()
-    if bool(inicio) != bool(fin):
-        raise ValueError("se piden los dos extremos, `desde` y `hasta`, o ninguno (para los últimos 12 meses)")
-    if inicio:
-        d, h = _mes(inicio, "desde"), _mes(fin, "hasta")
+    d = _mes(inicio, "desde") if inicio else None
+    h = _mes(fin, "hasta") if fin else None
+    if d is not None and h is not None:
         _orden(d, h)
         cuantos = (h.year - d.year) * 12 + h.month - d.month + 1
         if cuantos > MAX_MESES_HACIENDA:
             raise ValueError(f"{cuantos} meses: hasta {MAX_MESES_HACIENDA} por consulta")
-        inicio, fin = d.strftime("%Y-%m"), h.strftime("%Y-%m")
     meses, ruta = cache.archivo(
         cache.directorio() / "inac" / "hacienda.xlsx",
         inac_hacienda.descargar,
@@ -77,12 +76,23 @@ def precio_hacienda(categoria: str = "novillo", desde: str = "", hasta: str = ""
         cache.DIA,
         url=inac_hacienda.PAGINA,
     )
-    if inicio:
+    if d is None and h is None:
+        elegidos = meses[-12:]
+    else:
+        primero, ultimo = meses[0]["mes"], meses[-1]["mes"]
+        ini = d.strftime("%Y-%m") if d is not None else primero
+        fin_ = h.strftime("%Y-%m") if h is not None else ultimo
+        if ini < primero or ini > ultimo or fin_ < primero or fin_ > ultimo:
+            raise ValueError(f"sin datos entre {ini} y {fin_}: la serie va de {primero} a {ultimo}")
+        dd = d if d is not None else _mes(ini, "desde")
+        hh = h if h is not None else _mes(fin_, "hasta")
+        cuantos = (hh.year - dd.year) * 12 + hh.month - dd.month + 1
+        if cuantos > MAX_MESES_HACIENDA:
+            raise ValueError(f"{cuantos} meses: hasta {MAX_MESES_HACIENDA} por consulta")
+        inicio, fin = dd.strftime("%Y-%m"), hh.strftime("%Y-%m")
         elegidos = [m for m in meses if inicio <= m["mes"] <= fin]
         if not elegidos:
-            raise ValueError(f"sin datos entre {inicio} y {fin}: la serie va de {meses[0]['mes']} a {meses[-1]['mes']}")
-    else:
-        elegidos = meses[-12:]
+            raise ValueError(f"sin datos entre {inicio} y {fin}: la serie va de {primero} a {ultimo}")
     columnas = _columnas(categoria)
     return {
         "categoria": categoria,

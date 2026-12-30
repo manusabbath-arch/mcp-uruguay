@@ -636,7 +636,8 @@ def cotizacion(
     hacia_atras: bool = False,
     serie_dolar: SerieDolarPublicada = "billete",
 ) -> h.Cotizacion:
-    """Cotización oficial del Banco Central del Uruguay, en pesos uruguayos, para una fecha AAAA-MM-DD.
+    """Cotización oficial del Banco Central del Uruguay, en pesos uruguayos, para una fecha AAAA-MM-DD o
+    DD/MM/AAAA; `fecha` también acepta `hoy`, `ayer` y `ultimo_habil` (o `último hábil`).
 
     Monedas: USD (dólar billete), UI (Unidad Indexada), ARS (peso argentino billete), BRL (real billete).
     `serie_dolar` (solo USD) elige la serie interbancaria del BCU; no hay comprador y vendedor aparte.
@@ -649,13 +650,14 @@ def cotizacion(
 @herramienta("Promedio mensual de una cotización del BCU", EN_RED)
 def cotizacion_mensual(
     moneda: Literal["USD", "UI", "ARS", "BRL"],
-    desde: str,
-    hasta: str,
+    desde: str = "",
+    hasta: str = "",
     serie_dolar: SerieDolarPublicada = "billete",
 ) -> h.CotizacionMensual:
     """Promedio mensual de una cotización del BCU entre dos meses AAAA-MM (hasta 240 meses), con la
-    cantidad de días publicados de cada mes. El mes en curso viene marcado como incompleto. `serie_dolar` como
-    en cotizacion."""
+    cantidad de días publicados de cada mes. Sin fechas, los últimos 13 meses; con un solo extremo, el
+    otro se completa con el inicio o el fin de la serie. El mes en curso viene marcado como incompleto.
+    `serie_dolar` como en cotizacion."""
     return h.cotizacion_mensual(moneda, desde, hasta, serie_dolar=serie_dolar)
 
 
@@ -689,7 +691,8 @@ def ipca_brasil(desde: str, hasta: str) -> h.IpcaBrasil:
 @herramienta("IPC del Uruguay (INE): índice mensual", EN_RED)
 def ipc_uruguay(desde: str = "", hasta: str = "") -> h.IpcUruguay:
     """Índice de precios al consumo del total del país (INE), base octubre 2022 = 100, entre dos meses
-    AAAA-MM. Sin fechas, el último mes publicado. Devuelve el índice, no la inflación."""
+    AAAA-MM. Sin fechas, el último mes publicado; con un solo extremo, el otro se completa con el inicio
+    o el fin de la serie. Devuelve el índice, no la inflación."""
     return h.ipc_uruguay(desde, hasta)
 
 
@@ -703,8 +706,9 @@ def desempleo_ine(
     hasta: str = "",
 ) -> h.DesempleoIne:
     """Tasa de desempleo de la ECH (INE) por área y frecuencia. Sin fechas, el último período publicado;
-    con `desde` y `hasta`, el rango inclusivo con la forma de la frecuencia: AAAA-MM, AAAA-T# o AAAA.
-    No mezcla el mes con el trimestre ni con el total anual."""
+    con `desde` y `hasta`, el rango inclusivo con la forma de la frecuencia: AAAA-MM, AAAA-T# o AAAA. Con
+    un solo extremo, el otro se completa con el primer o el último período publicado. No mezcla el mes
+    con el trimestre ni con el total anual."""
     return h.desempleo_ine(zona, periodicidad, desde, hasta)
 
 
@@ -714,7 +718,8 @@ def costo_construccion(
 ) -> h.CostoConstruccion:
     """Índice del Costo de la Construcción de Vivienda (INE), base junio 2023 = 100, entre dos meses AAAA-MM;
     sin fechas, los últimos 13. `general` y `privada` empiezan en junio de 2023; `publica` llega a 1976 y es
-    la única serie larga. Con los dos extremos, `factor` y `variacion_pct` entre ellos. Devuelve el índice, no
+    la única serie larga. Con un solo extremo, el otro se completa con el inicio o el fin de la serie.
+    Con los dos extremos, `factor` y `variacion_pct` entre ellos. Devuelve el índice, no
     la inflación. Para actualizar un alquiler: `ajuste_alquiler`."""
     return h.costo_construccion(serie, desde, hasta)
 
@@ -722,7 +727,8 @@ def costo_construccion(
 @herramienta("Índice Medio de Salarios (IMS) del INE: mensual, nominal", EN_RED)
 def indice_salarios(desde: str = "", hasta: str = "") -> h.IndiceSalarios:
     """Salarios nominales de Uruguay (INE), base julio 2008 = 100, entre dos meses AAAA-MM; sin fechas, los
-    últimos 13. Con los dos extremos, `factor` y `variacion_pct` entre ellos. No descuenta la inflación: el
+    últimos 13. Con un solo extremo, el otro se completa con el inicio o el fin de la serie. Con los dos
+    extremos, `factor` y `variacion_pct` entre ellos. No descuenta la inflación: el
     índice real es otra planilla. Para el salario mínimo o la BPC: `valor_bps`."""
     return h.indice_salarios(desde, hasta)
 
@@ -730,22 +736,25 @@ def indice_salarios(desde: str = "", hasta: str = "") -> h.IndiceSalarios:
 @herramienta("Remisión de leche a plantas y composición (INALE)", EN_RED)
 def remision_leche(desde: str = "", hasta: str = "") -> h.RemisionLeche:
     """Litros de leche cruda remitidos a plantas industriales y su composición (sólidos, grasa y proteína) por
-    mes, según INALE; sin fechas, los últimos 13. Grasa y proteína son fracciones, no porcentajes. No es la
-    producción total de leche ni el precio."""
+    mes, según INALE; sin fechas, los últimos 13; con un solo extremo, el otro se completa con el inicio o
+    el fin de la serie. Grasa y proteína son fracciones, no porcentajes. No es la producción total de leche
+    ni el precio."""
     return h.remision_leche(desde, hasta)
 
 
 @herramienta("Poder de compra de la leche (INALE)", EN_RED)
 def poder_compra_leche(desde: str = "", hasta: str = "") -> h.PoderCompraLeche:
     """Índice de poder de compra de la leche por mes, según INALE, en pesos y en dólares, base marzo 2014 y
-    marzo 2024 = 100; sin fechas, los últimos 13. Es un índice, no un monto de dinero."""
+    marzo 2024 = 100; sin fechas, los últimos 13; con un solo extremo, el otro se completa con el inicio o
+    el fin de la serie. Es un índice, no un monto de dinero."""
     return h.poder_compra_leche(desde, hasta)
 
 
 @herramienta("Precio de venta de la industria láctea (INALE)", EN_RED)
 def precio_industria_lactea(desde: str = "", hasta: str = "") -> h.PrecioIndustriaLactea:
     """Precio de venta de la industria por litro de leche equivalente (promedio, mercado interno y
-    exportación), por mes, según INALE; sin fechas, los últimos 13. No es el precio pagado al productor."""
+    exportación), por mes, según INALE; sin fechas, los últimos 13; con un solo extremo, el otro se completa
+    con el inicio o el fin de la serie. No es el precio pagado al productor."""
     return h.precio_industria_lactea(desde, hasta)
 
 
@@ -820,8 +829,10 @@ def observaciones_inumet(
 
     Solo con `variable`: la cobertura de cada estación (filas, días completos, nulos, extremos). Con
     `estacion`, `desde`, `hasta` (AAAA-MM-DD, hasta 400 días) y `agregacion`: el valor de cada día local.
-    La fuente publica en UTC y acá el día es el de Uruguay (UTC-3). Un día incompleto devuelve null,
-    nunca un total parcial. La agregación es obligatoria: temperatura se pide con max o min, lluvia con suma."""
+    `desde`/`hasta` aceptan `hoy`, `ayer` y `ultimo_habil`; con un solo extremo, el otro se completa con el
+    primer o el último día de la serie descargada. La fuente publica en UTC y acá el día es el de Uruguay
+    (UTC-3). Un día incompleto devuelve null, nunca un total parcial. La agregación es obligatoria:
+    temperatura se pide con max o min, lluvia con suma."""
     return h.observaciones_inumet(variable, estacion, desde, hasta, agregacion)
 
 
@@ -957,8 +968,9 @@ def precio_hacienda(
     categoria: Literal["novillo", "vaca", "vaquillona", "ovinos"] = "novillo", desde: str = "", hasta: str = ""
 ) -> h.PrecioHacienda:
     """Precio de la hacienda para faena en Uruguay (INAC), promedio de cada mes en USD corrientes por kilo, en
-    pie y en 4ta balanza (ovinos, en gancho). Sin fechas, los últimos 12 meses; `desde` y `hasta` son AAAA-MM.
-    No hay precio semanal ni de hacienda de reposición."""
+    pie y en 4ta balanza (ovinos, en gancho). Sin fechas, los últimos 12 meses; `desde` y `hasta` son AAAA-MM;
+    con un solo extremo, el otro se completa con el inicio o el fin de la serie. No hay precio semanal ni de
+    hacienda de reposición."""
     return h.precio_hacienda(categoria, desde, hasta)
 
 

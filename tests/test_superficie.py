@@ -102,9 +102,13 @@ async def test_el_nucleo_pesa_mucho_menos_que_la_superficie_completa():
 
     23/12/2026: **39.158** en 3.10 al juntar main con origin: el kit del contador (+38) y la depuración de
     compras (+844).
+
+    30/12/2026: **39.243** (+85) con los rangos de un solo extremo y las fechas relativas en las herramientas
+    restantes: `cotizacion` del núcleo suma las palabras relativas y varias descripciones del núcleo explican
+    que el extremo que falta se completa con la serie.
     """
     completa, nucleo = await _tamano(construir_servidor("completa")), await _tamano(construir_servidor("nucleo"))
-    assert nucleo <= 39_158, nucleo
+    assert nucleo <= 39_243, nucleo
     assert nucleo < completa * 0.45, (nucleo, completa)
 
 

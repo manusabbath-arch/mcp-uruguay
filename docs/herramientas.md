@@ -381,7 +381,8 @@ Ejemplo: `{"anio":2026}`
 
 Índice del Costo de la Construcción de Vivienda (INE), base junio 2023 = 100, entre dos meses AAAA-MM;
 sin fechas, los últimos 13. `general` y `privada` empiezan en junio de 2023; `publica` llega a 1976 y es
-la única serie larga. Con los dos extremos, `factor` y `variacion_pct` entre ellos. Devuelve el índice, no
+la única serie larga. Con un solo extremo, el otro se completa con el inicio o el fin de la serie.
+Con los dos extremos, `factor` y `variacion_pct` entre ellos. Devuelve el índice, no
 la inflación. Para actualizar un alquiler: `ajuste_alquiler`.
 
 Ejemplo: `{}`
@@ -395,7 +396,8 @@ Ejemplo: `{}`
 
 ## `cotizacion` — Cotización del BCU de un día
 
-Cotización oficial del Banco Central del Uruguay, en pesos uruguayos, para una fecha AAAA-MM-DD.
+Cotización oficial del Banco Central del Uruguay, en pesos uruguayos, para una fecha AAAA-MM-DD o
+DD/MM/AAAA; `fecha` también acepta `hoy`, `ayer` y `ultimo_habil` (o `último hábil`).
 
 Monedas: USD (dólar billete), UI (Unidad Indexada), ARS (peso argentino billete), BRL (real billete).
 `serie_dolar` (solo USD) elige la serie interbancaria del BCU; no hay comprador y vendedor aparte.
@@ -416,16 +418,17 @@ Ejemplo: `{"moneda":"USD","fecha":"2026-12-17"}`
 ## `cotizacion_mensual` — Promedio mensual de una cotización del BCU
 
 Promedio mensual de una cotización del BCU entre dos meses AAAA-MM (hasta 240 meses), con la
-cantidad de días publicados de cada mes. El mes en curso viene marcado como incompleto. `serie_dolar` como
-en cotizacion.
+cantidad de días publicados de cada mes. Sin fechas, los últimos 13 meses; con un solo extremo, el
+otro se completa con el inicio o el fin de la serie. El mes en curso viene marcado como incompleto.
+`serie_dolar` como en cotizacion.
 
 Ejemplo: `{"moneda":"USD","desde":"2026-01","hasta":"2026-12"}`
 
 | parametro | tipo | obligatorio |
 |---|---|---|
 | `moneda` | `string` | si |
-| `desde` | `string` | si |
-| `hasta` | `string` | si |
+| `desde` | `string` | no |
+| `hasta` | `string` | no |
 | `serie_dolar` | `string` | no |
 | `detalle` | `string` | no |
 
@@ -448,8 +451,9 @@ Ejemplo: `{"documento":"1.234.567-2"}`
 ## `desempleo_ine` — Tasa de desempleo del INE por área
 
 Tasa de desempleo de la ECH (INE) por área y frecuencia. Sin fechas, el último período publicado;
-con `desde` y `hasta`, el rango inclusivo con la forma de la frecuencia: AAAA-MM, AAAA-T# o AAAA.
-No mezcla el mes con el trimestre ni con el total anual.
+con `desde` y `hasta`, el rango inclusivo con la forma de la frecuencia: AAAA-MM, AAAA-T# o AAAA. Con
+un solo extremo, el otro se completa con el primer o el último período publicado. No mezcla el mes
+con el trimestre ni con el total anual.
 
 Ejemplo: `{}`
 
@@ -582,7 +586,8 @@ Ejemplo: `{"indicador":"tasa-empleo-segun-departamento-total-pais"}`
 ## `indice_salarios` — Índice Medio de Salarios (IMS) del INE: mensual, nominal
 
 Salarios nominales de Uruguay (INE), base julio 2008 = 100, entre dos meses AAAA-MM; sin fechas, los
-últimos 13. Con los dos extremos, `factor` y `variacion_pct` entre ellos. No descuenta la inflación: el
+últimos 13. Con un solo extremo, el otro se completa con el inicio o el fin de la serie. Con los dos
+extremos, `factor` y `variacion_pct` entre ellos. No descuenta la inflación: el
 índice real es otra planilla. Para el salario mínimo o la BPC: `valor_bps`.
 
 Ejemplo: `{}`
@@ -609,7 +614,8 @@ Ejemplo: `{"desde":"2025-01","hasta":"2026-11"}`
 ## `ipc_uruguay` — IPC del Uruguay (INE): índice mensual
 
 Índice de precios al consumo del total del país (INE), base octubre 2022 = 100, entre dos meses
-AAAA-MM. Sin fechas, el último mes publicado. Devuelve el índice, no la inflación.
+AAAA-MM. Sin fechas, el último mes publicado; con un solo extremo, el otro se completa con el inicio
+o el fin de la serie. Devuelve el índice, no la inflación.
 
 Ejemplo: `{"desde":"2025-01","hasta":"2026-11"}`
 
@@ -768,8 +774,10 @@ Mercedes, Paso de los Toros, Rocha y Aeropuerto Melilla).
 
 Solo con `variable`: la cobertura de cada estación (filas, días completos, nulos, extremos). Con
 `estacion`, `desde`, `hasta` (AAAA-MM-DD, hasta 400 días) y `agregacion`: el valor de cada día local.
-La fuente publica en UTC y acá el día es el de Uruguay (UTC-3). Un día incompleto devuelve null,
-nunca un total parcial. La agregación es obligatoria: temperatura se pide con max o min, lluvia con suma.
+`desde`/`hasta` aceptan `hoy`, `ayer` y `ultimo_habil`; con un solo extremo, el otro se completa con el
+primer o el último día de la serie descargada. La fuente publica en UTC y acá el día es el de Uruguay
+(UTC-3). Un día incompleto devuelve null, nunca un total parcial. La agregación es obligatoria:
+temperatura se pide con max o min, lluvia con suma.
 
 Ejemplo: `{"variable":"temperatura","estacion":"Salto","desde":"2026-12-01","hasta":"2026-12-07","agregacion":"max"}`
 
@@ -838,7 +846,8 @@ Ejemplo: `{"montos":[{"mes":"2025-01","monto":1000}],"base":"ultimo","indice":"U
 ## `poder_compra_leche` — Poder de compra de la leche (INALE)
 
 Índice de poder de compra de la leche por mes, según INALE, en pesos y en dólares, base marzo 2014 y
-marzo 2024 = 100; sin fechas, los últimos 13. Es un índice, no un monto de dinero.
+marzo 2024 = 100; sin fechas, los últimos 13; con un solo extremo, el otro se completa con el inicio o
+el fin de la serie. Es un índice, no un monto de dinero.
 
 Ejemplo: `{}`
 
@@ -851,8 +860,9 @@ Ejemplo: `{}`
 ## `precio_hacienda` — Precio de la hacienda gorda por mes (INAC)
 
 Precio de la hacienda para faena en Uruguay (INAC), promedio de cada mes en USD corrientes por kilo, en
-pie y en 4ta balanza (ovinos, en gancho). Sin fechas, los últimos 12 meses; `desde` y `hasta` son AAAA-MM.
-No hay precio semanal ni de hacienda de reposición.
+pie y en 4ta balanza (ovinos, en gancho). Sin fechas, los últimos 12 meses; `desde` y `hasta` son AAAA-MM;
+con un solo extremo, el otro se completa con el inicio o el fin de la serie. No hay precio semanal ni de
+hacienda de reposición.
 
 Ejemplo: `{"categoria":"novillo"}`
 
@@ -866,7 +876,8 @@ Ejemplo: `{"categoria":"novillo"}`
 ## `precio_industria_lactea` — Precio de venta de la industria láctea (INALE)
 
 Precio de venta de la industria por litro de leche equivalente (promedio, mercado interno y
-exportación), por mes, según INALE; sin fechas, los últimos 13. No es el precio pagado al productor.
+exportación), por mes, según INALE; sin fechas, los últimos 13; con un solo extremo, el otro se completa
+con el inicio o el fin de la serie. No es el precio pagado al productor.
 
 Ejemplo: `{}`
 
@@ -969,8 +980,9 @@ Ejemplo: `{"dataset":"ancap-precio-combustible-pe"}`
 ## `remision_leche` — Remisión de leche a plantas y composición (INALE)
 
 Litros de leche cruda remitidos a plantas industriales y su composición (sólidos, grasa y proteína) por
-mes, según INALE; sin fechas, los últimos 13. Grasa y proteína son fracciones, no porcentajes. No es la
-producción total de leche ni el precio.
+mes, según INALE; sin fechas, los últimos 13; con un solo extremo, el otro se completa con el inicio o
+el fin de la serie. Grasa y proteína son fracciones, no porcentajes. No es la producción total de leche
+ni el precio.
 
 Ejemplo: `{}`
 

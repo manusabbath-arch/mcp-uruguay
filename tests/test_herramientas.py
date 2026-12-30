@@ -62,6 +62,21 @@ class TestCotizacion:
         assert r["fecha_pedida"] == "2026-10-08"
         assert r["valor_en_pesos"] == pytest.approx(40.08)
 
+    def test_acepta_hoy_ayer_y_ultimo_habil(self, bcu_falso):
+        assert h.cotizacion("USD", "hoy", hoy=HOY)["fecha_pedida"] == "2026-10-09"
+        assert h.cotizacion("USD", "ayer", hoy=HOY)["fecha_pedida"] == "2026-10-08"
+        sabado = date(2026, 10, 10)
+        assert h.cotizacion("USD", "ultimo_habil", hoy=sabado)["fecha_pedida"] == "2026-10-09"
+        assert h.cotizacion("USD", "último hábil", hoy=sabado)["fecha_pedida"] == "2026-10-09"
+
+    def test_ultimo_se_rechaza_sin_consultar_la_serie(self, monkeypatch):
+        """`ultimo` exigiría bajar la serie para saber la última fecha: se rechaza con motivo."""
+        from uydatos import bcu
+
+        monkeypatch.setattr(bcu, "descargar", lambda *a, **k: pytest.fail("no debe salir a la red"))
+        with pytest.raises(ValueError, match="ultimo"):
+            h.cotizacion("USD", "ultimo", hoy=HOY)
+
 
 class TestCotizacionYUsoFiscal:
     """Circulan tres versiones de la regla fiscal (DGI: interbancario del día anterior; guías privadas:
@@ -88,6 +103,35 @@ class TestMensual:
         r = h.cotizacion_mensual("USD", "2026-09", "2026-10", hoy=HOY)
         assert [(m["mes"], m["completo"]) for m in r["meses"]] == [("2026-09", True), ("2026-10", False)]
         assert r["meses"][1]["dias"] == 7
+
+    def test_sin_fechas_devuelve_los_ultimos_trece_meses(self, bcu_falso):
+        r = h.cotizacion_mensual("USD", hoy=HOY)
+        assert [r["meses"][0]["mes"], r["meses"][-1]["mes"], len(r["meses"])] == ["2025-10", "2026-10", 13]
+
+    def test_con_desde_solo_completa_hasta_el_mes_en_curso(self, bcu_falso):
+        r = h.cotizacion_mensual("USD", "2026-08", hoy=HOY)
+        assert [m["mes"] for m in r["meses"]] == ["2026-08", "2026-09", "2026-10"]
+
+    def test_con_hasta_solo_completa_desde_el_inicio_consultable(self, monkeypatch):
+        from mcp_uruguay.herramientas import monedas
+
+        llamadas = []
+
+        def falso(codigo, desde, hasta, hoy=None, forzar=False):
+            llamadas.append((desde, hasta))
+            return {date(2026, 9, 1): 40.0, date(2026, 9, 2): 40.0}, "sello"
+
+        monkeypatch.setattr(monedas, "_bcu_serie", falso)
+        r = h.cotizacion_mensual("USD", hasta="2026-09", hoy=HOY)
+        assert llamadas == [(date(2006, 10, 1), date(2026, 9, 30))]
+        assert [m["mes"] for m in r["meses"]] == ["2026-09"]
+
+    def test_el_tope_se_calcula_despues_de_completar(self, monkeypatch):
+        from uydatos import bcu
+
+        monkeypatch.setattr(bcu, "descargar", lambda *a, **k: pytest.fail("no debe salir a la red"))
+        with pytest.raises(ValueError, match="240"):
+            h.cotizacion_mensual("USD", desde="2006-09", hoy=HOY)
 
     def test_rango_demasiado_largo(self):
         with pytest.raises(ValueError, match="240"):

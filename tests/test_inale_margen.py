@@ -57,12 +57,18 @@ def test_un_rango_devuelve_solo_esos_meses(inale):
     [
         ("poder_compra_leche", {"desde": "2014-01", "hasta": "2014-12"}, "va de 2014-03"),
         ("precio_industria_lactea", {"desde": "2015-12", "hasta": "2016-02"}, "va de 2016-01"),
-        ("poder_compra_leche", {"desde": "2026-01"}, "los dos extremos"),
     ],
 )
 def test_lo_que_no_se_puede_responder_se_rechaza_con_motivo(inale, herramienta, argumentos, motivo):
     with pytest.raises(ValueError, match=motivo):
         getattr(h, herramienta)(**argumentos)
+
+
+def test_un_solo_extremo_se_completa_con_la_serie(inale):
+    precio = h.precio_industria_lactea(desde="2026-08")
+    assert [p["mes"] for p in precio["meses"]] == ["2026-08", "2026-09", "2026-10"]
+    poder = h.poder_compra_leche(hasta="2014-05")
+    assert [p["mes"] for p in poder["meses"]] == ["2014-03", "2014-04", "2014-05"]
 
 
 def test_cada_fuente_guarda_su_copia_en_su_carpeta(inale):

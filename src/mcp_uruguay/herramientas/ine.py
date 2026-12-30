@@ -27,7 +27,13 @@ from typing_extensions import NotRequired, TypedDict
 from uydatos import ine_ech, ine_icc, ine_ims
 
 from mcp_uruguay import cache
-from mcp_uruguay.herramientas.comun import _mes, _meses_elegidos, _orden, _rango_meses
+from mcp_uruguay.herramientas.comun import (
+    _mes,
+    _meses_elegidos,
+    _orden,
+    _rango_en_serie,
+    _rango_meses,
+)
 
 FUENTE_DESEMPLEO_INE = "INE, Tasa de desempleo por área geográfica (ECH0013), planilla del sitio del INE"
 FUENTE_ICC_INE = "INE, Índice del Costo de la Construcción de Vivienda (ICCV), planilla del sitio del INE"
@@ -71,31 +77,53 @@ class DesempleoIne(cache.Procedencia, TypedDict):
     aviso: NotRequired[str]
 
 
-def _rango(periodicidad: str, desde: str, hasta: str) -> tuple[object, object, str, str]:
-    """Los extremos ya validados en la forma de la frecuencia, y su forma canónica."""
+def _rango(periodicidad: str, desde: str, hasta: str) -> tuple[object, object, Optional[str], Optional[str]]:
+    """Los extremos ya validados en la forma de la frecuencia, y su forma canónica.
+
+    Un extremo vacío queda en `None`: quien llama lo completa con el primer o el último período
+    publicado de esa zona y periodicidad.
+    """
+    d_txt, h_txt = desde.strip(), hasta.strip()
     if periodicidad == "mensual":
-        d, h = _mes(desde, "desde"), _mes(hasta, "hasta")
-        _orden(d, h)
-        return d.strftime("%Y-%m"), h.strftime("%Y-%m"), d.strftime("%Y-%m"), h.strftime("%Y-%m")
+        d = _mes(d_txt, "desde") if d_txt else None
+        h = _mes(h_txt, "hasta") if h_txt else None
+        if d is not None and h is not None:
+            _orden(d, h)
+        return (
+            d.strftime("%Y-%m") if d else None,
+            h.strftime("%Y-%m") if h else None,
+            d.strftime("%Y-%m") if d else None,
+            h.strftime("%Y-%m") if h else None,
+        )
     if periodicidad == "trimestral":
-        md, mh = _TRIMESTRE.match(desde.strip()), _TRIMESTRE.match(hasta.strip())
-        if md is None:
-            raise ValueError(f"desde: {desde!r} no es un trimestre AAAA-T1")
-        if mh is None:
-            raise ValueError(f"hasta: {hasta!r} no es un trimestre AAAA-T1")
-        d, h = (int(md.group(1)), int(md.group(2))), (int(mh.group(1)), int(mh.group(2)))
-        if d > h:
+        d = h = None
+        if d_txt:
+            md = _TRIMESTRE.match(d_txt)
+            if md is None:
+                raise ValueError(f"desde: {desde!r} no es un trimestre AAAA-T1")
+            d = (int(md.group(1)), int(md.group(2)))
+        if h_txt:
+            mh = _TRIMESTRE.match(h_txt)
+            if mh is None:
+                raise ValueError(f"hasta: {hasta!r} no es un trimestre AAAA-T1")
+            h = (int(mh.group(1)), int(mh.group(2)))
+        if d is not None and h is not None and d > h:
             raise ValueError(f"desde {desde} es posterior a hasta {hasta}: el rango está invertido")
-        return d, h, desde.strip(), hasta.strip()
-    md, mh = _ANIO.match(desde.strip()), _ANIO.match(hasta.strip())
-    if md is None:
-        raise ValueError(f"desde: {desde!r} no es un año AAAA")
-    if mh is None:
-        raise ValueError(f"hasta: {hasta!r} no es un año AAAA")
-    d, h = int(md.group(1)), int(mh.group(1))
-    if d > h:
+        return d, h, d_txt if d_txt else None, h_txt if h_txt else None
+    d = h = None
+    if d_txt:
+        md = _ANIO.match(d_txt)
+        if md is None:
+            raise ValueError(f"desde: {desde!r} no es un año AAAA")
+        d = int(md.group(1))
+    if h_txt:
+        mh = _ANIO.match(h_txt)
+        if mh is None:
+            raise ValueError(f"hasta: {hasta!r} no es un año AAAA")
+        h = int(mh.group(1))
+    if d is not None and h is not None and d > h:
         raise ValueError(f"desde {desde} es posterior a hasta {hasta}: el rango está invertido")
-    return d, h, str(d), str(h)
+    return d, h, str(d) if d is not None else None, str(h) if h is not None else None
 
 
 def _clave(periodo: str, periodicidad: str) -> object:
@@ -114,17 +142,20 @@ def desempleo_ine(
 
     `zona`: total_pais, montevideo, interior, localidades_5000_o_mas o localidades_pequenas_rurales.
     `periodicidad`: mensual, trimestral o anual. Sin fechas, el último período publicado; con `desde`
-    y `hasta`, el rango inclusivo con la forma de esa frecuencia (AAAA-MM, AAAA-T# o AAAA)."""
+    y `hasta`, el rango inclusivo con la forma de esa frecuencia (AAAA-MM, AAAA-T# o AAAA). Con un
+    solo extremo, el que falta se completa con el primer o el último período publicado de esa zona y
+    periodicidad."""
     if zona not in ine_ech.ZONAS:
         raise ValueError(f"zona {zona!r}: se espera una de {', '.join(ine_ech.ZONAS)}")
     if periodicidad not in ine_ech.FRECUENCIAS:
         raise ValueError(f"periodicidad {periodicidad!r}: se espera una de {', '.join(ine_ech.FRECUENCIAS)}")
     inicio, fin = desde.strip(), hasta.strip()
-    if bool(inicio) != bool(fin):
-        vacio = "desde" if not inicio else "hasta"
-        raise ValueError(f"{vacio} vacío: se piden los dos extremos o ninguno (para el último período)")
-    if inicio:
+    con_rango = bool(inicio or fin)
+    if con_rango:
         clave_desde, clave_hasta, canon_desde, canon_hasta = _rango(periodicidad, inicio, fin)
+    else:
+        clave_desde = clave_hasta = None
+        canon_desde = canon_hasta = None
     datos, ruta = cache.archivo(
         cache.directorio() / "ine" / "ech.xlsx", ine_ech.descargar, ine_ech.leer, cache.DIA, url=ine_ech.URL
     )
@@ -134,9 +165,22 @@ def desempleo_ine(
     ultimo_punto = max(puntos, key=lambda p: _clave(p["periodo"], periodicidad))
     primero = min(puntos, key=lambda p: _clave(p["periodo"], periodicidad))["periodo"]
     ultimo = ultimo_punto["periodo"]
-    if not inicio:
+    if not con_rango:
         elegidos = [ultimo_punto]
     else:
+        if clave_desde is None:
+            clave_desde, canon_desde = _clave(primero, periodicidad), primero
+        if clave_hasta is None:
+            clave_hasta, canon_hasta = _clave(ultimo, periodicidad), ultimo
+        if (
+            clave_desde > clave_hasta
+            or clave_hasta < _clave(primero, periodicidad)
+            or clave_desde > _clave(ultimo, periodicidad)
+        ):
+            raise ValueError(
+                f"sin datos de {zona}/{periodicidad} entre {canon_desde} y {canon_hasta}: la serie va de "
+                f"{primero} a {ultimo}. No se estiman períodos."
+            )
         elegidos = [p for p in puntos if clave_desde <= _clave(p["periodo"], periodicidad) <= clave_hasta]
         if not elegidos:
             raise ValueError(
@@ -153,12 +197,12 @@ def desempleo_ine(
         "nota": NOTA
         + (
             f" La serie publicada arranca en {primero}: lo anterior no está."
-            if inicio and clave_desde < _clave(primero, periodicidad)
+            if con_rango and clave_desde < _clave(primero, periodicidad)
             else ""
         )
         + (
             f" La serie publicada llega a {ultimo}: lo posterior no está."
-            if inicio and _clave(ultimo, periodicidad) < clave_hasta
+            if con_rango and _clave(ultimo, periodicidad) < clave_hasta
             else ""
         ),
         "fuente": FUENTE_DESEMPLEO_INE,
@@ -225,7 +269,8 @@ def costo_construccion(serie: str = "general", desde: str = "", hasta: str = "")
 
     `serie`: general, publica o privada. Sin fechas, los últimos 13 meses; con `desde` y `hasta`
     (AAAA-MM), el rango inclusivo de hasta 240 meses, con `factor` y `variacion_pct` entre los dos
-    extremos. `publica` es la única serie que llega a 1976."""
+    extremos. Con un solo extremo, el que falta se completa con el inicio o el fin de la serie
+    publicada. `publica` es la única serie que llega a 1976."""
     if serie not in SERIES_ICC:
         raise ValueError(f"serie {serie!r}: se espera general, publica o privada")
     rango = _rango_meses(desde, hasta)
@@ -235,6 +280,7 @@ def costo_construccion(serie: str = "general", desde: str = "", hasta: str = "")
     nombre = SERIES_ICC[serie]
     indice = datos["series"][nombre]
     variaciones = datos["variacion_mensual"][nombre]
+    resuelto = _rango_en_serie(indice, rango, serie) if rango is not None else None
     meses = _meses_elegidos(indice, rango, serie)
     salida: CostoConstruccion = {
         "serie": serie,
@@ -245,8 +291,8 @@ def costo_construccion(serie: str = "general", desde: str = "", hasta: str = "")
         "fuente": FUENTE_ICC_INE,
         "bajado": cache.sello(ruta),
     }
-    if rango is not None:
-        factor = ine_icc.cociente(indice, rango[1], rango[0])
+    if resuelto is not None:
+        factor = ine_icc.cociente(indice, resuelto[1], resuelto[0])
         salida["factor"] = round(factor, 6)
         salida["variacion_pct"] = round((factor - 1) * 100, 4)
     return salida
@@ -256,13 +302,15 @@ def indice_salarios(desde: str = "", hasta: str = "") -> IndiceSalarios:
     """El Índice Medio de Salarios (IMS) general del INE, mes a mes.
 
     Sin fechas, los últimos 13 meses; con `desde` y `hasta` (AAAA-MM), el rango inclusivo de hasta 240
-    meses, con `factor` y `variacion_pct` entre los dos extremos. Son salarios nominales: no descuenta
+    meses, con `factor` y `variacion_pct` entre los dos extremos. Con un solo extremo, el que falta
+    se completa con el inicio o el fin de la serie publicada. Son salarios nominales: no descuenta
     la inflación."""
     rango = _rango_meses(desde, hasta)
     datos, ruta = cache.archivo(
         cache.directorio() / "ine" / "ims.xls", ine_ims.descargar, ine_ims.leer, cache.DIA, url=ine_ims.URL
     )
     indice = datos["indice"]
+    resuelto = _rango_en_serie(indice, rango, "del IMS") if rango is not None else None
     meses = _meses_elegidos(indice, rango, "del IMS")
     salida: IndiceSalarios = {
         "base": datos["base"],
@@ -273,8 +321,8 @@ def indice_salarios(desde: str = "", hasta: str = "") -> IndiceSalarios:
         "fuente": FUENTE_IMS_INE,
         "bajado": cache.sello(ruta),
     }
-    if rango is not None:
-        factor = ine_ims.cociente(indice, rango[1], rango[0])
+    if resuelto is not None:
+        factor = ine_ims.cociente(indice, resuelto[1], resuelto[0])
         salida["factor"] = round(factor, 6)
         salida["variacion_pct"] = round((factor - 1) * 100, 4)
     return salida

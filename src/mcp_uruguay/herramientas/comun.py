@@ -120,23 +120,52 @@ MAX_MESES_RANGO = 240
 MESES_POR_DEFECTO = 13
 
 
-def _rango_meses(desde: str, hasta: str) -> Optional[tuple[str, str]]:
-    """Los dos extremos (AAAA-MM), o `None` si no se piden fechas: se piden los dos o ninguno."""
+def _rango_meses(desde: str, hasta: str) -> Optional[tuple[Optional[str], Optional[str]]]:
+    """Los extremos pedidos (AAAA-MM), o `None` si no se piden fechas.
+
+    Un extremo solo se completa en `_rango_en_serie` con el inicio o el fin publicado de la serie;
+    el rango invertido y el tope se rechazan cuando los dos vienen, y al completar el que falta.
+    """
     inicio, fin = desde.strip(), hasta.strip()
-    if bool(inicio) != bool(fin):
-        vacio = "desde" if not inicio else "hasta"
-        raise ValueError(f"{vacio} vacío: se piden los dos extremos o ninguno (para los últimos meses)")
-    if not inicio:
+    if not inicio and not fin:
         return None
-    d, h = _mes(inicio, "desde"), _mes(fin, "hasta")
-    _orden(d, h)
+    d = _mes(inicio, "desde") if inicio else None
+    h = _mes(fin, "hasta") if fin else None
+    if d is not None and h is not None:
+        _orden(d, h)
+        _tope_meses(d, h)
+    return (d.strftime("%Y-%m") if d else None, h.strftime("%Y-%m") if h else None)
+
+
+def _tope_meses(d: date, h: date) -> None:
     cuantos = (h.year - d.year) * 12 + h.month - d.month + 1
     if cuantos > MAX_MESES_RANGO:
         raise ValueError(f"{cuantos} meses: hasta {MAX_MESES_RANGO} por consulta")
+
+
+def _rango_en_serie(serie: dict, rango: tuple[Optional[str], Optional[str]], nombre: str) -> tuple[str, str]:
+    """El rango pedido con el extremo que falta completado por la serie, validado y sin recortar.
+
+    Un extremo fuera de la serie se rechaza en vez de recortarlo: devolver 2023-06 cuando se pidió
+    1976 haría pasar una serie corta por la larga.
+    """
+    meses = sorted(serie)
+    if not meses:
+        raise ValueError(f"la serie {nombre} llegó vacía")
+    desde, hasta = rango
+    ini = desde if desde is not None else meses[0]
+    fin = hasta if hasta is not None else meses[-1]
+    if ini < meses[0] or ini > meses[-1] or fin < meses[0] or fin > meses[-1]:
+        raise ValueError(
+            f"la serie {nombre} va de {meses[0]} a {meses[-1]}: fuera de ese rango la fuente no publica y no se estima"
+        )
+    d, h = _mes(ini, "desde"), _mes(fin, "hasta")
+    _orden(d, h)
+    _tope_meses(d, h)
     return d.strftime("%Y-%m"), h.strftime("%Y-%m")
 
 
-def _meses_elegidos(serie: dict, rango: Optional[tuple[str, str]], nombre: str) -> list[str]:
+def _meses_elegidos(serie: dict, rango: Optional[tuple[Optional[str], Optional[str]]], nombre: str) -> list[str]:
     """Los meses pedidos de una serie mensual, o los últimos por defecto.
 
     Un extremo fuera de la serie se rechaza en vez de recortarlo: devolver 2023-06 cuando se pidió
@@ -145,11 +174,7 @@ def _meses_elegidos(serie: dict, rango: Optional[tuple[str, str]], nombre: str) 
     meses = sorted(serie)
     if rango is None:
         return meses[-MESES_POR_DEFECTO:]
-    desde, hasta = rango
-    if desde < meses[0] or hasta > meses[-1]:
-        raise ValueError(
-            f"la serie {nombre} va de {meses[0]} a {meses[-1]}: fuera de ese rango la fuente no publica y no se estima"
-        )
+    desde, hasta = _rango_en_serie(serie, rango, nombre)
     return [m for m in meses if desde <= m <= hasta]
 
 
