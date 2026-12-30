@@ -390,6 +390,41 @@ class TestVerificadorHost:
         assert respuesta.status_code == 200
 
 
+class TestVerificadorOrigin:
+    """El `Origin` que manda un navegador (https, sin puerto) pasa cuando el dominio está permitido.
+
+    La vitrina (`docs/vitrina.html`) llama a `/mcp` con `fetch` desde el mismo origen
+    `https://mcp.cuantocuestauruguay.com`: el navegador manda `Origin: https://…` y el SDK lo
+    rechaza con 403 si la lista no incluye el esquema `https` (sin puerto, que es como lo manda).
+    """
+
+    def _cliente(self, monkeypatch, **env):
+        for nombre, valor in env.items():
+            monkeypatch.setenv(nombre, valor)
+        return TestClient(construir_app(servidor_piloto), base_url="http://127.0.0.1:8420")
+
+    def _pide(self, cliente, origin):
+        cuerpo = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
+        return cliente.post(
+            "/mcp", json=cuerpo, headers={"Accept": "application/json, text/event-stream", "origin": origin}
+        )
+
+    def test_el_origen_https_del_dominio_permitido_pasa(self, monkeypatch):
+        with self._cliente(monkeypatch, MCP_URUGUAY_HTTP_HOSTS_EXTRA="datos.example.com") as cliente:
+            respuesta = self._pide(cliente, "https://datos.example.com")
+        assert respuesta.status_code == 200
+
+    def test_el_origen_http_del_dominio_permitido_pasa(self, monkeypatch):
+        with self._cliente(monkeypatch, MCP_URUGUAY_HTTP_HOSTS_EXTRA="datos.example.com") as cliente:
+            respuesta = self._pide(cliente, "http://datos.example.com")
+        assert respuesta.status_code == 200
+
+    def test_el_origen_https_de_un_dominio_ajeno_se_rechaza(self, monkeypatch):
+        with self._cliente(monkeypatch, MCP_URUGUAY_HTTP_HOSTS_EXTRA="datos.example.com") as cliente:
+            respuesta = self._pide(cliente, "https://rebind-malicioso.example")
+        assert respuesta.status_code == 403
+
+
 class TestSoloPost:
     """El servidor no mantiene un flujo de eventos: GET y DELETE se contestan con 405."""
 
