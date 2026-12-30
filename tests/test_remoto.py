@@ -37,12 +37,13 @@ def test_http_publica_solo_el_piloto_y_oculta_errores_locales(tmp_path, monkeypa
 
     monkeypatch.setattr(h, "buscar_datasets_catalogo", error)
     with TestClient(construir_app(servidor_piloto), base_url="http://127.0.0.1:8420") as cliente:
-        from mcp_uruguay import SCHEMA_VERSION, __version__
+        from mcp_uruguay import REVISION, SCHEMA_VERSION, __version__
 
         assert cliente.get("/health").json() == {
             "estado": "ok",
             "version": __version__,
             "schema_version": SCHEMA_VERSION,
+            "revision": REVISION,
         }
         herramientas = _rpc(cliente, "tools/list").json()["result"]["tools"]
         assert {t["name"] for t in herramientas} == {
