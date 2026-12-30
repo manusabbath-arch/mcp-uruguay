@@ -147,7 +147,7 @@ def test_openapi_descripciones_en_ingles_separadas_de_mcp(cliente):
         assert "not " in alcance.lower() or "no " in alcance.lower()
         assert "Missing measurements are never zero." in alcance
         assert "procedencia" in alcance
-    assert "no weekly" in operaciones["/v1/precio_hacienda"]["get"]["description"].lower()
+    assert "/v1/precio_hacienda" not in operaciones
 
 
 def test_openapi_documenta_todos_los_parametros(cliente):
@@ -230,12 +230,14 @@ def test_get_devuelve_el_mismo_json_y_procedencia_que_mcp(cliente, monkeypatch):
         ("observaciones_inumet", "variable=temperatura"),
         ("avisos_inumet", ""),
         ("balance_hidrico", "lat=-31&lon=-57"),
-        ("precio_hacienda", ""),
         ("precio_tierra", ""),
+        ("stock_ganadero", "departamento=Salto"),
         ("remision_leche", ""),
+        ("poder_compra_leche", ""),
+        ("precio_industria_lactea", ""),
     ],
 )
-def test_las_trece_operaciones_exponen_atribucion_http(cliente, monkeypatch, nombre, query):
+def test_las_quince_operaciones_exponen_atribucion_http(cliente, monkeypatch, nombre, query):
     from mcp.types import CallToolResult
 
     async def respuesta_falsa(nombre, argumentos):
@@ -296,7 +298,10 @@ def test_atribucion_solo_enlaza_licencias_verificadas():
         ("avisos_inumet", ""),
         ("balance_hidrico", "lat=-31&lon=-57"),
         ("precio_tierra", ""),
+        ("stock_ganadero", "departamento=Salto"),
         ("remision_leche", ""),
+        ("poder_compra_leche", ""),
+        ("precio_industria_lactea", ""),
     ],
 )
 def test_cada_get_ejecuta_su_lector_y_conserva_el_motivo(cliente, monkeypatch, nombre, query):

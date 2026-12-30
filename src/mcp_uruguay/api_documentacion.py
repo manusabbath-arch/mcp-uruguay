@@ -59,11 +59,24 @@ OPERACIONES = {
         "Returns coverage or daily summaries at seven stations over up to 400 days. Days use Uruguay local time "
         "(UTC-3), and incomplete days are null, not partial totals. For active warnings use `avisos_inumet`.",
     ),
-    "precio_hacienda": (
-        "Monthly livestock slaughter prices",
-        "What did finished steers sell for per kilo in Uruguay last month? "
-        "Returns monthly INAC slaughter price averages in current USD/kg, live and carcass weight (on the hook "
-        "for sheep). There are no weekly prices or replacement livestock prices.",
+    "stock_ganadero": (
+        "Annual cattle and sheep stocks by department",
+        "How many cattle and sheep were in Salto department in 2025? "
+        "Returns DIEA-MGAP livestock stocks in thousands of head as of 30 June for years 2018–2025. "
+        "Without a department it also includes all departments for the latest requested year. "
+        "These are inventories, not prices, slaughter counts or production.",
+    ),
+    "poder_compra_leche": (
+        "Monthly dairy farmer milk purchasing-power indices",
+        "How did the purchasing power of milk change for Uruguayan dairy farmers? "
+        "Returns INALE monthly indices in pesos and US dollars, with bases March 2014 and March 2024 = 100. "
+        "These are index values, not cash amounts or a farm-level profitability estimate.",
+    ),
+    "precio_industria_lactea": (
+        "Monthly dairy-industry sales prices",
+        "What was the dairy industry's average sales price per litre of milk equivalent? "
+        "Returns INALE monthly averages for domestic sales and exports. This is the industry's sale price, "
+        "not the price paid to farmers or a retail shelf price.",
     ),
     "precio_tierra": (
         "Uruguay farmland sale and lease prices",
@@ -75,7 +88,7 @@ OPERACIONES = {
         "Monthly milk deliveries and composition",
         "How many litres of raw milk reached Uruguay's dairy plants last month? "
         "Returns INALE monthly deliveries and composition; fat and protein are fractions, not percentages. "
-        "This does not measure total production or prices; for livestock prices use `precio_hacienda`.",
+        "This does not measure total production or prices; see `poder_compra_leche` for a related index.",
     ),
     "rios_del_pais": (
         "Uruguay river gauges and reservoir observations",
@@ -185,10 +198,18 @@ PARAMETROS = {
             "max",
         ),
     },
-    "precio_hacienda": {
-        "categoria": ("Livestock category: novillo (default), vaca, vaquillona or ovinos.", "novillo"),
-        "desde": ("First month, YYYY-MM; requires hasta. Omit both for the latest 12 months.", "2025-01"),
-        "hasta": ("Last month, YYYY-MM; requires desde. Omit both for the latest 12 months.", "2025-12"),
+    "stock_ganadero": {
+        "departamento": ("Uruguayan department name. Omit for national and all-department totals.", "Salto"),
+        "desde": ("First year as an integer, 2018–2025. Use 0 (default) for earliest available.", 2021),
+        "hasta": ("Last year as an integer, 2018–2025. Use 0 (default) for latest available.", 2025),
+    },
+    "poder_compra_leche": {
+        "desde": ("First month, YYYY-MM; requires hasta. Omit both for the latest 13 months.", "2025-01"),
+        "hasta": ("Last month, YYYY-MM; requires desde. Omit both for the latest 13 months.", "2025-12"),
+    },
+    "precio_industria_lactea": {
+        "desde": ("First month, YYYY-MM; requires hasta. Omit both for the latest 13 months.", "2025-01"),
+        "hasta": ("Last month, YYYY-MM; requires desde. Omit both for the latest 13 months.", "2025-12"),
     },
     "precio_tierra": {
         "tipo": ("Transaction type: arrendamientos (leases, default) or compraventas (sales).", "arrendamientos"),

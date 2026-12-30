@@ -31,7 +31,14 @@ _TEMAS = {
         "rios_del_pais",
     ),
     "Weather": ("avisos_inumet", "clima", "observaciones_inumet"),
-    "Agriculture": ("balance_hidrico", "precio_hacienda", "precio_tierra", "remision_leche"),
+    "Agriculture": (
+        "balance_hidrico",
+        "stock_ganadero",
+        "precio_tierra",
+        "remision_leche",
+        "poder_compra_leche",
+        "precio_industria_lactea",
+    ),
 }
 _TEMA_POR_OPERACION = {nombre: tema for tema, nombres in _TEMAS.items() for nombre in nombres}
 _DIRECTORIO_EJEMPLOS = Path(__file__).with_name("ejemplos_v1")
@@ -153,10 +160,11 @@ def _openapi(fichas: dict[str, Tool], *, comercial: bool = False) -> dict[str, A
         esquema = _referencias(ficha.input_schema, f"#/components/schemas/{entrada}")
         esquemas[entrada] = esquema
         esquemas[salida] = _referencias(ficha.output_schema, f"#/components/schemas/{salida}")
-        contenido_200: dict[str, Any] = {
-            "schema": {
+        esquema_200: dict[str, Any] = {"$ref": f"#/components/schemas/{salida}"}
+        if not comercial:
+            esquema_200 = {
                 "allOf": [
-                    {"$ref": f"#/components/schemas/{salida}"},
+                    esquema_200,
                     {
                         "type": "object",
                         "required": list(_PROPIEDADES_ATRIBUCION_HTTP),
@@ -164,14 +172,19 @@ def _openapi(fichas: dict[str, Tool], *, comercial: bool = False) -> dict[str, A
                     },
                 ]
             }
-        }
+        contenido_200: dict[str, Any] = {"schema": esquema_200}
         ejemplo = _ejemplo(nombre)
         if ejemplo is not None:
+            if comercial:
+                ejemplo = {k: v for k, v in ejemplo.items() if k not in _PROPIEDADES_ATRIBUCION_HTTP}
             contenido_200["example"] = ejemplo
         respuestas: dict[str, Any] = {
             "200": {
                 "description": (
-                    "HTTP result with full procedencia and top-level attribution fields derived from its "
+                    "HTTP result with full procedencia; attribution details are linked in /v1/origen.json and the "
+                    "body schema is unchanged."
+                    if comercial
+                    else "HTTP result with full procedencia and top-level attribution fields derived from its "
                     "primary (first) source entry; the JSON-RPC envelope is omitted."
                 ),
                 "content": {"application/json": contenido_200},
@@ -225,7 +238,12 @@ def _openapi(fichas: dict[str, Tool], *, comercial: bool = False) -> dict[str, A
             "description": (
                 f"Read-only access to {len(fichas)} water, weather and agriculture operations from primary sources "
                 "in Uruguay and the Uruguay River basin. Each result includes provenance and source licence status; "
-                "the MIT licence applies to code only. Missing measurements are never zero."
+                + (
+                    "full commercial attribution is linked at /v1/origen.json. "
+                    if comercial
+                    else "the MIT licence applies to code only. "
+                )
+                + "Missing measurements are never zero."
             ),
         },
         "servers": [{"url": os.getenv("MCP_URUGUAY_API_URL") or "https://mcp.cuantocuestauruguay.com"}],
@@ -312,7 +330,10 @@ class APIAguaAgro:
                     fuente=nombre,
                 )
                 return _error(400, "consulta_rechazada", sobre["mensaje"], sobre=sobre)
-            respuesta = _json({**resultado.structured_content, **_atribucion(resultado.structured_content)})
+            contenido = resultado.structured_content
+            if self.notas is None:
+                contenido = {**contenido, **_atribucion(contenido)}
+            respuesta = _json(contenido)
             if self.notas is not None:
                 respuesta.headers["Link"] = '</v1/origen.json>; rel="describedby"'
             return respuesta

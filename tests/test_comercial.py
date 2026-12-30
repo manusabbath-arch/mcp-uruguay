@@ -38,8 +38,16 @@ def test_mcp_y_openapi_publican_solo_las_cinco(cliente):
     assert respuesta.status_code == 200
     documento = respuesta.json()
     assert set(documento["paths"]) == {f"/v1/{n}" for n in COMERCIALES}
-    assert "Cinco" in documento["info"]["description"]
-    assert "Trece" not in documento["info"]["description"]
+    assert "5 water, weather and agriculture operations" in documento["info"]["description"]
+    assert "13" not in documento["info"]["description"]
+    for operacion in documento["paths"].values():
+        respuesta = operacion["get"]["responses"]["200"]
+        esquema = respuesta["content"]["application/json"]["schema"]
+        assert "$ref" in esquema and "allOf" not in esquema
+        assert "Link" in respuesta["headers"]
+        ejemplo = respuesta["content"]["application/json"].get("example")
+        if ejemplo:
+            assert not {"attribution", "licence_url", "source_url", "observed_at_ms"} & set(ejemplo)
 
 
 @pytest.mark.parametrize(

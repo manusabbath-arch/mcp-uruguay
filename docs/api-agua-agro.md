@@ -37,9 +37,9 @@ La respuesta de cada consulta es el objeto
 JSON de `structuredContent` de MCP, sin el envoltorio JSON-RPC: conserva `fuente`, `bajado`,
 `procedencia`, los nulos y las advertencias de copia vencida. No se recalculan cifras en el transporte.
 
-## Atribución estándar en HTTP
+## Atribución estándar en HTTP general
 
-Toda respuesta 200 de `/v1` agrega en el nivel superior estos campos derivados; no reemplazan `fuente`,
+En modo general, toda respuesta 200 de `/v1` agrega en el nivel superior estos campos derivados; no reemplazan `fuente`,
 `bajado` ni `procedencia` y el contrato MCP no cambia. Se refieren a la **fuente principal**, definida
 como la primera entrada de `procedencia`; las demás fuentes y sus fechas siguen en la lista completa.
 
@@ -53,12 +53,15 @@ como la primera entrada de `procedencia`; las demás fuentes y sus fechas siguen
 Ejemplo: para OSE, `attribution` es «OSE, calidad de agua, datos abiertos de OSE», `licence_url`
 apunta a la Licencia de Datos Abiertos – Uruguay y `observed_at_ms` coincide con `bajado`. El campo
 `source_url` puede ser `null` cuando la respuesta combina varios archivos descargados de URLs distintas.
+En el paquete comercial, el cuerpo y su esquema quedan intactos; la nota de origen se entrega en
+`/v1/origen.json` y se enlaza mediante el encabezado `Link`, según el contrato comercial del proyecto.
 
 ## Ejemplos de respuesta grabados
 
 OpenAPI publica `example` en la respuesta 200 para las operaciones con una respuesta real versionada en
 `src/mcp_uruguay/ejemplos_v1/<nombre>.json`. Cada ejemplo conserva `bajado`, `procedencia`, nulos, notas
-y atribución; no se recorta ni se corrige. Un test valida cada archivo contra el esquema HTTP y exige
+y campos de atribución del modo general; no se recorta ni se corrige. En modo comercial, OpenAPI retira
+esos cuatro campos del ejemplo junto con el esquema sin modificar el cuerpo de la respuesta real. Un test valida cada archivo contra el esquema HTTP y exige
 que el mismo objeto aparezca en `openapi.json`. Al momento hay un ejemplo: `calidad_agua` (Salto,
 turbidez, 2025-T1 a 2025-T4), grabado el 2026-12-21 UTC.
 
