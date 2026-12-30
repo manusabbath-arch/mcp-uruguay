@@ -1,13 +1,13 @@
 """Qué herramientas ve el cliente: la superficie del servidor, y cómo se encuentra una que no se ve.
 
-Cada herramienta que el servidor publica va en el `tools/list` de cada sesión: las 72 pesan unos 188.000
+Cada herramienta que el servidor publica va en el `tools/list` de cada sesión: las 72 pesan unos 189.000
 caracteres. Los clientes con búsqueda propia (Claude Code, OpenCode) difieren esas definiciones solos; los
 simples y los modelos chicos no. Por eso hay tres superficies, elegidas con `MCP_URUGUAY_SUPERFICIE`:
 
-- `completa` (por defecto): todas las herramientas, cada una con su esquema, sus anotaciones y su salida
-  tipada. Es lo que el cliente con búsqueda nativa necesita, y no cambia nada para quien ya lo usa.
-- `nucleo`: las de uso más frecuente, más `buscar_herramientas` y `usar_herramienta` para el resto. El peso
-  de `tools/list` queda fijo aunque el catálogo crezca.
+- `nucleo` (por defecto): las de uso más frecuente, más `que_puedo_consultar`, `buscar_herramientas` y
+  `usar_herramienta` para el resto. El peso de `tools/list` queda fijo aunque el catálogo crezca.
+- `completa`: todas las herramientas, cada una con su esquema, sus anotaciones y su salida tipada. Es lo que
+  conviene cuando el cliente tiene búsqueda nativa.
 - `MCP_URUGUAY_MODULOS`: solo los módulos pedidos (por ejemplo `rio,clima`), en cualquiera de las dos.
 
 Este archivo no importa el servidor: es el catálogo (módulo y palabras clave de cada herramienta) y el
@@ -265,13 +265,15 @@ CATALOGO: dict[str, tuple[str, str]] = {
     "serie": ("moneda", "serie generica cotizacion indice ipc ui ur usd mensual diaria tendencia"),
 }
 
-#: Las que se publican en `nucleo`: las de uso más frecuente entre quienes preguntan por plata, el río, el
-#: clima, la gente, los plazos y las compras del Estado. El resto se encuentra con `buscar_herramientas`.
+#: Las que se publican en `nucleo`, que es la superficie por defecto: las de uso más frecuente entre quienes
+#: preguntan por plata, el río, el clima, la gente, los plazos y las compras del Estado, más
+#: `que_puedo_consultar` como puerta de entrada. El resto se encuentra con `buscar_herramientas`.
 #:
 #: `diagnostico` quedó afuera el 2026-12-11 y no del servidor: la guía la describe como herramienta de
 #: depuración, no de consulta normal, y pesaba 2.948 caracteres del núcleo. Se sigue llamando con
 #: `usar_herramienta("diagnostico", ...)`, con la misma validación y la misma procedencia.
 NUCLEO: tuple[str, ...] = (
+    "que_puedo_consultar",
     "cotizacion",
     "pesos_constantes",
     "variacion_real",
@@ -354,11 +356,12 @@ def buscar(
 def superficie_del_entorno(entorno: Optional[Mapping[str, str]] = None) -> tuple[str, Optional[frozenset[str]]]:
     """`(superficie, módulos)` según `MCP_URUGUAY_SUPERFICIE` y `MCP_URUGUAY_MODULOS`.
 
-    Un valor que no existe corta el arranque nombrando la variable y lo que llegó: callar y volver a la
-    superficie completa dejaría a quien configuró `nucleo` creyendo que lo tiene, con el peso de siempre.
+    Sin `MCP_URUGUAY_SUPERFICIE` corre la superficie `nucleo`, la acotada; la completa se pide explícita. Un
+    valor que no existe corta el arranque nombrando la variable y lo que llegó: callar y volver a la
+    superficie acotada dejaría a quien configuró otra creyendo que la tiene.
     """
     entorno = os.environ if entorno is None else entorno
-    superficie = (entorno.get("MCP_URUGUAY_SUPERFICIE") or "completa").strip().lower()
+    superficie = (entorno.get("MCP_URUGUAY_SUPERFICIE") or "nucleo").strip().lower()
     if superficie not in SUPERFICIES:
         raise SystemExit(f"MCP_URUGUAY_SUPERFICIE tiene que ser una de {', '.join(SUPERFICIES)}; llegó: {superficie!r}")
     crudo = (entorno.get("MCP_URUGUAY_MODULOS") or "").strip()

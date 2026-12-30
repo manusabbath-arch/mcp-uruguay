@@ -78,7 +78,7 @@ que devuelve el servidor.
 | `con` | las herramientas del servidor |
 | `guiado` | las herramientas, las instrucciones del servidor en el prompt de sistema y `leer_recurso` para sus recursos |
 | `nucleo` | como `con`, pero sobre la superficie `nucleo` (`sup.NUCLEO` más `buscar_herramientas` y `usar_herramienta`) |
-| `guiado_nucleo` | como `guiado`, sobre la superficie `nucleo` y con sus propias instrucciones (el `.mcpb` no fija la superficie: instala `completa`) |
+| `guiado_nucleo` | como `guiado`, sobre la superficie `nucleo` y con sus propias instrucciones (el `.mcpb` no fija la superficie: corre la del valor por defecto, `nucleo`) |
 
 `guiado` imita a un cliente que muestra las instrucciones y deja leer recursos; cuánto de eso hace un
 cliente real depende de cada uno. Cada intento guarda `recursos_leidos`, y `leer_recurso` cuenta en

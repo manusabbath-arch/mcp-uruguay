@@ -74,10 +74,12 @@ Quien usaba `bajado` como cota inferior de antigüedad tiene que leer `procedenc
 
 ## La superficie reducida
 
-`MCP_URUGUAY_SUPERFICIE=nucleo` publica un subconjunto y dos herramientas de acceso al resto
-(`buscar_herramientas`, `usar_herramienta`). Para quien integra:
+Sin configurar nada se publica `MCP_URUGUAY_SUPERFICIE=nucleo`: un subconjunto y dos herramientas de acceso
+al resto (`buscar_herramientas`, `usar_herramienta`); `MCP_URUGUAY_SUPERFICIE=completa` publica las 72. Para
+quien integra:
 
-- **La superficie completa es la que se promete.** Es el valor por defecto y lo que describe esta política.
+- **La superficie completa es la que se promete.** Se pide con `MCP_URUGUAY_SUPERFICIE=completa` y es lo que
+  describe esta política; el núcleo es la lista acotada que se publica por defecto.
 - **La lista del núcleo no es contrato.** Una herramienta puede entrar o salir del núcleo en una versión
   menor; si sale, sigue disponible por `usar_herramienta` con el mismo nombre y los mismos argumentos.
 - **`usar_herramienta` y la herramienta directa dicen lo mismo:** misma validación, mismos campos, misma

@@ -414,7 +414,7 @@ def test_el_servidor_valida_tls_con_el_almacen_del_sistema(monkeypatch):
 
     orden = []
     monkeypatch.setattr(truststore, "inject_into_ssl", lambda: orden.append("truststore"))
-    monkeypatch.setattr(modulo.servidor, "run", lambda: orden.append("run"))
+    monkeypatch.setattr(type(modulo.servidor), "run", lambda self: orden.append("run"))
     modulo.main()
     assert orden == ["truststore", "run"]
 

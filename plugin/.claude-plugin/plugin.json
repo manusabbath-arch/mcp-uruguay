@@ -28,6 +28,7 @@
         "mcp-uruguay==0.37.1"
       ],
       "env": {
+        "MCP_URUGUAY_SUPERFICIE": "completa",
         "MCP_URUGUAY_MODULOS": "${user_config.modulos}"
       }
     }

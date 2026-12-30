@@ -20,6 +20,8 @@ from mcp.client.stdio import StdioServerParameters
 from servidor_sin_red import cortar_red
 from test_contrato_procedencia import MUESTRAS
 
+from mcp_uruguay import superficie as sup
+
 pytestmark = pytest.mark.anyio
 
 SERVIDOR = str(Path(__file__).with_name("servidor_sin_red.py"))
@@ -27,8 +29,10 @@ PLAZO = 60
 
 
 @asynccontextmanager
-async def _cliente(cache_temporal: Path) -> AsyncIterator[Client]:
+async def _cliente(cache_temporal: Path, superficie: str | None = "completa") -> AsyncIterator[Client]:
     env = {"MCP_URUGUAY_CACHE": str(cache_temporal)}
+    if superficie is not None:
+        env["MCP_URUGUAY_SUPERFICIE"] = superficie
     if "PYTHONPATH" in os.environ:
         env["PYTHONPATH"] = os.environ["PYTHONPATH"]
     with anyio.fail_after(PLAZO):  # un servidor colgado falla el caso en vez de colgar la corrida
@@ -59,6 +63,14 @@ async def test_el_servidor_publica_todas_las_herramientas(cache_temporal):
     async with _cliente(cache_temporal) as cliente:
         herramientas = (await cliente.list_tools()).tools
     assert {t.name for t in herramientas} == set(MUESTRAS)
+
+
+async def test_sin_configurar_nada_por_stdio_publica_el_nucleo(cache_temporal):
+    """El valor por defecto se ve en el proceso real: 12 herramientas del núcleo y las dos de búsqueda."""
+    async with _cliente(cache_temporal, superficie=None) as cliente:
+        nombres = {t.name for t in (await cliente.list_tools()).tools}
+    assert nombres == set(sup.NUCLEO) | {"buscar_herramientas", "usar_herramienta"}
+    assert len(nombres) == 14
 
 
 @pytest.mark.parametrize("detalle", ["completo", "minimo"])

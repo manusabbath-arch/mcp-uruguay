@@ -24,8 +24,8 @@ Para explorar sin conocer el tema, usá `--list --compact`. Para un argumento co
 | Si querés… | Usá… |
 | --- | --- |
 | Consultar el subconjunto público sin arrancar el servidor | `--mcp https://mcp.cuantocuestauruguay.com/mcp` |
-| Descubrir el catálogo completo en tu propia máquina | `--mcp-stdio 'uvx mcp-uruguay'` |
-| Reducir el catálogo MCP entregado a un cliente nativo | [`MCP_URUGUAY_SUPERFICIE=nucleo`](superficie.md), con módulos opcionales |
+| Descubrir el catálogo completo en tu propia máquina | `MCP_URUGUAY_SUPERFICIE=completa` con `--mcp-stdio 'uvx mcp-uruguay'` |
+| Acotar lo que publica a un cliente nativo (es el valor por defecto) | [`MCP_URUGUAY_SUPERFICIE=nucleo`](superficie.md), con módulos opcionales |
 
 ```sh
 uvx mcp2cli==4.4.9 --mcp-stdio 'uvx mcp-uruguay' --json feriados --fecha 2025-08-25

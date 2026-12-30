@@ -1,5 +1,22 @@
 # Cambios
 
+## Sin publicar
+
+- **La superficie por defecto pasa a ser `nucleo`.** Sin configurar nada, el servidor publica 14 herramientas
+  —las 12 de uso más frecuente, con `que_puedo_consultar`, más `buscar_herramientas` y `usar_herramienta`— y
+  41.380 caracteres en vez de las 72 y 188.784 de la completa (−78 %). Las 72 definiciones viajan en cada
+  sesión de un cliente sin búsqueda propia o de un modelo chico; con la acotada, el peso de `tools/list` no
+  crece aunque el catálogo sí. `MCP_URUGUAY_SUPERFICIE=completa` pide las 72, que es lo recomendado para el
+  cliente que difiere definiciones: el plugin de Claude Code lo fija en su configuración porque sus skills
+  nombran herramientas de las 72.
+- **`que_puedo_consultar` entra al núcleo** como puerta de entrada de un perfil (escribano, contador,
+  periodista o investigador).
+- **Las familias solapadas dicen cuándo usar cada herramienta.** Las descripciones de `cotizacion`,
+  `cotizacion_mensual`, `serie`, `ipc_uruguay`, `pesos_constantes`, `variacion_real`, `ajuste_alquiler`,
+  `nivel_rio`, `nivel_rio_comparado`, `estaciones_cercanas` y las de catálogo nombran la herramienta que
+  corresponde al caso vecino, respondiendo a la revisión de Glama (Disambiguation 3/5 con 72 herramientas).
+- Procedencia completa: `bajado` distingue el sello de la copia del período y la publicación. Si no hay un sello único, se explica en `faltantes`.
+
 ## 0.37.1 - 2026-12-30
 
 - **La vitrina gana un playground en vivo.** `docs/vitrina.html` deja probar consultas reales contra la
@@ -12,10 +29,6 @@
   La protección anti-DNS-rebinding se mantiene: un dominio ajeno sigue rechazado.
 - Tres descripciones de herramienta pasan de órdenes a hechos; `pesos_constantes` vuelve a caber en el presupuesto
   del núcleo y la trampa de diligencia debida ya no hace fallar una respuesta negada.
-
-## Sin publicar
-
-- Procedencia completa: `bajado` distingue el sello de la copia del período y la publicación. Si no hay un sello único, se explica en `faltantes`.
 
 ## 0.37.0 - 2026-12-27
 

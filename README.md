@@ -197,7 +197,7 @@ en `faltantes`. [Qué trae `procedencia`](docs/procedencia.md).
 
 ## Qué herramientas se publican
 
-Cada herramienta viaja en el `tools/list` de cada sesión: las 72 pesan unos 188.000 caracteres. Los clientes que difieren definiciones solos no necesitan nada; para los demás hay una superficie reducida, que se elige con `MCP_URUGUAY_SUPERFICIE` (`completa` o `nucleo`) y `MCP_URUGUAY_MODULOS`.
+Cada herramienta viaja en el `tools/list` de cada sesión: las 72 pesan unos 189.000 caracteres. Los clientes que difieren definiciones solos no necesitan nada; para los demás lo que se publica por defecto es el núcleo: 14 herramientas —las de uso más frecuente, `que_puedo_consultar` y las dos de búsqueda—, 41.380 caracteres, con `buscar_herramientas` y `usar_herramienta` para el resto. Se elige con `MCP_URUGUAY_SUPERFICIE` (`nucleo` por defecto; `completa` para las 72, recomendada cuando el cliente tiene búsqueda propia) y `MCP_URUGUAY_MODULOS`.
 
 Módulos: `agro`, `agua`, `catalogo`, `clima`, `combustibles`, `estado`, `impuestos`, `indicadores`, `moneda`, `parlamento`, `rio`, `sistema`, `territorio`, `trabajo`, `utilidades`.
 

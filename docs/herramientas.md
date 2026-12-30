@@ -58,7 +58,8 @@ del contrato: cra (el coeficiente que IMPO publica para el mes del ajuste; `desd
 ipc (INE, cociente de los dos meses), ur o ura (cociente de sus valores). `hasta` acepta "ultimo" y
 usa el último mes publicado de ese índice, que vuelve en `hasta`. Devuelve factor, monto ajustado,
 los valores usados con su decreto y la fórmula. No elige el índice ni los meses del contrato: aplica los
-que se piden. Un mes sin publicar o con un typo de la fuente se rechaza diciendo cuál; no se estima.
+que se piden. Un mes sin publicar o con un typo de la fuente se rechaza diciendo cuál; no se estima. Para
+convertir montos entre meses fuera de un contrato de alquiler, `pesos_constantes`.
 
 Ejemplo: `{"monto":20000,"desde":"2025-11","hasta":"ultimo","indice":"ipc"}`
 
@@ -163,7 +164,8 @@ Ejemplo: `{}`
 ## `buscar_datasets_catalogo` — Buscar datasets del catalogo de Uruguay
 
 Encuentra fuentes por tema en el catalogo nacional CKAN. Devuelve fichas y licencias, no cifras.
-Los archivos de una ficha los lista recursos_catalogo; las cifras, la herramienta del tema.
+Los archivos de una ficha los lista recursos_catalogo; las cifras, la herramienta del tema. Para buscar
+archivos sueltos en todo el catálogo, `buscar_recursos`.
 
 Ejemplo: `{"consulta":"salud","limite":5}`
 
@@ -193,7 +195,7 @@ Ejemplo: `{"texto":"pobreza"}`
 
 Busca a nivel de archivo en el catálogo nacional CKAN: nombre del recurso, dataset, formato, año, URL.
 `formato` filtra por extensión (csv, xlsx, pdf...). Para ver el esquema y unas filas sin bajar el archivo,
-usar `vista_previa(dataset)`.
+usar `vista_previa(dataset)`. Para los archivos vigentes de un dataset ya conocido, `recursos_catalogo`.
 
 Ejemplo: `{"consulta":"salud"}`
 
@@ -396,6 +398,7 @@ Ejemplo: `{}`
 ## `cotizacion` — Cotización del BCU de un día
 
 Cotización oficial del Banco Central del Uruguay, en pesos uruguayos, para una fecha AAAA-MM-DD.
+Para el promedio de un mes, `cotizacion_mensual`; para la serie de cualquier cotización o índice, `serie`.
 
 Monedas: USD (dólar billete), UI (Unidad Indexada), ARS (peso argentino billete), BRL (real billete).
 `serie_dolar` (solo USD) elige la serie interbancaria del BCU; no hay comprador y vendedor aparte.
@@ -417,7 +420,7 @@ Ejemplo: `{"moneda":"USD","fecha":"2026-12-17"}`
 
 Promedio mensual de una cotización del BCU entre dos meses AAAA-MM (hasta 240 meses), con la
 cantidad de días publicados de cada mes. El mes en curso viene marcado como incompleto. `serie_dolar` como
-en cotizacion.
+en cotizacion. Para un día, `cotizacion`; para los índices y otras series, `serie`.
 
 Ejemplo: `{"moneda":"USD","desde":"2026-01","hasta":"2026-12"}`
 
@@ -484,7 +487,8 @@ Ejemplo: `{}`
 Estaciones de la red de la Comisión Técnica Mixta de Salto Grande (cuenca del río Uruguay, las dos
 orillas) más cercanas a un punto, con las variables que publica cada una y su último dato. Acepta
 `lat`/`lon` o un nombre: `localidad` (o `departamento`, que usa su capital) se resuelve con la capa
-del INE y la respuesta dice en `lugar` qué punto se usó.
+del INE y la respuesta dice en `lugar` qué punto se usó. El nivel de una estación se consulta con
+`nivel_rio`.
 
 Ejemplo: `{"localidad":"Salto","cantidad":5}`
 
@@ -609,7 +613,8 @@ Ejemplo: `{"desde":"2025-01","hasta":"2026-11"}`
 ## `ipc_uruguay` — IPC del Uruguay (INE): índice mensual
 
 Índice de precios al consumo del total del país (INE), base octubre 2022 = 100, entre dos meses
-AAAA-MM. Sin fechas, el último mes publicado. Devuelve el índice, no la inflación.
+AAAA-MM. Sin fechas, el último mes publicado. Devuelve el índice, no la inflación. La serie de cualquier
+índice o cotización se pide con `serie`.
 
 Ejemplo: `{"desde":"2025-01","hasta":"2026-11"}`
 
@@ -690,7 +695,8 @@ Ejemplo: `{"nombre":"Salto"}`
 Altura del río (H) en una estación de la Comisión Técnica Mixta de Salto Grande, resumida por día
 (mínimo, media y máximo), con la última lectura y cuánto subió o bajó en el período. Lecturas cada 15
 minutos. `estacion` es el nombre o el id (por defecto Salto); `desde`/`hasta` AAAA-MM-DD, hasta 92 días,
-por defecto los últimos 14. Para encontrar una estación cerca de un lugar, usar estaciones_cercanas.
+por defecto los últimos 14. Para encontrar una estación cerca de un lugar, usar estaciones_cercanas. ¿Alto
+o bajo para la época? `nivel_rio_comparado`. Las escalas de Prefectura (INA), `nivel_rio_ina`.
 
 Ejemplo: `{"estacion":"Salto","desde":"2026-12-01","hasta":"2026-12-10"}`
 
@@ -705,7 +711,8 @@ Ejemplo: `{"estacion":"Salto","desde":"2026-12-01","hasta":"2026-12-10"}`
 
 ¿El río está alto o bajo para la época? Media de la altura en los últimos `dias` (1 a 31) hasta
 `hasta` (por defecto hoy), comparada con los mismos días de cada año desde 2017, y en qué lugar queda.
-Los años con pocas lecturas se excluyen y se listan. La primera consulta puede tardar.
+Los años con pocas lecturas se excluyen y se listan. La primera consulta puede tardar. El nivel de un día
+está en `nivel_rio`; las escalas de Prefectura, en `nivel_rio_ina`.
 
 Ejemplo: `{"estacion":"Salto","dias":7}`
 
@@ -824,7 +831,8 @@ Ejemplo: `{}`
 Lleva montos en pesos corrientes de distintos meses a pesos de un mes base. `indice`: UI (Unidad
 Indexada promedio del BCU, por defecto) o IPC (total del país, INE). `montos` es {"AAAA-MM": monto}
 o una lista [{"mes":"AAAA-MM","monto":1000}, ...]; `base` es "AAAA-MM" o "ultimo". Compara en
-términos reales; la respuesta dice el índice.
+términos reales; la respuesta dice el índice. Para la variación entre dos meses de un monto,
+`variacion_real`; para un alquiler con su índice de contrato, `ajuste_alquiler`.
 
 Ejemplo: `{"montos":[{"mes":"2025-01","monto":1000}],"base":"ultimo","indice":"UI"}`
 
@@ -956,7 +964,8 @@ Ejemplo: `{"perfil":"escribano"}`
 
 Los archivos vigentes (nombre, URL, formato, fecha) de un dataset de catalogodatos.gub.uy, por su
 identificador (por ejemplo `inia-precipitacion-temps-extremas-sg`). Con `formato` (csv, xlsx, xml...)
-deja solo esos: la misma serie suele estar publicada en varios.
+deja solo esos: la misma serie suele estar publicada en varios. Para ver el esquema y las primeras filas,
+`vista_previa`.
 
 Ejemplo: `{"dataset":"ancap-precio-combustible-pe"}`
 
@@ -1136,7 +1145,8 @@ Ejemplo: `{"tipo":"salario_minimo","mes":"2026-11"}`
 Cuánto cambió un monto entre dos meses (AAAA-MM) en términos nominales y reales: ventas, precios,
 sueldos o alquileres. `indice`: UI (Unidad Indexada del BCU, por defecto), IPC (INE, la inflación
 oficial), IPC_AR (INDEC) o IPCA_BR (IBGE). Devuelve la variación nominal, la inflación del período, la
-variación real y cuánto valdría el monto inicial en moneda del mes final.
+variación real y cuánto valdría el monto inicial en moneda del mes final. Para llevar un monto a pesos
+de otro mes, `pesos_constantes`.
 
 Ejemplo: `{"monto_inicial":1000,"mes_inicial":"2020-01","monto_final":1500,"mes_final":"2026-10"}`
 
