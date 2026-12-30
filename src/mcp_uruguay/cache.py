@@ -80,7 +80,7 @@ class BloqueProcedencia(TypedDict):
     faltantes: NotRequired[dict[str, str]]
     archivo: NotRequired[str]
     sha256: NotRequired[str]
-    bajado: NotRequired[str]
+    bajado: NotRequired[Optional[str]]
     bytes: NotRequired[int]
     # Completo: un dict por archivo. Mínimo: los nombres, o el patrón si son más de 10 (`contrato._manifiesto`).
     archivos: NotRequired[Union[list[dict[str, Any]], list[str], dict[str, Any]]]
