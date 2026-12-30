@@ -1,5 +1,18 @@
 # Cambios
 
+## 0.37.1 - 2026-12-30
+
+- **La vitrina gana un playground en vivo.** `docs/vitrina.html` deja probar consultas reales contra la
+  instancia pública sin instalar nada: cada receta se ejecuta contra `/mcp` y muestra el número, la fuente y la
+  procedencia (con `sha256`). Se suman modo oscuro, resaltado de sintaxis, búsqueda del catálogo por tokens y la
+  versión y el número de herramientas de la instancia leídos en vivo.
+- **El servidor acepta el `Origin` https del navegador.** La instancia pública rechazaba con 403 «Invalid Origin
+  header» las llamadas de la vitrina: un navegador manda `Origin: https://…`, que no figuraba en la lista de
+  orígenes. `_seguridad_para_transport` ahora cubre orígenes `http://` y `https://`, con y sin puerto explícito.
+  La protección anti-DNS-rebinding se mantiene: un dominio ajeno sigue rechazado.
+- Tres descripciones de herramienta pasan de órdenes a hechos; `pesos_constantes` vuelve a caber en el presupuesto
+  del núcleo y la trampa de diligencia debida ya no hace fallar una respuesta negada.
+
 ## 0.37.0 - 2026-12-27
 
 - **`leyes`: una ley que la fuente publica dos veces con contenido distinto ya no tumba la herramienta.** Se informa
