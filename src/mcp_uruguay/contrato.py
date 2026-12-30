@@ -344,6 +344,7 @@ class Cita:
     motivo_periodo: str = "la respuesta no trae el período que cubre el dato"
     motivo_url: Optional[str] = None
     extra: dict[str, Any] = field(default_factory=dict)
+    bajado: Optional[str] = None
 
 
 # --- ayudantes de las especificaciones -----------------------------------------------------------------
@@ -1030,20 +1031,21 @@ def _bloque(
         publicado = None
         faltantes["publicado"] = info.motivo_publicado
 
-    if copia is not None:
-        descargado: Optional[str] = copia["bajado"]
-    elif info.en_vivo:
+    # Un sello general no identifica una copia entre varias ni una consulta en vivo.
+    bajado = _iso(copia.get("bajado") if copia is not None else cita.bajado)
+    if copia is None and cita.bajado is None and unica and not (info.en_vivo or info.local):
+        bajado = _iso(resultado.get("bajado"))
+    descargado = bajado
+    if copia is None and descargado is None and info.en_vivo:
         descargado = cache.ahora().isoformat(timespec="minutes")
-    elif info.local:
-        descargado = None
+    if descargado is None:
         faltantes["descargado"] = (
             "no se descargó nada para esta respuesta: es un cálculo local o el estado de este servidor"
+            if info.local
+            else "la respuesta no trae la fecha de descarga de esta fuente"
         )
-    else:
-        # sin una copia anotada, el `bajado` de la respuesta vale solo si hay una única fuente que lo explique
-        descargado = _iso(resultado.get("bajado")) if unica else None
-        if descargado is None:
-            faltantes["descargado"] = "la respuesta no trae la fecha de descarga de esta fuente"
+    if detalle == "completo" and bajado is None:
+        faltantes["bajado"] = "no hay sello de descarga válido de una copia de esta fuente"
     licencia = LICENCIAS_VERIFICADAS[info.licencia] if info.licencia else None
     if licencia is None:
         faltantes["licencia"] = info.motivo_licencia
@@ -1062,7 +1064,9 @@ def _bloque(
         "faltantes": faltantes,
     }
     if copia is not None:
-        bloque.update({k: v for k, v in copia.items() if k != "url"})
+        bloque.update({k: v for k, v in copia.items() if k not in ("url", "bajado")})
+    if detalle == "completo" or copia is not None:
+        bloque["bajado"] = bajado
     return bloque
 
 
@@ -1116,6 +1120,8 @@ def _manifiesto(bloques: list[dict[str, Any]], detalle: str) -> dict[str, Any]:
         if not bloque.get("faltantes"):
             bloque.pop("faltantes", None)
     else:
+        bloque["bajado"] = None
+        faltantes["bajado"] = "cada archivo tiene su propio sello de descarga en archivos"
         bloque["archivos"] = [
             {
                 "archivo": b.get("archivo"),

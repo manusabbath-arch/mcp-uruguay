@@ -16,7 +16,10 @@ Y **todas** las herramientas agregan `procedencia`, una lista de bloques con la 
 - `url`: una URL que permite repetir la consulta.
 - `periodo`: el período que cubre el dato devuelto (`2026-01/2026-03`; un solo valor si es uno).
 - `publicado`: cuándo lo publicó la fuente.
-- `descargado`: cuándo se bajó la copia que se usó, en hora de Uruguay.
+- `descargado`: cuándo se descargó la copia o se hizo la consulta en vivo; con varios archivos, la última descarga.
+- `bajado`: sello de la copia local. En detalle completo, si falta o no hay una copia única,
+  vale `null` con motivo en `faltantes`. En un manifiesto, consultá `archivos[].bajado`.
+  Descargar hoy una serie de 2020 no cambia su `periodo` ni su fecha de publicación.
 - `licencia`: la licencia que declara la fuente.
 - `faltantes`: `{campo: motivo}` de cada campo que quedó en `null`.
 

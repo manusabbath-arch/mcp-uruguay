@@ -13,6 +13,10 @@
 - Tres descripciones de herramienta pasan de órdenes a hechos; `pesos_constantes` vuelve a caber en el presupuesto
   del núcleo y la trampa de diligencia debida ya no hace fallar una respuesta negada.
 
+## Sin publicar
+
+- Procedencia completa: `bajado` distingue el sello de la copia del período y la publicación. Si no hay un sello único, se explica en `faltantes`.
+
 ## 0.37.0 - 2026-12-27
 
 - **`leyes`: una ley que la fuente publica dos veces con contenido distinto ya no tumba la herramienta.** Se informa
