@@ -48,12 +48,12 @@ in Claude, or in Claude Code:
 claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp
 ```
 
-That public instance serves 27 tools: the water and agriculture package (rivers, weather, drinking
+That public instance serves 23 tools: the water and agriculture package (rivers, weather, drinking
 water, water balance, land and milk), the open data catalogue, calendar calculations
-— holidays and ISO week — and rates and indices — the dollar,
-monthly average, constant pesos and rent adjustment — the accountant kit — DGI due dates and interest
-rates and real change — plus `que_puedo_consultar`, which suggests
-what to ask for a given profession.
+— holidays and ISO week — rent adjustment — which reads IMPO indices and INE CPI — the accountant
+kit — DGI due dates and interest rates — plus `que_puedo_consultar`, which suggests
+what to ask for a given profession. Tools that read BCU data (dollar, UI, constant pesos and real
+change) work only with the local installation.
 
 **With all 72 tools**, on your machine (needs [uv](https://docs.astral.sh/uv/)):
 

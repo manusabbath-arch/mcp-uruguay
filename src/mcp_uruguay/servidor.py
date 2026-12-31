@@ -140,21 +140,18 @@ _HERRAMIENTAS_PILOTO = {
     # El cálculo de documentos no sale por HTTP: el propio argumento sería un identificador.
     "feriados",
     "semana",
-    # Índices y cotizaciones: salen a la red la primera vez y quedan en caché (149 a 391 ms fríos,
-    # 4 a 258 KB). Son las tres consultas que sostienen la calculadora de alquiler y los pesos.
-    "cotizacion",
-    "cotizacion_mensual",
-    "pesos_constantes",
+    # Ajuste de alquiler: lee IMPO (CRA, UR, URA) e INE (IPC), no el BCU. Sale a la red la primera
+    # vez y queda en caché.
     "ajuste_alquiler",
     # La puerta de entrada de quien no sabe qué preguntar: sin red, una tabla fija.
     "que_puedo_consultar",
     # El kit del perfil contador (`perfiles.py`, `docs/perfil-contador.md`): una página HTML de la DGI por
-    # consulta (caché de 6 a 24 horas) y `variacion_real`, que lee la misma UI del BCU que
-    # `pesos_constantes`. `valor_bps` no está: el sitio del BPS no acepta conexiones desde el VPS (fuera de
-    # Uruguay) y la consulta moría por timeout a los 187 s (precalentado del 2026-12-23).
+    # consulta (caché de 6 a 24 horas). `valor_bps` no está: el sitio del BPS no acepta conexiones desde el
+    # VPS (fuera de Uruguay) y la consulta moría por timeout a los 187 s (precalentado del 2026-12-23).
     "vencimientos_dgi",
     "tasas_dgi",
-    "variacion_real",
+    # Las herramientas que leen datos del BCU (`sup.LEEN_BCU`) no están acá: sin autorización del BCU
+    # solo se ofrecen en la instalación local (#134). `tests/test_politica_remota.py` lo exige.
 }
 _cupos_piloto = anyio.CapacityLimiter(2)
 _turnos_piloto = {nombre: anyio.Lock() for nombre in _HERRAMIENTAS_PILOTO}

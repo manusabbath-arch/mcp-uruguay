@@ -10,7 +10,9 @@ https://mcp.cuantocuestauruguay.com/mcp
 ```
 
 No pide cuenta ni clave. Es un servidor MCP remoto (Streamable HTTP): el asistente le hace las preguntas y recibe
-cada número con su fuente y la fecha en que se bajó. No envíes cédulas ni RUT al conector remoto.
+cada número con su fuente y la fecha en que se bajó. No envíes cédulas ni RUT al conector remoto. Las herramientas
+que leen datos del BCU (dólar, Unidad Indexada, pesos constantes y variación real) no están en la instancia
+pública: se usan solo con la instalación local.
 
 La instancia publicada puede estar en una versión anterior a la de este repositorio. Si una herramienta que
 nombra esta guía no aparece, la instancia todavía no la tiene: ver [el servidor remoto](remoto.md).
@@ -58,7 +60,7 @@ organización; si no tenés ese rol, pedíselo.
 
 **Preguntas de prueba:**
 
-1. ¿Cuál fue la cotización del dólar del BCU el 1 de diciembre de 2026? Decime la fuente y qué día de la serie usaste.
+1. ¿Cuál fue la temperatura máxima de ayer en Salto según INUMET? Decime la fuente y la estación.
 2. ¿Qué feriados tiene Uruguay en 2027 y cuáles se trasladan?
 3. Pedile qué puede consultar para tu perfil (escribano, contador, periodista o investigador).
 
@@ -89,7 +91,7 @@ versión se ve al abrirla; si es vieja, actualizala o quitala para no tener dos 
 
 1. ¿Cuántos días hábiles hay entre el 1 y el 31 de marzo de 2027? Decime cuál de las definiciones de hábil usaste.
 2. ¿Cómo estuvo el nivel del río Uruguay en Salto en las últimas dos semanas?
-3. ¿Cuánto valía la Unidad Indexada el 15 de noviembre de 2026, según el BCU?
+3. ¿Cuánto queda un alquiler de 25.000 pesos ajustado por IPC de 2025-11 a 2026-11?
 
 ## ChatGPT
 
@@ -126,9 +128,9 @@ administrador u owner.
 
 **Preguntas de prueba:**
 
-1. @Uruguay ¿cuál fue el promedio mensual del dólar del BCU entre enero y junio de 2026?
+1. @Uruguay ¿qué avisos meteorológicos vigentes tiene INUMET?
 2. @Uruguay ¿cuánto queda un alquiler de 25000 pesos ajustado por IPC de 2025-11 a 2026-11?
-3. @Uruguay ¿qué avisos meteorológicos vigentes tiene INUMET?
+3. @Uruguay ¿cuánto llovió en Salto en 2025?
 
 ## Mistral (Le Chat)
 

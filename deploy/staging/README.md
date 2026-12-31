@@ -1,6 +1,6 @@
 # Staging offline del piloto MCP
 
-Este perfil no publica puertos, no usa TLS ni credenciales, y no es una configuración de producción. El proxy comparte el espacio de red con la aplicación para que Uvicorn escuche exclusivamente en loopback. No se cambia el transporte stdio ni el catálogo remoto. El perfil fija el paquete HTTP `general` para esta versión (27 herramientas MCP); no utiliza el paquete comercial ni expone la API JSON del servidor.
+Este perfil no publica puertos, no usa TLS ni credenciales, y no es una configuración de producción. El proxy comparte el espacio de red con la aplicación para que Uvicorn escuche exclusivamente en loopback. No se cambia el transporte stdio ni el catálogo remoto. El perfil fija el paquete HTTP `general` para esta versión (23 herramientas MCP); no utiliza el paquete comercial ni expone la API JSON del servidor.
 
 ## 1. Preparar imágenes y artefactos locales
 
@@ -57,7 +57,7 @@ pilot exec -T app /opt/mcp-uruguay/bin/python -c \
 | Comprobación | Evidencia requerida |
 | --- | --- |
 | Identidad, acceso y recursos | UID/GID 10001 en ambos procesos; ni proxy ni aplicación tienen puertos publicados. Confirmar red interna, filesystem de solo lectura, caché escribible y límites de CPU, RAM y PIDs. |
-| Protocolo vía proxy | En `http://127.0.0.1:8080/mcp`, negociar la sesión y listar exactamente las 27 herramientas del paquete general con la sonda de staging. Desde la raíz, `pilot exec -T app /opt/mcp-uruguay/bin/python - < deploy/staging/sonda.py` lista sin consultar fuentes. Agregar `--fixture` después de `python -` únicamente con el histórico sintético previamente sembrado. `/health` no valida MCP. |
+| Protocolo vía proxy | En `http://127.0.0.1:8080/mcp`, negociar la sesión y listar exactamente las 23 herramientas del paquete general con la sonda de staging. Desde la raíz, `pilot exec -T app /opt/mcp-uruguay/bin/python - < deploy/staging/sonda.py` lista sin consultar fuentes. Agregar `--fixture` después de `python -` únicamente con el histórico sintético previamente sembrado. `/health` no valida MCP. |
 | Controles de transporte | Confirmar los resultados de Host y Origin permitidos/denegados y la política de encabezados del proxy. Preservar `Accept`, `Content-Type`, la versión MCP y `Retry-After`. El proxy reemplaza XFF; no confiar en la IP de usuario detrás de un salto no verificado. |
 | Sobrecarga | Medir latencia de fixture, límite concurrente, 429 y `Retry-After`. El límite cuenta solicitudes HTTP, no herramientas invocadas. Los resultados desde loopback no representan usuarios distintos. |
 | Persistencia y corte | Registrar una huella de archivo de prueba en el volumen, reiniciar `app` y verificar que coincide. Si se recrea `proxy`, recrear también `app`: comparten red. Nunca rellenar la caché desde red real en staging. |

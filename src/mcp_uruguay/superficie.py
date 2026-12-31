@@ -46,6 +46,10 @@ AGUA_AGRO = frozenset(
     }
 )
 
+#: Herramientas que leen datos del BCU (cotizaciones o Unidad Indexada). Hasta tener autorización
+#: expresa del BCU no se publican en el servidor remoto: quedan solo para la instalación local (#134).
+LEEN_BCU = frozenset({"cotizacion", "cotizacion_mensual", "pesos_constantes", "variacion_real", "serie"})
+
 #: herramienta -> (módulo, palabras con las que la busca alguien que no sabe cómo se llama).
 #: Las palabras van sin tildes: la búsqueda las quita de la consulta y del texto.
 CATALOGO: dict[str, tuple[str, str]] = {

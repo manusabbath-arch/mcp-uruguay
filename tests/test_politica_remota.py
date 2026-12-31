@@ -16,6 +16,17 @@ def test_la_politica_distingue_los_canales_y_no_promete_borrado_del_proxy():
     assert (docs / "seguridad-remota.md").is_file()
 
 
+def test_ninguna_herramienta_que_lee_datos_del_bcu_queda_en_el_perfil_remoto():
+    """Hasta que el BCU autorice el uso en una versión alojada (#134), sus datos son solo de la
+    instalación local. Si se suma una herramienta que lee BCU, va en `LEEN_BCU` y este test exige
+    que no esté en `_HERRAMIENTAS_PILOTO`."""
+    from mcp_uruguay.servidor import _HERRAMIENTAS_PILOTO
+    from mcp_uruguay.superficie import LEEN_BCU
+
+    assert {"cotizacion", "cotizacion_mensual", "pesos_constantes", "variacion_real"} <= LEEN_BCU
+    assert not (_HERRAMIENTAS_PILOTO & LEEN_BCU)
+
+
 def test_registro_de_duracion_no_copia_la_consulta_get(caplog, monkeypatch, tmp_path):
     pytest.importorskip("starlette")
     from starlette.testclient import TestClient

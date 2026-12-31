@@ -85,8 +85,9 @@ def test_precalienta_las_elecciones_y_las_capas_que_tardan_mas_de_50_segundos_en
 
 
 def test_precalentar_piloto_ejecuta_sus_tareas_sin_salir_a_la_red(monkeypatch):
-    """El piloto: las tres de Salto, tres de cotizaciones y el kit del contador. Se parchean todas:
-    si una se escapa, el test sale al BCU y el rojo depende de que la fuente conteste."""
+    """El piloto: las tres de Salto y el kit del contador. Se parchean todas: si una se escapa, el
+    test sale a la red y el rojo depende de que la fuente conteste. Las del BCU no están en el
+    piloto (#134): `test_ninguna_herramienta...` lo exige."""
     from mcp_uruguay import servidor
 
     monkeypatch.setattr(sys, "argv", ["mcp-uruguay", "--precalentar-piloto"])
@@ -95,9 +96,6 @@ def test_precalentar_piloto_ejecuta_sus_tareas_sin_salir_a_la_red(monkeypatch):
         "clima",
         "calidad_agua",
         "nivel_rio",
-        "cotizacion",
-        "cotizacion_mensual",
-        "pesos_constantes",
         "vencimientos_dgi",
         "tasas_dgi",
     ):
@@ -109,9 +107,6 @@ def test_precalentar_piloto_ejecuta_sus_tareas_sin_salir_a_la_red(monkeypatch):
         "clima",
         "calidad_agua",
         "nivel_rio",
-        "cotizacion",
-        "cotizacion_mensual",
-        "pesos_constantes",
         "vencimientos_dgi",
         *["tasas_dgi"] * 3,
     ]

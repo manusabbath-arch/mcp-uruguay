@@ -7,8 +7,9 @@ Qué son las series de valores que devuelve el servidor remoto, con la misma for
 publica así o lo calculó el servidor, y si es provisorio o definitivo. Lo que no se sabe no se completa:
 queda en `faltantes`, con su motivo.
 
-Versión 1.0, del 2026-12-18. Cubre las 26 herramientas del [servidor remoto](docs/remoto.md). El resto de
-las herramientas todavía no lo devuelve.
+Versión 1.0, del 2026-12-18. Cubre las 23 herramientas del [servidor remoto](docs/remoto.md) y las cinco
+locales que también lo devuelven (`cotizacion`, `cotizacion_mensual`, `pesos_constantes`, `variacion_real`
+y `validar_documento`). El resto de las herramientas todavía no lo devuelve.
 
 ## La forma
 

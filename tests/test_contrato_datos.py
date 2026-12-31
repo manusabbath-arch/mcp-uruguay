@@ -224,8 +224,10 @@ SIN_VALORES = {
 }
 
 
-def test_cubre_el_remoto_y_conserva_el_contrato_local_de_documentos():
-    assert set(cd.ESPECIFICACIONES) == _HERRAMIENTAS_PILOTO | {"validar_documento"} == set(MUESTRAS)
+def test_cubre_el_remoto_y_conserva_los_contratos_locales():
+    # `serie` también lee BCU (LEEN_BCU) pero todavía no devuelve contrato_datos.
+    locales = {"validar_documento", "cotizacion", "cotizacion_mensual", "pesos_constantes", "variacion_real"}
+    assert set(cd.ESPECIFICACIONES) == _HERRAMIENTAS_PILOTO | locales == set(MUESTRAS)
 
 
 @pytest.mark.parametrize("nombre", sorted(MUESTRAS))
@@ -293,11 +295,11 @@ def test_la_ruta_lee_listas_y_diccionarios():
         cd.leer(r, "a[x]")
 
 
-def test_el_remoto_lo_devuelve_y_el_esquema_lo_declara(monkeypatch):
+def test_el_servidor_lo_devuelve_y_el_esquema_lo_declara(monkeypatch):
     monkeypatch.setattr(bcu, "descargar", BcuFalso())
 
     async def llamar():
-        async with Client(servidor_piloto) as c:
+        async with Client(servidor) as c:
             herramientas = {t.name: t for t in (await c.list_tools()).tools}
             r = await c.call_tool("cotizacion", {"moneda": "USD", "fecha": "2026-08-10"})
             s = await c.call_tool("semana", {"fecha": "2026-12-18"})
@@ -313,6 +315,16 @@ def test_el_remoto_lo_devuelve_y_el_esquema_lo_declara(monkeypatch):
     assert serie["url_fuente"] is None and "SOAP" in serie["faltantes"]["url_fuente"]
     assert s.structured_content["contrato_datos"]["series"] == []
     for nombre, herramienta in herramientas.items():
+        destino = nombre in cd.ESPECIFICACIONES
+        assert ("contrato_datos" in (herramienta.output_schema or {}).get("properties", {})) == destino, nombre
+
+
+def test_el_remoto_declara_contrato_datos_en_todas_sus_herramientas():
+    async def listar():
+        async with Client(servidor_piloto) as c:
+            return {t.name: t for t in (await c.list_tools()).tools}
+
+    for nombre, herramienta in anyio.run(listar).items():
         assert "contrato_datos" in (herramienta.output_schema or {}).get("properties", {}), nombre
 
 
