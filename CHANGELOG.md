@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 0.34.0 - 2026-12-23
 
 - **La superficie por defecto pasa a ser `nucleo`.** Sin configurar nada, el servidor publica 14 herramientas
   —las 12 de uso más frecuente, con `que_puedo_consultar`, más `buscar_herramientas` y `usar_herramienta`— y
