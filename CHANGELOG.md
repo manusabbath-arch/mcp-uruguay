@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+- **Las herramientas que leen datos del BCU salen del servidor remoto.** `cotizacion`, `cotizacion_mensual`,
+  `pesos_constantes` y `variacion_real` quedan solo en stdio hasta tener autorización expresa del BCU (#134):
+  el perfil remoto pasa de 27 a 23 herramientas. La vitrina cambia las recetas y los ejemplos del dólar y de la
+  UI por fuentes sin esa restricción, deja de marcarlas como disponibles por URL y lo aclara en la documentación;
+  un test impide que una herramienta que lee BCU vuelva al perfil remoto.
+
+## 0.38.0 - 2026-12-31
+
 - **La superficie por defecto pasa a ser `nucleo`.** Sin configurar nada, el servidor publica 14 herramientas
   —las 12 de uso más frecuente, con `que_puedo_consultar`, más `buscar_herramientas` y `usar_herramienta`— y
   41.380 caracteres en vez de las 72 y 188.784 de la completa (−78 %). Las 72 definiciones viajan en cada
@@ -16,11 +24,6 @@
   `cotizacion_mensual`, `serie`, `ipc_uruguay`, `pesos_constantes`, `variacion_real`, `ajuste_alquiler`,
   `nivel_rio`, `nivel_rio_comparado`, `estaciones_cercanas` y las de catálogo nombran la herramienta que
   corresponde al caso vecino, respondiendo a la revisión de Glama (Disambiguation 3/5 con 72 herramientas).
-- **Las herramientas que leen datos del BCU salen del servidor remoto.** `cotizacion`, `cotizacion_mensual`,
-  `pesos_constantes` y `variacion_real` quedan solo en stdio hasta tener autorización expresa del BCU (#134):
-  el perfil remoto pasa de 27 a 23 herramientas. La vitrina cambia las recetas y los ejemplos del dólar y de la
-  UI por fuentes sin esa restricción, deja de marcarlas como disponibles por URL y lo aclara en la documentación;
-  un test impide que una herramienta que lee BCU vuelva al perfil remoto.
 - Procedencia completa: `bajado` distingue el sello de la copia del período y la publicación. Si no hay un sello único, se explica en `faltantes`.
 
 ## 0.37.1 - 2026-12-30
