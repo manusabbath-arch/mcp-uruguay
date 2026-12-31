@@ -203,6 +203,9 @@ def instalar(
     bytes_escritos = 0
     for item in manifiesto["archivos"]:
         nombre = _nombre_seguro(str(item.get("archivo")))
+        if cache.es_temporal(Path(nombre)):
+            saltados.append(nombre)
+            continue
         ruta = base / nombre
         contenido = tar.extractfile(tar.getmember(f"archivos/{nombre}")).read()  # type: ignore[union-attr]
         if ruta.exists() and not forzar:

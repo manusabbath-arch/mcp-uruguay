@@ -339,16 +339,18 @@ def _leer_anotando(ruta: Path, leer: Callable[[Path], T], url: Optional[str] = N
 
 
 _Reserva = Callable[[], contextlib.AbstractContextManager[None]]
-_temporales_propios: ContextVar[tuple[contextlib.ExitStack, dict[Path, Path], _Reserva] | None] = ContextVar(
+_temporales_propios: ContextVar[tuple[contextlib.ExitStack, dict[Path, Path], _Reserva, str] | None] = ContextVar(
     "temporales_propios", default=None
 )
 
 
 @contextlib.contextmanager
-def limpiar_temporales_propios(reserva: _Reserva = contextlib.nullcontext) -> Iterator[None]:
+def limpiar_temporales_propios(
+    reserva: _Reserva = contextlib.nullcontext, *, prefijo: str = ".nuevo-precalentar-"
+) -> Iterator[None]:
     """Aísla la escritura temporal de esta corrida sin barrer la caché de otros clientes."""
     with contextlib.ExitStack() as limpieza:
-        token = _temporales_propios.set((limpieza, {}, reserva))
+        token = _temporales_propios.set((limpieza, {}, reserva, prefijo))
         try:
             yield
         finally:
@@ -362,10 +364,10 @@ def carpeta_temporal_propia(carpeta: Path) -> Path:
     propios = _temporales_propios.get()
     if propios is None:
         return carpeta
-    limpieza, carpetas, reserva = propios
+    limpieza, carpetas, reserva, prefijo = propios
     if carpeta not in carpetas:
         with reserva():
-            propia = limpieza.enter_context(tempfile.TemporaryDirectory(prefix=".nuevo-precalentar-", dir=carpeta))
+            propia = limpieza.enter_context(tempfile.TemporaryDirectory(prefix=prefijo, dir=carpeta))
             carpetas[carpeta] = Path(propia)
     return carpetas[carpeta]
 
@@ -390,10 +392,15 @@ def _temporal(ruta: Path) -> Path:
     raise FileExistsError(f"no se pudo crear un temporal único para {ruta}")
 
 
+CANDADO_PRECALENTAR = ".precalentar.lock"
+
+
 def es_temporal(relativa: Path) -> bool:
-    """¿El camino es una descarga en curso? `_temporal` deja `<archivo>.XXXX.nuevo` y
-    `_refrescar_mes_bcu` una carpeta `.nuevo-*`: ninguna de las dos es una copia utilizable."""
-    return any(parte.endswith(".nuevo") or parte.startswith(".nuevo-") for parte in relativa.parts)
+    """¿Es un temporal o un archivo de coordinación, en vez de datos utilizables?"""
+    return any(
+        parte.endswith(".nuevo") or parte.startswith(".nuevo-") or parte.rstrip(" .").casefold() == CANDADO_PRECALENTAR
+        for parte in relativa.parts
+    )
 
 
 def vencido(ruta: Path, ttl: float) -> bool:

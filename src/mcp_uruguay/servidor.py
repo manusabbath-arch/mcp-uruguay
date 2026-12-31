@@ -1673,6 +1673,7 @@ def main() -> None:
         from contextlib import ExitStack, contextmanager
 
         from mcp_uruguay.precalentar import precalentar, tareas_piloto
+        from mcp_uruguay.precalentar_recuperacion import PrecalentamientoOcupado, recuperar_temporales
 
         reservando = False
         pendiente = None
@@ -1703,9 +1704,15 @@ def main() -> None:
                 anterior = signal.signal(senal, interrumpir)
                 restaurar.callback(signal.signal, senal, anterior)
             try:
-                with cache.limpiar_temporales_propios(reserva):
+                with (
+                    recuperar_temporales(cache.directorio()) as prefijo,
+                    cache.limpiar_temporales_propios(reserva, prefijo=prefijo),
+                ):
                     tareas = tareas_piloto() if "--precalentar-piloto" in sys.argv[1:] else None
                     raise SystemExit(precalentar(tareas))
+            except PrecalentamientoOcupado as exc:
+                print(exc, file=sys.stderr)
+                raise SystemExit(1) from None
             except KeyboardInterrupt:
                 raise SystemExit(130) from None
     if "--remoto" in sys.argv[1:]:

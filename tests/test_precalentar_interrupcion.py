@@ -89,7 +89,7 @@ precalentar._tareas = precalentar.tareas_piloto = lambda: [(fuente, tarea)]
 servidor.main()
 """
     resultado = subprocess.run([sys.executable, "-c", codigo, modo, fuente, opcion], capture_output=True, timeout=30)
-    assert sorted(p for p in tmp_path.rglob("*") if p.is_file()) == [otra, ruta]
+    assert sorted(p for p in tmp_path.rglob("*") if p.is_file() and p.name != ".precalentar.lock") == [otra, ruta]
     assert not list(tmp_path.rglob(".nuevo-precalentar-*"))
     assert ruta.read_bytes() == b"copia anterior"
     assert otra.read_bytes() == b"bajada ajena"
