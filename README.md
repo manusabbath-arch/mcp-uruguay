@@ -55,14 +55,14 @@ Claude, o en Claude Code:
 claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp
 ```
 
-Esa instancia pública atiende 27 herramientas: el paquete de agua y agro (ríos, clima, agua potable,
+Esa instancia pública atiende 23 herramientas: el paquete de agua y agro (ríos, clima, agua potable,
 balance hídrico, tierra y leche), el catálogo de datos abiertos, los cálculos de calendario
-—feriados y semana del año— y las cotizaciones e índices —dólar, promedio mensual,
-pesos constantes y ajuste de alquiler—, el kit del contador —vencimientos y tasas de la DGI y variación
-real—, más `que_puedo_consultar`, que dice qué preguntar según tu
-trabajo ([detalle](docs/remoto.md)). Sin experiencia técnica: [Conectá mcp-uruguay](docs/conectar.md) paso
-a paso en Claude, ChatGPT y Mistral, y las guías para [escribanos](docs/perfil-escribano.md) y
-[contadores](docs/perfil-contador.md).
+—feriados y semana del año—, el ajuste de alquiler —que lee índices de IMPO e IPC del INE— y el kit
+del contador —vencimientos y tasas de la DGI—, más `que_puedo_consultar`, que dice qué preguntar
+según tu trabajo ([detalle](docs/remoto.md)). Las herramientas que leen datos del BCU (dólar, UI,
+pesos constantes y variación real) funcionan solo con la instalación local. Sin experiencia técnica:
+[Conectá mcp-uruguay](docs/conectar.md) paso a paso en Claude, ChatGPT y Mistral, y las guías para
+[escribanos](docs/perfil-escribano.md) y [contadores](docs/perfil-contador.md).
 
 **Con las 72 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
 

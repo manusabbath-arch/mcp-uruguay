@@ -31,14 +31,10 @@ ESPERADAS = {
     "recursos_catalogo",
     "feriados",
     "semana",
-    "cotizacion",
-    "cotizacion_mensual",
-    "pesos_constantes",
     "ajuste_alquiler",
     "que_puedo_consultar",
     "vencimientos_dgi",
     "tasas_dgi",
-    "variacion_real",
 }
 
 

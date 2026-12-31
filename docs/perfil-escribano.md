@@ -1,6 +1,7 @@
 # Para escribanías: cinco tareas paso a paso
 
-Cuatro tareas con el [servidor remoto](conectar.md) y una solo con la instalación local (tarea 3).
+Dos tareas con el [servidor remoto](conectar.md) (4 y 5) y tres solo con la instalación local (1, 2 y 3):
+las que leen datos del BCU y la validación de documentos no están en la URL pública.
 Las reglas de fondo están en [escribanías y estudios](escribanias.md) y en [criterios de uso](criterios.md).
 
 En todas las tareas:
@@ -16,6 +17,8 @@ En todas las tareas:
 Para empezar, pedile al asistente qué puede consultar para el perfil escribano: usa `que_puedo_consultar`.
 
 ## 1. Pasar a pesos un precio en dólares a la fecha de la firma
+
+**Solo con la instalación local.** Las herramientas que leen datos del BCU no están en el conector remoto.
 
 **Preguntá:** «¿Cuánto es la cotización del dólar del BCU para el 15 de noviembre de 2026? Si ese día no hubo
 publicación, usá el último día hábil anterior y decime cuál usaste.»
@@ -34,6 +37,8 @@ decide qué cotización corresponde a lo pactado en el contrato) y `crit-cotizac
 guía de la DGI para fines fiscales).
 
 ## 2. El valor de la Unidad Indexada de un día
+
+**Solo con la instalación local.** Las herramientas que leen datos del BCU no están en el conector remoto.
 
 **Preguntá:** «¿Cuánto valía la Unidad Indexada el 1 de diciembre de 2026 según el BCU?»
 
@@ -111,6 +116,8 @@ no los elige. Un mes sin publicar se rechaza diciendo cuál, sin estimarlo.
 
 Estas herramientas no están en el servidor remoto; están en la [instalación local](../README.md#instalación):
 
+- `cotizacion`, `cotizacion_mensual`, `pesos_constantes` y `variacion_real`: leen datos del BCU. Hasta
+  tener autorización del BCU solo se ofrecen con la instalación local (tareas 1 y 2).
 - `leyes`: leyes promulgadas desde 1985, con enlace a IMPO (`crit-leyes-vacio-no-es-ausencia`: un resultado
   vacío fuera de esa cobertura no prueba que no haya normas).
 - `geocodificar_direccion`: ubica una dirección (`crit-direccion-no-es-padron`: no identifica padrón,

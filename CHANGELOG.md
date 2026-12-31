@@ -1,5 +1,13 @@
 # Cambios
 
+## Sin publicar
+
+- **Las herramientas que leen datos del BCU salen del servidor remoto.** `cotizacion`, `cotizacion_mensual`,
+  `pesos_constantes` y `variacion_real` quedan solo en stdio hasta tener autorización expresa del BCU (#134):
+  el perfil remoto pasa de 27 a 23 herramientas. La vitrina cambia las recetas y los ejemplos del dólar y de la
+  UI por fuentes sin esa restricción, deja de marcarlas como disponibles por URL y lo aclara en la documentación;
+  un test impide que una herramienta que lee BCU vuelva al perfil remoto.
+
 ## 0.38.0 - 2026-12-31
 
 - **La superficie por defecto pasa a ser `nucleo`.** Sin configurar nada, el servidor publica 14 herramientas
