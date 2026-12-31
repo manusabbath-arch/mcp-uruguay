@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 0.38.1 - 2026-12-31
 
 - **Las herramientas que leen datos del BCU salen del servidor remoto.** `cotizacion`, `cotizacion_mensual`,
   `pesos_constantes` y `variacion_real` quedan solo en stdio hasta tener autorización expresa del BCU (#134):
