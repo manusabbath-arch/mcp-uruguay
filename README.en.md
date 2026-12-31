@@ -188,9 +188,12 @@ reason in `faltantes`. [What `procedencia` carries](docs/procedencia.md) (in Spa
 
 ## Which tools are published
 
-Every published tool travels in each session's `tools/list`: the 56 weigh about 133,000 characters.
-Clients that do their own tool selection do not need anything else; for the rest there is a reduced
-surface, chosen with `MCP_URUGUAY_SUPERFICIE` (`completa` or `nucleo`) and `MCP_URUGUAY_MODULOS`.
+Every published tool travels in each session's `tools/list`: the 72 weigh about 189,000 characters.
+Clients that do their own tool selection do not need anything else; for the rest the default surface is
+the core: 14 tools — the most frequently used, `que_puedo_consultar` and the two search tools — and
+41,380 characters, with `buscar_herramientas` and `usar_herramienta` for the rest. Chosen with
+`MCP_URUGUAY_SUPERFICIE` (`nucleo` by default; `completa` for all 72, recommended when the client has
+native tool search) and `MCP_URUGUAY_MODULOS`.
 
 Modules: `agro`, `agua`, `catalogo`, `clima`, `combustibles`, `estado`, `impuestos`, `indicadores`,
 `moneda`, `parlamento`, `rio`, `sistema`, `territorio`, `trabajo`, `utilidades`.

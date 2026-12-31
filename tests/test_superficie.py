@@ -102,9 +102,14 @@ async def test_el_nucleo_pesa_mucho_menos_que_la_superficie_completa():
 
     23/12/2026: **39.158** en 3.10 al juntar main con origin: el kit del contador (+38) y la depuración de
     compras (+844).
+
+    30/12/2026: **41.380** en 3.12 (+2.222) con `que_puedo_consultar` en el núcleo (1.735: la puerta de
+    entrada que ahora se publica por defecto) y las notas «para X usá Y» en las descripciones de las familias
+    que Glama marcó solapadas (+487 entre `cotizacion`, `pesos_constantes`, `variacion_real`, `nivel_rio` y
+    `nivel_rio_comparado`). En 3.13 son 32 menos, como siempre.
     """
     completa, nucleo = await _tamano(construir_servidor("completa")), await _tamano(construir_servidor("nucleo"))
-    assert nucleo <= 39_158, nucleo
+    assert nucleo <= 41_380, nucleo
     assert nucleo < completa * 0.45, (nucleo, completa)
 
 
@@ -272,8 +277,16 @@ def test_una_superficie_inexistente_se_rechaza():
 # --- el entorno ----------------------------------------------------------------------------------------------
 
 
-def test_sin_variables_es_la_superficie_completa_sin_filtro():
-    assert sup.superficie_del_entorno({}) == ("completa", None)
+def test_sin_variables_es_la_superficie_nucleo_sin_filtro():
+    assert sup.superficie_del_entorno({}) == ("nucleo", None)
+
+
+def test_la_superficie_completa_se_pide_explicita():
+    assert sup.superficie_del_entorno({"MCP_URUGUAY_SUPERFICIE": "completa"}) == ("completa", None)
+
+
+def test_el_nucleo_es_la_puerta_que_trae_por_defecto():
+    assert "que_puedo_consultar" in sup.NUCLEO
 
 
 def test_las_variables_se_leen_sin_importar_mayusculas_ni_espacios():

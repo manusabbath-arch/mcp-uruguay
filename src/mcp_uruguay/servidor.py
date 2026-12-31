@@ -637,6 +637,7 @@ def cotizacion(
     serie_dolar: SerieDolarPublicada = "billete",
 ) -> h.Cotizacion:
     """Cotización oficial del Banco Central del Uruguay, en pesos uruguayos, para una fecha AAAA-MM-DD.
+    Para el promedio de un mes, `cotizacion_mensual`; para la serie de cualquier cotización o índice, `serie`.
 
     Monedas: USD (dólar billete), UI (Unidad Indexada), ARS (peso argentino billete), BRL (real billete).
     `serie_dolar` (solo USD) elige la serie interbancaria del BCU; no hay comprador y vendedor aparte.
@@ -655,7 +656,7 @@ def cotizacion_mensual(
 ) -> h.CotizacionMensual:
     """Promedio mensual de una cotización del BCU entre dos meses AAAA-MM (hasta 240 meses), con la
     cantidad de días publicados de cada mes. El mes en curso viene marcado como incompleto. `serie_dolar` como
-    en cotizacion."""
+    en cotizacion. Para un día, `cotizacion`; para los índices y otras series, `serie`."""
     return h.cotizacion_mensual(moneda, desde, hasta, serie_dolar=serie_dolar)
 
 
@@ -668,7 +669,8 @@ def pesos_constantes(
     """Lleva montos en pesos corrientes de distintos meses a pesos de un mes base. `indice`: UI (Unidad
     Indexada promedio del BCU, por defecto) o IPC (total del país, INE). `montos` es {"AAAA-MM": monto}
     o una lista [{"mes":"AAAA-MM","monto":1000}, ...]; `base` es "AAAA-MM" o "ultimo". Compara en
-    términos reales; la respuesta dice el índice."""
+    términos reales; la respuesta dice el índice. Para la variación entre dos meses de un monto,
+    `variacion_real`; para un alquiler con su índice de contrato, `ajuste_alquiler`."""
     return h.pesos_constantes(montos, base, indice=indice)
 
 
@@ -689,7 +691,8 @@ def ipca_brasil(desde: str, hasta: str) -> h.IpcaBrasil:
 @herramienta("IPC del Uruguay (INE): índice mensual", EN_RED)
 def ipc_uruguay(desde: str = "", hasta: str = "") -> h.IpcUruguay:
     """Índice de precios al consumo del total del país (INE), base octubre 2022 = 100, entre dos meses
-    AAAA-MM. Sin fechas, el último mes publicado. Devuelve el índice, no la inflación."""
+    AAAA-MM. Sin fechas, el último mes publicado. Devuelve el índice, no la inflación. La serie de cualquier
+    índice o cotización se pide con `serie`."""
     return h.ipc_uruguay(desde, hasta)
 
 
@@ -836,7 +839,8 @@ def estaciones_cercanas(
     """Estaciones de la red de la Comisión Técnica Mixta de Salto Grande (cuenca del río Uruguay, las dos
     orillas) más cercanas a un punto, con las variables que publica cada una y su último dato. Acepta
     `lat`/`lon` o un nombre: `localidad` (o `departamento`, que usa su capital) se resuelve con la capa
-    del INE y la respuesta dice en `lugar` qué punto se usó."""
+    del INE y la respuesta dice en `lugar` qué punto se usó. El nivel de una estación se consulta con
+    `nivel_rio`."""
     if (lat is None) != (lon is None) or (lat is None and not (localidad.strip() or departamento.strip())):
         raise ValueError("estaciones_cercanas: van `lat` y `lon` juntos, o `localidad`/`departamento`")
     if localidad.strip() or departamento.strip():
@@ -849,7 +853,8 @@ def nivel_rio(estacion: str = "Salto", desde: str = "", hasta: str = "") -> h.Ni
     """Altura del río (H) en una estación de la Comisión Técnica Mixta de Salto Grande, resumida por día
     (mínimo, media y máximo), con la última lectura y cuánto subió o bajó en el período. Lecturas cada 15
     minutos. `estacion` es el nombre o el id (por defecto Salto); `desde`/`hasta` AAAA-MM-DD, hasta 92 días,
-    por defecto los últimos 14. Para encontrar una estación cerca de un lugar, usar estaciones_cercanas."""
+    por defecto los últimos 14. Para encontrar una estación cerca de un lugar, usar estaciones_cercanas. ¿Alto
+    o bajo para la época? `nivel_rio_comparado`. Las escalas de Prefectura (INA), `nivel_rio_ina`."""
     return h.nivel_rio(estacion, desde, hasta)
 
 
@@ -857,7 +862,8 @@ def nivel_rio(estacion: str = "Salto", desde: str = "", hasta: str = "") -> h.Ni
 def nivel_rio_comparado(estacion: str = "Salto", dias: int = 7, hasta: str = "") -> h.NivelRioComparado:
     """¿El río está alto o bajo para la época? Media de la altura en los últimos `dias` (1 a 31) hasta
     `hasta` (por defecto hoy), comparada con los mismos días de cada año desde 2017, y en qué lugar queda.
-    Los años con pocas lecturas se excluyen y se listan. La primera consulta puede tardar."""
+    Los años con pocas lecturas se excluyen y se listan. La primera consulta puede tardar. El nivel de un día
+    está en `nivel_rio`; las escalas de Prefectura, en `nivel_rio_ina`."""
     return h.nivel_rio_comparado(estacion, dias, hasta)
 
 
@@ -925,7 +931,8 @@ def ajuste_alquiler(
     ipc (INE, cociente de los dos meses), ur o ura (cociente de sus valores). `hasta` acepta "ultimo" y
     usa el último mes publicado de ese índice, que vuelve en `hasta`. Devuelve factor, monto ajustado,
     los valores usados con su decreto y la fórmula. No elige el índice ni los meses del contrato: aplica los
-    que se piden. Un mes sin publicar o con un typo de la fuente se rechaza diciendo cuál; no se estima."""
+    que se piden. Un mes sin publicar o con un typo de la fuente se rechaza diciendo cuál; no se estima. Para
+    convertir montos entre meses fuera de un contrato de alquiler, `pesos_constantes`."""
     return h.ajuste_alquiler(monto, desde, hasta, indice)
 
 
@@ -1057,7 +1064,8 @@ def variacion_real(
     """Cuánto cambió un monto entre dos meses (AAAA-MM) en términos nominales y reales: ventas, precios,
     sueldos o alquileres. `indice`: UI (Unidad Indexada del BCU, por defecto), IPC (INE, la inflación
     oficial), IPC_AR (INDEC) o IPCA_BR (IBGE). Devuelve la variación nominal, la inflación del período, la
-    variación real y cuánto valdría el monto inicial en moneda del mes final."""
+    variación real y cuánto valdría el monto inicial en moneda del mes final. Para llevar un monto a pesos
+    de otro mes, `pesos_constantes`."""
     return h.variacion_real(monto_inicial, mes_inicial, monto_final, mes_final, indice)
 
 
@@ -1366,7 +1374,8 @@ def indicador_social(indicador: str, filtro: str = "") -> h.IndicadorSocial:
 @herramienta("Buscar datasets del catalogo de Uruguay", EN_RED)
 def buscar_datasets_catalogo(consulta: str, limite: int = 10, pagina: int = 1) -> h.BusquedaCatalogo:
     """Encuentra fuentes por tema en el catalogo nacional CKAN. Devuelve fichas y licencias, no cifras.
-    Los archivos de una ficha los lista recursos_catalogo; las cifras, la herramienta del tema."""
+    Los archivos de una ficha los lista recursos_catalogo; las cifras, la herramienta del tema. Para buscar
+    archivos sueltos en todo el catálogo, `buscar_recursos`."""
     return h.buscar_datasets_catalogo(consulta, limite, pagina)
 
 
@@ -1374,7 +1383,7 @@ def buscar_datasets_catalogo(consulta: str, limite: int = 10, pagina: int = 1) -
 def buscar_recursos(consulta: str, formato: str = "", limite: int = 10, pagina: int = 1) -> h.BuscarRecursos:
     """Busca a nivel de archivo en el catálogo nacional CKAN: nombre del recurso, dataset, formato, año, URL.
     `formato` filtra por extensión (csv, xlsx, pdf...). Para ver el esquema y unas filas sin bajar el archivo,
-    usar `vista_previa(dataset)`."""
+    usar `vista_previa(dataset)`. Para los archivos vigentes de un dataset ya conocido, `recursos_catalogo`."""
     return h.buscar_recursos(consulta, formato, limite, pagina)
 
 
@@ -1390,7 +1399,8 @@ def vista_previa(dataset: str, filas: int = 5, formato: str = "") -> h.VistaPrev
 def recursos_catalogo(dataset: str, formato: str = "") -> h.RecursosCatalogo:
     """Los archivos vigentes (nombre, URL, formato, fecha) de un dataset de catalogodatos.gub.uy, por su
     identificador (por ejemplo `inia-precipitacion-temps-extremas-sg`). Con `formato` (csv, xlsx, xml...)
-    deja solo esos: la misma serie suele estar publicada en varios."""
+    deja solo esos: la misma serie suele estar publicada en varios. Para ver el esquema y las primeras filas,
+    `vista_previa`."""
     return h.recursos_catalogo(dataset, formato)
 
 
@@ -1484,7 +1494,8 @@ _registrar_guias(servidor)
 _registrar_guias(servidor_piloto)
 
 INSTRUCCIONES_NUCLEO = INSTRUCCIONES + (
-    "\n\nSuperficie `nucleo`: acá se publican solo las herramientas más usadas. Para cualquier otra, "
+    "\n\nSuperficie `nucleo`: acá se publican solo las herramientas más usadas, y `que_puedo_consultar` dice "
+    "qué preguntar según el trabajo. Para cualquier otra, "
     "`buscar_herramientas` dice cuál es y qué argumentos lleva, y `usar_herramienta` la ejecuta con la misma "
     "validación, la misma procedencia y los mismos avisos que si estuviera publicada. `diagnostico` es una "
     'de ellas: `usar_herramienta("diagnostico", {"consultar_version": true})` dice de cuándo es cada copia y '
