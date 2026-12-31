@@ -194,16 +194,25 @@ _serie_inia: dict[tuple[tuple[Path, int, int], ...], list[dict]] = {}
 def _clima() -> tuple[list[dict], str]:
     carpeta = cache.directorio() / "inia"
     carpeta.mkdir(parents=True, exist_ok=True)
-    archivos = sorted(carpeta.glob("ppt_tmax_tmin_sg_[0-9][0-9][0-9][0-9].csv"))
+    patron = "ppt_tmax_tmin_sg_[0-9][0-9][0-9][0-9].csv"
+    archivos = sorted(carpeta.glob(patron))
     if not archivos or cache.vencido(max(archivos, key=lambda p: p.stat().st_mtime), 7 * cache.DIA):
         try:
-            inia.descargar(carpeta)
+            trabajo = cache.carpeta_temporal_propia(carpeta)
+            try:
+                inia.descargar(trabajo)
+            finally:
+                if trabajo != carpeta:
+                    # El lector publica cada CSV completo por separado. Conservá los completos si
+                    # la corrida se corta; los .parcial quedan encerrados en la carpeta privada.
+                    for completa in trabajo.glob(patron):
+                        cache._poner_en_su_lugar(completa, carpeta / completa.name)
         except Exception:
             if not archivos:
                 raise
             # Se sirve la copia anterior porque el refresco falló: tiene que decirlo, no callarse.
             cache._servida_vencida(max(archivos, key=lambda p: p.stat().st_mtime))
-        archivos = sorted(carpeta.glob("ppt_tmax_tmin_sg_[0-9][0-9][0-9][0-9].csv"))
+        archivos = sorted(carpeta.glob(patron))
     estados = [(ruta, ruta.stat()) for ruta in archivos]
     clave = tuple((ruta, estado.st_mtime_ns, estado.st_size) for ruta, estado in estados)
     if clave not in _serie_inia:

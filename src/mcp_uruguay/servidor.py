@@ -1668,14 +1668,46 @@ def main() -> None:
             ),
             file=sys.stderr,
         )
-    if "--precalentar-piloto" in sys.argv[1:]:
+    if "--precalentar-piloto" in sys.argv[1:] or "--precalentar" in sys.argv[1:]:
+        import signal
+        from contextlib import ExitStack, contextmanager
+
         from mcp_uruguay.precalentar import precalentar, tareas_piloto
 
-        raise SystemExit(precalentar(tareas_piloto()))
-    if "--precalentar" in sys.argv[1:]:
-        from mcp_uruguay.precalentar import precalentar
+        reservando = False
+        pendiente = None
 
-        raise SystemExit(precalentar())
+        def interrumpir(signum, _frame):
+            nonlocal pendiente
+            if reservando:
+                if pendiente is None:
+                    pendiente = signum
+                return
+            raise SystemExit(128 + signum)
+
+        @contextmanager
+        def reserva():
+            # No interrumpir entre mkdir y el registro de su limpieza, ni durante el borrado.
+            nonlocal reservando, pendiente
+            reservando = True
+            try:
+                yield
+            finally:
+                reservando = False
+                if pendiente is not None:
+                    senal, pendiente = pendiente, None
+                    interrumpir(senal, None)
+
+        with ExitStack() as restaurar:
+            for senal in (signal.SIGTERM, signal.SIGINT):
+                anterior = signal.signal(senal, interrumpir)
+                restaurar.callback(signal.signal, senal, anterior)
+            try:
+                with cache.limpiar_temporales_propios(reserva):
+                    tareas = tareas_piloto() if "--precalentar-piloto" in sys.argv[1:] else None
+                    raise SystemExit(precalentar(tareas))
+            except KeyboardInterrupt:
+                raise SystemExit(130) from None
     if "--remoto" in sys.argv[1:]:
         global EN_REMOTO
         EN_REMOTO = True

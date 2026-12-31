@@ -47,6 +47,11 @@ Dos cosas ayudan:
   Una corrida con caché fría tardó unos 11 minutos en la [medición del 21/12/2026](https://github.com/manusabbath-arch/mcp-uruguay/issues/82);
   el tiempo depende de las fuentes y la red. Una fuente caída no frena a las demás. Termina con código
   0 si todo anduvo o solo fallaron fuentes ya declaradas caídas en `guias.CAIDAS`, y con 1 si falló alguna otra.
+  La [matriz de cobertura](cobertura-precalentar.md) detalla qué copias prepara y cuáles se bajan
+  solo al consultarlas. Ante Ctrl+C o SIGTERM recibido por Python, ambos modos retiran sus propios
+  `.nuevo` y `.parcial` asociados, sin borrar copias publicadas ni temporales ajenos. Un cierre
+  forzado que no permite ejecutar limpieza (por ejemplo, SIGKILL) puede dejar restos; la corrida
+  siguiente no barre a ciegas una caché que puede estar compartida.
 - **Avisos de progreso.** Mientras una herramienta trabaja, el servidor manda cada 10 segundos un aviso de
   progreso. Sirve si el cliente lo muestra o reinicia su plazo con él; no todos lo hacen, y para esos
   `--precalentar` sigue siendo la salida.

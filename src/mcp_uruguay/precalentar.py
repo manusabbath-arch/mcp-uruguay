@@ -50,6 +50,8 @@ def _tareas() -> list[tuple[str, Callable[[], object]]]:
         # `ubicar_punto` responde sin cuenca si sus capas fallan: se piden aparte para que el informe lo diga.
         ("capa_geografica", lambda: h.capa_geografica("cuencas_1")),
         ("capa_geografica", lambda: h.capa_geografica("cuencas_3")),
+        # La ventana por defecto de Salto baja meses históricos que se reutilizan en otras consultas.
+        ("nivel_rio_comparado", lambda: h.nivel_rio_comparado()),
     ]
 
 
