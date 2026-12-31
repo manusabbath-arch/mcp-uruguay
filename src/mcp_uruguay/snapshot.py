@@ -48,6 +48,21 @@ def _sha256(ruta: Path) -> str:
     return h.hexdigest()
 
 
+def fuentes_del_conjunto(conjunto: str = "pesados") -> tuple[str, ...]:
+    """Nombres de fuente (carpeta de la caché) que componen el conjunto."""
+    if conjunto not in CONJUNTOS:
+        raise ValueError(f"conjunto {conjunto!r}: se espera {', '.join(CONJUNTOS)}")
+    return tuple(p.rstrip("/") for p in CONJUNTOS[conjunto])
+
+
+def es_fuente_del_conjunto(fuente: Optional[str], conjunto: str = "pesados") -> bool:
+    """Si el nombre de fuente compone el conjunto; incluido «todo» sin prefijos."""
+    prefijos = fuentes_del_conjunto(conjunto)
+    if not prefijos:
+        return fuente is not None
+    return bool(fuente) and fuente.rstrip("/") in prefijos
+
+
 def _candidatos(base: Path, conjunto: str) -> list[tuple[str, Path]]:
     if conjunto not in CONJUNTOS:
         raise ValueError(f"conjunto {conjunto!r}: se espera {', '.join(CONJUNTOS)}")
