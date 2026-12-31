@@ -35,7 +35,10 @@ async def main(salida: Path, herramientas: list[str], stdio: bool) -> int:
     transporte = servidor
     if stdio:
         cache = os.environ.get("MCP_URUGUAY_CACHE")
-        env = {"MCP_URUGUAY_CACHE": cache} if cache is not None else None
+        # La sonda recorre LLAMADAS del contrato completo: pide la superficie completa explícita.
+        env = {"MCP_URUGUAY_SUPERFICIE": "completa"}
+        if cache is not None:
+            env["MCP_URUGUAY_CACHE"] = cache
         transporte = StdioServerParameters(command=sys.executable, args=["-m", "mcp_uruguay"], env=env)
     async with Client(transporte) as c:
         for nombre, args in LLAMADAS:

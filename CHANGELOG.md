@@ -8,7 +8,8 @@
   sesión de un cliente sin búsqueda propia o de un modelo chico; con la acotada, el peso de `tools/list` no
   crece aunque el catálogo sí. `MCP_URUGUAY_SUPERFICIE=completa` pide las 72, que es lo recomendado para el
   cliente que difiere definiciones: el plugin de Claude Code lo fija en su configuración porque sus skills
-  nombran herramientas de las 72.
+  nombran herramientas de las 72, y `scripts/humo_wheel.py` y `scripts/sonda.py` lo piden explícito para
+  seguir verificando el contrato de las 72 por stdio.
 - **`que_puedo_consultar` entra al núcleo** como puerta de entrada de un perfil (escribano, contador,
   periodista o investigador).
 - **Las familias solapadas dicen cuándo usar cada herramienta.** Las descripciones de `cotizacion`,

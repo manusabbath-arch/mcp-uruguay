@@ -9,13 +9,14 @@ responde antes de que llegue a PyPI. Solo llama herramientas que no salen a la r
 
 from __future__ import annotations
 
+import os
 import shutil
 
 import anyio
 from mcp import Client
 from mcp.client.stdio import StdioServerParameters
 
-from mcp_uruguay import contrato
+from mcp_uruguay import contrato, superficie
 
 #: Segundos para arrancar y responder todo: sin esto un servidor colgado retiene el job de publicación.
 PLAZO = 120
@@ -33,6 +34,13 @@ async def probar() -> None:
         raise SystemExit("el paquete instalado no trae el ejecutable mcp-uruguay")
     with anyio.fail_after(PLAZO):
         async with Client(StdioServerParameters(command=ejecutable)) as cliente:
+            por_defecto = {t.name for t in (await cliente.list_tools()).tools}
+            esperado = set(superficie.NUCLEO) | {"buscar_herramientas", "usar_herramienta"}
+            if por_defecto != esperado:
+                raise SystemExit(f"el núcleo por defecto no da lo esperado: {por_defecto ^ esperado}")
+            print(f"{len(por_defecto)} herramientas por defecto (núcleo)")
+        completa = {**os.environ, "MCP_URUGUAY_SUPERFICIE": "completa"}
+        async with Client(StdioServerParameters(command=ejecutable, env=completa)) as cliente:
             publicadas = {t.name for t in (await cliente.list_tools()).tools}
             if publicadas != set(contrato.ESPECIFICACIONES):
                 raise SystemExit(f"herramientas distintas del contrato: {publicadas ^ set(contrato.ESPECIFICACIONES)}")
@@ -41,7 +49,7 @@ async def probar() -> None:
                 if respuesta.is_error:
                     raise SystemExit(f"ERROR {nombre}: {respuesta.content}")
                 print(f"OK {nombre}")
-        print(f"{len(publicadas)} herramientas publicadas por stdio")
+        print(f"{len(publicadas)} herramientas publicadas por stdio con MCP_URUGUAY_SUPERFICIE=completa")
 
 
 if __name__ == "__main__":
