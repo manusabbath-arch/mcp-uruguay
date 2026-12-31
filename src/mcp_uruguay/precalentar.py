@@ -1,4 +1,4 @@
-"""`mcp-uruguay --precalentar`: baja de una vez lo que con la caché fría tarda de 40 a 75 segundos.
+"""`mcp-uruguay --precalentar`: baja de una vez las fuentes elegidas que más demoran con la caché fría.
 
 La primera llamada a `leyes`, `compras_estado`, `proyectos_parlamento`, `clima`, `resultados_electorales`
 o `ubicar_punto` baja archivos grandes (57 de INIA, 27 MB de compras, CSV electorales de hasta 21 MB, dos
@@ -79,7 +79,7 @@ def tareas_piloto() -> list[tuple[str, Callable[[], object]]]:
 
 def precalentar(
     tareas: list[tuple[str, Callable[[], object]]] | None = None,
-    salida: Callable[[str], None] = print,
+    salida: Callable[[str], None] = functools.partial(print, flush=True),
 ) -> int:
     """Corre cada tarea y cuenta lo que pasó. Devuelve 0 si todo anduvo o solo falló lo ya declarado
     caído, y 1 si alguna fuente falló sin estar en `guias.CAIDAS`."""

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 import sys
 
 import pytest
@@ -21,6 +22,35 @@ def test_todo_anda_y_termina_en_cero():
     assert codigo == 0
     assert "[1/2] a: listo" in lineas[1] and "[2/2] b: listo" in lineas[2]
     assert lineas[-1].startswith("2 listas")
+
+
+@pytest.mark.parametrize("opcion", ["--precalentar", "--precalentar-piloto"])
+def test_la_cli_muestra_el_progreso_antes_de_terminar_con_stdout_redirigido(tmp_path, monkeypatch, opcion):
+    monkeypatch.delenv("PYTHONUNBUFFERED", raising=False)
+    monkeypatch.delenv("MCP_URUGUAY_SNAPSHOT_URL", raising=False)
+    ruta = tmp_path / "progreso.log"
+    codigo = """
+import sys
+from pathlib import Path
+from mcp_uruguay import precalentar, servidor
+
+ruta = Path(sys.argv.pop(1))
+
+def siguiente():
+    progreso = ruta.read_text(encoding=sys.stdout.encoding)
+    if '[1/2] primera: listo' not in progreso:
+        raise RuntimeError('la primera tarea no llegó al log antes de la segunda')
+
+tareas = lambda: [('primera', lambda: None), ('siguiente', siguiente)]
+precalentar._tareas = precalentar.tareas_piloto = tareas
+servidor.main()
+"""
+    with ruta.open("wb") as log:
+        resultado = subprocess.run(
+            [sys.executable, "-c", codigo, str(ruta), opcion], stdout=log, stderr=subprocess.PIPE, timeout=30
+        )
+    assert resultado.returncode == 0, resultado.stderr.decode(errors="replace")
+    assert b"[2/2] siguiente: listo" in ruta.read_bytes()
 
 
 def test_una_fuente_que_falla_no_frena_a_las_demas_y_el_codigo_es_uno():

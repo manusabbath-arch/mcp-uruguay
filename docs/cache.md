@@ -43,9 +43,10 @@ Dos cosas ayudan:
   uvx mcp-uruguay --precalentar
   ```
 
-  Baja de una vez lo que tarda y dice qué pasó con cada fuente. Una fuente caída no frena a las demás.
-  Termina con código 0 si todo anduvo o si solo falló lo que ya se declara caído en `guias.CAIDAS`
-  (hoy, `leyes`), y con 1 si alguna otra falló.
+  Muestra el resultado de cada tarea en cuanto termina, aunque redirijas la salida a un archivo.
+  Una corrida con caché fría tardó unos 11 minutos en la [medición del 21/12/2026](https://github.com/manusabbath-arch/mcp-uruguay/issues/82);
+  el tiempo depende de las fuentes y la red. Una fuente caída no frena a las demás. Termina con código
+  0 si todo anduvo o solo fallaron fuentes ya declaradas caídas en `guias.CAIDAS`, y con 1 si falló alguna otra.
 - **Avisos de progreso.** Mientras una herramienta trabaja, el servidor manda cada 10 segundos un aviso de
   progreso. Sirve si el cliente lo muestra o reinicia su plazo con él; no todos lo hacen, y para esos
   `--precalentar` sigue siendo la salida.

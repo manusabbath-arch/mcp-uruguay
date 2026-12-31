@@ -337,7 +337,9 @@ Si alguna fila quedó vieja o es injusta, [avisanos](https://github.com/manusabb
 - [Staging offline](deploy/staging/README.md): verificar el piloto local sin publicar puertos ni consultar fuentes reales.
 - [Escribanías](docs/escribanias.md): qué se puede afirmar en una escritura y qué no.
 - [Flujos y referencias](docs/flujos.md): los 18 prompts y los 15 recursos.
-- [Caché](docs/cache.md): qué vence, qué no, y por qué la primera llamada tarda.
+- [Caché](docs/cache.md): qué vence, qué no, y por qué la primera llamada tarda. `--precalentar`
+  tardó unos 11 minutos con caché fría en la [medición del 21/12/2026](https://github.com/manusabbath-arch/mcp-uruguay/issues/82)
+  y devuelve 1 si falla alguna fuente que no estaba declarada caída.
 - [Snapshot](docs/snapshot.md): empaquetar e instalar sin red las fuentes pesadas con sha256.
 - [Desarrollo](docs/desarrollo.md): tests, organización del paquete y sesiones en paralelo.
 - [Estabilidad](docs/estabilidad.md): qué cambio rompe un cliente y cuánto margen hay.
