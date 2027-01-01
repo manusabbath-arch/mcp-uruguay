@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import subprocess
 import sys
+from collections import Counter
+from pathlib import Path
 
 import pytest
 
-from mcp_uruguay import guias, precalentar
+from mcp_uruguay import guias, precalentar, superficie
 from mcp_uruguay import herramientas as h
 
 
@@ -21,6 +24,35 @@ def test_todo_anda_y_termina_en_cero():
     assert codigo == 0
     assert "[1/2] a: listo" in lineas[1] and "[2/2] b: listo" in lineas[2]
     assert lineas[-1].startswith("2 listas")
+
+
+@pytest.mark.parametrize("opcion", ["--precalentar", "--precalentar-piloto"])
+def test_la_cli_muestra_el_progreso_antes_de_terminar_con_stdout_redirigido(tmp_path, monkeypatch, opcion):
+    monkeypatch.delenv("PYTHONUNBUFFERED", raising=False)
+    monkeypatch.delenv("MCP_URUGUAY_SNAPSHOT_URL", raising=False)
+    ruta = tmp_path / "progreso.log"
+    codigo = """
+import sys
+from pathlib import Path
+from mcp_uruguay import precalentar, servidor
+
+ruta = Path(sys.argv.pop(1))
+
+def siguiente():
+    progreso = ruta.read_text(encoding=sys.stdout.encoding)
+    if '[1/2] primera: listo' not in progreso:
+        raise RuntimeError('la primera tarea no llegó al log antes de la segunda')
+
+tareas = lambda: [('primera', lambda: None), ('siguiente', siguiente)]
+precalentar._tareas = precalentar.tareas_piloto = tareas
+servidor.main()
+"""
+    with ruta.open("wb") as log:
+        resultado = subprocess.run(
+            [sys.executable, "-c", codigo, str(ruta), opcion], stdout=log, stderr=subprocess.PIPE, timeout=30
+        )
+    assert resultado.returncode == 0, resultado.stderr.decode(errors="replace")
+    assert b"[2/2] siguiente: listo" in ruta.read_bytes()
 
 
 def test_una_fuente_que_falla_no_frena_a_las_demas_y_el_codigo_es_uno():
@@ -58,15 +90,46 @@ def test_un_error_que_no_es_de_fuente_no_se_traga():
 
 def test_cada_tarea_apunta_a_una_herramienta_que_existe():
     """Si se renombra una herramienta, el precalentado no puede quedar llamando a la vieja."""
-    for nombre, _ in precalentar._tareas():
-        assert callable(getattr(h, nombre)), nombre
+    for plan in (precalentar._tareas(), precalentar.tareas_piloto()):
+        for nombre, _ in plan:
+            assert nombre in superficie.CATALOGO
+            assert callable(getattr(h, nombre)), nombre
+
+
+def test_la_matriz_documenta_una_decision_por_herramienta_y_coincide_con_los_planes():
+    ruta = Path(__file__).resolve().parents[1] / "docs" / "cobertura-precalentar.md"
+    assert ruta.is_file(), "falta la matriz de cobertura de --precalentar"
+    decisiones = {}
+    for linea in ruta.read_text(encoding="utf-8").splitlines():
+        if not linea.startswith("| `"):
+            continue
+        nombre, decision, local, piloto, motivo = (campo.strip() for campo in linea.strip("|").split("|"))
+        nombre = nombre.strip("`")
+        assert nombre not in decisiones, nombre
+        assert motivo, nombre
+        assert decision in ({"Mantener", "Sumar"} if int(local) else {"No"}), nombre
+        decisiones[nombre] = (int(local), int(piloto))
+
+    assert decisiones.keys() == superficie.CATALOGO.keys()
+    local = Counter(nombre for nombre, _ in precalentar._tareas())
+    piloto = Counter(nombre for nombre, _ in precalentar.tareas_piloto())
+    assert decisiones == {nombre: (local[nombre], piloto[nombre]) for nombre in superficie.CATALOGO}
+
+
+def test_precalienta_la_ventana_historica_por_defecto_de_salto(monkeypatch):
+    llamadas = []
+    monkeypatch.setattr(h, "nivel_rio_comparado", lambda: llamadas.append("Salto"))
+    tareas = [(n, tarea) for n, tarea in precalentar._tareas() if n == "nivel_rio_comparado"]
+    assert len(tareas) == 1
+    assert _correr(tareas)[0] == 0
+    assert llamadas == ["Salto"]
 
 
 def test_main_con_precalentar_corre_y_termina_sin_levantar_el_servidor(monkeypatch):
     from mcp_uruguay import servidor
 
     monkeypatch.setattr(sys, "argv", ["mcp-uruguay", "--precalentar"])
-    monkeypatch.setattr(precalentar, "precalentar", lambda: 0)
+    monkeypatch.setattr(precalentar, "precalentar", lambda tareas=None: 0)
     monkeypatch.setattr(servidor.servidor, "run", lambda: pytest.fail("no debe levantar el servidor"))
     with pytest.raises(SystemExit) as salida:
         servidor.main()
@@ -85,37 +148,27 @@ def test_precalienta_las_elecciones_y_las_capas_que_tardan_mas_de_50_segundos_en
 
 
 def test_precalentar_piloto_ejecuta_sus_tareas_sin_salir_a_la_red(monkeypatch):
-    """El piloto: las tres de Salto, tres de cotizaciones y el kit del contador. Se parchean todas:
-    si una se escapa, el test sale al BCU y el rojo depende de que la fuente conteste."""
+    """El piloto: las tres de Salto y el kit del contador. Se parchean todas: si una se escapa, el
+    test sale a la red y el rojo depende de que la fuente conteste. Las del BCU no están en el
+    piloto (#134): `test_ninguna_herramienta...` lo exige."""
     from mcp_uruguay import servidor
 
     monkeypatch.setattr(sys, "argv", ["mcp-uruguay", "--precalentar-piloto"])
     llamadas = []
-    for nombre in (
-        "clima",
-        "calidad_agua",
-        "nivel_rio",
-        "cotizacion",
-        "cotizacion_mensual",
-        "pesos_constantes",
-        "vencimientos_dgi",
-        "tasas_dgi",
-    ):
-        monkeypatch.setattr(h, nombre, lambda *args, nombre=nombre, **kwargs: llamadas.append((nombre, args)))
+    for nombre in superficie.CATALOGO:
+        if callable(getattr(h, nombre, None)):
+            monkeypatch.setattr(
+                h, nombre, lambda *args, nombre=nombre, **kwargs: llamadas.append((nombre, args, kwargs))
+            )
     with pytest.raises(SystemExit) as salida:
         servidor.main()
     assert salida.value.code == 0
-    assert [n for n, _ in llamadas] == [
-        "clima",
-        "calidad_agua",
-        "nivel_rio",
-        "cotizacion",
-        "cotizacion_mensual",
-        "pesos_constantes",
-        "vencimientos_dgi",
-        *["tasas_dgi"] * 3,
+    assert llamadas == [
+        ("clima", (), {}),
+        ("calidad_agua", ("Salto",), {}),
+        ("nivel_rio", ("Salto",), {}),
+        ("vencimientos_dgi", (), {}),
+        ("tasas_dgi", ("mora",), {}),
+        ("tasas_dgi", ("facilidades",), {}),
+        ("tasas_dgi", ("reducida",), {}),
     ]
-    assert llamadas[-1] == ("tasas_dgi", ("reducida",))
-    assert llamadas[0] == ("clima", ())
-    assert llamadas[1] == ("calidad_agua", ("Salto",))
-    assert llamadas[2] == ("nivel_rio", ("Salto",))

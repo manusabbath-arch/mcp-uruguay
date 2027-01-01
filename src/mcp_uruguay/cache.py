@@ -338,6 +338,38 @@ def _leer_anotando(ruta: Path, leer: Callable[[Path], T], url: Optional[str] = N
     return dato
 
 
+_Reserva = Callable[[], contextlib.AbstractContextManager[None]]
+_temporales_propios: ContextVar[tuple[contextlib.ExitStack, dict[Path, Path], _Reserva] | None] = ContextVar(
+    "temporales_propios", default=None
+)
+
+
+@contextlib.contextmanager
+def limpiar_temporales_propios(reserva: _Reserva = contextlib.nullcontext) -> Iterator[None]:
+    """Aísla la escritura temporal de esta corrida sin barrer la caché de otros clientes."""
+    with contextlib.ExitStack() as limpieza:
+        token = _temporales_propios.set((limpieza, {}, reserva))
+        try:
+            yield
+        finally:
+            _temporales_propios.reset(token)
+            with reserva():
+                limpieza.close()
+
+
+def carpeta_temporal_propia(carpeta: Path) -> Path:
+    """Durante el precalentado, prepara en un directorio privado del mismo sistema de archivos."""
+    propios = _temporales_propios.get()
+    if propios is None:
+        return carpeta
+    limpieza, carpetas, reserva = propios
+    if carpeta not in carpetas:
+        with reserva():
+            propia = limpieza.enter_context(tempfile.TemporaryDirectory(prefix=".nuevo-precalentar-", dir=carpeta))
+            carpetas[carpeta] = Path(propia)
+    return carpetas[carpeta]
+
+
 def _temporal(ruta: Path) -> Path:
     """Un temporal propio de esta bajada, junto a `ruta`.
 
@@ -347,8 +379,9 @@ def _temporal(ruta: Path) -> Path:
     descargas en curso, no datos. El archivo se crea con `O_EXCL` y los permisos de siempre
     (`0o666` menos el `umask`), que es lo que dejaba `write_bytes`.
     """
+    carpeta = carpeta_temporal_propia(ruta.parent)
     for _ in range(10):
-        nombre = ruta.parent / f".{ruta.name}.{secrets.token_hex(4)}.nuevo"
+        nombre = carpeta / f".{ruta.name}.{secrets.token_hex(4)}.nuevo"
         try:
             os.close(os.open(nombre, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666))
         except FileExistsError:

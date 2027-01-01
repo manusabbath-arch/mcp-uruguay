@@ -90,7 +90,8 @@ lectura. Lo que sí tiene es el límite por IP (30 pedidos por minuto) y como mu
 ### Qué publica el modo remoto
 
 Las del piloto (`_HERRAMIENTAS_PILOTO` en `servidor.py`; la lista está en [remoto.md](remoto.md)): agua y
-agro, catálogo, cálculos locales, cotizaciones e índices y el kit del contador. Combustibles, compras del
+agro, catálogo, cálculos locales, ajuste de alquiler y el kit del contador. Las que leen datos del BCU no
+están en el modo remoto (#134): se usan solo en la instalación local. Combustibles, compras del
 Estado, Parlamento y el resto siguen disponibles solo instalando el paquete. Sumar herramientas al
 modo remoto es un cambio de código aparte: cada una agrega descargas que el VPS hace en nombre de
 todos los clientes.

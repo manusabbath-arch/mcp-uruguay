@@ -1,6 +1,7 @@
 # Para estudios contables: seis tareas paso a paso
 
-Cinco tareas con el [servidor remoto](conectar.md) y una solo con la instalación local (tarea 4).
+Dos tareas con el [servidor remoto](conectar.md) (5 y 6) y cuatro solo con la instalación local (1 a 4):
+las que leen datos del BCU y la validación de documentos no están en la URL pública.
 Las reglas de fondo están en [criterios de uso](criterios.md) y en [escribanías y estudios](escribanias.md).
 
 En todas las tareas:
@@ -15,6 +16,8 @@ En todas las tareas:
 Para empezar, pedile al asistente qué puede consultar para el perfil contador: usa `que_puedo_consultar`.
 
 ## 1. El tipo de cambio de una operación en dólares
+
+**Solo con la instalación local.** Las herramientas que leen datos del BCU no están en el conector remoto.
 
 **Preguntá:** «Una factura en dólares es del 10 de noviembre de 2026. Dame la cotización interbancaria del BCU del
 día anterior; si ese día no hubo publicación, el último día hábil anterior. Decime qué día usaste.»
@@ -32,6 +35,8 @@ privadas que indican la compra del BROU. Confirmá cuál corresponde. También v
 
 ## 2. El promedio mensual del dólar para un período
 
+**Solo con la instalación local.** Las herramientas que leen datos del BCU no están en el conector remoto.
+
 **Preguntá:** «¿Cuál fue el promedio mensual del dólar del BCU de 2026-01 a 2026-12, con los días publicados
 de cada mes?»
 
@@ -45,6 +50,8 @@ El mes en curso viene con `completo` en false: no lo presentes como el promedio 
 si corresponde usarlo para un fin fiscal o contable lo decide el profesional.
 
 ## 3. Comparar importes de distintos meses en términos reales
+
+**Solo con la instalación local.** Las herramientas que leen datos del BCU no están en el conector remoto.
 
 **Preguntá:** «Llevá estas ventas a pesos de 2026-12 con la Unidad Indexada: 2026-01 1200000, 2026-06
 1350000, 2026-11 1500000.» Para usar el IPC del INE, pedilo: «con el IPC».
@@ -98,7 +105,7 @@ recargo por mora rige este mes?»
 
 **Responde:** `vencimientos_dgi` (`mes` AAAA-MM y `grupo`: `cede`, `no_cede` o `entes`; con `ordinal`, la
 sección entera, por ejemplo IRPF o IVA mínimo), `tasas_dgi` (`serie`: `mora`, `facilidades` o `reducida`). Para comparar dos importes descontada la
-inflación, `variacion_real`.
+inflación con la instalación local, `variacion_real`.
 
 **Leé y citá:** de `vencimientos_dgi`, `vencimiento.fecha`, `vencimiento.resolucion` si la fecha está prorrogada,
 `nota`, `fuente` y `bajado`; de `tasas_dgi`, `puntos` y `unidad` (es **porcentaje mensual**: 0,80 es 0,80 %).
@@ -121,10 +128,10 @@ reemplaza la consulta a la DGI.
 
 Estas herramientas no están en el servidor remoto; están en la [instalación local](../README.md#instalación):
 
+- `cotizacion`, `cotizacion_mensual`, `pesos_constantes` y `variacion_real`: leen datos del BCU. Hasta
+  tener autorización del BCU solo se ofrecen con la instalación local (tareas 1 a 3).
 - `valor_bps`: salario mínimo, BPC, BFC o UR vigentes en un mes, según el BPS. El sitio del BPS no acepta
   conexiones desde el servidor público, que está fuera de Uruguay.
 - `ipc_uruguay`: el IPC mensual del INE.
- En el remoto, `pesos_constantes` y `variacion_real` usan el IPC
-si se lo pedís.
 
 [← Volver al README](../README.md)

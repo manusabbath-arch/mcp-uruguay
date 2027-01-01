@@ -134,6 +134,11 @@ TRAMPAS: dict[str, str] = {
         "es USD/kg a retirar de planta, no el gordo ni el grano; USD 0.000 es cero publicado; la hoja ENGLISH "
         "no se lee; el GET puede devolver HTML de WAF"
     ),
+    "costo_ute": (
+        "los feriados sin punta son los 15 días que publica UTE (incluye los laborables), no los 5 pagos; la punta "
+        "se elige entre 17–21, 18–22 y 19–23 y el pliego no incluye IVA; TRS va por mes calendario, no por el "
+        "período de facturación"
+    ),
     "remision_leche": (
         "es la remisión a plantas, no la producción total de leche; grasa y proteína son fracciones (0,0352 = "
         "3,52 %) aunque la planilla diga «%»; una parte de la serie es estimada y la fuente no dice qué meses"

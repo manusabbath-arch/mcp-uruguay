@@ -1,5 +1,45 @@
 # Cambios
 
+## 0.39.0 - 2026-12-31
+
+**Herramienta nueva `costo_ute`:** bandas horarias (punta, llano, valle) y costo de energía del CSV horario del
+portal de UTE, con las tres tarifas residenciales. Pide `uydatos>=0.22.24`.
+
+- **`costo_ute`:** recibe el CSV que exporta el portal de UTE (Curva de Consumo, período de 1 hora) y devuelve los
+  kWh por banda, el costo de energía con TRS, TRD y TRT (pliego 2026 sin IVA, IVA 22 %, cargo fijo y potencia
+  informados aparte), los 15 feriados 2026 sin punta y los huecos del archivo. La TRS va en `null` con motivo si
+  faltan meses calendario completos. Es local: no sale a la red y queda fuera del piloto remoto y del núcleo.
+- **`--precalentar`:** cada resultado se escribe en el log antes de que empiece la tarea siguiente, también con la
+  salida redirigida; Ctrl+C y SIGTERM retiran únicamente los temporales propios. La decisión por herramienta quedó
+  en `docs/cobertura-precalentar.md` (#82); con `uydatos` 0.22.24 (que sumó las Elecciones BPS 2026) el plan son
+  22 tareas sobre 18 de las 73 herramientas.
+
+## 0.38.1 - 2026-12-31
+
+- **Las herramientas que leen datos del BCU salen del servidor remoto.** `cotizacion`, `cotizacion_mensual`,
+  `pesos_constantes` y `variacion_real` quedan solo en stdio hasta tener autorización expresa del BCU (#134):
+  el perfil remoto pasa de 27 a 23 herramientas. La vitrina cambia las recetas y los ejemplos del dólar y de la
+  UI por fuentes sin esa restricción, deja de marcarlas como disponibles por URL y lo aclara en la documentación;
+  un test impide que una herramienta que lee BCU vuelva al perfil remoto.
+
+## 0.38.0 - 2026-12-31
+
+- **La superficie por defecto pasa a ser `nucleo`.** Sin configurar nada, el servidor publica 14 herramientas
+  —las 12 de uso más frecuente, con `que_puedo_consultar`, más `buscar_herramientas` y `usar_herramienta`— y
+  41.380 caracteres en vez de las 72 y 188.784 de la completa (−78 %). Las 72 definiciones viajan en cada
+  sesión de un cliente sin búsqueda propia o de un modelo chico; con la acotada, el peso de `tools/list` no
+  crece aunque el catálogo sí. `MCP_URUGUAY_SUPERFICIE=completa` pide las 72, que es lo recomendado para el
+  cliente que difiere definiciones: el plugin de Claude Code lo fija en su configuración porque sus skills
+  nombran herramientas de las 72, y `scripts/humo_wheel.py` y `scripts/sonda.py` lo piden explícito para
+  seguir verificando el contrato de las 72 por stdio.
+- **`que_puedo_consultar` entra al núcleo** como puerta de entrada de un perfil (escribano, contador,
+  periodista o investigador).
+- **Las familias solapadas dicen cuándo usar cada herramienta.** Las descripciones de `cotizacion`,
+  `cotizacion_mensual`, `serie`, `ipc_uruguay`, `pesos_constantes`, `variacion_real`, `ajuste_alquiler`,
+  `nivel_rio`, `nivel_rio_comparado`, `estaciones_cercanas` y las de catálogo nombran la herramienta que
+  corresponde al caso vecino, respondiendo a la revisión de Glama (Disambiguation 3/5 con 72 herramientas).
+- Procedencia completa: `bajado` distingue el sello de la copia del período y la publicación. Si no hay un sello único, se explica en `faltantes`.
+
 ## 0.37.1 - 2026-12-30
 
 - **La vitrina gana un playground en vivo.** `docs/vitrina.html` deja probar consultas reales contra la
@@ -12,10 +52,6 @@
   La protección anti-DNS-rebinding se mantiene: un dominio ajeno sigue rechazado.
 - Tres descripciones de herramienta pasan de órdenes a hechos; `pesos_constantes` vuelve a caber en el presupuesto
   del núcleo y la trampa de diligencia debida ya no hace fallar una respuesta negada.
-
-## Sin publicar
-
-- Procedencia completa: `bajado` distingue el sello de la copia del período y la publicación. Si no hay un sello único, se explica en `faltantes`.
 
 ## 0.37.0 - 2026-12-27
 

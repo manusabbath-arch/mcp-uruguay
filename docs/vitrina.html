@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <meta name="description" content="Datos públicos de Uruguay y la región para agentes de IA y para Python: BCU, INE, ANCAP, INIA, INUMET, río Uruguay, OSE, compras del Estado, elecciones y Parlamento. Cada cifra con su fuente y su fecha.">
 <meta property="og:title" content="Datos públicos de Uruguay, con fuente">
-<meta property="og:description" content="Un servidor MCP con 72 herramientas y una librería Python con 77 lectores estrictos. Rechazan en vez de inventar.">
+<meta property="og:description" content="Un servidor MCP con 73 herramientas y una librería Python con 85 lectores estrictos. Rechazan en vez de inventar.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mcp.cuantocuestauruguay.com/">
 <meta property="og:image" content="https://mcp.cuantocuestauruguay.com/social-1280x640.png">
@@ -256,7 +256,7 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
     <h1>Un número de Uruguay, con la fuente y la fecha. Si no cierra, no se inventa.</h1>
     <p class="lead">Dos proyectos abiertos leen BCU, INE, ANCAP, el río y las compras del Estado. Cada cifra trae <code>fuente</code>, <code>bajado</code> y el sha256 de la copia. El camino fácil es pegar la URL: no hay cuenta ni programa que instalar.</p>
     <div class="ticket-easy">
-      <p class="lab">Sin instalar · 27 herramientas</p>
+      <p class="lab">Sin instalar · 23 herramientas</p>
       <div class="row">
         <code class="url">https://mcp.<wbr>cuantocuestauruguay.com<wbr>/mcp</code>
         <button type="button" class="copy-inline" data-copy="https://mcp.cuantocuestauruguay.com/mcp" data-install="remota_url">Copiar URL</button>
@@ -269,19 +269,19 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
       <a class="linkish" href="#python" data-ev="cta_python">Usar desde Python</a>
     </div>
     <div class="facts">
-      <div><b>72</b>herramientas en total</div>
+      <div><b>73</b>herramientas en total</div>
       <div><b>20+</b>organismos</div>
       <div><b>0</b>cuentas ni claves</div>
       <div><b>MIT</b>solo lectura</div>
     </div>
   </div>
   <aside class="receipt card chat" aria-label="Recibo de una consulta">
-    <div class="q">¿Cuánto equivalen 1.000 pesos de enero de 2020 en pesos de noviembre de 2026?</div>
+    <div class="q">¿Cuánto llovió en Salto en 2025?</div>
     <div class="a">
-      <div class="num">$ 1.534,80</div>
-      <div class="call">pesos_constantes({"2020-01": 1000}, base="2026-11")</div>
-      <div class="why">Unidad Indexada promedio (4,367629 → 6,703450). Con el IPC daría 1.514,04: hay que pedir el índice.</div>
-      <div class="src">Fuente: Banco Central del Uruguay · probado el 9/12/2026</div>
+      <div class="num">1.444,3 mm</div>
+      <div class="call">clima(desde="2025", hasta="2025", agregacion="anio")</div>
+      <div class="why">Estación INIA Salto Grande, 365 días con dato. La lluvia suma y la temperatura promedia (máx. 26,0 °C, mín. 12,5 °C).</div>
+      <div class="src">Fuente: INIA, Unidad GRAS · probado el 22/12/2026</div>
     </div>
   </aside>
 </div>
@@ -291,15 +291,15 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
     <h2>Probá sin instalar</h2>
     <p class="sub">Consultas reales contra la instancia pública, ahora mismo. Sin cuenta, sin programa, sin escribir código. Cada botón hace una llamada real y tarda lo que tarda la fuente.</p>
     <div class="recetas" id="recetas">
-      <div class="card receta" data-receta="dolar" data-tool="cotizacion" data-arg-moneda="USD" data-arg-fecha="2026-10-04" data-arg-hacia_atras="true">
-        <p class="pregunta">¿A cuánto cotizó el dólar el 4 de octubre de 2026 (domingo)?</p>
-        <code class="call">cotizacion({"moneda":"USD","fecha":"2026-10-04","hacia_atras":true})</code>
+      <div class="card receta" data-receta="avisos" data-tool="avisos_inumet">
+        <p class="pregunta">¿Qué avisos meteorológicos tiene vigentes INUMET?</p>
+        <code class="call">avisos_inumet()</code>
         <button type="button" class="btn primary run">Ejecutar</button>
         <div class="res" aria-live="polite"></div>
       </div>
-      <div class="card receta" data-receta="pesos" data-tool="pesos_constantes" data-arg-montos='{"2020-01":1000}' data-arg-base="2026-11">
-        <p class="pregunta">¿Cuánto valen 1.000 pesos de enero de 2020 hoy?</p>
-        <code class="call">pesos_constantes({"2020-01":1000}, base="2026-11")</code>
+      <div class="card receta" data-receta="catalogo" data-tool="buscar_datasets_catalogo" data-arg-consulta="agua">
+        <p class="pregunta">¿Qué datasets publica el catálogo nacional sobre el agua?</p>
+        <code class="call">buscar_datasets_catalogo(consulta="agua")</code>
         <button type="button" class="btn primary run">Ejecutar</button>
         <div class="res" aria-live="polite"></div>
       </div>
@@ -321,20 +321,21 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
         <button type="button" class="btn primary run">Ejecutar</button>
         <div class="res" aria-live="polite"></div>
       </div>
-      <div class="card receta" data-receta="rechazo" data-tool="pesos_constantes" data-arg-montos='{"2020-01":1000}' data-arg-base="2030-01">
-        <p class="pregunta">Pedir pesos de un mes del futuro: la instancia rechaza en vez de inventar.</p>
-        <code class="call">pesos_constantes({"2020-01":1000}, base="2030-01")</code>
+      <div class="card receta" data-receta="rechazo" data-tool="ajuste_alquiler" data-arg-monto="20000" data-arg-desde="2026-01" data-arg-hasta="2026-06" data-arg-indice="cra">
+        <p class="pregunta">Pedir un CRA para seis meses: la instancia rechaza en vez de inventar.</p>
+        <code class="call">ajuste_alquiler(monto=20000, desde="2026-01", hasta="2026-06", indice="cra")</code>
         <button type="button" class="btn line run">Ejecutar</button>
         <div class="res" aria-live="polite"></div>
       </div>
     </div>
+    <p class="note">Las herramientas que leen datos del BCU —<code>cotizacion</code>, <code>cotizacion_mensual</code>, <code>pesos_constantes</code> y <code>variacion_real</code>— no están en la instancia pública: funcionan solo con la instalación local. Acá se prueban las que sí están.</p>
   </div>
 </section>
 
 <section id="preguntas">
   <div class="wrap">
     <h2>Preguntas reales, por oficio</h2>
-    <p class="sub">Se probaron contra las fuentes reales, y cada tarjeta dice cuándo. Clic copia el prompt para pegarlo en tu IA.</p>
+    <p class="sub">Se probaron contra las fuentes reales, y cada tarjeta dice cuándo. Clic copia el prompt para pegarlo en tu IA. Las tarjetas que usan dólar o Unidad Indexada del BCU se responden con la instalación local: esas herramientas no están en la URL pública.</p>
     <div class="chips" role="group" aria-label="Oficio">
       <button type="button" class="chip" data-job="todos" aria-pressed="true">Todos</button>
       <button type="button" class="chip" data-job="periodismo" aria-pressed="false">Periodismo</button>
@@ -482,20 +483,20 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
 <section id="herramientas">
   <div class="wrap">
     <h2>Qué responde</h2>
-    <p class="sub">Las 72 herramientas de mcp-uruguay, todas de solo lectura. Cada una sale de un lector de uydatos. Escribí un tema para ver si está cubierto; las marcadas <span class="pub">URL</span> están en la instancia pública.</p>
+    <p class="sub">Las 73 herramientas de mcp-uruguay, todas de solo lectura. Cada una sale de un lector de uydatos. Escribí un tema para ver si está cubierto; las marcadas <span class="pub">URL</span> están en la instancia pública.</p>
     <label for="tool-q" class="note">Buscar herramienta</label>
     <input class="search" id="tool-q" type="search" placeholder="dólar, río, guantes, alquiler, RUT…" autocomplete="off">
     <div class="filters">
-      <button type="button" class="chip" id="tool-url" aria-pressed="false">Solo las de la URL pública (27)</button>
-      <span class="note">La URL pública trae 27; las otras 45, instalando el servidor.</span>
+      <button type="button" class="chip" id="tool-url" aria-pressed="false">Solo las de la URL pública (23)</button>
+      <span class="note">La URL pública trae 23; las otras 50, instalando el servidor.</span>
     </div>
     <p class="note" id="tool-empty" hidden>Nada con esa búsqueda. El servidor rechazaría: no hay lector para eso.</p>
     <div class="tools" id="tools">
       <div class="tg"><h3>Plata, precios e índices</h3><ul>
-        <li data-url="1"><code>cotizacion</code> <span>dólar, UI, peso argentino o real de un día (BCU)</span> <span class="pub">URL</span></li>
-        <li data-url="1"><code>cotizacion_mensual</code> <span>promedio del mes, con el mes en curso marcado como parcial</span> <span class="pub">URL</span></li>
-        <li data-url="1"><code>pesos_constantes</code> <span>montos de distintos meses a pesos de un mes base</span> <span class="pub">URL</span></li>
-        <li data-url="1"><code>variacion_real</code> <span>cuánto cambió un monto descontando la inflación</span> <span class="pub">URL</span></li>
+        <li><code>cotizacion</code> <span>dólar, UI, peso argentino o real de un día (BCU); solo instalación local</span></li>
+        <li><code>cotizacion_mensual</code> <span>promedio del mes, con el mes en curso marcado como parcial; solo instalación local</span></li>
+        <li><code>pesos_constantes</code> <span>montos de distintos meses a pesos de un mes base; solo instalación local</span></li>
+        <li><code>variacion_real</code> <span>cuánto cambió un monto descontando la inflación; solo instalación local</span></li>
         <li data-url="1"><code>ajuste_alquiler</code> <span>alquiler ajustado por CRA, IPC, UR o URA, con su decreto</span> <span class="pub">URL</span></li>
         <li><code>valor_bps</code> <span>salario mínimo, BPC, BFC y UR vigentes en un mes</span></li>
         <li><code>ipc_uruguay</code> <span>IPC del total del país (INE), por mes</span></li>
@@ -554,6 +555,7 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
       <div class="tg"><h3>Utilidades e indicadores</h3><ul>
         <li><code>validar_documento</code> <span>dígito verificador de RUT o cédula, solo en la instalación local</span></li>
         <li data-url="1"><code>feriados</code> · <code>semana</code> <span>días hábiles con sus dos definiciones, semanas ISO</span> <span class="pub">URL</span></li>
+        <li><code>costo_ute</code> <span>bandas horarias y costo de energía de tu CSV del portal de UTE (pliego 2026)</span></li>
         <li><code>indicador_social</code> · <code>buscar_indicador_social</code> <span>~1.260 indicadores del MIDES</span></li>
         <li data-url="1"><code>buscar_datasets_catalogo</code> · <code>recursos_catalogo</code> <span>el catálogo nacional de datos abiertos</span> <span class="pub">URL</span></li>
         <li><code>bps_menu</code> · <code>bps_paneles</code> · <code>bps_indicador</code> <span>el Observatorio del BPS: menú, paneles y sus indicadores</span></li>
@@ -630,7 +632,7 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
     }
   }
 }' data-install="json">Copiar</button></div>
-      <p class="note" style="margin-top:12px">¿Tu modelo es chico o el cliente no difiere herramientas? Con <code>MCP_URUGUAY_SUPERFICIE=nucleo</code> publica 13 herramientas en vez de 72.</p>
+      <p class="note" style="margin-top:12px">Por defecto publica la superficie <code>nucleo</code>: 14 herramientas en vez de 73. Para el catálogo completo, <code>MCP_URUGUAY_SUPERFICIE=completa</code>.</p>
       <p style="margin-top:16px">Otro cliente que tome la URL como servidor remoto (Cursor, por ejemplo):</p>
       <div class="codebox"><pre data-lang="json">{
   "mcpServers": {
@@ -659,7 +661,7 @@ posthog.register({ sitio: "vitrina-datos-uruguay", entorno: window.VITRINA.ENTOR
       <p class="note" style="margin-top:10px">Los pasos y las capturas, verificados en pantalla el 18/12/2026, están en <a href="https://github.com/manusabbath-arch/mcp-uruguay/blob/main/docs/conectar.md">la guía para conectar</a>.</p>
       <p style="margin-top:14px">En Claude Code:</p>
       <div class="codebox"><pre data-lang="sh">claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp</pre><button class="copy" aria-live="polite" data-copy="claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp" data-install="remota_claude_code">Copiar</button></div>
-      <p class="note" style="margin-top:12px">La instancia pública trae 27 herramientas: el paquete de agua y agro (ríos, clima, agua potable, balance hídrico, tierra, leche, stock ganadero e índices lecheros), el catálogo de datos abiertos, dos de calendario —<code>feriados</code> y <code>semana</code>—, cuatro de índices —<code>cotizacion</code>, <code>cotizacion_mensual</code>, <code>pesos_constantes</code>, <code>ajuste_alquiler</code>—, el kit del contador —<code>vencimientos_dgi</code>, <code>tasas_dgi</code>, <code>variacion_real</code>— y <code>que_puedo_consultar</code>. Puede estar en una versión anterior; si falta una herramienta, es por eso. Para las 72, instalalo con alguna de las otras pestañas.</p>
+      <p class="note" style="margin-top:12px">La instancia pública trae 23 herramientas: el paquete de agua y agro (ríos, clima, agua potable, balance hídrico, tierra, leche, stock ganadero e índices lecheros), el catálogo de datos abiertos, dos de calendario —<code>feriados</code> y <code>semana</code>—, <code>ajuste_alquiler</code> (índices de IMPO e IPC del INE, no del BCU) y el kit del contador —<code>vencimientos_dgi</code> y <code>tasas_dgi</code>—, más <code>que_puedo_consultar</code>. Las herramientas que leen datos del BCU —<code>cotizacion</code>, <code>cotizacion_mensual</code>, <code>pesos_constantes</code> y <code>variacion_real</code>— funcionan solo con la instalación local. Puede estar en una versión anterior; si falta una herramienta, es por eso. Para las 73, instalalo con alguna de las otras pestañas.</p>
     </div>
   </div>
 </section>
@@ -912,14 +914,13 @@ validar_ci("1.234.567-3")
 
   // ---- playground «Probá sin instalar» ----
   var EXTRACTORES = {
-    dolar: function(d){
-      if(!d || d.valor_en_pesos == null) return null;
-      return { big: '$ ' + fmtNum(d.valor_en_pesos, 0, 3) + ' el dólar', sub: (d.nombre_bcu || '') + (d.fecha_cotizacion ? ' · ' + d.fecha_cotizacion : '') };
+    avisos: function(d){
+      if(!d || d.vigentes == null) return null;
+      return { big: d.vigentes + (d.vigentes === 1 ? ' aviso vigente' : ' avisos vigentes'), sub: d.hoy || '' };
     },
-    pesos: function(d){
-      var v = d && d.montos_en_pesos_de_la_base ? d.montos_en_pesos_de_la_base['2020-01'] : null;
-      if(v == null) return null;
-      return { big: fmtPesos(v), sub: d.metodo || '' };
+    catalogo: function(d){
+      if(!d || d.total == null) return null;
+      return { big: fmtNum(d.total, 0, 0) + ' datasets', sub: d.fuente || '' };
     },
     alquiler: function(d){
       if(!d || d.monto_ajustado == null) return null;

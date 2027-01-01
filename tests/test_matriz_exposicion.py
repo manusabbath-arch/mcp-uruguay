@@ -29,9 +29,20 @@ def test_fuentes_por_indice_y_omision(filas):
     def fuentes(nombre):
         return {f["variante"]: f["fuente"] for f in filas if f["operacion"] == nombre}
 
-    deflactores = {"indice=UI": "bcu", "indice=IPC": "ine_ipc", "indice omitido (UI)": "bcu"}
-    assert fuentes("pesos_constantes") == deflactores
-    assert fuentes("variacion_real") == {**deflactores, "indice=IPC_AR": "indec", "indice=IPCA_BR": "ibge"}
+    # Las herramientas del BCU ya no están en el piloto (#134): su fuente se verifica en el
+    # diagnóstico directo, que sirve también para la instalación local.
+    diagnostico = runpy.run_path(str(SCRIPT))["diagnostico"]
+    for nombre, args, esperado in (
+        ("cotizacion", {"moneda": "USD"}, "bcu"),
+        ("cotizacion_mensual", {"moneda": "USD"}, "bcu"),
+        ("pesos_constantes", {"indice": "UI"}, "bcu"),
+        ("pesos_constantes", {"indice": "IPC"}, "ine_ipc"),
+        ("variacion_real", {"indice": "UI"}, "bcu"),
+        ("variacion_real", {"indice": "IPC"}, "ine_ipc"),
+        ("variacion_real", {"indice": "IPC_AR"}, "indec"),
+        ("variacion_real", {"indice": "IPCA_BR"}, "ibge"),
+    ):
+        assert [f["fuente"] for f in diagnostico(nombre, args)] == [esperado], (nombre, args)
     assert fuentes("ajuste_alquiler") == {
         "indice=cra": "impo_valores",
         "indice omitido (cra)": "impo_valores",
@@ -39,12 +50,7 @@ def test_fuentes_por_indice_y_omision(filas):
         "indice=ura": "impo_valores",
         "indice=ipc": "ine_ipc",
     }
-    assert {f["operacion"] for f in filas if f["fuente"] == "bcu"} == {
-        "cotizacion",
-        "cotizacion_mensual",
-        "pesos_constantes",
-        "variacion_real",
-    }
+    assert not {f["operacion"] for f in filas if f["fuente"] == "bcu"}
 
 
 def test_evidencia_no_equivale_a_permiso(filas):

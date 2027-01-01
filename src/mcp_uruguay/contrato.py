@@ -72,6 +72,7 @@ from uydatos import (
     sanciones,
     senaclaft_pep,
     ursea,
+    ute,
 )
 
 from mcp_uruguay import cache
@@ -304,6 +305,15 @@ FUENTES: dict[str, Fuente] = {
         "Decreto-Ley 14.977, Ley 12.590, Ley 16.805 y Ley 17.414 (texto vigente en IMPO)",
         motivo_url="los feriados se calculan localmente a partir de las normas citadas",
         motivo_licencia="el texto de una ley no declara licencia de datos",
+        local=True,
+    ),
+    "ute": Fuente(
+        "UTE, Pliego Tarifario vigente desde el 01/01/2026 y lista «Feriados 2026»",
+        motivo_url=(
+            "el pliego y la lista de feriados se leyeron el 2026-12-31 y viven en uydatos, que no los vuelve a bajar"
+        ),
+        motivo_publicado="el pliego dice desde cuándo rige (01/01/2026), no la fecha en que se publicó",
+        motivo_licencia="UTE no declara una licencia de datos abiertos para el pliego ni para la lista de feriados",
         local=True,
     ),
     "calculo_documento": Fuente(
@@ -860,6 +870,11 @@ ESPECIFICACIONES: dict[str, Especificacion] = {
     "feriados": _simple(
         "feriados",
         _periodo_feriados,
+    ),
+    "costo_ute": _simple(
+        "ute",
+        lambda r, a: _rango([x[:10] for x in (r.get("desde"), r.get("hasta")) if isinstance(x, str)]),
+        lambda r, a: ute.URL_PLIEGO,
     ),
     "geocodificar_direccion": _simple(
         "ide",

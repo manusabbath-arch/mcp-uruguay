@@ -38,13 +38,17 @@ def test_el_plugin_levanta_su_misma_version_del_servidor_y_le_pasa_los_modulos()
     """El directorio de Anthropic rechaza un `uvx` sin versión exacta, y así las skills y el servidor coinciden."""
     servidor = _plugin()["mcpServers"]["uruguay"]
     assert [servidor["command"], *servidor["args"]] == ["uvx", f"mcp-uruguay=={_version_del_paquete()}"]
-    assert servidor["env"] == {"MCP_URUGUAY_MODULOS": "${user_config.modulos}"}
+    assert servidor["env"] == {
+        "MCP_URUGUAY_SUPERFICIE": "completa",
+        "MCP_URUGUAY_MODULOS": "${user_config.modulos}",
+    }
 
 
 def test_la_opcion_de_modulos_es_opcional_y_vacia_carga_todos():
     opcion = _plugin()["userConfig"]["modulos"]
     assert opcion["required"] is False
-    assert sup.superficie_del_entorno({"MCP_URUGUAY_MODULOS": opcion["default"]}) == ("completa", None)
+    entorno = {"MCP_URUGUAY_SUPERFICIE": "completa", "MCP_URUGUAY_MODULOS": opcion["default"]}
+    assert sup.superficie_del_entorno(entorno) == ("completa", None)
 
 
 def test_la_opcion_de_modulos_nombra_los_que_existen():

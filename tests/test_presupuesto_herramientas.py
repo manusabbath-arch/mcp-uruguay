@@ -87,8 +87,11 @@ from mcp_uruguay.servidor import servidor
 #: 2026-12-25: 64.339 (+1.086) con `poder_compra_leche` y `precio_industria_lactea`. 71 herramientas.
 #: 2026-12-25: 64.981 (+642) con `precio_racion`. 72 herramientas.
 #: 2026-12-26: 65.071 (+90) con la base del Código General del Proceso en `norma_impo`, ya sin `codigos`.
-TOPE_CARACTERES = 65_071
-TOPE_HERRAMIENTAS = 72
+#: 2026-12-30: 66.016 (+945) con las notas «para X usá Y» en las descripciones de las familias que Glama
+#: marcó solapadas: la superficie por defecto pasa a `nucleo`.
+#: 2026-12-31: 67.080 (+1.064) con `costo_ute`, el CSV del portal de UTE convertido en bandas y costo. 73 herramientas.
+TOPE_CARACTERES = 67_080
+TOPE_HERRAMIENTAS = 73
 
 
 async def _definiciones():
@@ -178,7 +181,10 @@ def test_las_descripciones_viajan_sin_la_sangria_del_docstring():
 #: 2026-12-25: 187.659 (+1.714) con `precio_racion`. 72 herramientas.
 #: 2026-12-26: 187.750 (+91) con la base del Código General del Proceso en `norma_impo`.
 #: 2026-12-27: 187.831 (+81) con `en_conflicto` en `leyes`: las leyes que la fuente publica con dos contenidos.
-TOPE_LISTA_COMPLETA = 187_831
+#: 2026-12-30: 188.784 (+953) con las notas «para X usá Y» en las descripciones que Glama marcó solapadas:
+#: la superficie por defecto pasa a `nucleo`.
+#: 2026-12-31: 192.018 (+3.234) con `costo_ute`. 73 herramientas.
+TOPE_LISTA_COMPLETA = 192_018
 
 
 def test_la_lista_completa_no_crece_sin_decidirlo():

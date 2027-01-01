@@ -129,14 +129,24 @@ def test_el_banco_tiene_cuarenta_escenarios_en_dos_idiomas_y_los_estratos_regist
 
 
 def test_cada_esperada_existe_en_la_superficie_y_sus_argumentos_pasan_el_esquema(superficie):
+    from mcp_uruguay.superficie import LEEN_BCU
+
     esquemas = {t["name"]: t["input_schema"] for t in superficie}
     preguntas = eleccion.cargar()
-    assert {h for p in preguntas for h in p["herramientas_esperadas"]} == set(esquemas), "toda herramienta se mide"
+    esperadas = {h for p in preguntas for h in p["herramientas_esperadas"]}
+    # El banco se armó con las 27 herramientas del piloto de entonces. Desde #134 las que leen
+    # BCU no están en el servidor remoto: siguen en el banco como preguntas de la instalación
+    # local. Toda herramienta del remoto se mide; fuera de la superficie quedan solo esas cuatro.
+    locales = {"cotizacion", "cotizacion_mensual", "pesos_constantes", "variacion_real"}
+    assert locales == (LEEN_BCU & esperadas)
+    assert esperadas - locales == set(esquemas), "toda herramienta del remoto se mide"
     for p in preguntas:
         if p["estrato"] == "sin_herramienta":
             assert p["herramientas_esperadas"] == [] and p["motivo"], p["id"]
             continue
         (nombre,) = p["herramientas_esperadas"]
+        if nombre in locales:
+            continue
         propiedades = esquemas[nombre].get("properties", {})
         assert set(p["argumentos_fijados"]) <= set(propiedades), p["id"]
         for clave, valor in p["argumentos_fijados"].items():
@@ -386,7 +396,7 @@ def test_sin_correr_no_crea_cliente_ni_escribe_resultados(tmp_path, capsys, monk
     monkeypatch.setattr(eleccion, "_crear_cliente", lambda: pytest.fail("no debe crear un cliente"))
     assert eleccion.main(["--salida", str(tmp_path)]) == 0
     salida = capsys.readouterr().out
-    assert "720 pedidos" in salida and "27 herramientas" in salida and eleccion.sha256_del_banco() in salida
+    assert "720 pedidos" in salida and "23 herramientas" in salida and eleccion.sha256_del_banco() in salida
     assert list(tmp_path.iterdir()) == []
 
 

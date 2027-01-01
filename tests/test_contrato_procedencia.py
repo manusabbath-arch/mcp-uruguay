@@ -384,6 +384,16 @@ MUESTRAS: dict[str, tuple[dict, dict, list[str]]] = {
         {"anio": 2026, "desde": "2026-01-01", "hasta": "2026-12-31"},
         [],
     ),
+    "costo_ute": (
+        {
+            "consumo_csv": (
+                "Fecha Hora;Energia Activa Entrante kWh;Tipo de medida;Energia Reactiva - Q1 kVArh;Tipo de medida\n"
+                "13-02-2026 00:00:00;0,50;Real;0;Real\n"
+            )
+        },
+        {"desde": "2026-02-13T00:00:00", "hasta": "2026-02-13T23:00:00"},
+        [],
+    ),
     "geocodificar_direccion": ({"direccion": "18 de Julio 1000"}, {"direccion": "18 de Julio 1000"}, []),
     "buscar_indicador_social": (
         {"texto": "pobreza"},
@@ -467,7 +477,7 @@ async def test_las_muestras_cubren_las_herramientas_registradas():
     async with Client(servidor) as c:
         registradas = {t.name for t in (await c.list_tools()).tools}
     assert registradas == set(MUESTRAS) == set(contrato.ESPECIFICACIONES)
-    assert len(registradas) == 72
+    assert len(registradas) == 73
 
 
 # Medido el 2026-12-10: la carpeta de cache de estas seis herramientas no esta en `contrato._clasificar`, asi que
@@ -593,6 +603,15 @@ def test_una_respuesta_que_no_es_un_diccionario_no_se_toca():
         ("validar_documento", {"numero": "1.234.567-2", "tipo": "ci"}),
         ("semana", {"fecha": "2026-12-09"}),
         ("feriados", {"anio": 2026}),
+        (
+            "costo_ute",
+            {
+                "consumo_csv": (
+                    "Fecha Hora;Energia Activa Entrante kWh;Tipo de medida;Energia Reactiva - Q1 kVArh;Tipo de medida\n"
+                    "13-02-2026 00:00:00;0,50;Real;0;Real\n"
+                )
+            },
+        ),
         ("diagnostico", {}),
     ],
 )

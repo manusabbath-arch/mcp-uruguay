@@ -6,6 +6,7 @@ import csv
 import hashlib
 import json
 import re
+import tempfile
 import time
 import unicodedata
 from datetime import timedelta
@@ -17,6 +18,7 @@ from typing import Literal, Optional, Union
 from typing_extensions import NotRequired, TypedDict
 from uydatos import catalogo, ideuy, ina, inac_hacienda, observatorio, red, rut, salto_grande, semanas, ursea
 from uydatos import feriados as _feriados
+from uydatos import ute as _ute
 
 from mcp_uruguay import SCHEMA_VERSION, __version__, cache, frescura
 from mcp_uruguay.herramientas.comun import _cantidad, _fecha, _fecha_relativa, _mes, _sin_tildes
@@ -381,6 +383,46 @@ class Feriados(cache.Procedencia, TypedDict):
     fuente: str
 
 
+class BandasUte(TypedDict):
+    """kWh por banda horaria de UTE."""
+
+    punta: float
+    llano: float
+    valle: float
+
+
+class ResultadoTarifa(TypedDict):
+    """El costo de energía de una tarifa residencial de UTE (el cargo fijo y la potencia van aparte)."""
+
+    nombre: str
+    precios_sin_iva: dict[str, float]
+    costo_energia_sin_iva: float
+    iva: float
+    costo_energia_con_iva: float
+    cargo_fijo_sin_iva: float
+    cargo_potencia_sin_iva: float
+
+
+class CostoUte(cache.Procedencia, TypedDict):
+    """La respuesta de `costo_ute()`: bandas horarias y costo de energía del CSV del portal de UTE."""
+
+    fuente: str
+    punta_inicio: int
+    horas: int
+    huecos: int
+    completo: bool
+    desde: str
+    hasta: str
+    bandas_kwh: BandasUte
+    trs: Optional[ResultadoTarifa]
+    trs_motivo: Optional[str]
+    trd: ResultadoTarifa
+    trt: ResultadoTarifa
+    feriados_2026: list[str]
+    supuestos: list[str]
+    nota: str
+
+
 def _feriado(f: _feriados.Feriado) -> FeriadoTyped:
     return {
         "fecha": f.fecha.isoformat(),
@@ -437,6 +479,65 @@ def feriados(anio: Optional[int] = None, desde: str = "", hasta: str = "", fecha
             "sin_feriados_pagos": r.sin_feriados_pagos,
         },
         **base,
+    }
+
+
+_MAX_CSV_UTE = 2_000_000
+
+
+def _tarifa_ute(r: dict) -> ResultadoTarifa:
+    return {
+        "nombre": r["nombre"],
+        "precios_sin_iva": r["precios_sin_iva"],
+        "costo_energia_sin_iva": r["costo_energia_sin_iva"],
+        "iva": r["iva"],
+        "costo_energia_con_iva": r["costo_energia_con_iva"],
+        "cargo_fijo_sin_iva": r["cargo_fijo_sin_iva"],
+        "cargo_potencia_sin_iva": r["cargo_potencia_sin_iva"],
+    }
+
+
+def costo_ute(consumo_csv: str, punta_inicio: int = 18) -> CostoUte:
+    """Bandas horarias y costo de energía de UTE para el CSV horario del portal.
+
+    `consumo_csv` es el texto del CSV que exporta el portal (Curva de Consumo, período 1 hora). El
+    lector `uydatos.ute` rechaza filas fuera de contrato, horas repetidas y fechas fuera de 2026. La
+    TRS se devuelve en `null` con `trs_motivo` si el archivo no cubre meses calendario completos.
+    """
+    if not isinstance(consumo_csv, str) or not consumo_csv.strip():
+        raise ValueError("costo_ute: consumo_csv vacío; pasá el CSV del portal de UTE (Curva de Consumo, 1 hora)")
+    if len(consumo_csv) > _MAX_CSV_UTE:
+        raise ValueError(f"costo_ute: consumo_csv de {len(consumo_csv)} caracteres; el tope es {_MAX_CSV_UTE}")
+    with tempfile.TemporaryDirectory(prefix="mcp-ute-") as carpeta:
+        ruta = Path(carpeta) / "consumo.csv"
+        ruta.write_text(consumo_csv, encoding="utf-8")
+        try:
+            horas = _ute.leer_horas(ruta)
+        except _ute.UteInvalido as e:
+            raise ValueError(str(e).replace(str(ruta), "consumo_csv")) from None
+    trt = _ute.costo(horas, "TRT", punta_inicio)
+    trd = _ute.costo(horas, "TRD", punta_inicio)
+    try:
+        trs = _ute.costo(horas, "TRS", punta_inicio)
+        trs_motivo = None
+    except _ute.UteInvalido as e:
+        trs, trs_motivo = None, str(e)
+    return {
+        "fuente": _ute.FUENTE,
+        "punta_inicio": trt["punta_inicio"],
+        "horas": trt["horas"],
+        "huecos": trt["huecos"],
+        "completo": trt["completo"],
+        "desde": trt["desde"].isoformat(),
+        "hasta": trt["hasta"].isoformat(),
+        "bandas_kwh": trt["bandas_kwh"],
+        "trs": _tarifa_ute(trs) if trs else None,
+        "trs_motivo": trs_motivo,
+        "trd": _tarifa_ute(trd),
+        "trt": _tarifa_ute(trt),
+        "feriados_2026": sorted(d.isoformat() for d in _ute.FERIADOS),
+        "supuestos": trs["supuestos"] if trs else [],
+        "nota": _ute.NOTA,
     }
 
 

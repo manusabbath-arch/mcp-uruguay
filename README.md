@@ -55,16 +55,16 @@ Claude, o en Claude Code:
 claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp
 ```
 
-Esa instancia pública atiende 27 herramientas: el paquete de agua y agro (ríos, clima, agua potable,
+Esa instancia pública atiende 23 herramientas: el paquete de agua y agro (ríos, clima, agua potable,
 balance hídrico, tierra y leche), el catálogo de datos abiertos, los cálculos de calendario
-—feriados y semana del año— y las cotizaciones e índices —dólar, promedio mensual,
-pesos constantes y ajuste de alquiler—, el kit del contador —vencimientos y tasas de la DGI y variación
-real—, más `que_puedo_consultar`, que dice qué preguntar según tu
-trabajo ([detalle](docs/remoto.md)). Sin experiencia técnica: [Conectá mcp-uruguay](docs/conectar.md) paso
-a paso en Claude, ChatGPT y Mistral, y las guías para [escribanos](docs/perfil-escribano.md) y
-[contadores](docs/perfil-contador.md).
+—feriados y semana del año—, el ajuste de alquiler —que lee índices de IMPO e IPC del INE— y el kit
+del contador —vencimientos y tasas de la DGI—, más `que_puedo_consultar`, que dice qué preguntar
+según tu trabajo ([detalle](docs/remoto.md)). Las herramientas que leen datos del BCU (dólar, UI,
+pesos constantes y variación real) funcionan solo con la instalación local. Sin experiencia técnica:
+[Conectá mcp-uruguay](docs/conectar.md) paso a paso en Claude, ChatGPT y Mistral, y las guías para
+[escribanos](docs/perfil-escribano.md) y [contadores](docs/perfil-contador.md).
 
-**Con las 72 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
+**Con las 73 herramientas**, en tu máquina (hace falta [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 claude mcp add uruguay -- uvx mcp-uruguay
@@ -181,6 +181,7 @@ en `faltantes`. [Qué trae `procedencia`](docs/procedencia.md).
 | `semana` | Semana ISO (`W41`) de una fecha, con su lunes y su domingo | sin red |
 | `que_puedo_consultar` | Para empezar: las herramientas de un perfil (escribano, contador, periodista o investigador) y 3 preguntas modelo | sin red |
 | `feriados` | Feriados nacionales de un año (pagos, laborables y trasladados al lunes) o días hábiles de un rango, con las dos definiciones de hábil | sin red (leyes en IMPO) |
+| `costo_ute` | Bandas horarias (punta, llano, valle) y costo de energía de tu CSV del portal de UTE con TRS, TRD y TRT, con los 15 feriados 2026 y los huecos del archivo | sin red (pliego 2026) |
 | `buscar_indicador_social` | Busca entre los ~1.260 indicadores sociales del MIDES por palabras | MIDES (Observatorio Social) |
 | `indicador_social` | Un indicador social (pobreza, empleo, educación, vivienda...) con su unidad, cálculo y fuente, por dimensión y año, hasta 2024 | MIDES (Observatorio Social) |
 | `buscar_datasets_catalogo` | Busca fuentes por tema, organismo, licencia y enlace | Catálogo de Datos Abiertos |
@@ -197,7 +198,7 @@ en `faltantes`. [Qué trae `procedencia`](docs/procedencia.md).
 
 ## Qué herramientas se publican
 
-Cada herramienta viaja en el `tools/list` de cada sesión: las 72 pesan unos 188.000 caracteres. Los clientes que difieren definiciones solos no necesitan nada; para los demás hay una superficie reducida, que se elige con `MCP_URUGUAY_SUPERFICIE` (`completa` o `nucleo`) y `MCP_URUGUAY_MODULOS`.
+Cada herramienta viaja en el `tools/list` de cada sesión: las 73 pesan unos 192.000 caracteres. Los clientes que difieren definiciones solos no necesitan nada; para los demás lo que se publica por defecto es el núcleo: 14 herramientas —las de uso más frecuente, `que_puedo_consultar` y las dos de búsqueda—, 41.380 caracteres, con `buscar_herramientas` y `usar_herramienta` para el resto. Se elige con `MCP_URUGUAY_SUPERFICIE` (`nucleo` por defecto; `completa` para las 73, recomendada cuando el cliente tiene búsqueda propia) y `MCP_URUGUAY_MODULOS`.
 
 Módulos: `agro`, `agua`, `catalogo`, `clima`, `combustibles`, `estado`, `impuestos`, `indicadores`, `moneda`, `parlamento`, `rio`, `sistema`, `territorio`, `trabajo`, `utilidades`.
 
@@ -337,7 +338,9 @@ Si alguna fila quedó vieja o es injusta, [avisanos](https://github.com/manusabb
 - [Staging offline](deploy/staging/README.md): verificar el piloto local sin publicar puertos ni consultar fuentes reales.
 - [Escribanías](docs/escribanias.md): qué se puede afirmar en una escritura y qué no.
 - [Flujos y referencias](docs/flujos.md): los 18 prompts y los 15 recursos.
-- [Caché](docs/cache.md): qué vence, qué no, y por qué la primera llamada tarda.
+- [Caché](docs/cache.md): qué vence, qué no, y por qué la primera llamada tarda. `--precalentar`
+  tardó unos 11 minutos con caché fría en la [medición del 21/12/2026](https://github.com/manusabbath-arch/mcp-uruguay/issues/82)
+  y devuelve 1 si falla alguna fuente que no estaba declarada caída.
 - [Snapshot](docs/snapshot.md): empaquetar e instalar sin red las fuentes pesadas con sha256.
 - [Desarrollo](docs/desarrollo.md): tests, organización del paquete y sesiones en paralelo.
 - [Estabilidad](docs/estabilidad.md): qué cambio rompe un cliente y cuánto margen hay.

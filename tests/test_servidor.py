@@ -26,6 +26,7 @@ ESPERADAS = {
     "balance_hidrico",
     "precio_hacienda",
     "precio_racion",
+    "costo_ute",
     "agenda_comisiones",
     "comision_parlamentaria",
     "llamados_abiertos",
@@ -414,7 +415,7 @@ def test_el_servidor_valida_tls_con_el_almacen_del_sistema(monkeypatch):
 
     orden = []
     monkeypatch.setattr(truststore, "inject_into_ssl", lambda: orden.append("truststore"))
-    monkeypatch.setattr(modulo.servidor, "run", lambda: orden.append("run"))
+    monkeypatch.setattr(type(modulo.servidor), "run", lambda self: orden.append("run"))
     modulo.main()
     assert orden == ["truststore", "run"]
 
@@ -642,6 +643,7 @@ async def test_los_esquemas_declarados_anuncian_la_procedencia():
         "balance_hidrico",
         "precio_hacienda",
         "precio_racion",
+        "costo_ute",
         "agenda_comisiones",
         "comision_parlamentaria",
         "llamados_abiertos",

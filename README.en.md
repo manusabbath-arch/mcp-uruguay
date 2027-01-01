@@ -48,14 +48,14 @@ in Claude, or in Claude Code:
 claude mcp add --transport http uruguay https://mcp.cuantocuestauruguay.com/mcp
 ```
 
-That public instance serves 27 tools: the water and agriculture package (rivers, weather, drinking
+That public instance serves 23 tools: the water and agriculture package (rivers, weather, drinking
 water, water balance, land and milk), the open data catalogue, calendar calculations
-— holidays and ISO week — and rates and indices — the dollar,
-monthly average, constant pesos and rent adjustment — the accountant kit — DGI due dates and interest
-rates and real change — plus `que_puedo_consultar`, which suggests
-what to ask for a given profession.
+— holidays and ISO week — rent adjustment — which reads IMPO indices and INE CPI — the accountant
+kit — DGI due dates and interest rates — plus `que_puedo_consultar`, which suggests
+what to ask for a given profession. Tools that read BCU data (dollar, UI, constant pesos and real
+change) work only with the local installation.
 
-**With all 72 tools**, on your machine (needs [uv](https://docs.astral.sh/uv/)):
+**With all 73 tools**, on your machine (needs [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 claude mcp add uruguay -- uvx mcp-uruguay
@@ -172,6 +172,7 @@ reason in `faltantes`. [What `procedencia` carries](docs/procedencia.md) (in Spa
 | `semana` | ISO week (`W41`) of a date, with its Monday and Sunday | offline |
 | `que_puedo_consultar` | Getting started: the tools for a profile (notary, accountant, journalist or researcher) and 3 sample questions | offline |
 | `feriados` | National holidays of a year (paid, working and moved to Monday) or business days in a range, with both definitions of a business day | offline (laws in IMPO) |
+| `costo_ute` | Hourly bands (punta, llano, valle) and energy cost of your UTE portal CSV under TRS, TRD and TRT, with the 15 2026 holidays and the gaps in the file | offline (2026 tariff schedule) |
 | `buscar_indicador_social` | Searches among the ~1,260 MIDES social indicators by words | MIDES (Social Observatory) |
 | `indicador_social` | A social indicator (poverty, employment, education, housing...) with its unit, calculation and source, by dimension and year, up to 2024 | MIDES (Social Observatory) |
 | `buscar_datasets_catalogo` | Searches sources by topic, agency, licence and link | Open Data Catalogue |
@@ -188,9 +189,12 @@ reason in `faltantes`. [What `procedencia` carries](docs/procedencia.md) (in Spa
 
 ## Which tools are published
 
-Every published tool travels in each session's `tools/list`: the 56 weigh about 133,000 characters.
-Clients that do their own tool selection do not need anything else; for the rest there is a reduced
-surface, chosen with `MCP_URUGUAY_SUPERFICIE` (`completa` or `nucleo`) and `MCP_URUGUAY_MODULOS`.
+Every published tool travels in each session's `tools/list`: the 72 weigh about 189,000 characters.
+Clients that do their own tool selection do not need anything else; for the rest the default surface is
+the core: 14 tools — the most frequently used, `que_puedo_consultar` and the two search tools — and
+41,380 characters, with `buscar_herramientas` and `usar_herramienta` for the rest. Chosen with
+`MCP_URUGUAY_SUPERFICIE` (`nucleo` by default; `completa` for all 72, recommended when the client has
+native tool search) and `MCP_URUGUAY_MODULOS`.
 
 Modules: `agro`, `agua`, `catalogo`, `clima`, `combustibles`, `estado`, `impuestos`, `indicadores`,
 `moneda`, `parlamento`, `rio`, `sistema`, `territorio`, `trabajo`, `utilidades`.

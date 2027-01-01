@@ -1,4 +1,4 @@
-"""`mcp-uruguay --precalentar`: baja de una vez lo que con la caché fría tarda de 40 a 75 segundos.
+"""`mcp-uruguay --precalentar`: baja de una vez las fuentes elegidas que más demoran con la caché fría.
 
 La primera llamada a `leyes`, `compras_estado`, `proyectos_parlamento`, `clima`, `resultados_electorales`
 o `ubicar_punto` baja archivos grandes (57 de INIA, 27 MB de compras, CSV electorales de hasta 21 MB, dos
@@ -50,6 +50,8 @@ def _tareas() -> list[tuple[str, Callable[[], object]]]:
         # `ubicar_punto` responde sin cuenca si sus capas fallan: se piden aparte para que el informe lo diga.
         ("capa_geografica", lambda: h.capa_geografica("cuencas_1")),
         ("capa_geografica", lambda: h.capa_geografica("cuencas_3")),
+        # La ventana por defecto de Salto baja meses históricos que se reutilizan en otras consultas.
+        ("nivel_rio_comparado", lambda: h.nivel_rio_comparado()),
     ]
 
 
@@ -66,19 +68,12 @@ def tareas_piloto() -> list[tuple[str, Callable[[], object]]]:
     Las locales (`feriados`, `semana`, `que_puedo_consultar`) no tienen nada que calentar.
     `ajuste_alquiler` tampoco está: el CRA exige un `desde` exactamente doce meses antes del último
     mes publicado, y fijarlo acá lo dejaría viejo al mes siguiente. Su primera consulta paga la
-    descarga, que son 258 KB y 190 ms medidos con la caché vacía.
+    descarga, que son 258 KB y 190 ms medidos con la caché vacía. Las herramientas del BCU no están
+    en el piloto desde #134: se usan solo en la instalación local.
     """
-    hoy = cache.hoy()
-    mes = f"{hoy:%Y-%m}"
-    anterior = _mes_corrido(mes, -1)
-    un_anio_antes = _mes_corrido(anterior, -12)
     return [(nombre, tarea) for nombre, tarea in _tareas() if nombre in {"clima", "calidad_agua"}] + [
         ("nivel_rio", lambda: h.nivel_rio("Salto")),
-        ("cotizacion", lambda: h.cotizacion("USD", str(hoy), hacia_atras=True)),
-        ("cotizacion_mensual", lambda: h.cotizacion_mensual("USD", anterior, mes)),
-        ("pesos_constantes", lambda: h.pesos_constantes({un_anio_antes: 1000}, anterior)),
-        # El kit del contador: una página por fuente. `variacion_real` con la UI sale de la misma caché
-        # del BCU que `pesos_constantes` y no se repite.
+        # El kit del contador: una página por fuente.
         ("vencimientos_dgi", lambda: h.vencimientos_dgi()),
         *[("tasas_dgi", functools.partial(h.tasas_dgi, serie)) for serie in ("mora", "facilidades", "reducida")],
     ]
@@ -86,7 +81,7 @@ def tareas_piloto() -> list[tuple[str, Callable[[], object]]]:
 
 def precalentar(
     tareas: list[tuple[str, Callable[[], object]]] | None = None,
-    salida: Callable[[str], None] = print,
+    salida: Callable[[str], None] = functools.partial(print, flush=True),
 ) -> int:
     """Corre cada tarea y cuenta lo que pasó. Devuelve 0 si todo anduvo o solo falló lo ya declarado
     caído, y 1 si alguna fuente falló sin estar en `guias.CAIDAS`."""
