@@ -1,5 +1,19 @@
 # Cambios
 
+## 0.39.0 - 2026-12-31
+
+**Herramienta nueva `costo_ute`:** bandas horarias (punta, llano, valle) y costo de energía del CSV horario del
+portal de UTE, con las tres tarifas residenciales. Pide `uydatos>=0.22.24`.
+
+- **`costo_ute`:** recibe el CSV que exporta el portal de UTE (Curva de Consumo, período de 1 hora) y devuelve los
+  kWh por banda, el costo de energía con TRS, TRD y TRT (pliego 2026 sin IVA, IVA 22 %, cargo fijo y potencia
+  informados aparte), los 15 feriados 2026 sin punta y los huecos del archivo. La TRS va en `null` con motivo si
+  faltan meses calendario completos. Es local: no sale a la red y queda fuera del piloto remoto y del núcleo.
+- **`--precalentar`:** cada resultado se escribe en el log antes de que empiece la tarea siguiente, también con la
+  salida redirigida; Ctrl+C y SIGTERM retiran únicamente los temporales propios. La decisión por herramienta quedó
+  en `docs/cobertura-precalentar.md` (#82); con `uydatos` 0.22.24 (que sumó las Elecciones BPS 2026) el plan son
+  22 tareas sobre 18 de las 73 herramientas.
+
 ## 0.38.1 - 2026-12-31
 
 - **Las herramientas que leen datos del BCU salen del servidor remoto.** `cotizacion`, `cotizacion_mensual`,
