@@ -22,6 +22,16 @@
 - Si cambian descripciones de herramientas, regenerar con
   `uv run python -m mcp_uruguay.documentar` y revisar el presupuesto de definiciones.
 
+## Agentes en bucle
+
+- Meta decidible: «tests en verde y ningún test borrado, salteado o debilitado y cobertura no menor».
+  Si un test está mal, se explica en el PR y lo decide una persona.
+- Juez independiente: quien escribe el cambio no lo aprueba; juzgan la CI y otra revisión.
+- Tope de reintentos: tres intentos sobre la misma falla. Al alcanzarlo, parar e informar qué se
+  probó y qué falta.
+- Dudas antes de arrancar: si el pedido admite dos lecturas, se pregunta antes. El merge lo hace
+  una persona.
+
 ## Verificación e integración
 
 - Commitear los cambios propios en su rama. Ejecutar
