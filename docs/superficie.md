@@ -2,15 +2,15 @@
 
 La superficie reducida por defecto, la completa, la búsqueda sin modelo y qué se pierde al achicarla.
 
-Cada herramienta publicada viaja en el `tools/list` de cada sesión: las 72 pesan unos 189.000 caracteres. Los
+Cada herramienta publicada viaja en el `tools/list` de cada sesión: las 73 pesan unos 192.000 caracteres. Los
 clientes con búsqueda propia (Claude Code, OpenCode) difieren esas definiciones solos y piden la superficie
-completa; para los demás esa lista de 72 es un costo fijo por pedido, y por eso sin configurar nada se publica
+completa; para los demás esa lista de 73 es un costo fijo por pedido, y por eso sin configurar nada se publica
 el núcleo. Se elige con variables de entorno:
 
 | Variable | Valores | Qué hace |
 |---|---|---|
 | `MCP_URUGUAY_SUPERFICIE` | `nucleo` (por defecto) | Las 12 de uso más frecuente —con `que_puedo_consultar` como puerta de entrada—, más `buscar_herramientas` y `usar_herramienta` para el resto: 14 herramientas y 41.380 caracteres (−78 %). |
-| | `completa` | Las 72 herramientas, cada una con su esquema, sus anotaciones y su salida tipada: para el cliente que tiene búsqueda propia y difiere definiciones. |
+| | `completa` | Las 73 herramientas, cada una con su esquema, sus anotaciones y su salida tipada: para el cliente que tiene búsqueda propia y difiere definiciones. |
 | `MCP_URUGUAY_MODULOS` | lista separada por comas | Solo esos módulos, en cualquiera de las dos superficies: `moneda`, `combustibles`, `clima`, `rio`, `agua`, `agro`, `impuestos`, `territorio`, `estado`, `parlamento`, `utilidades`, `indicadores`, `catalogo`, `trabajo`, `sistema`. |
 
 Por ejemplo, para un panel del litoral: `MCP_URUGUAY_SUPERFICIE=completa MCP_URUGUAY_MODULOS=rio,clima`.

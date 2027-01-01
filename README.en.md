@@ -55,7 +55,7 @@ kit — DGI due dates and interest rates — plus `que_puedo_consultar`, which s
 what to ask for a given profession. Tools that read BCU data (dollar, UI, constant pesos and real
 change) work only with the local installation.
 
-**With all 72 tools**, on your machine (needs [uv](https://docs.astral.sh/uv/)):
+**With all 73 tools**, on your machine (needs [uv](https://docs.astral.sh/uv/)):
 
 ```sh
 claude mcp add uruguay -- uvx mcp-uruguay
@@ -172,6 +172,7 @@ reason in `faltantes`. [What `procedencia` carries](docs/procedencia.md) (in Spa
 | `semana` | ISO week (`W41`) of a date, with its Monday and Sunday | offline |
 | `que_puedo_consultar` | Getting started: the tools for a profile (notary, accountant, journalist or researcher) and 3 sample questions | offline |
 | `feriados` | National holidays of a year (paid, working and moved to Monday) or business days in a range, with both definitions of a business day | offline (laws in IMPO) |
+| `costo_ute` | Hourly bands (punta, llano, valle) and energy cost of your UTE portal CSV under TRS, TRD and TRT, with the 15 2026 holidays and the gaps in the file | offline (2026 tariff schedule) |
 | `buscar_indicador_social` | Searches among the ~1,260 MIDES social indicators by words | MIDES (Social Observatory) |
 | `indicador_social` | A social indicator (poverty, employment, education, housing...) with its unit, calculation and source, by dimension and year, up to 2024 | MIDES (Social Observatory) |
 | `buscar_datasets_catalogo` | Searches sources by topic, agency, licence and link | Open Data Catalogue |

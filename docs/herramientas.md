@@ -395,6 +395,23 @@ Ejemplo: `{}`
 | `hasta` | `string` | no |
 | `detalle` | `string` | no |
 
+## `costo_ute` — Bandas y costo de energía de UTE desde el CSV del portal
+
+Bandas horarias (punta, llano, valle) y costo de energía de tu consumo de UTE, sin red.
+`consumo_csv` es el CSV que exporta el portal de UTE (Curva de Consumo, período de 1 hora), pegado
+tal cual. Devuelve los kWh por banda y el costo de energía con las tres tarifas residenciales
+(TRS, TRD y TRT: pliego 2026 sin IVA, IVA 22 %, cargo fijo y potencia informados aparte), los 15
+feriados 2026 sin punta y los huecos del archivo. `punta_inicio`: 17, 18 (por omisión, el de UTE)
+o 19. Solo hay edición 2026.
+
+Ejemplo: `{"consumo_csv":"Fecha Hora;Energia Activa Entrante kWh;Tipo de medida;Energia Reactiva - Q1 kVArh;Tipo de medida\n13-02-2026 00:00:00;0,50;Real;0;Real\n"}`
+
+| parametro | tipo | obligatorio |
+|---|---|---|
+| `consumo_csv` | `string` | si |
+| `punta_inicio` | `integer` | no |
+| `detalle` | `string` | no |
+
 ## `cotizacion` — Cotización del BCU de un día
 
 Cotización oficial del Banco Central del Uruguay, en pesos uruguayos, para una fecha AAAA-MM-DD.

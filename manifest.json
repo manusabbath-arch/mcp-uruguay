@@ -276,6 +276,10 @@
       "description": "Feriados de Uruguay y días hábiles"
     },
     {
+      "name": "costo_ute",
+      "description": "Bandas y costo de energía de UTE desde el CSV del portal"
+    },
+    {
       "name": "geocodificar_direccion",
       "description": "Geocodificar una dirección de Uruguay (IDE.uy)"
     },

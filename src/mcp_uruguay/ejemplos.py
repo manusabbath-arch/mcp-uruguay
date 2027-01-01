@@ -38,6 +38,12 @@ CURADOS: dict[str, dict[str, Any]] = {
     "avisos_inumet": {"incluir_vencidos": False},
     "balance_hidrico": {"lat": -31.39, "lon": -57.96, "variable": "ibh", "anio": 2025},
     "feriados": {"anio": 2026},
+    "costo_ute": {
+        "consumo_csv": (
+            "Fecha Hora;Energia Activa Entrante kWh;Tipo de medida;Energia Reactiva - Q1 kVArh;Tipo de medida\n"
+            "13-02-2026 00:00:00;0,50;Real;0;Real\n"
+        )
+    },
     "semana": {"fecha": "2026-12-09"},
     "validar_documento": {"numero": "1.234.567-2", "tipo": "ci"},
     "estado_fuentes": {},

@@ -232,6 +232,10 @@ CATALOGO: dict[str, tuple[str, str]] = {
     ),
     "semana": ("utilidades", "semana iso numero de semana fecha lunes domingo"),
     "feriados": ("utilidades", "feriados dias habiles plazo laborables carnaval turismo calendario dias corridos"),
+    "costo_ute": (
+        "utilidades",
+        "ute luz electricidad energia consumo tarifa punta llano valle factura plan inteligente csv contador",
+    ),
     "buscar_indicador_social": (
         "indicadores",
         "indicador social pobreza empleo desempleo educacion vivienda salud ingresos mides departamento buscar",

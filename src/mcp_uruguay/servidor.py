@@ -1338,6 +1338,17 @@ def feriados(anio: Optional[int] = None, desde: str = "", hasta: str = "", fecha
     return h.feriados(anio, desde, hasta, fecha)
 
 
+@herramienta("Bandas y costo de energía de UTE desde el CSV del portal", LOCAL)
+def costo_ute(consumo_csv: str, punta_inicio: Literal[17, 18, 19] = 18) -> h.CostoUte:
+    """Bandas horarias (punta, llano, valle) y costo de energía de tu consumo de UTE, sin red.
+    `consumo_csv` es el CSV que exporta el portal de UTE (Curva de Consumo, período de 1 hora), pegado
+    tal cual. Devuelve los kWh por banda y el costo de energía con las tres tarifas residenciales
+    (TRS, TRD y TRT: pliego 2026 sin IVA, IVA 22 %, cargo fijo y potencia informados aparte), los 15
+    feriados 2026 sin punta y los huecos del archivo. `punta_inicio`: 17, 18 (por omisión, el de UTE)
+    o 19. Solo hay edición 2026."""
+    return h.costo_ute(consumo_csv, punta_inicio)
+
+
 @herramienta("Geocodificar una dirección de Uruguay (IDE.uy)", EN_RED)
 def geocodificar_direccion(direccion: str, localidad: str = "", departamento: str = "") -> h.Geocodificacion:
     """Coordenadas (lat, lon) de una dirección o esquina de Uruguay con la API oficial de IDE.uy, con la

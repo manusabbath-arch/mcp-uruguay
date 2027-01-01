@@ -75,7 +75,7 @@ Quien usaba `bajado` como cota inferior de antigüedad tiene que leer `procedenc
 ## La superficie reducida
 
 Sin configurar nada se publica `MCP_URUGUAY_SUPERFICIE=nucleo`: un subconjunto y dos herramientas de acceso
-al resto (`buscar_herramientas`, `usar_herramienta`); `MCP_URUGUAY_SUPERFICIE=completa` publica las 72. Para
+al resto (`buscar_herramientas`, `usar_herramienta`); `MCP_URUGUAY_SUPERFICIE=completa` publica las 73. Para
 quien integra:
 
 - **La superficie completa es la que se promete.** Se pide con `MCP_URUGUAY_SUPERFICIE=completa` y es lo que
@@ -106,7 +106,7 @@ Quien corre una copia vieja tiene que poder notarlo sin abrir el repositorio.
 ## Dependencias
 
 La lectura de las fuentes vive en `uydatos`, con un rango acotado en `pyproject.toml`
-(`uydatos[hojas]>=0.22.21,<0.23`). Una versión nueva de `uydatos` que cambie la forma de una respuesta obliga
+(`uydatos[hojas]>=0.22.24,<0.23`). Una versión nueva de `uydatos` que cambie la forma de una respuesta obliga
 a revisar este servidor y a subir su versión con el cambio anotado: el rango acotado evita que una
 instalación traiga, sin querer, un lector distinto al que se probó.
 

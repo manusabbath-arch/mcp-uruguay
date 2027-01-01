@@ -1,8 +1,9 @@
 # Cobertura de `--precalentar` (#82)
 
 El precalentamiento local elige **copias que vale la pena tener antes de la primera consulta**, no una
-llamada por cada herramienta. Se conserva el plan previo y se suma una tarea: de 20 a 21 tareas,
-sobre 18 de las 72 herramientas de `superficie.CATALOGO`. `--precalentar-piloto` mantiene las mismas
+llamada por cada herramienta. Se conserva el plan previo y se suma una tarea: de 20 a 21 tareas, y
+hoy son 22 porque `uydatos` 0.22.22 sumó las Elecciones BPS 2026, sobre 18 de las 73 herramientas de
+`superficie.CATALOGO`. `--precalentar-piloto` mantiene las mismas
 7 tareas sobre 5 herramientas. No cambia qué publica el servidor remoto ni la política BCU (#134).
 
 ## Qué se suma y por qué
@@ -74,7 +75,7 @@ se agregan solo porque tengan caché.
 | `capa_geografica` | Mantener | 2 | 0 | Solo `cuencas_1` y `cuencas_3`, que usa `ubicar_punto`; no recorrer las capas temáticas restantes. |
 | `localidad` | Mantener | 1 | 0 | Un resultado de Salto alcanza para traer la fuente censal reutilizable. |
 | `geocodificar_direccion` | No | 0 | 0 | IDE responde a la dirección concreta; no hay copia general que dejar lista. |
-| `resultados_electorales` | Mantener | 3 | 0 | Una tarea por elección: CSV de hasta 21 MB y 53 s en frío en la medición del 27/11. |
+| `resultados_electorales` | Mantener | 4 | 0 | Una tarea por elección (nacionales 2024, balotaje 2024, departamentales 2025 y BPS 2026): CSV de hasta 21 MB y 53 s en frío en la medición del 27/11. |
 | `compras_estado` | Mantener | 1 | 0 | ZIP anual ARCE del año anterior; 325,1 s en frío en #82. |
 | `compras_proveedor` | No | 0 | 0 | Reutiliza el ZIP de `compras_estado` para el mismo año; no inventar un RUT, cédula u OCID de ejemplo. |
 | `asistencia_parlamentaria` | Mantener | 1 | 0 | Conserva el archivo de asistencia de Senado; no cubre otras cámaras ni legislaturas. |
@@ -88,6 +89,7 @@ se agregan solo porque tengan caché.
 | `que_puedo_consultar` | No | 0 | 0 | Ayuda del catálogo local. |
 | `semana` | No | 0 | 0 | Cálculo de calendario ISO local. |
 | `feriados` | No | 0 | 0 | Reglas de calendario locales. |
+| `costo_ute` | No | 0 | 0 | Cálculo local sobre el pliego 2026 y los feriados de UTE en `uydatos`; no descarga nada. |
 | `buscar_indicador_social` | No | 0 | 0 | Solo consulta el índice de nombres del MIDES, no las fichas y series individuales. |
 | `indicador_social` | No | 0 | 0 | Ficha y posible CSV por indicador; precalentar un identificador no cubre los demás. |
 | `buscar_datasets_catalogo` | No | 0 | 0 | Búsqueda CKAN por texto y página, no descarga datasets. |
