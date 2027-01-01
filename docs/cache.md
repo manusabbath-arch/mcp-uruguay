@@ -50,8 +50,15 @@ Dos cosas ayudan:
   La [matriz de cobertura](cobertura-precalentar.md) detalla qué copias prepara y cuáles se bajan
   solo al consultarlas. Ante Ctrl+C o SIGTERM recibido por Python, ambos modos retiran sus propios
   `.nuevo` y `.parcial` asociados, sin borrar copias publicadas ni temporales ajenos. Un cierre
-  forzado que no permite ejecutar limpieza (por ejemplo, SIGKILL) puede dejar restos; la corrida
-  siguiente no barre a ciegas una caché que puede estar compartida.
+  forzado que no permite ejecutar limpieza (por ejemplo, SIGKILL) deja de ejecutar código en ese
+  instante: el siguiente precalentamiento rescata el espacio limpiando solo temporales del protocolo
+  nuevo para esa raíz de caché. Los de versiones anteriores no se eliminan automáticamente.
+  Ambos modos comparten un bloqueo de archivo por caché (`.precalentar.lock`, que queda en disco):
+  si otro precalentado ya está activo, el comando avisa y sale con 1 sin tocar sus temporales.
+  Las consultas MCP normales no toman ese bloqueo. La recuperación requiere un sistema de archivos
+  que respete los bloqueos del SO y no recorre enlaces a directorios ni puntos de unión. No edites ni
+  borres el candado: también guarda la identidad de la caché. Si un temporal no se puede retirar, se
+  informa su ruta y se sigue con los demás.
 - **Avisos de progreso.** Mientras una herramienta trabaja, el servidor manda cada 10 segundos un aviso de
   progreso. Sirve si el cliente lo muestra o reinicia su plazo con él; no todos lo hacen, y para esos
   `--precalentar` sigue siendo la salida.
